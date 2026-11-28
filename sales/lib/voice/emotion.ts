@@ -3,11 +3,14 @@
 // transcription, on les retire du texte et on garde seulement le ton, pour le rapport et l'analyse.
 
 // Balises que la consigne autorise, en anglais même quand le prospect parle français (c'est ce que la voix comprend).
+// « thoughtful » et « hesitant » servent quand le prospect réfléchit ou hésite avant de répondre.
 export const AUDIO_TAGS = [
   'sighs',
   'laughs',
   'clears throat',
   'pause',
+  'thoughtful',
+  'hesitant',
   'rushed',
   'snappy',
   'busy',
@@ -15,7 +18,9 @@ export const AUDIO_TAGS = [
   'bored',
   'curious',
   'confused',
+  'skeptical',
   'disbelief',
+  'annoyed',
   'mad',
   'aggressive',
   'bitter',
@@ -55,6 +60,9 @@ const FAMILY: Record<string, Tone> = {
   stressed: 'rushed',
   frazzled: 'rushed',
   confused: 'doubt',
+  hesitant: 'doubt',
+  unsure: 'doubt',
+  skeptical: 'doubt',
   disbelief: 'doubt',
   puzzled: 'doubt',
   curious: 'doubt',

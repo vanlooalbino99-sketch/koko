@@ -16,40 +16,65 @@ import {
 import type { Locale } from '../domain.ts';
 import { ScenarioMetaSchema } from '../scenarios/content.ts';
 import { getPlayableVersion, type PlayableVersion } from '../scenarios/service.ts';
-import { agentPayload, payloadHash } from '../voice/agent-config.ts';
+import { agentPayload, payloadHash, type AgentOptions } from '../voice/agent-config.ts';
 import { splitTones } from '../voice/emotion.ts';
 import type { VoiceDefaults } from '../voice/voices.ts';
-import { VoiceProviderError, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
+import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
 
 const ACTIVE = ['connecting', 'in_progress', 'processing'] as const;
 // Au-delà, une simulation jamais connectée ou jamais transcrite est considérée comme perdue.
 const LOST_AFTER_MS = 45 * 60 * 1000;
 
+// Configurations essayées dans l'ordre quand ElevenLabs en refuse une : la voix rapide d'avant si la voix expressive
+// est refusée (offre du compte, langue), puis sans les réglages fins de la conversation (bruits de réflexion,
+// acquiescements qui ne coupent pas), au cas où le compte ne les accepterait pas.
+const AGENT_ATTEMPTS: Required<AgentOptions>[] = [
+  { expressive: true, extras: true },
+  { expressive: false, extras: true },
+  { expressive: true, extras: false },
+  { expressive: false, extras: false },
+];
+
+const describeAttempt = (a: Required<AgentOptions>) => `${a.expressive ? 'voix expressive' : 'voix rapide'}${a.extras ? '' : ', sans réglages fins'}`;
+
+// Refus de la configuration (et non de la clé : une clé refusée ou une panne n'est jamais masquée par un repli).
+function configRefused(err: unknown): err is VoiceProviderError {
+  if (!(err instanceof VoiceProviderError)) return false;
+  if (err.status !== 400 && err.status !== 403 && err.status !== 422) return false;
+  return !/invalid_api_key|authentication_error/.test(err.message);
+}
+
+async function createAgentWithFallback(provider: VoiceProvider, build: (a: Required<AgentOptions>) => AgentPayload, i = 0): Promise<{ agentId: string }> {
+  const attempt = AGENT_ATTEMPTS[i];
+  try {
+    return await provider.createAgent(build(attempt));
+  } catch (err) {
+    const next = AGENT_ATTEMPTS[i + 1];
+    if (!next || !configRefused(err)) throw err;
+    console.warn(`[voice] ElevenLabs refuse le prospect (${describeAttempt(attempt)}), nouvel essai (${describeAttempt(next)}) :`, err.message);
+    return createAgentWithFallback(provider, build, i + 1);
+  }
+}
+
 // Prospect vocal de la version : réutilisé tant que la configuration ne change pas. Le verrou évite que deux
 // premiers appels simultanés créent chacun un agent.
-// Si ElevenLabs refuse la voix expressive (offre du compte, langue), le prospect est créé avec la voix rapide d'avant ;
+// Si ElevenLabs refuse la configuration voulue, le prospect est créé avec la suivante de AGENT_ATTEMPTS ;
 // l'empreinte enregistrée reste celle de la configuration voulue, pour ne pas retenter à chaque appel.
 export async function ensureVoiceAgent(db: Db, provider: VoiceProvider, playable: PlayableVersion, voices: VoiceDefaults = {}) {
-  const build = (expressive: boolean) =>
+  const build = (opts: AgentOptions) =>
     agentPayload(
       ScenarioMetaSchema.parse(playable.scenario),
       playable.content,
       { id: playable.versionId, number: playable.versionNumber },
       voices,
-      { expressive },
+      opts,
     );
-  const payload = build(true);
-  const hash = payloadHash(payload);
+  const hash = payloadHash(build(AGENT_ATTEMPTS[0]));
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${playable.versionId}, 0))`);
     const [existing] = await tx.select().from(voiceAgents).where(eq(voiceAgents.scenarioVersionId, playable.versionId)).limit(1);
     if (existing?.configHash === hash) return existing.agentId;
-    const { agentId } = await provider.createAgent(payload).catch((err: unknown) => {
-      const refused = err instanceof VoiceProviderError && (err.status === 400 || err.status === 403 || err.status === 422);
-      if (!refused) throw err;
-      console.warn('[voice] voix expressive refusée, prospect créé avec la voix rapide :', err.message);
-      return provider.createAgent(build(false));
-    });
+    const { agentId } = await createAgentWithFallback(provider, build);
     await tx
       .insert(voiceAgents)
       .values({ scenarioVersionId: playable.versionId, agentId, configHash: hash })

@@ -7,6 +7,17 @@ export interface VoiceProvider {
   getConversation(conversationId: string): Promise<ProviderConversation>;
 }
 
+// Petits bruits de réflexion (« Euh… ») que la voix dit quand le modèle met du temps à répondre.
+export type SoftTimeoutConfig = {
+  timeout_seconds: number;
+  message: string;
+  additional_soft_timeout_messages: string[];
+  randomize_fillers: boolean;
+  max_soft_timeouts_per_generation: number;
+  pause_after_filler: boolean;
+  disable_until_first_user_message: boolean;
+};
+
 // Corps de POST /v1/convai/agents/create, au format du fil (snake_case).
 export type AgentPayload = {
   name: string;
@@ -19,11 +30,18 @@ export type AgentPayload = {
         prompt: string;
         llm: string;
         temperature: number;
+        // Retire les lignes de « personnalité par défaut » qu'ElevenLabs ajoute à la consigne (ton d'assistant).
+        ignore_default_personality?: boolean;
         built_in_tools: { end_call: { type: 'system'; name: 'end_call'; description: string; params: { system_tool_type: 'end_call' } } };
       };
     };
     tts: { model_id: string; voice_id?: string };
-    turn: { turn_eagerness: 'patient' | 'normal' | 'eager' };
+    turn: {
+      turn_eagerness: 'patient' | 'normal' | 'eager';
+      soft_timeout_config?: SoftTimeoutConfig;
+      // Ce que le vendeur dit pour acquiescer (« oui », « d'accord ») ne coupe pas la parole au prospect.
+      interruption_ignore_terms?: string[];
+    };
     conversation: { max_duration_seconds: number };
   };
   platform_settings: {

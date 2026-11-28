@@ -118,6 +118,23 @@ test('prospect vocal : voix expressive et humeur changeante ; voix rapide sans b
   assert.equal(plain.conversation_config.tts.model_id, 'eleven_flash_v2_5');
   assert.doesNotMatch(plain.conversation_config.agent.prompt.prompt, /\[[a-z]+\]/);
 
+  // Le prospect pense comme une personne : une vie à lui, de la réflexion avant de répondre, la mémoire de l'appel.
+  assert.match(prompt, /# You are a real person with a life/);
+  assert.match(prompt, /# Think before you answer/);
+  assert.match(prompt, /You remember the whole call/);
+  assert.match(prompt, /\[thoughtful\]/);
+  assert.match(plain.conversation_config.agent.prompt.prompt, /# Think before you answer/, 'la voix rapide réfléchit aussi');
+  // Un « Euh… » quand le modèle tarde (jamais avant que le vendeur parle), les « d'accord » du vendeur ne coupent pas
+  // la parole, et pas de personnalité d'assistant ajoutée par ElevenLabs.
+  const turn = expressive.conversation_config.turn;
+  assert.equal(turn.soft_timeout_config?.message, 'Euh…');
+  assert.equal(turn.soft_timeout_config?.disable_until_first_user_message, true);
+  assert.ok(turn.interruption_ignore_terms?.includes("d'accord"));
+  assert.equal(expressive.conversation_config.agent.prompt.ignore_default_personality, true);
+  const bare = agentPayload(meta, playable.content, version, {}, { extras: false });
+  assert.deepEqual(bare.conversation_config.turn, { turn_eagerness: expressive.conversation_config.turn.turn_eagerness });
+  assert.equal(bare.conversation_config.agent.prompt.ignore_default_personality, undefined);
+
   // ElevenLabs refuse la voix expressive : le prospect est créé une seule fois, avec la voix rapide.
   class Refusing extends FakeProvider {
     status = 400;
@@ -137,6 +154,35 @@ test('prospect vocal : voix expressive et humeur changeante ; voix rapide sans b
   down.status = 401;
   await assert.rejects(ensureVoiceAgent(db, down, playable, { fr: 'voixRepli2' }), /401/);
   assert.equal(down.agents.length, 0);
+
+  // ElevenLabs refuse les réglages fins : la voix expressive est gardée, sans eux.
+  class NoExtras extends FakeProvider {
+    tries = 0;
+    async createAgent(config: AgentPayload) {
+      this.tries++;
+      if (config.conversation_config.turn.soft_timeout_config) {
+        throw new VoiceProviderError('ElevenLabs POST /v1/convai/agents/create → 422 {"detail":"extra fields not permitted"}', 422);
+      }
+      return super.createAgent(config);
+    }
+  }
+  const noExtras = new NoExtras();
+  await ensureVoiceAgent(db, noExtras, playable, { fr: 'voixSansReglages1' });
+  assert.equal(noExtras.tries, 3, 'expressive avec réglages, rapide avec réglages, puis expressive sans réglages');
+  assert.equal(noExtras.agents.length, 1);
+  assert.equal(noExtras.agents[0].conversation_config.tts.model_id, 'eleven_v4_turbo');
+  assert.equal(noExtras.agents[0].conversation_config.turn.interruption_ignore_terms, undefined);
+  // Une clé refusée (ElevenLabs répond 400) n'est pas un refus de configuration : aucun nouvel essai.
+  class BadKey extends FakeProvider {
+    tries = 0;
+    async createAgent(): Promise<{ agentId: string }> {
+      this.tries++;
+      throw new VoiceProviderError('ElevenLabs POST /v1/convai/agents/create → 400 {"detail":{"type":"authentication_error","code":"invalid_api_key"}}', 400);
+    }
+  }
+  const badKey = new BadKey();
+  await assert.rejects(ensureVoiceAgent(db, badKey, playable, { fr: 'voixCleRefusee1' }), /invalid_api_key/);
+  assert.equal(badKey.tries, 1);
 
   // L'analyse voit le ton du prospect sur sa réplique.
   const analysis = analysisPrompt({

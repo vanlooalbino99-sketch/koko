@@ -13,4 +13,6 @@ test('ton du prospect : balises retirées du texte, ponctuation française intac
   // Une balise inconnue sort du texte sans donner de ton.
   assert.deepEqual(splitTones('[gulp] Bon.'), { text: 'Bon.', tones: [] });
   assert.deepEqual(splitTones('[sighs]'), { text: '', tones: ['sighs'] });
+  // Le prospect qui hésite ou réfléchit avant de répondre.
+  assert.deepEqual(splitTones('[hesitant] Euh… [thoughtful] je dirais trois ans.'), { text: 'Euh… je dirais trois ans.', tones: ['doubt', 'calm'] });
 });

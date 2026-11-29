@@ -18,6 +18,7 @@ import {
 } from '@/lib/simulations/service';
 import { scheduleAnalysis } from '@/lib/server/analysis';
 import { isDemo, refuseInDemo, requireAuth } from '@/lib/server/context';
+import { allow } from '@/lib/server/limits';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
 import { resolvedVoices } from '@/lib/voice/voices';
 
@@ -26,6 +27,8 @@ export async function startSimulationAction(scenarioId: string, drill?: DrillReq
   const provider = voiceProviderFromEnv();
   // Démo : aucun appel n'est lancé (ni payé) ; l'écran d'appel l'annonce déjà.
   if (!provider || auth.demo) return { ok: false, error: 'not_configured' };
+  // Chaque appel crée un agent ElevenLabs payant : un clic répété ou un script ne doit pas en lancer des dizaines.
+  if (!(await allow('simulationStart', auth.user.id))) return { ok: false, error: 'platform_saturated' };
   // Seule la référence de l'appel d'origine vient du navigateur : le texte de l'exercice est relu par le serveur.
   const request: DrillRequest | undefined =
     drill?.kind === 'moment'
@@ -91,7 +94,7 @@ export async function regenerateAnalysisAction(formData: FormData) {
   if (!sim) redirect('/simulations');
   // Plafond quotidien atteint : on garde le rapport actuel plutôt que de le masquer jusqu'au lendemain.
   const ready = analyzerFromEnv() !== null && !(await platformUsage(db)).analysisSaturated;
-  if (sim.status === 'completed' && ready && (await requestReanalysis(db, sim.id))) await scheduleAnalysis(sim.id);
+  if (sim.status === 'completed' && ready && (await allow('reanalysis', auth.user.id)) && (await requestReanalysis(db, sim.id))) await scheduleAnalysis(sim.id);
   revalidatePath(`/simulations/${sim.id}`);
   redirect(`/simulations/${sim.id}`);
 }

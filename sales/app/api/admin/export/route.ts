@@ -3,6 +3,7 @@ import { billingProviderFromEnv } from '@/lib/billing/stripe';
 import { getDb } from '@/lib/server/db';
 import { getDictionary } from '@/lib/i18n';
 import { getAuth } from '@/lib/server/context';
+import { allow, tooMany } from '@/lib/server/limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const auth = await getAuth();
   if (!auth?.user.isPlatformAdmin) return new Response(null, { status: 404 });
+  if (!(await allow('export', auth.user.id))) return tooMany('export');
   const requested = Number(new URL(req.url).searchParams.get('period'));
   const days: Period = (PERIODS as readonly number[]).includes(requested) ? (requested as Period) : 30;
   const provider = billingProviderFromEnv();

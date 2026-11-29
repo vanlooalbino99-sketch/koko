@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
+import { log } from '@/lib/log';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,14 +11,19 @@ const configured = (name: string) => Boolean(process.env[name]?.trim());
 export async function GET() {
   try {
     const db = await getDb();
+    const started = performance.now();
     await db.execute(sql`select 1`);
     return Response.json({
       ok: true,
+      dbMs: Math.round(performance.now() - started),
+      uptimeS: Math.round(process.uptime()),
+      commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
       voice: configured('ELEVENLABS_API_KEY'),
       analysis: configured('ANTHROPIC_API_KEY'),
       billing: configured('STRIPE_SECRET_KEY') && configured('STRIPE_WEBHOOK_SECRET'),
-    });
-  } catch {
-    return Response.json({ ok: false }, { status: 503 });
+    }, { headers: { 'cache-control': 'no-store' } });
+  } catch (error) {
+    log('error', 'health_failed', { error: error as Error });
+    return Response.json({ ok: false }, { status: 503, headers: { 'cache-control': 'no-store' } });
   }
 }

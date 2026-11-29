@@ -2,6 +2,7 @@ import { getDb } from '@/lib/server/db';
 import { periodOf, sessionsCsv, trainingPulse } from '@/lib/dashboard/pulse';
 import { getDictionary } from '@/lib/i18n';
 import { getAuth } from '@/lib/server/context';
+import { allow, tooMany } from '@/lib/server/limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const auth = await getAuth();
   if (!auth) return new Response(null, { status: 401 });
+  if (!(await allow('export', auth.user.id))) return tooMany('export');
   const days = periodOf(new URL(req.url).searchParams.get('period'));
   const pulse = await trainingPulse(await getDb(), auth, { days });
   const t = getDictionary(auth.user.locale === 'en' ? 'en' : 'fr');

@@ -14,13 +14,20 @@ const securityHeaders = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Réponses HTML et JSON compressées par le serveur Node.
+  compress: true,
   // L'application a son propre package.json dans le dépôt : on trace les fichiers depuis ce dossier.
   outputFileTracingRoot: dirname(fileURLToPath(import.meta.url)),
   // PGlite (base en mémoire du développement local) charge son propre fichier WebAssembly.
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   experimental: { optimizePackageImports: ['lucide-react'] },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Images et vidéo de la démo : servies depuis le cache du navigateur et du CDN pendant un jour,
+      // puis revalidées en arrière-plan (les fichiers gardent leur nom quand ils changent).
+      { source: '/demo/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
+    ];
   },
 };
 

@@ -3,6 +3,7 @@ import { demoClip, demoVersion } from '@/lib/demo/audio';
 import { DemoApiError, demoVoiceApiFromEnv } from '@/lib/demo/eleven';
 import { DEMO_CALL } from '@/lib/demo/script';
 import { demoVoicesFor, premadeFallback } from '@/lib/demo/voices';
+import { allow, tooMany } from '@/lib/server/limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
   if (!Number.isInteger(index) || index < 0 || index >= DEMO_CALL[lang].lines.length) return new Response(null, { status: 404 });
   const api = demoVoiceApiFromEnv();
   if (!api) return new Response(null, { status: 404 });
+  if (!(await allow('demoAudio'))) return tooMany('demoAudio');
   const db = await getDb();
   let voices = await demoVoicesFor(db, api, lang);
   if (!voices) return new Response(null, { status: 503 });

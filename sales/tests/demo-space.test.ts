@@ -14,8 +14,9 @@ let close: () => Promise<void>;
 before(async () => ({ db, close } = await testDb()));
 after(() => close());
 
+// Date du jour : la session de démo dure 30 jours, une date figée la ferait expirer.
 test("l'espace de démo : une équipe fictive complète, des rapports valides, puis plus aucune écriture possible", async () => {
-  const { token } = await seedDemoSpace(db, new Date('2026-10-25T12:00:00Z'));
+  const { token } = await seedDemoSpace(db, new Date());
   const auth = await getAuthContext(db, token);
   assert.equal(auth?.user.name, 'Camille Roux');
   assert.equal(auth?.role, 'owner');
@@ -50,7 +51,7 @@ test("l'espace de démo : une équipe fictive complète, des rapports valides, p
 test('en production, l\'espace démo vit dans le schéma demo, sans toucher aux vraies tables', async () => {
   const own = await testDb();
   try {
-    const now = new Date('2026-10-25T12:00:00Z');
+    const now = new Date();
     assert.equal(await refreshDemoSchema(own.db, now), true);
     assert.equal(await refreshDemoSchema(own.db, new Date(now.getTime() + 3_600_000)), false, 'à jour : rien à refaire');
     assert.equal((await own.db.select().from(users)).length, 0, 'aucune donnée fictive dans les vraies tables');

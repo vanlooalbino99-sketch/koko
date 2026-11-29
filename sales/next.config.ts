@@ -24,9 +24,9 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
-      // Images et vidéo de la démo : servies depuis le cache du navigateur et du CDN pendant un jour,
-      // puis revalidées en arrière-plan (les fichiers gardent leur nom quand ils changent).
-      { source: '/demo/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
+      // Images et vidéo de la démo (fichiers de public/demo seulement, pas la page /demo) : servies depuis
+      // le cache du navigateur et du CDN pendant un jour, puis revalidées en arrière-plan.
+      { source: '/demo/:file(.+\\.(?:webp|jpg|png|mp4))', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
     ];
   },
 };

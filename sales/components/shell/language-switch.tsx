@@ -1,10 +1,9 @@
-import { setLocaleAction } from '@/app/actions/auth';
 import { LOCALES, type Locale } from '@/lib/domain';
 import { cn } from '@/lib/utils';
 
 export function LanguageSwitch({ locale, label }: { locale: Locale; label: string }) {
   return (
-    <form action={setLocaleAction} className="flex items-center rounded-lg border border-border bg-surface p-0.5" aria-label={label}>
+    <form method="post" action="/api/locale" className="flex items-center rounded-lg border border-border bg-surface p-0.5" aria-label={label}>
       {LOCALES.map((l) => (
         <button
           key={l}

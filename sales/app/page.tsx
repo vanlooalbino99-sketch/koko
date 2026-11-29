@@ -22,7 +22,6 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { setLocaleAction } from '@/app/actions/auth';
 import { DEFAULT_PRICES, PAID_PLANS, RECOMMENDED_PLAN, currencyFor, planLimits, type Plan } from '@/lib/billing/plans';
 import { LOCALES, type Locale } from '@/lib/domain';
 import { format } from '@/lib/i18n/format';
@@ -188,7 +187,7 @@ function LandingMark({ className }: { className?: string }) {
 
 function LandingLanguage({ locale, label }: { locale: Locale; label: string }) {
   return (
-    <form action={setLocaleAction} className="flex items-center rounded-xl border border-white/10 bg-white/[0.04] p-1" aria-label={label}>
+    <form method="post" action="/api/locale" className="flex items-center rounded-xl border border-white/10 bg-white/[0.04] p-1" aria-label={label}>
       {LOCALES.map((code) => (
         <button
           key={code}

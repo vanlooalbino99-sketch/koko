@@ -1,26 +1,22 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { LogInSchema, logIn, logOut, setUserLocale, signUp, SignUpSchema } from '@/lib/auth/service';
+import { LogInSchema, logIn, logOut, signUp, SignUpSchema } from '@/lib/auth/service';
 import { hit } from '@/lib/auth/rate-limit';
 import { getDb } from '@/lib/db/client';
 import { demoSpaceEnabled } from '@/lib/demo/space';
-import { LOCALES, isOneOf } from '@/lib/domain';
 import { echo, fieldErrorsFrom, safeNext, type FormState } from '@/lib/forms';
 import {
   clearDemoCookie,
   clearSessionCookie,
   clientIp,
-  getAuth,
   getI18n,
   isDemo,
   setDemoCookie,
-  setLocaleCookie,
   setSessionCookie,
   SESSION_COOKIE,
 } from '@/lib/server/context';
 import { cookies } from 'next/headers';
-import { revalidatePath } from 'next/cache';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
@@ -83,13 +79,4 @@ export async function logOutAction(formData?: FormData) {
   await clearSessionCookie();
   const next = safeNext(formData?.get('next'));
   redirect(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
-}
-
-export async function setLocaleAction(formData: FormData) {
-  const locale = formData.get('locale');
-  if (!isOneOf(LOCALES, locale)) return;
-  await setLocaleCookie(locale);
-  const auth = await getAuth();
-  if (auth && !auth.demo) await setUserLocale(await getDb(), auth.user.id, locale);
-  revalidatePath('/', 'layout');
 }

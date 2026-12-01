@@ -17,6 +17,7 @@ import type { Locale } from '../domain.ts';
 import { ScenarioMetaSchema } from '../scenarios/content.ts';
 import { getPlayableVersion, type PlayableVersion } from '../scenarios/service.ts';
 import { agentPayload, payloadHash, type AgentOptions } from '../voice/agent-config.ts';
+import { withProspectVoice } from '../voice/assign.ts';
 import { splitTones } from '../voice/emotion.ts';
 import type { VoiceDefaults } from '../voice/voices.ts';
 import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
@@ -60,7 +61,8 @@ async function createAgentWithFallback(provider: VoiceProvider, build: (a: Requi
 // premiers appels simultanés créent chacun un agent.
 // Si ElevenLabs refuse la configuration voulue, le prospect est créé avec la suivante de AGENT_ATTEMPTS ;
 // l'empreinte enregistrée reste celle de la configuration voulue, pour ne pas retenter à chaque appel.
-export async function ensureVoiceAgent(db: Db, provider: VoiceProvider, playable: PlayableVersion, voices: VoiceDefaults = {}) {
+export async function ensureVoiceAgent(db: Db, provider: VoiceProvider, playable: PlayableVersion, defaults: VoiceDefaults = {}) {
+  const voices = await withProspectVoice(db, defaults, playable.scenario.language as Locale, playable.content);
   const build = (opts: AgentOptions) =>
     agentPayload(
       ScenarioMetaSchema.parse(playable.scenario),

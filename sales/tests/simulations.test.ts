@@ -7,7 +7,8 @@ import { getPlayableVersion, listScenarios } from '../lib/scenarios/service.ts';
 import { ScenarioMetaSchema } from '../lib/scenarios/content.ts';
 import { agentPayload } from '../lib/voice/agent-config.ts';
 import { guessGender } from '../lib/voice/gender.ts';
-import { completeVoices } from '../lib/voice/voices.ts';
+import { withProspectVoice } from '../lib/voice/assign.ts';
+import { completeVoices, pickProspectVoice, prospectVoiceId } from '../lib/voice/voices.ts';
 import { analysisPrompt } from '../lib/analysis/prompt.ts';
 import {
   ensureVoiceAgent,
@@ -483,4 +484,58 @@ test('prospect vocal : une prospecte a automatiquement une voix de femme', async
   assert.equal(bare.fr_male, undefined);
   // Une voix choisie dans le scénario passe toujours en premier.
   assert.equal(agentPayload(meta, { ...playable.content, voiceId: 'voixScenario1', prospect: { ...playable.content.prospect, name: 'Sophie Martin' } }, version, voices).conversation_config.tts.voice_id, 'voixScenario1');
+});
+
+test('prospect vocal : chaque prospect a sa propre voix, stable et cohérente', async () => {
+  const { auth } = await newUser(db, 'Voix');
+  const scenario = await firstCatalogScenario(auth);
+  const playable = (await getPlayableVersion(db, auth, scenario.id))!;
+  const meta = ScenarioMetaSchema.parse(playable.scenario);
+  const version = { id: playable.versionId, number: playable.versionNumber };
+  const v = (id: string, gender: string, accent: string, age: string, category = 'premade') => ({ id, name: id, previewUrl: null, hint: '', gender, accent, age, category });
+  const pool = [
+    v('homme_fr_jeune1', 'male', 'french', 'young'),
+    v('homme_fr_mur01', 'male', 'french', 'middle_aged'),
+    v('homme_fr_mur02', 'male', 'parisian', 'old'),
+    v('homme_us_mur01', 'male', 'american', 'middle_aged'),
+    v('femme_fr_jeune1', 'female', 'french', 'young'),
+    v('femme_fr_jeune2', 'female', 'french', 'young'),
+    v('femme_fr_mur01', 'female', 'french', 'middle_aged'),
+    v('femme_fr_mur02', 'female', 'french', 'middle_aged'),
+    v('voixDuVendeur1', 'male', 'french', 'middle_aged', 'cloned'),
+  ];
+  const voices = { fr: 'voixHomme01', pool };
+  const as = (name: string, role = 'Responsable achats', company = 'Acme') =>
+    agentPayload(meta, { ...playable.content, prospect: { ...playable.content.prospect, name, role, company } }, version, voices).conversation_config.tts.voice_id!;
+  // Stable : le même prospect garde sa voix d'un appel à l'autre.
+  assert.equal(as('Nathalie Roux'), as('Nathalie Roux'));
+  // Genre respecté, accent de la langue préféré, voix du vendeur jamais prise.
+  const names = ['Nathalie Roux', 'Sophie Martin', 'Claire Dubois', 'Julie Petit', 'Camille Leroy', 'Marie Garnier'];
+  for (const n of names) assert.match(as(n), /^femme_fr_/);
+  for (const n of ['Marc Lefèvre', 'Paul Morel', 'Hugo Blanc', 'Thomas Girard', 'Julien Faure']) assert.match(as(n), /^homme_fr_/);
+  // Sans base, le choix reste stable mais le hasard peut donner la même voix à deux prospects ; avec la base,
+  // chaque nouveau prospect prend la voix la moins utilisée : quatre prospectes, quatre voix différentes.
+  const assigned: string[] = [];
+  for (const n of names.slice(0, 4)) {
+    const content = { prospect: { name: n, role: 'Responsable achats', company: 'Acme' } };
+    assigned.push(prospectVoiceId(await withProspectVoice(db, voices, 'fr', content), 'fr', content)!);
+  }
+  assert.equal(new Set(assigned).size, 4, `quatre voix différentes : ${assigned.join(', ')}`);
+  assert.ok(assigned.every((id) => id.startsWith('femme_fr_')));
+  // Le même prospect retrouve sa voix enregistrée.
+  const again = { prospect: { name: names[0]!, role: 'Responsable achats', company: 'Acme' } };
+  assert.equal(prospectVoiceId(await withProspectVoice(db, voices, 'fr', again), 'fr', again), assigned[0]);
+  // La voix part du compte : le prospect en reçoit une autre.
+  const shrunk = { ...voices, pool: pool.filter((x) => x.id !== assigned[0]) };
+  const moved = prospectVoiceId(await withProspectVoice(db, shrunk, 'fr', again), 'fr', again)!;
+  assert.notEqual(moved, assigned[0]);
+  assert.match(moved, /^femme_fr_/);
+  // Âge selon le poste : une directrice a une voix mûre, une stagiaire une voix jeune.
+  for (const n of names) {
+    assert.match(as(n, 'Directrice générale'), /^femme_fr_mur/);
+    assert.match(as(n, 'Stagiaire marketing'), /^femme_fr_jeune/);
+  }
+  // Une voix choisie dans le scénario passe toujours en premier ; sans voix du compte, la voix par défaut.
+  assert.equal(agentPayload(meta, { ...playable.content, voiceId: 'voixScenario1' }, version, voices).conversation_config.tts.voice_id, 'voixScenario1');
+  assert.equal(pickProspectVoice([], 'fr', { name: 'Marc Lefèvre' }, 'male'), undefined);
 });

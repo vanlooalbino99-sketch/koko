@@ -3,9 +3,8 @@ import { MAX_CALL_MINUTES } from '../billing/plans.ts';
 import type { Locale } from '../domain.ts';
 import type { ScenarioContent, ScenarioMeta } from '../scenarios/content.ts';
 import { AUDIO_TAGS } from './emotion.ts';
-import { guessGender } from './gender.ts';
 import type { AgentPayload } from './provider.ts';
-import { defaultVoice, type VoiceDefaults } from './voices.ts';
+import { prospectVoiceId, type VoiceDefaults } from './voices.ts';
 
 // Modèle de consigne versionné : changer ce numéro (ou la consigne) recrée les prospects vocaux existants.
 // v3 : le prospect pense comme une personne (vie à lui, réflexion à voix haute, mémoire de l'appel, ses propres questions).
@@ -224,7 +223,7 @@ export function agentPayload(
 ): AgentPayload {
   const expressive = opts.expressive ?? true;
   const extras = opts.extras ?? true;
-  const voiceId = content.voiceId ?? defaultVoice(voices, meta.language, guessGender(content.prospect.name));
+  const voiceId = prospectVoiceId(voices, meta.language, content);
   const [filler, ...moreFillers] = THINKING_FILLERS[meta.language];
   return {
     name: `Blackstart · ${meta.title.slice(0, 60)} · v${version.number}`,

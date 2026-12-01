@@ -2,7 +2,17 @@ import { z } from 'zod';
 
 // Voix disponibles dans le compte ElevenLabs (voix prêtes à l'emploi et voix ajoutées par le compte), pour
 // choisir celle du prospect d'un scénario. La liste est gardée 10 minutes en mémoire ; la clé reste côté serveur.
-export type Voice = { id: string; name: string; previewUrl: string | null; hint: string; gender: string | null; accent: string | null };
+export type Voice = {
+  id: string;
+  name: string;
+  previewUrl: string | null;
+  hint: string;
+  gender: string | null;
+  accent: string | null;
+  age?: string | null;
+  // premade, generated, professional, cloned… : une voix clonée (celle du vendeur) ne sert jamais de prospect.
+  category?: string | null;
+};
 
 const VoicesSchema = z.object({
   voices: z.array(
@@ -10,6 +20,7 @@ const VoicesSchema = z.object({
       voice_id: z.string(),
       name: z.string(),
       preview_url: z.string().nullish(),
+      category: z.string().nullish(),
       labels: z.record(z.string(), z.string().nullish()).nullish(),
     }),
   ),
@@ -40,6 +51,8 @@ export async function listVoices(): Promise<Voice[]> {
           .slice(0, 80),
         gender: v.labels?.gender?.toLowerCase() ?? null,
         accent: v.labels?.accent?.toLowerCase() ?? null,
+        age: v.labels?.age?.toLowerCase() ?? null,
+        category: v.category?.toLowerCase() ?? null,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
     cache.__bsVoices = { at: Date.now(), voices };

@@ -445,6 +445,19 @@ export const demoVoices = pgTable(
   (t) => [check('demo_voices_role_check', sql`${t.role} in ('seller', 'prospect:fr', 'prospect:en')`)],
 );
 
+// Voix attribuée à chaque prospect des scénarios (clé : langue, nom et société du prospect). Chaque nouveau
+// prospect reçoit la voix du compte la moins utilisée, puis la garde : deux prospects n'ont la même voix que
+// quand toutes les voix du bon genre sont déjà prises.
+export const prospectVoices = pgTable(
+  'prospect_voices',
+  {
+    prospectKey: text('prospect_key').primaryKey(),
+    voiceId: text('voice_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('prospect_voices_voice_idx').on(t.voiceId)],
+);
+
 // Répliques de la démo déjà synthétisées : la clé résume la voix, le modèle, les réglages et le texte, si bien
 // qu'un changement de voix ou de texte produit un nouvel enregistrement au lieu de servir l'ancien.
 export const demoAudio = pgTable('demo_audio', {

@@ -1,10 +1,13 @@
+import { createHash } from 'node:crypto';
 import type { Locale } from '../domain.ts';
 import { listVoices, type Voice } from './catalog.ts';
-import type { Gender } from './gender.ts';
+import { guessGender, type Gender } from './gender.ts';
 
 // Voix ElevenLabs par défaut du prospect : « fr », « en », et par genre « fr_female », « en_male »… Sans réglage,
 // l'agent garde la voix par défaut d'ElevenLabs, qui parle les deux langues avec le modèle multilingue.
-export type VoiceDefaults = Partial<Record<Locale | `${Locale}_${Gender}`, string>>;
+// pool : les voix du compte ElevenLabs, pour donner à chaque prospect sa propre voix.
+// assigned : la voix déjà attribuée à ce prospect (voir assignProspectVoice).
+export type VoiceDefaults = Partial<Record<Locale | `${Locale}_${Gender}`, string>> & { pool?: Voice[]; assigned?: string };
 
 const LOCALES: Locale[] = ['fr', 'en'];
 const ENV_GENDER: Record<Gender, string> = { female: 'FEMALE', male: 'MALE' };
@@ -54,5 +57,61 @@ export function completeVoices(env: VoiceDefaults, account: Voice[]): VoiceDefau
 }
 
 export async function resolvedVoices(): Promise<VoiceDefaults> {
-  return completeVoices(configuredVoices(), await listVoices());
+  const account = await listVoices();
+  return { ...completeVoices(configuredVoices(), account), pool: account };
+}
+
+const ACCENT: Record<Locale, RegExp> = { fr: /french|fran|parisian/, en: /american|british|english|australian|irish|scottish/ };
+const SENIOR = /\b(pdg|ceo|cfo|coo|cto|dg|directeur|directrice|director|pr[ée]sident|pr[ée]sidente|fondateur|fondatrice|founder|g[ée]rant|g[ée]rante|owner|associ[ée]|partner|vp|head|chief|patron|patronne)\b/i;
+const JUNIOR = /\b(stagiaire|intern|junior|assistant|assistante|alternant|alternante|apprenti|apprentie|coordinat\w*|charg[ée])\b/i;
+
+// Âge de voix plausible d'après le poste : un dirigeant a une voix mûre, un stagiaire une voix jeune.
+function ageFor(role: string): RegExp | null {
+  if (SENIOR.test(role)) return /middle|old|mature/;
+  if (JUNIOR.test(role)) return /young/;
+  return null;
+}
+
+// Garde le sous-ensemble qui correspond s'il laisse encore du choix (2 voix ou plus), sinon toute la liste.
+const prefer = (list: Voice[], ok: (v: Voice) => boolean) => {
+  const kept = list.filter(ok);
+  return kept.length >= 2 ? kept : list;
+};
+
+export type ProspectProfile = { name: string; role?: string; company?: string };
+
+// Voix du compte qui conviennent au prospect : bon genre (masculin si le prénom est inconnu), accent de la langue
+// et âge du poste préférés quand il en reste au moins deux. Les voix clonées (la voix du vendeur) sont écartées.
+export function prospectCandidates(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null): Voice[] {
+  let list = pool.filter((v) => v.gender === (gender ?? 'male') && v.category !== 'cloned');
+  if (list.length === 0) return [];
+  list = prefer(list, (v) => Boolean(v.accent && ACCENT[language].test(v.accent)));
+  const age = ageFor(prospect.role ?? '');
+  if (age) list = prefer(list, (v) => Boolean(v.age && age.test(v.age)));
+  return list;
+}
+
+export function prospectKey(language: Locale, prospect: ProspectProfile): string {
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return `${language}:${norm(prospect.name)}|${norm(prospect.company ?? '')}`.slice(0, 300);
+}
+
+// Ordre propre au prospect (tiré de sa clé) : départage les voix également utilisées, et sert de choix stable
+// quand la base n'est pas disponible.
+export function rankFor(list: Voice[], key: string): Voice[] {
+  const score = (id: string) => createHash('sha256').update(`${key}#${id}`).digest().readUInt32BE(0);
+  return [...list].sort((a, b) => score(a.id) - score(b.id) || a.id.localeCompare(b.id));
+}
+
+export function pickProspectVoice(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null): string | undefined {
+  return rankFor(prospectCandidates(pool, language, prospect, gender), prospectKey(language, prospect))[0]?.id;
+}
+
+// Voix du prospect d'un scénario : celle choisie dans le scénario, sinon sa voix à lui parmi celles du compte,
+// sinon la voix par défaut de la langue (et du genre).
+export function prospectVoiceId(voices: VoiceDefaults, language: Locale, content: { voiceId?: string; prospect: ProspectProfile }): string | undefined {
+  if (content.voiceId) return content.voiceId;
+  if (voices.assigned) return voices.assigned;
+  const gender = guessGender(content.prospect.name);
+  return pickProspectVoice(voices.pool ?? [], language, content.prospect, gender) ?? defaultVoice(voices, language, gender);
 }

@@ -19,7 +19,7 @@
   var S = {
     pret: false, err: '', me: null, users: [], online: [], convs: {}, msgs: {}, more: {}, chargement: {},
     actif: null, root: null, mobileListe: true, filtre: '', brouillons: {}, modal: null,
-    mode: 'messages', dernier: {}, ecrit: {}, ecritEnvoi: 0, envois: {}, emojis: false, postes: [], // rubrique affichée (messages, groupes, visio) et dernière conversation ouverte dans chacune
+    mode: 'messages', dernier: {}, ecrit: {}, ecritEnvoi: 0, envois: {}, emojis: false, reagir: null, reagirTout: false, postes: [], // rubrique affichée (messages, groupes, visio) et dernière conversation ouverte dans chacune
   };
   var es = null;
 
@@ -79,7 +79,102 @@
   function titre(c) { return c.kind === 'equipe' ? 'Équipe' : c.kind === 'direct' ? nomDe(autre(c)) : c.name; }
   function convIcon(c) {
     if (c.kind === 'direct') { var o = autre(c); return avatar(o, nomDe(o)); }
+    if (c.kind === 'groupe' && c.photo) return '<span class="bsm-av ph gph" style="--ph:url(&quot;' + esc(photoGroupe(c)) + '&quot;)" role="img" aria-label="' + esc(c.name) + '"></span>';
     return '<span class="bsm-av bsm-av-grp ' + (c.kind === 'equipe' ? 'eq' : '') + '" style="--h:' + teinte(c.id) + '">' + ic(c.kind === 'equipe' ? 'users' : 'hash', 17) + '</span>';
+  }
+  function photoGroupe(c) { return API + '/groupes/' + encodeURIComponent(c.id) + '/photo?v=' + encodeURIComponent(c.photo); }
+  // Image de groupe : recadrée au carré et réduite à 320 px dans le navigateur (le serveur ne garde qu'une petite image).
+  function reduireImage(file) {
+    return new Promise(function (ok, ko) {
+      if (!file || !/^image\//.test(file.type)) { ko(new Error('Choisissez une image (JPEG, PNG…).')); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var t = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement('canvas');
+        cv.width = cv.height = 320;
+        cv.getContext('2d').drawImage(img, (img.naturalWidth - t) / 2, (img.naturalHeight - t) / 2, t, t, 0, 0, 320, 320);
+        URL.revokeObjectURL(url);
+        ok(cv.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); ko(new Error('Cette image ne peut pas être lue : essayez une photo JPEG ou PNG.')); };
+      img.src = url;
+    });
+  }
+  function peutSupprimer(m) { return m.userId === S.me || !!(window.BS_SERVER && window.BS_SERVER.user && window.BS_SERVER.user.role === 'admin'); }
+  function supprimerMessage(id) {
+    var c = S.convs[S.actif]; if (!c) return;
+    if (!confirm('Supprimer ce message pour tout le monde ?')) return;
+    api('DELETE', '/conversations/' + encodeURIComponent(c.id) + '/messages/' + encodeURIComponent(id)).then(function () { retirerMessage(c.id, Number(id)); })
+      .catch(function (e) { carte({ titre: 'Suppression impossible', sous: e.message, icone: 'info', bouton: 'OK', action: function () {}, force: true }); });
+  }
+  // Réactions : une palette rapide (comme sur iPhone) et toute la liste d'émojis ; le même emoji une seconde fois retire la réaction.
+  var REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉'];
+  function trouverMessage(cid, id) {
+    var arr = S.msgs[cid] || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
+    return null;
+  }
+  function reagir(id, emoji) {
+    var c = S.convs[S.actif]; if (!c) return;
+    var m = trouverMessage(c.id, Number(id)); if (!m) return;
+    var avant = m.reactions || [];
+    // Affichage immédiat, corrigé par la réponse du serveur.
+    var apres = avant.map(function (r) { return { emoji: r.emoji, userIds: r.userIds.slice() }; });
+    var g = apres.filter(function (r) { return r.emoji === emoji; })[0];
+    if (g && g.userIds.indexOf(S.me) >= 0) g.userIds.splice(g.userIds.indexOf(S.me), 1);
+    else if (g) g.userIds.push(S.me);
+    else apres.push({ emoji: emoji, userIds: [S.me] });
+    m.reactions = apres.filter(function (r) { return r.userIds.length; });
+    S.reagir = null; S.reagirTout = false; rendre();
+    // Une réaction d'un autre membre arrivée entre-temps (temps réel) est plus récente que cette réponse.
+    var v = m.reactionsV = (m.reactionsV || 0) + 1;
+    api('POST', '/conversations/' + encodeURIComponent(c.id) + '/messages/' + encodeURIComponent(m.id) + '/reactions', { emoji: emoji })
+      .then(function (r) { if (m.reactionsV === v) { m.reactions = r.reactions || []; rendre(); } })
+      .catch(function (e) { m.reactions = avant; rendre(); carte({ titre: 'Réaction impossible', sous: e.message, icone: 'info', bouton: 'OK', action: function () {}, force: true }); });
+  }
+  function reactionRecue(x) {
+    var m = trouverMessage(x.conversationId, x.id);
+    if (!m) return;
+    var avant = {};
+    (m.reactions || []).forEach(function (r) { avant[r.emoji] = r.userIds; });
+    m.reactions = x.reactions || [];
+    m.reactionsV = (m.reactionsV || 0) + 1;
+    // Quelqu'un réagit à l'un de vos messages : petite bannière, sans son.
+    if (m.userId === S.me) m.reactions.forEach(function (r) {
+      r.userIds.forEach(function (uid) {
+        if (uid === S.me || (avant[r.emoji] || []).indexOf(uid) >= 0) return;
+        var c = S.convs[x.conversationId];
+        carte({ titre: nomDe(uid) + ' a réagi ' + r.emoji, sous: resume(m) || 'à votre message', avatar: uid, bouton: 'Ouvrir', force: true, action: function () { if (c) aller(c.id); } });
+      });
+    });
+    rendre();
+  }
+  function reactionsHtml(m) {
+    var list = (m.reactions || []).filter(function (r) { return r.userIds && r.userIds.length; });
+    if (!list.length) return '';
+    return '<div class="bsm-reacs">' + list.map(function (r) {
+      var moi = r.userIds.indexOf(S.me) >= 0;
+      var noms = r.userIds.map(function (id) { return id === S.me ? 'Vous' : nomDe(id); }).join(', ');
+      return '<button type="button" class="bsm-reac' + (moi ? ' on' : '') + '" data-reagir="' + esc(r.emoji) + '" data-mid="' + m.id + '" title="' + esc(noms) + (moi ? ' (cliquez pour retirer)' : '') + '" aria-label="' + esc(r.emoji + ' : ' + noms) + '">' +
+        '<span>' + esc(r.emoji) + '</span>' + (r.userIds.length > 1 ? '<b>' + r.userIds.length + '</b>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function paletteHtml(m) {
+    if (S.reagir !== m.id) return '';
+    var miens = {};
+    (m.reactions || []).forEach(function (r) { if (r.userIds.indexOf(S.me) >= 0) miens[r.emoji] = 1; });
+    var bouton = function (e) { return '<button type="button" class="' + (miens[e] ? 'on' : '') + '" data-reagir="' + esc(e) + '" data-mid="' + m.id + '" aria-label="Réagir ' + esc(e) + '">' + esc(e) + '</button>'; };
+    if (S.reagirTout) {
+      return '<div class="bsm-palette tout" role="dialog" aria-label="Choisir une réaction">' + EMOJIS.map(function (g) {
+        return '<div class="bsm-emo-g"><span>' + esc(g[0]) + '</span><div>' + g[1].split(' ').map(bouton).join('') + '</div></div>';
+      }).join('') + '</div>';
+    }
+    return '<div class="bsm-palette" role="menu" aria-label="Réagir à ce message">' + REACTIONS.map(bouton).join('') +
+      '<button type="button" class="plus" data-act="reactions-tout" title="Plus d’émojis" aria-label="Plus d’émojis">' + ic('plus', 16) + '</button></div>';
+  }
+  function retirerMessage(cid, id) {
+    var arr = S.msgs[cid];
+    if (arr) for (var i = arr.length - 1; i >= 0; i--) if (arr[i].id === id) arr.splice(i, 1);
+    rendre();
   }
   function heure(iso) { var d = new Date(iso); return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   function jour(iso) {
@@ -283,6 +378,8 @@
       majBadge(); rendre();
     });
     es.addEventListener('message', function (e) { recu(JSON.parse(e.data)); });
+    es.addEventListener('supprime', function (e) { var x = JSON.parse(e.data); retirerMessage(x.conversationId, x.id); });
+    es.addEventListener('reaction', function (e) { reactionRecue(JSON.parse(e.data)); });
     es.addEventListener('equipe', function () { charger(); });
     es.addEventListener('profil', function (e) { profil(JSON.parse(e.data)); });
     es.addEventListener('ecrit', function (e) { quelquUnEcrit(JSON.parse(e.data)); });
@@ -791,9 +888,11 @@
         }
         var moi = m.userId === S.me;
         var suite = prev && prev.userId === m.userId && (new Date(m.at) - new Date(prev.at)) < 5 * 60000;
-        html.push('<div class="bsm-msg' + (moi ? ' moi' : '') + (suite ? ' suite' : '') + '">' + (moi ? '' : (suite ? '<span class="bsm-av-sp"></span>' : avatar(m.userId, m.author))) +
-          '<div class="bsm-bulle">' + (suite || moi || c.kind === 'direct' ? '' : '<b class="bsm-auteur" style="--h:' + teinte(m.userId) + '">' + esc(m.author) + (posteDe(m.userId) ? '<small>' + esc(posteDe(m.userId)) + '</small>' : '') + '</b>') +
-          piece(m.file) + (m.body ? '<div class="bsm-txt">' + texte(m.body) + '</div>' : '') + '<time>' + heure(m.at) + '</time></div></div>');
+        html.push('<div class="bsm-msg' + (moi ? ' moi' : '') + (suite ? ' suite' : '') + '" data-mid="' + m.id + '">' + (moi ? '' : (suite ? '<span class="bsm-av-sp"></span>' : avatar(m.userId, m.author))) +
+          '<div class="bsm-col">' + paletteHtml(m) + '<div class="bsm-bulle">' + (suite || moi || c.kind === 'direct' ? '' : '<b class="bsm-auteur" style="--h:' + teinte(m.userId) + '">' + esc(m.author) + (posteDe(m.userId) ? '<small>' + esc(posteDe(m.userId)) + '</small>' : '') + '</b>') +
+          piece(m.file) + (m.body ? '<div class="bsm-txt">' + texte(m.body) + '</div>' : '') + '<time>' + heure(m.at) + '</time></div>' + reactionsHtml(m) + '</div>' +
+          '<button type="button" class="bsm-reag' + (S.reagir === m.id ? ' on' : '') + '" data-reag="' + m.id + '" title="Réagir" aria-label="Réagir à ce message" aria-expanded="' + (S.reagir === m.id) + '">' + ic('sourire', 15) + '</button>' +
+          (peutSupprimer(m) ? '<button type="button" class="bsm-suppr" data-suppr="' + m.id + '" title="Supprimer ce message" aria-label="Supprimer ce message">' + ic('trash', 15) + '</button>' : '') + '</div>');
         prev = m;
       });
       corps = html.join('');
@@ -844,6 +943,14 @@
       }).join('') + '</div>' : '<p class="bsm-rien">Invitez des membres dans Réglages › Équipe &amp; compte pour faire vos réunions ici.</p>') +
       '<p class="bsm-note">' + ic('info', 14) + '<span>La visio relie directement les navigateurs des participants : idéale jusqu’à 5 ou 6 personnes. Autorisez la caméra et le micro quand le navigateur le demande.</span></p>';
   }
+  // Image du groupe dans la fenêtre de création ou de réglages : aperçu, choisir, retirer.
+  function imageGroupe(src, retirer, nom) {
+    var en = S.modal && S.modal.photoEnCours;
+    return '<div class="bsm-gimg"><span class="bsm-av xl ' + (src ? 'ph gph' : 'bsm-av-grp') + '"' + (src ? ' style="--ph:url(&quot;' + esc(src) + '&quot;)"' : ' style="--h:250"') + '>' + (src ? '' : ic('camera', 28)) + '</span>' +
+      '<div class="bsm-gimg-t"><b>Image du groupe</b><span>Une photo ou un logo, recadré au carré.</span><div class="bsm-gimg-b">' +
+      '<label class="btn btn-secondary btn-sm">' + (en ? '<span class="bsm-spin"></span>' : ic('upload', 14)) + (src ? 'Changer l’image' : 'Choisir une image') + '<input type="file" accept="image/*" class="bsm-gfichier" hidden></label>' +
+      (retirer || (S.modal && S.modal.photo) ? '<button type="button" class="btn btn-ghost btn-sm" data-act="photo-retirer">Retirer</button>' : '') + '</div></div></div>';
+  }
   function rendreModal() {
     var m = S.modal, autres = S.users.filter(function (u) { return u.id !== S.me; });
     var c = m.conv ? S.convs[m.conv] : null;
@@ -856,7 +963,8 @@
     var corps;
     if (m.type === 'groupe') {
       corps = '<h2>Nouveau groupe</h2><p>Un espace de discussion pour une partie de l’équipe : commerciaux, un client, un projet…</p>' +
-        '<label class="bsm-lbl">Nom du groupe<input class="input" name="nom" maxlength="60" placeholder="Ex. Commerciaux, Projet Dupont" autofocus></label>' +
+        imageGroupe(m.photo || '', '', 'Ex') +
+        '<label class="bsm-lbl">Nom du groupe<input class="input" name="nom" maxlength="60" placeholder="Ex. Commerciaux, Projet Dupont" value="' + esc(m.nom || '') + '" autofocus></label>' +
         '<div class="bsm-lbl">Membres</div>' + cases(m.sel || []) +
         '<div class="bsm-modal-foot"><button type="button" class="btn btn-secondary btn-md" data-act="fermer">Annuler</button><button type="submit" class="btn btn-primary btn-md">Créer le groupe</button></div>';
     } else if (m.type === 'direct') {
@@ -867,12 +975,13 @@
     } else if (m.type === 'reglages' && c) {
       var peutRetirer = window.BS_SERVER && window.BS_SERVER.user && window.BS_SERVER.user.role === 'admin';
       corps = '<h2>Réglages du groupe</h2>' +
-        '<label class="bsm-lbl">Nom du groupe<input class="input" name="nom" maxlength="60" value="' + esc(c.name) + '" autofocus></label>' +
+        imageGroupe(m.photo || (c.photo ? photoGroupe(c) : ''), c.photo ? 'retirer' : '', c.name) +
+        '<label class="bsm-lbl">Nom du groupe<input class="input" name="nom" maxlength="60" value="' + esc(m.nom != null ? m.nom : c.name) + '" autofocus></label>' +
         '<div class="bsm-lbl">Membres</div><div class="bsm-pick">' + (c.members || []).map(function (id) {
           return '<div class="bsm-pick-i">' + avatar(id, nomDe(id)) + '<span>' + esc(nomDe(id)) + (id === S.me ? ' <small>vous</small>' : '') + (id === c.createdBy ? ' <small>créateur</small>' : '') + '</span>' +
             (peutRetirer && id !== S.me ? '<button type="button" class="btn btn-ghost btn-sm" data-retirer="' + esc(id) + '">Retirer</button>' : '') + '</div>';
         }).join('') + '</div>' +
-        '<div class="bsm-lbl">Ajouter des membres</div>' + cases([], c.members || []) +
+        '<div class="bsm-lbl">Ajouter des membres</div>' + cases(m.sel || [], c.members || []) +
         '<div class="bsm-modal-foot"><button type="button" class="btn btn-danger btn-md" data-act="quitter-groupe">Quitter le groupe</button><span class="grow"></span><button type="button" class="btn btn-secondary btn-md" data-act="fermer">Annuler</button><button type="submit" class="btn btn-primary btn-md">Enregistrer</button></div>';
     } else if (m.type === 'organigramme') {
       var admin = window.BS_SERVER && window.BS_SERVER.user && window.BS_SERVER.user.role === 'admin';
@@ -1015,6 +1124,9 @@
         return;
       }
       if ((id = b.getAttribute('data-retirer'))) { modifierGroupe({ remove: [id] }, false); return; }
+      if ((id = b.getAttribute('data-suppr'))) { supprimerMessage(id); return; }
+      if ((id = b.getAttribute('data-reagir'))) { reagir(b.getAttribute('data-mid'), id); return; }
+      if ((id = b.getAttribute('data-reag'))) { S.reagir = S.reagir === Number(id) ? null : Number(id); S.reagirTout = false; rendre(); return; }
       if ((id = b.getAttribute('data-visio'))) { Appel.rejoindre(id); return; }
       if ((id = b.getAttribute('data-appeler'))) {
         api('POST', '/directs', { userId: id }).then(function (r) { S.convs[r.conversation.id] = r.conversation; Appel.rejoindre(r.conversation.id); })
@@ -1024,6 +1136,7 @@
       var act = b.getAttribute('data-act');
       if (act === 'organigramme') { orgV.auto = true; S.modal = { type: 'organigramme' }; rendre(); return; }
       if (act === 'regler-equipe') { S.modal = null; location.hash = '#/settings'; if (window.bsEquipe && window.bsEquipe.ouvrirEquipe) window.bsEquipe.ouvrirEquipe(); return; }
+      if (act === 'reactions-tout') { S.reagirTout = true; rendre(); return; }
       if (act === 'emojis') { S.emojis = !S.emojis; rendre(); var ti = root.querySelector('.bsm-input'); if (ti) ti.focus(); return; }
       if (act === 'joindre') { root.querySelector('.bsm-fichier').click(); return; }
       if (act === 'retour') { S.mobileListe = true; rendre(); }
@@ -1031,6 +1144,10 @@
       else if (act === 'direct') { S.modal = { type: 'direct' }; rendre(); }
       else if (act === 'reglages') { S.modal = { type: 'reglages', conv: S.actif }; rendre(); }
       else if (act === 'fermer') { S.modal = null; rendre(); }
+      else if (act === 'photo-retirer') {
+        if (S.modal.photo) { S.modal.photo = ''; rendre(); }
+        else if (S.modal.type === 'reglages') photoDuGroupe(S.modal.conv, null);
+      }
       else if (act === 'quitter-groupe') {
         if (confirm('Quitter ce groupe ? Vous ne verrez plus ses messages.')) modifierGroupe({ remove: [S.me] }, true);
       }
@@ -1046,7 +1163,11 @@
       if (!f.classList.contains('bsm-modal')) return;
       var nom = f.querySelector('[name=nom]'), sel = [].slice.call(f.querySelectorAll('[name=m]:checked:not(:disabled)')).map(function (x) { return x.value; });
       if (S.modal.type === 'groupe') {
-        api('POST', '/groupes', { name: nom.value, members: sel }).then(function (r) { S.convs[r.conversation.id] = r.conversation; S.modal = null; aller(r.conversation.id); })
+        var image = S.modal.photo;
+        api('POST', '/groupes', { name: nom.value, members: sel }).then(function (r) {
+          S.convs[r.conversation.id] = r.conversation; S.modal = null; aller(r.conversation.id);
+          if (image) api('PUT', '/groupes/' + encodeURIComponent(r.conversation.id) + '/photo', { image: image }).then(function (x) { S.convs[x.conversation.id] = x.conversation; rendre(); }).catch(function () {});
+        })
           .catch(function (e) { S.modal.err = e.message; rendre(); });
       } else if (S.modal.type === 'reglages') modifierGroupe({ name: nom.value, add: sel }, true);
     });
@@ -1060,6 +1181,16 @@
     });
     root.addEventListener('change', function (ev) {
       if (ev.target.classList && ev.target.classList.contains('bsm-fichier')) { envoyerFichiers(ev.target.files); ev.target.value = ''; }
+      if (ev.target.classList && ev.target.classList.contains('bsm-gfichier') && S.modal) {
+        var f = ev.target.files[0], md = S.modal;
+        garderSaisie(md);
+        md.photoEnCours = true; md.err = ''; rendre();
+        reduireImage(f).then(function (url) {
+          md.photoEnCours = false;
+          if (md.type === 'reglages') photoDuGroupe(md.conv, url);
+          else { md.photo = url; rendre(); }
+        }).catch(function (e) { md.photoEnCours = false; md.err = e.message; rendre(); });
+      }
     });
     root.addEventListener('paste', function (ev) {
       if (!ev.target.classList || !ev.target.classList.contains('bsm-input')) return;
@@ -1083,6 +1214,10 @@
     // Le sélecteur d'émojis se ferme quand on clique ailleurs.
     document.addEventListener('pointerdown', function (ev) {
       if (S.emojis && !(ev.target.closest && ev.target.closest('.bsm-emojis,[data-act="emojis"]'))) { S.emojis = false; rendre(); }
+      if (S.reagir && !(ev.target.closest && ev.target.closest('.bsm-palette,[data-reag],.bsm-reac'))) { S.reagir = null; S.reagirTout = false; rendre(); }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && S.reagir && !S.modal) { S.reagir = null; S.reagirTout = false; rendre(); }
     });
     root.addEventListener('input', function (ev) {
       var t = ev.target;
@@ -1092,6 +1227,22 @@
     root.addEventListener('scroll', function (ev) {
       if (ev.target.classList && ev.target.classList.contains('bsm-scroll') && ev.target.scrollTop < 40 && S.more[S.actif]) plusAnciens();
     }, true);
+  }
+  // Le choix d'une image redessine la fenêtre : on garde le nom tapé et les membres cochés.
+  function garderSaisie(md) {
+    var f = document.querySelector('.bsm-modal form') || document.querySelector('.bsm-modal');
+    if (!f) return;
+    var nom = f.querySelector('[name=nom]');
+    if (nom) md.nom = nom.value;
+    md.sel = [].map.call(f.querySelectorAll('input[name=m]:checked:not(:disabled)'), function (i) { return i.value; });
+  }
+  // Réglages du groupe : l'image est enregistrée tout de suite (sans attendre « Enregistrer »).
+  function photoDuGroupe(id, url) {
+    var md = S.modal;
+    if (md) garderSaisie(md);
+    (url ? api('PUT', '/groupes/' + encodeURIComponent(id) + '/photo', { image: url }) : api('DELETE', '/groupes/' + encodeURIComponent(id) + '/photo'))
+      .then(function (r) { S.convs[id] = r.conversation; if (md) md.photo = ''; rendre(); })
+      .catch(function (e) { if (S.modal) S.modal.err = e.message; rendre(); });
   }
   function modifierGroupe(changes, fermer) {
     var id = S.modal ? S.modal.conv : S.actif;
@@ -1386,6 +1537,43 @@
     '.bsm-msg{display:flex;align-items:flex-end;gap:9px;max-width:min(680px,86%);margin-top:8px}',
     '.bsm-msg.suite{margin-top:0}',
     '.bsm-av.ph{background:var(--ph) center/cover no-repeat;border-radius:50%!important}',
+    '.bsm-av.ph.gph{border-radius:12px!important}',
+    '.bsm-av.xl.ph.gph{border-radius:26px!important}',
+    '.bsm-gimg{display:flex;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--surface-2)}',
+    '.bsm-gimg .bsm-av.xl{width:72px;height:72px;border-radius:22px}',
+    '.bsm-gimg-t{display:flex;flex-direction:column;gap:2px;min-width:0}',
+    '.bsm-gimg-t b{font-size:.95em}',
+    '.bsm-gimg-t>span{font-size:.8em;color:var(--text-3)}',
+    '.bsm-gimg-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}',
+    '.bsm-gimg-b label{cursor:pointer}',
+    '.bsm-suppr{align-self:center;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;border:0;background:transparent;color:var(--text-3);cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}',
+    '.bsm-msg:hover .bsm-suppr,.bsm-suppr:focus-visible{opacity:1}',
+    '.bsm-suppr:hover{background:color-mix(in srgb,#ef4444 14%,transparent);color:#ef4444}',
+    '@media (hover:none){.bsm-suppr{opacity:.55}}',
+    '.bsm-col{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0}',
+    '.bsm-msg.moi .bsm-col{align-items:flex-end}',
+    '.bsm-reag{align-self:center;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;border:0;background:transparent;color:var(--text-3);cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}',
+    '.bsm-msg:hover .bsm-reag,.bsm-reag:focus-visible,.bsm-reag.on{opacity:1}',
+    '.bsm-reag:hover,.bsm-reag.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-text,var(--accent))}',
+    '@media (hover:none){.bsm-reag{opacity:.55}}',
+    '.bsm-reacs{display:flex;flex-wrap:wrap;gap:4px;margin-top:-6px;padding:0 8px;position:relative;z-index:1}',
+    '.bsm-reac{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:.82em;cursor:pointer;box-shadow:0 2px 6px -3px rgb(0 0 0/.35);transition:transform .12s,border-color .15s}',
+    '.bsm-reac span{font-size:1.05em;line-height:1}',
+    '.bsm-reac b{font-size:.86em;font-weight:700;color:var(--text-2)}',
+    '.bsm-reac:hover{transform:scale(1.06)}',
+    '.bsm-reac.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}',
+    '.bsm-reac.on b{color:var(--accent-text,var(--accent))}',
+    '.bsm-palette{position:absolute;bottom:calc(100% + 6px);left:0;z-index:20;display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--surface);border:1px solid var(--border);box-shadow:0 14px 34px -12px rgb(0 0 0/.45);animation:bsm-pal .16s ease-out}',
+    '.bsm-msg.moi .bsm-palette{left:auto;right:0}',
+    '.bsm-palette button{width:34px;height:34px;border-radius:50%;border:0;background:transparent;font-size:1.25em;line-height:1;cursor:pointer;display:grid;place-items:center;color:var(--text-2);transition:transform .12s,background .12s}',
+    '.bsm-palette button:hover{transform:scale(1.22);background:var(--surface-2)}',
+    '.bsm-palette button.on{background:color-mix(in srgb,var(--accent) 20%,transparent)}',
+    '.bsm-palette.tout{display:block;width:min(330px,80vw);max-height:260px;overflow-y:auto;border-radius:16px;padding:8px}',
+    '.bsm-palette.tout .bsm-emo-g>span{display:block;font-size:.7em;font-weight:700;color:var(--text-3);margin:4px 4px 2px;text-transform:uppercase;letter-spacing:.04em}',
+    '.bsm-palette.tout .bsm-emo-g>div{display:flex;flex-wrap:wrap}',
+    '.bsm-palette.tout button{width:36px;height:36px}',
+    '@keyframes bsm-pal{from{opacity:0;transform:translateY(4px) scale(.92)}to{opacity:1;transform:none}}',
+    '@media (prefers-reduced-motion:reduce){.bsm-palette{animation:none}.bsm-palette button:hover,.bsm-reac:hover{transform:none}}',
     '.bsm-msg .bsm-av{width:30px;height:30px;border-radius:10px;font-size:.66em}',
     '.bsm-av-sp{width:30px;flex:none}',
     '.bsm-msg.moi{align-self:flex-end;flex-direction:row-reverse}',
@@ -1563,7 +1751,7 @@
     '.bsm-lbl{display:flex;flex-direction:column;gap:6px;font-size:.84em;font-weight:600;color:var(--text-2)}',
     '.bsm-pick{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}',
     '.bsm-pick-i{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);text-align:left;cursor:pointer;width:100%}',
-    '.bsm-pick-i span{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:600;font-size:.92em}',
+    '.bsm-pick-i>span:not(.bsm-av){flex:1;min-width:0;display:flex;flex-direction:column;font-weight:600;font-size:.92em}',
     '.bsm-pick-i small{font-weight:500;color:var(--text-3);font-size:.8em}',
     '.bsm-pick-i input{width:18px;height:18px;accent-color:var(--accent)}',
     '.bsm-pick-i.deja{opacity:.6;cursor:default}',

@@ -1,0 +1,26 @@
+import 'server-only';
+import { hit } from '@/lib/auth/rate-limit';
+import { clientIp } from '@/lib/server/context';
+
+// Plafonds des appels coûteux (voix ElevenLabs, analyse Claude, exports). Par compte quand on le connaît,
+// sinon par adresse IP. Une seule instance aujourd'hui : le compteur vit en mémoire (voir rate-limit.ts).
+export const LIMITS = {
+  simulationStart: { limit: 12, windowMs: 10 * 60_000 },
+  reanalysis: { limit: 10, windowMs: 60 * 60_000 },
+  recording: { limit: 60, windowMs: 10 * 60_000 },
+  export: { limit: 20, windowMs: 10 * 60_000 },
+  demoAudio: { limit: 120, windowMs: 10 * 60_000 },
+  demoVoices: { limit: 60, windowMs: 60_000 },
+} as const;
+
+export type LimitName = keyof typeof LIMITS;
+
+export async function allow(name: LimitName, who?: string): Promise<boolean> {
+  const { limit, windowMs } = LIMITS[name];
+  return hit(`${name}:${who ?? `ip:${await clientIp()}`}`, limit, windowMs);
+}
+
+// Réponse 429 des routes d'API, avec le délai à attendre.
+export function tooMany(name: LimitName): Response {
+  return new Response(null, { status: 429, headers: { 'retry-after': String(Math.ceil(LIMITS[name].windowMs / 1000)), 'cache-control': 'no-store' } });
+}

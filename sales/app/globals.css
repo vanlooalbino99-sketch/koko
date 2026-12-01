@@ -1,0 +1,529 @@
+@import 'tailwindcss';
+
+/* Thème sombre Blackstart : surfaces graphite, accent violet, second accent turquoise. Contrastes AA vérifiés
+   sur les textes (foreground et muted-foreground sur background et surface). */
+:root {
+  --background: #0c0d11;
+  --surface: #15161c;
+  --surface-2: #1c1d24;
+  --foreground: #eceef3;
+  --muted-foreground: #9a9eac;
+  --primary: #7b6cff;
+  --primary-foreground: #ffffff;
+  --teal: #3fe0b5;
+  --success: #3fe0b5;
+  --warning: #fbbf24;
+  --destructive: #f87171;
+  --border: #24252e;
+  --input: #2e303a;
+  --ring: #8f82ff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-teal: var(--teal);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 40%, transparent);
+  }
+}
+
+.select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a1b7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Halo discret derrière les en-têtes de page. */
+.glow {
+  background:
+    radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 60%),
+    radial-gradient(40% 90% at 100% 0%, color-mix(in srgb, var(--teal) 10%, transparent), transparent 60%);
+}
+
+/* Écran d'appel en direct : noir neutre, accent vert d'eau, dégradé vert → bleu sur les actions principales.
+   Contrastes AA : muted (#8c939e) sur fond (#0b0d10) ≈ 6:1. */
+.theme-vox {
+  --background: #0b0d10;
+  --surface: #111418;
+  --surface-2: #181b20;
+  --foreground: #eceef2;
+  --muted-foreground: #8c939e;
+  --teal: #2fd8a8;
+  --success: #2fd8a8;
+  --warning: #f5b544;
+  --destructive: #f2716b;
+  --border: #22262d;
+  --input: #2b3038;
+  --ring: #2fd8a8;
+  --vox-blue: #3d7bfa;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.vox-gradient {
+  background-image: linear-gradient(90deg, #17c08a, #2f7bf5);
+}
+
+/* Cadre du visualiseur : liseré dégradé vert → bleu. */
+.vox-frame {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#0c1012, #0c1012) padding-box,
+    linear-gradient(135deg, #2fd8a8, #24313b 40%, #24313b 60%, #3d7bfa) border-box;
+}
+
+.vox-dots {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.09) 1px, transparent 1.3px);
+  background-size: 7px 7px;
+  mask-image: radial-gradient(60% 75% at 50% 45%, #000 20%, transparent 80%);
+}
+
+.vox-glow {
+  background: radial-gradient(closest-side, rgb(47 216 168 / 0.36), rgb(47 216 168 / 0.1) 55%, transparent);
+  transform: scale(calc(0.85 + var(--level, 0) * 0.35));
+  transition: transform 120ms linear;
+}
+
+.vox-talk-card {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(47 216 168 / 0.28), transparent 60%),
+    radial-gradient(100% 80% at 100% 100%, rgb(61 123 250 / 0.14), transparent 65%),
+    var(--surface);
+}
+
+/* Pages claires (rapport de session, réglages) : blanc, lavande et violet. Contrastes AA vérifiés sur blanc :
+   muted 6:1, primary 5.6:1, teal 4.9:1, warning 5.3:1, destructive 5:1. */
+.theme-light {
+  --background: #f4f2fa;
+  --surface: #ffffff;
+  --surface-2: #f6f5fb;
+  --foreground: #1d1b2c;
+  --muted-foreground: #5d6074;
+  --primary: #6a47e6;
+  --primary-foreground: #ffffff;
+  --teal: #0a7f5f;
+  --success: #0a7f5f;
+  --warning: #9a5c00;
+  --destructive: #c8304f;
+  --border: #e8e6f0;
+  --input: #d9d6e6;
+  --ring: #7c5cf0;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.theme-settings {
+  --background: #f3f4f7;
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --foreground: #17181c;
+  --muted-foreground: #62666f;
+  --primary: #1a5cf0;
+  --primary-foreground: #ffffff;
+  --teal: #0a7f5f;
+  --success: #0a7f5f;
+  --warning: #9a5c00;
+  --destructive: #c8304f;
+  --border: #e6e7ec;
+  --input: #d8dae1;
+  --ring: #4c84ff;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@media print {
+  .theme-light {
+    background: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Espace d'entraînement et cockpit (maquette « RevenuePulse ») : graphite bleuté, panneaux #161a23, cartes
+   #1d212c, police Outfit. Contrastes AA vérifiés : muted (#9aa1b2) sur carte ≈ 6,4:1. */
+.theme-pulse {
+  --background: #0f1218;
+  --panel: #161a23;
+  --surface: #1d212c;
+  --surface-2: #252a36;
+  --foreground: #eef0f5;
+  --muted-foreground: #9aa1b2;
+  --primary: #5c55f0;
+  --border: #272c38;
+  --input: #2f3542;
+  --ring: #7d76ff;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Outfit Variable', var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: normal;
+}
+
+/* Animations des graphiques : entrée douce, puis mouvement lent pour la vague, l'entonnoir et les bulles. */
+@keyframes bs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes bs-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes bs-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bs-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes bs-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bs-draw {
+  from {
+    stroke-dashoffset: var(--len, 400);
+  }
+}
+@keyframes bs-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes bs-twinkle {
+  0%,
+  100% {
+    opacity: var(--o, 1);
+  }
+  50% {
+    opacity: calc(var(--o, 1) * 0.45);
+  }
+}
+@keyframes bs-needle {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+@keyframes bs-unroll {
+  from {
+    opacity: 0.3;
+    transform: scaleX(0.04);
+  }
+}
+.bs-rise {
+  animation: bs-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.bs-grow-y {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bs-grow-y 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.bs-grow-x {
+  transform-origin: left;
+  animation: bs-grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.bs-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bs-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1.1) both;
+}
+.bs-fade {
+  animation: bs-fade 0.8s ease both;
+}
+.bs-draw {
+  stroke-dasharray: var(--len, 400);
+  animation: bs-draw 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+/* Anneau de score de l'Intelligence IA : le trait se dessine jusqu'au score (dasharray posé par le composant). */
+.bs-ring-draw {
+  animation: bs-draw 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+.bs-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bs-float 6s ease-in-out infinite;
+}
+.bs-twinkle {
+  animation: bs-twinkle 3.2s ease-in-out infinite;
+}
+.bs-needle {
+  transform-box: view-box;
+  animation: bs-needle 1.4s cubic-bezier(0.25, 0.8, 0.25, 1.05) both;
+}
+@keyframes bs-glow {
+  50% {
+    filter: drop-shadow(0 0 7px rgba(200, 175, 255, 0.7)) drop-shadow(0 0 22px rgba(130, 115, 255, 0.55))
+      drop-shadow(0 0 34px rgba(70, 220, 240, 0.32));
+  }
+}
+/* Halo de l'anneau de verre : il respire lentement. */
+.bs-glow {
+  filter: drop-shadow(0 0 5px rgba(190, 160, 255, 0.5)) drop-shadow(0 0 16px rgba(120, 110, 255, 0.4))
+    drop-shadow(0 0 26px rgba(70, 220, 240, 0.2));
+  animation: bs-glow 5s ease-in-out infinite;
+}
+.bs-unroll {
+  transform-box: view-box;
+  transform-origin: left;
+  animation: bs-unroll 1.6s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-rise,
+  .bs-grow-y,
+  .bs-grow-x,
+  .bs-pop,
+  .bs-fade,
+  .bs-draw,
+  .bs-ring-draw,
+  .bs-float,
+  .bs-twinkle,
+  .bs-needle,
+  .bs-glow,
+  .bs-unroll {
+    animation: none;
+  }
+  /* Ondulation et reflet de l'entonnoir (animations SVG) : retirés, la bande fixe reste. */
+  .bs-flow {
+    display: none;
+  }
+}
+
+/* Accueil public (maquette d'albino) : fond nuit, halo violet, boutons en dégradé, aperçu incliné. */
+@layer components {
+.landing {
+  background:
+    radial-gradient(60% 55% at 78% 30%, rgb(91 64 255 / 0.18), transparent 70%),
+    radial-gradient(40% 40% at 100% 0%, rgb(61 90 254 / 0.16), transparent 70%),
+    #070912;
+}
+.landing-accent-text {
+  background: linear-gradient(100deg, #b49cff 0%, #8b5cf6 45%, #5b6cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.landing-btn,
+.landing-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    filter 0.15s,
+    transform 0.15s,
+    background-color 0.15s;
+}
+.landing-btn {
+  color: #fff;
+  background: linear-gradient(100deg, #8a6cff, #6d4dff);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 14px 34px -14px #7c5cff;
+}
+.landing-btn:hover {
+  filter: brightness(1.08);
+}
+.landing-btn-ghost {
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.03);
+}
+.landing-btn-ghost:hover {
+  background: rgb(255 255 255 / 0.07);
+}
+.landing-glow {
+  position: absolute;
+  inset: -10% -10% auto 40%;
+  height: 720px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(124 92 255 / 0.32), transparent);
+  filter: blur(30px);
+}
+.landing-tile {
+  background: linear-gradient(145deg, #4f6bff, #5b3bd6);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 10px 26px -12px #5b5cff;
+}
+.landing-stage {
+  perspective: 1800px;
+}
+.landing-screen {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid rgb(129 140 248 / 0.35);
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.06), transparent 40%),
+    linear-gradient(180deg, #0d1226, #0a0d1c);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.03) inset,
+    0 40px 90px -30px rgb(76 60 255 / 0.65),
+    0 0 60px -10px rgb(99 102 241 / 0.35);
+  transform: rotateY(-13deg) rotateX(5deg) rotateZ(-1.5deg);
+  transform-origin: 30% 50%;
+}
+.landing-mic {
+  background: radial-gradient(circle at 50% 40%, #4c45e8, #241c7a);
+  box-shadow:
+    0 0 0 3px rgb(129 140 248 / 0.55),
+    0 0 0 8px rgb(99 102 241 / 0.12),
+    0 0 34px 6px rgb(99 102 241 / 0.55);
+}
+.landing-wave {
+  background: linear-gradient(180deg, #a78bfa, #6366f1);
+  animation: landing-wave 1.4s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+@keyframes landing-wave {
+  from {
+    transform: scaleY(0.55);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (max-width: 1023px) {
+  .landing-screen {
+    transform: none;
+  }
+}
+@media (max-width: 639px) {
+  .landing-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-wave {
+    animation: none;
+  }
+}
+}
+
+/* Bulle des graphiques (components/charts/chart-tips.tsx) et zones de survol posées par les graphiques. */
+.bs-chart-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
+  max-width: 260px;
+  padding: 8px 11px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 10px;
+  background: rgb(16 18 28 / 0.94);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  color: #eef0f5;
+  font-size: 12px;
+  line-height: 1.35;
+  backdrop-filter: blur(8px);
+}
+.bs-chart-tip-title {
+  color: #9aa1b2;
+  font-size: 11px;
+}
+.bs-chart-tip-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bs-chart-tip-detail {
+  color: #c9cdd8;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+/* Colonne invisible d'un graphique : éclaircie au survol pour montrer la tranche lue. */
+.bs-tip-col {
+  fill: transparent;
+  transition: fill 0.15s ease;
+}
+.bs-tip-col:hover {
+  fill: rgb(255 255 255 / 0.07);
+}
+.bs-tip-col-light:hover {
+  fill: rgb(106 71 230 / 0.07);
+}
+/* Part d'anneau, tuile ou point survolé : un peu plus lumineux. */
+[data-tip].bs-tip-hit {
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+[data-tip].bs-tip-hit:hover {
+  filter: brightness(1.18) saturate(1.1);
+}
+
+/* Barre de navigation (components/shell/nav-progress.tsx) : avance vite puis ralentit, se remplit à l'arrivée. */
+.bs-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  height: 2.5px;
+  width: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #6c63ff, #5aa9ff, #3fe0b5);
+  box-shadow: 0 0 10px rgb(108 99 255 / 0.6);
+  pointer-events: none;
+}
+.bs-nav-running {
+  animation: bs-nav-run 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+.bs-nav-done {
+  transform: scaleX(1);
+  opacity: 0;
+  transition: opacity 0.3s ease 0.05s;
+}
+@keyframes bs-nav-run {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}

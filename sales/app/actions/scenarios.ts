@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getDb } from '@/lib/server/db';
-import { SKILLS } from '@/lib/domain';
+import { SKILLS, TRAITS } from '@/lib/domain';
 import { echo, fieldErrorsFrom, type FormState } from '@/lib/forms';
 import { ScenarioInputSchema, splitLines } from '@/lib/scenarios/content';
 import { format } from '@/lib/i18n';
@@ -14,6 +14,12 @@ import { listVoices } from '@/lib/voice/catalog';
 function text(formData: FormData, key: string) {
   const v = formData.get(key);
   return typeof v === 'string' ? v : '';
+}
+
+// Une case cochée par comportement (« trait.chatty ») ; aucune case : pas de comportement particulier.
+function traitsFrom(formData: FormData) {
+  const traits = TRAITS.filter((t) => formData.get(`trait.${t}`) === 'on');
+  return traits.length ? traits : undefined;
 }
 
 // Le formulaire est à plat (« prospect.name ») ; on reconstruit l'objet attendu par le schéma.
@@ -40,6 +46,8 @@ function readScenario(formData: FormData) {
         companySize: text(formData, 'prospect.companySize'),
         personality: text(formData, 'prospect.personality'),
         decisionPower: text(formData, 'prospect.decisionPower'),
+        manners: text(formData, 'prospect.manners') || undefined,
+        traits: traitsFrom(formData),
         publicProfile: text(formData, 'prospect.publicProfile'),
       },
       voiceId: text(formData, 'voiceId').trim() || undefined,
@@ -63,7 +71,8 @@ function invalid(error: import('zod').ZodError, formData: FormData, t: Awaited<R
     // « meta.title » et « content.prospect.name » deviennent les noms des champs du formulaire.
     fieldErrors: Object.fromEntries(
       Object.entries(
-        fieldErrorsFrom(error, (issue) => (issue.message === 'skill_weights_empty' ? t.form.skillWeightsError : t.common.required)),
+        fieldErrorsFrom(error, (issue) =>
+          issue.message === 'skill_weights_empty' ? t.form.skillWeightsError : issue.message === 'traits_too_many' ? t.form.traitsTooMany : t.common.required),
       ).map(([k, v]) => [k.replace(/^(meta|content)\./, ''), v]),
     ),
     values: echo(formData),

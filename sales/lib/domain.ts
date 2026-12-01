@@ -50,6 +50,27 @@ export const PERSONALITIES = [
 ] as const;
 export type Personality = (typeof PERSONALITIES)[number];
 
+// Langage du prospect, du plus courtois au plus grossier. « standard » : agacé mais correct (le comportement
+// d'avant ce réglage, et celui des scénarios qui ne le précisent pas).
+export const MANNERS = ['polite', 'standard', 'foul_mouthed', 'abusive'] as const;
+export type Manners = (typeof MANNERS)[number];
+
+// Comportements humains qu'on peut cumuler sur un prospect (3 au plus), pour des appels plus réalistes.
+export const TRAITS = [
+  'chatty',
+  'distracted',
+  'bad_line',
+  'interrupts',
+  'sarcastic',
+  'fake_yes',
+  'bluffer',
+  'suspicious',
+  'bad_day',
+  'joker',
+] as const;
+export type Trait = (typeof TRAITS)[number];
+export const MAX_TRAITS = 3;
+
 export const DECISION_POWERS = ['decider', 'influencer', 'committee'] as const;
 export type DecisionPower = (typeof DECISION_POWERS)[number];
 

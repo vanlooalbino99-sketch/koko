@@ -86,6 +86,8 @@ export type VoxStatic = {
     objective: string;
     context: string;
     chips: string[];
+    // Prospect qui jure ou insulte : prévenu avant l'appel.
+    warning?: string | null;
     prospect: { name: string; role: string; company: string; publicProfile: string };
     offer: { name: string; price: string };
     memo: { steps: string[]; criteria: string[] };
@@ -398,6 +400,11 @@ function Brief({ data }: { data: VoxStatic }) {
           </li>
         ))}
       </ul>
+      {s.warning && (
+        <p role="note" className="mt-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] text-foreground/90">
+          {s.warning}
+        </p>
+      )}
       {data.drill && <DrillCard data={data} />}
     </section>
   );

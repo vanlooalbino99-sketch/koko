@@ -372,13 +372,13 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   assert.equal(await recommended.count(), 3);
   await shot(page, '03-dashboard');
 
-  // Catalogue : 24 scénarios, filtre par langue, recherche.
+  // Catalogue : 26 scénarios, filtre par langue, recherche.
   await page.getByRole('link', { name: 'Scénarios', exact: true }).first().click();
   await page.waitForURL(`${BASE}/scenarios`);
-  await assert.doesNotReject(page.getByText('24 scénarios').waitFor());
+  await assert.doesNotReject(page.getByText('26 scénarios').waitFor());
   await page.getByLabel("Langue de l'appel").selectOption('fr');
   await page.getByRole('button', { name: 'Filtrer' }).click();
-  await assert.doesNotReject(page.getByText('12 scénarios').waitFor());
+  await assert.doesNotReject(page.getByText('13 scénarios').waitFor());
   await shot(page, '04-scenarios');
 
   // Un scénario du catalogue ne montre jamais ses informations cachées.
@@ -407,9 +407,18 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.getByLabel('Critères de réussite (un par ligne)').fill('Date de décision obtenue');
   // Voix du prospect choisie parmi les voix du compte ElevenLabs.
   await page.getByLabel('Voix du prospect').selectOption('voixCharlotte1');
+  // Langage et comportements humains : 3 au plus, les autres cases se grisent.
+  await page.getByLabel('Langage du prospect').selectOption('abusive');
+  for (const trait of ['Bavard, raconte sa vie', 'Bluffe', 'Dit oui pour se débarrasser de vous']) await page.getByLabel(trait).check();
+  assert.equal(await page.getByLabel('Blagueur').isDisabled(), true, 'pas de quatrième comportement');
+  await page.getByLabel('Dit oui pour se débarrasser de vous').uncheck();
+  assert.equal(await page.getByLabel('Blagueur').isDisabled(), false);
+  await shot(page, '05b-langage-et-comportements');
   await page.getByRole('button', { name: 'Créer le scénario' }).click();
   await assert.doesNotReject(page.getByText('Scénario créé.').waitFor());
   assert.equal(await page.getByText('Son associé veut un essai gratuit').count(), 1, 'l\'auteur voit ses infos cachées');
+  await assert.doesNotReject(page.getByText('Grossier, peut vous insulter').waitFor());
+  await assert.doesNotReject(page.getByText('Bavard, raconte sa vie').waitFor());
   assert.equal(await page.getByText(/^poids \d$/).count(), 6, 'pondération par défaut des compétences');
   const privateUrl = page.url().split('?')[0];
   await shot(page, '06-scenario-prive');
@@ -417,6 +426,9 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   // Modification : nouvelle version.
   await page.getByRole('link', { name: 'Modifier' }).click();
   assert.equal(await page.getByLabel('Voix du prospect').inputValue(), 'voixCharlotte1', 'voix enregistrée dans la version');
+  assert.equal(await page.getByLabel('Langage du prospect').inputValue(), 'abusive', 'langage enregistré dans la version');
+  assert.equal(await page.getByLabel('Bluffe').isChecked(), true, 'comportements enregistrés dans la version');
+  assert.equal(await page.getByLabel('Dit oui pour se débarrasser de vous').isChecked(), false);
   await page.getByLabel('Titre').fill('Relance d\'un garage automobile indépendant');
   await page.getByRole('button', { name: 'Enregistrer une nouvelle version' }).click();
   await assert.doesNotReject(page.getByText('Nouvelle version enregistrée.').waitFor());
@@ -527,6 +539,17 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   await page.getByRole('link', { name: /plombier/ }).click();
   await page.getByRole('link', { name: "Démarrer l'appel" }).click();
   await assert.doesNotReject(page.getByText('Essai gratuit : 2 sur 2 appels restants, 5 min maximum chacun').waitFor());
+
+  // Prospect grossier : l'apprenant est prévenu avant de décrocher ; ses comportements restent une surprise.
+  await page.goto(`${BASE}/scenarios?language=fr`);
+  await page.getByRole('link', { name: /garagiste à bout/ }).click();
+  await assert.doesNotReject(page.getByText('Grossier, peut vous insulter').waitFor());
+  assert.equal(await page.getByText('Coupe la parole').count(), 0, 'les comportements ne sont pas montrés à l\'apprenant');
+  await page.getByRole('link', { name: "Démarrer l'appel" }).click();
+  await page.waitForURL(/\/call$/);
+  await assert.doesNotReject(page.getByText('Ce prospect est grossier : il peut jurer et vous insulter.', { exact: false }).waitFor());
+  assert.equal((await page.content()).includes('Coupe la parole'), false);
+  await shot(page, '09d-appel-prospect-grossier');
 
   // Écran en pleine conversation (aperçu des tests) : mêmes mesures que pendant un vrai appel.
   await page.setViewportSize({ width: 1440, height: 1024 });

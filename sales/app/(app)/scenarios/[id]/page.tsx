@@ -181,7 +181,23 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
               <dd className="text-right">{t.enums.personality[content.prospect.personality as Personality]}</dd>
               <dt className="text-muted-foreground">{s.decisionPower}</dt>
               <dd className="text-right">{t.enums.decisionPower[content.prospect.decisionPower as DecisionPower]}</dd>
+              <dt className="text-muted-foreground">{s.manners}</dt>
+              <dd className="text-right">{t.enums.manners[content.prospect.manners ?? 'standard']}</dd>
             </dl>
+            {/* Comportements : seuls les auteurs les reçoivent (publicContent les retire pour l'apprenant). */}
+            {content.prospect.traits && content.prospect.traits.length > 0 && (
+              <div className="grid gap-2">
+                <p className="text-sm font-medium">{s.traits}</p>
+                <ul className="flex flex-wrap gap-2">
+                  {content.prospect.traits.map((trait) => (
+                    <li key={trait} className="rounded-md border border-border px-2.5 py-1 text-xs">
+                      {t.enums.trait[trait]}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted-foreground">{s.traitsHint}</p>
+              </div>
+            )}
             {content.prospect.publicProfile && <Block title={s.beforeCall}>{content.prospect.publicProfile}</Block>}
           </Card>
           <Card className="grid gap-3">

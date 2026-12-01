@@ -8,6 +8,7 @@ import { Input, Select, Textarea } from '@/components/ui/input';
 import { initialFormState, type FormState } from '@/lib/forms';
 
 type Option = { value: string; label: string };
+type TraitOption = Option & { hint: string };
 export type VoiceOption = { id: string; name: string; previewUrl: string | null; hint: string };
 export type ScenarioFormValues = Record<string, string>;
 export type ScenarioFormLabels = Record<string, string>;
@@ -19,14 +20,16 @@ export function ScenarioForm({
   labels,
   options,
   skills,
+  traits,
   voices = [],
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   id?: string;
   initial: ScenarioFormValues;
   labels: ScenarioFormLabels;
-  options: Record<'family' | 'difficulty' | 'language' | 'channel' | 'personality' | 'decisionPower', Option[]>;
+  options: Record<'family' | 'difficulty' | 'language' | 'channel' | 'personality' | 'decisionPower' | 'manners', Option[]>;
   skills: Option[];
+  traits: TraitOption[];
   voices?: VoiceOption[];
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
@@ -47,8 +50,8 @@ export function ScenarioForm({
       }
     </Field>
   );
-  const select = (name: keyof typeof options, label: string, field: string = name) => (
-    <Field id={field} label={label} error={errors[field]}>
+  const select = (name: keyof typeof options, label: string, field: string = name, hint?: string) => (
+    <Field id={field} label={label} hint={hint} error={errors[field]}>
       {(p) => (
         <Select {...p} name={field} defaultValue={value(field)} required>
           {options[name].map((o) => (
@@ -111,6 +114,8 @@ export function ScenarioForm({
             {select('personality', labels.personality, 'prospect.personality')}
             {select('decisionPower', labels.decisionPower, 'prospect.decisionPower')}
           </div>
+          {select('manners', labels.manners, 'prospect.manners', labels.mannersHint)}
+          <TraitsField traits={traits} checked={(t) => value(`trait.${t}`) === 'on'} error={errors['prospect.traits']} labels={labels} />
           {text('prospect.publicProfile', labels.publicProfile, { area: true, rows: 2, max: 800 })}
           <VoiceField voices={voices} initial={value('voiceId')} error={errors.voiceId} labels={labels} />
         </>,
@@ -158,6 +163,64 @@ export function ScenarioForm({
         {pending && <Loader2 className="animate-spin" />} {id ? labels.update : labels.create}
       </Button>
     </form>
+  );
+}
+
+// Comportements humains du prospect : cases à cocher, 3 au plus (au-delà, les autres cases se grisent).
+function TraitsField({
+  traits,
+  checked,
+  error,
+  labels,
+}: {
+  traits: TraitOption[];
+  checked: (value: string) => boolean;
+  error?: string;
+  labels: ScenarioFormLabels;
+}) {
+  const [picked, setPicked] = useState(() => new Set(traits.filter((t) => checked(t.value)).map((t) => t.value)));
+  const full = picked.size >= 3;
+  return (
+    <fieldset className="grid gap-2" aria-describedby={`traits-hint${error ? ' traits-error' : ''}`}>
+      <legend className="text-sm font-medium">{labels.traits}</legend>
+      <p id="traits-hint" className="text-xs text-muted-foreground">
+        {labels.traitsHint}
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {traits.map((t) => {
+          const on = picked.has(t.value);
+          return (
+            <label
+              key={t.value}
+              className={`flex items-start gap-3 rounded-lg border px-3 py-2 text-sm ${on ? 'border-primary/60 bg-primary/5' : 'border-border'} ${!on && full ? 'opacity-50' : ''}`}
+            >
+              <input
+                type="checkbox"
+                name={`trait.${t.value}`}
+                checked={on}
+                disabled={!on && full}
+                onChange={(e) => {
+                  const next = new Set(picked);
+                  if (e.target.checked) next.add(t.value);
+                  else next.delete(t.value);
+                  setPicked(next);
+                }}
+                className="mt-0.5 size-4 shrink-0 accent-[var(--color-primary)]"
+              />
+              <span className="grid gap-0.5">
+                <span className="font-medium">{t.label}</span>
+                <span className="text-xs text-muted-foreground">{t.hint}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {error && (
+        <p id="traits-error" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </fieldset>
   );
 }
 

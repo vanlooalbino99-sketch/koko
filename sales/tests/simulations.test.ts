@@ -5,7 +5,7 @@ import { simulationAnalyses, simulations, voiceAgents } from '../lib/db/schema.t
 import type { Db } from '../lib/db/client.ts';
 import { getPlayableVersion, listScenarios } from '../lib/scenarios/service.ts';
 import { ScenarioMetaSchema } from '../lib/scenarios/content.ts';
-import { agentPayload } from '../lib/voice/agent-config.ts';
+import { agentPayload, firstMessage, prospectPrompt } from '../lib/voice/agent-config.ts';
 import { guessGender } from '../lib/voice/gender.ts';
 import { withProspectVoice } from '../lib/voice/assign.ts';
 import { completeVoices, pickProspectVoice, prospectVoiceId } from '../lib/voice/voices.ts';
@@ -538,4 +538,67 @@ test('prospect vocal : chaque prospect a sa propre voix, stable et cohérente', 
   // Une voix choisie dans le scénario passe toujours en premier ; sans voix du compte, la voix par défaut.
   assert.equal(agentPayload(meta, { ...playable.content, voiceId: 'voixScenario1' }, version, voices).conversation_config.tts.voice_id, 'voixScenario1');
   assert.equal(pickProspectVoice([], 'fr', { name: 'Marc Lefèvre' }, 'male'), undefined);
+});
+
+test('prospect vocal : langage du poli à l\'insultant, comportements humains, analyse prévenue', async () => {
+  const { auth } = await newUser(db, 'Langage');
+  const scenario = await firstCatalogScenario(auth);
+  const playable = (await getPlayableVersion(db, auth, scenario.id))!;
+  const meta = { ...ScenarioMetaSchema.parse(playable.scenario), language: 'fr' as const, family: 'cold_call' as const };
+  const version = { id: playable.versionId, number: playable.versionNumber };
+  // Le premier scénario du catalogue peut déjà avoir un langage et des comportements : on part d'un prospect neutre.
+  const withProspect = (extra: Record<string, unknown>) => ({
+    ...playable.content,
+    prospect: { ...playable.content.prospect, manners: undefined, traits: undefined, ...extra },
+  });
+
+  // Sans réglage : la règle d'avant (agacé mais correct), aucune section de comportements.
+  const plain = prospectPrompt(meta, withProspect({ manners: undefined, traits: undefined }));
+  assert.match(plain, /never insult the seller personally/);
+  assert.doesNotMatch(plain, /# Your own habits/);
+  assert.match(plain, /never: insults or jokes about origin/);
+
+  const polite = prospectPrompt(meta, withProspect({ manners: 'polite' }));
+  assert.match(polite, /you never swear/);
+  assert.match(polite, /"vous"/);
+
+  const swears = prospectPrompt(meta, withProspect({ manners: 'foul_mouthed' }));
+  assert.match(swears, /putain/);
+  assert.match(swears, /you do not insult the seller personally/);
+
+  const abusive = prospectPrompt(meta, withProspect({ manners: 'abusive' }));
+  assert.match(abusive, /you insult the seller directly/);
+  assert.match(abusive, /connard/);
+  assert.match(abusive, /If the seller is rude or insulting back, you hang up at once/);
+  // Les limites valent pour tous les profils, même le plus grossier.
+  assert.match(abusive, /never: insults or jokes about origin, skin colour, nationality, religion, gender, sexual orientation, disability/);
+  assert.doesNotMatch(abusive, /never insult the seller personally/);
+
+  const habits = prospectPrompt(meta, withProspect({ traits: ['chatty', 'fake_yes', 'suspicious'] }));
+  assert.match(habits, /# Your own habits on this call/);
+  assert.match(habits, /drift off topic/);
+  assert.match(habits, /This empty agreement is not a real next step/);
+  assert.match(habits, /how they got your number/);
+  assert.doesNotMatch(habits, /bad reception/);
+
+  // Ça s'entend dès le « Allô ».
+  assert.match(firstMessage(meta, withProspect({ traits: ['bad_line'] }) as never), /en voiture/);
+  assert.match(firstMessage(meta, withProspect({ traits: ['distracted'] }) as never), /Deux secondes/);
+  assert.equal(firstMessage(meta, withProspect({ manners: 'abusive' }) as never), "Ouais, c'est pour quoi ?");
+  assert.equal(firstMessage(meta, withProspect({}) as never), 'Allô, oui ?');
+
+  // Un prospect qui coupe la parole répond plus vite aux pauses du vendeur.
+  const eager = agentPayload(meta, withProspect({ traits: ['interrupts'], personality: 'analytical' }) as never, version);
+  assert.equal(eager.conversation_config.turn.turn_eagerness, 'eager');
+
+  // Le coach sait que les insultes et les détours faisaient partie de l'exercice.
+  const analysis = analysisPrompt({
+    meta,
+    content: withProspect({ manners: 'abusive', traits: ['chatty'] }) as never,
+    weights: { opening: 3 },
+    transcript: [{ role: 'prospect', text: 'Allô ?', startSeconds: 0 }] as never,
+    feedbackLocale: 'fr',
+  });
+  assert.match(analysis, /manners rude, swears and insults the seller on purpose/);
+  assert.match(analysis, /Prospect habits played on purpose: talkative, drifts off topic/);
 });

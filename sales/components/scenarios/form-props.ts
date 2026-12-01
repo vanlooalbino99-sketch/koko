@@ -1,4 +1,4 @@
-import { CHANNELS, DECISION_POWERS, DIFFICULTIES, FAMILIES, LOCALES, PERSONALITIES, SKILLS, type Locale } from '@/lib/domain';
+import { CHANNELS, DECISION_POWERS, DIFFICULTIES, FAMILIES, LOCALES, MANNERS, PERSONALITIES, SKILLS, TRAITS, type Locale } from '@/lib/domain';
 import type { Dictionary } from '@/lib/i18n';
 import type { Scenario } from '@/lib/db/schema';
 import type { ScenarioContent } from '@/lib/scenarios/content';
@@ -15,8 +15,10 @@ export function scenarioFormProps(t: Dictionary) {
       channel: CHANNELS.map((v) => ({ value: v, label: e.channel[v] })),
       personality: PERSONALITIES.map((v) => ({ value: v, label: e.personality[v] })),
       decisionPower: DECISION_POWERS.map((v) => ({ value: v, label: e.decisionPower[v] })),
+      manners: MANNERS.map((v) => ({ value: v, label: e.manners[v] })),
     },
     skills: SKILLS.map((v) => ({ value: v, label: e.skill[v] })),
+    traits: TRAITS.map((v) => ({ value: v, label: e.trait[v], hint: e.traitHint[v] })),
   };
 }
 
@@ -39,6 +41,7 @@ export function emptyValues(locale: Locale): Record<string, string> {
     estimatedMinutes: '10',
     'prospect.personality': 'skeptical',
     'prospect.decisionPower': 'decider',
+    'prospect.manners': 'standard',
     ...Object.fromEntries(SKILLS.map((s) => [`weight.${s}`, String(DEFAULT_WEIGHTS[s] ?? 0)])),
   };
 }
@@ -66,6 +69,8 @@ export function valuesFrom(scenario: Scenario, content: ScenarioContent): Record
     'prospect.companySize': content.prospect.companySize,
     'prospect.personality': content.prospect.personality,
     'prospect.decisionPower': content.prospect.decisionPower,
+    'prospect.manners': content.prospect.manners ?? 'standard',
+    ...Object.fromEntries((content.prospect.traits ?? []).map((t) => [`trait.${t}`, 'on'])),
     'prospect.publicProfile': content.prospect.publicProfile,
     voiceId: content.voiceId ?? '',
     need: content.need,

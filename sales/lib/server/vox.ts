@@ -69,6 +69,8 @@ export async function voxData(
         t.enums.personality[content.prospect.personality],
         t.enums.decisionPower[content.prospect.decisionPower],
       ],
+      warning:
+        content.prospect.manners === 'abusive' || content.prospect.manners === 'foul_mouthed' ? c.rudeWarning[content.prospect.manners] : null,
       prospect: {
         name: content.prospect.name,
         role: content.prospect.role,

@@ -5,8 +5,11 @@ import {
   DIFFICULTIES,
   FAMILIES,
   LOCALES,
+  MANNERS,
+  MAX_TRAITS,
   PERSONALITIES,
   SKILLS,
+  TRAITS,
 } from '../domain.ts';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
@@ -28,6 +31,9 @@ export const ScenarioContentSchema = z.object({
     companySize: z.string().trim().max(80),
     personality: z.enum(PERSONALITIES),
     decisionPower: z.enum(DECISION_POWERS),
+    // Langage (du poli à l'insultant) et comportements humains : facultatifs, les anciennes versions n'en ont pas.
+    manners: z.enum(MANNERS).optional(),
+    traits: z.array(z.enum(TRAITS)).max(MAX_TRAITS, 'traits_too_many').optional(),
     // Ce que le vendeur sait avant l'appel (visible par l'apprenant).
     publicProfile: z.string().trim().max(800),
   }),
@@ -77,9 +83,14 @@ export function splitLines(value: FormDataEntryValue | null): string[] {
 }
 
 // Version vue par l'apprenant : les informations cachées et les conditions de fin restent côté serveur.
+// Les comportements du prospect (bavard, bluffe…) font partie de la surprise : l'apprenant ne les voit pas. Son
+// langage reste visible, pour que personne ne soit insulté sans avoir été prévenu.
 export function publicContent(content: ScenarioContent): Omit<ScenarioContent, 'hiddenFacts' | 'endConditions'> {
   const rest: Partial<ScenarioContent> = { ...content };
   delete rest.hiddenFacts;
   delete rest.endConditions;
+  const prospect = { ...content.prospect };
+  delete prospect.traits;
+  rest.prospect = prospect;
   return rest as Omit<ScenarioContent, 'hiddenFacts' | 'endConditions'>;
 }

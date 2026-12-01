@@ -10,13 +10,16 @@ type Bilingual = {
   shared: Omit<ScenarioMeta, 'title' | 'summary' | 'industry' | 'language'> & {
     personality: ScenarioContent['prospect']['personality'];
     decisionPower: ScenarioContent['prospect']['decisionPower'];
+    // Langage et comportements humains du prospect : des profils variés d'un scénario à l'autre.
+    manners?: ScenarioContent['prospect']['manners'];
+    traits?: ScenarioContent['prospect']['traits'];
     skillWeights: ScenarioContent['skillWeights'];
   };
   text: Record<Locale, Omit<ScenarioContent, 'skillWeights' | 'prospect'> & {
     title: string;
     summary: string;
     industry: string;
-    prospect: Omit<ScenarioContent['prospect'], 'personality' | 'decisionPower'>;
+    prospect: Omit<ScenarioContent['prospect'], 'personality' | 'decisionPower' | 'manners' | 'traits'>;
   }>;
 };
 
@@ -30,6 +33,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 5,
       personality: 'busy',
       decisionPower: 'decider',
+      traits: ['distracted'],
       skillWeights: { opening: 5, questioning: 3, needs_discovery: 3, objection_handling: 4, closing: 5, clarity: 3 },
     },
     text: {
@@ -126,6 +130,8 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 12,
       personality: 'analytical',
       decisionPower: 'committee',
+      manners: 'polite',
+      traits: ['distracted'],
       skillWeights: { questioning: 5, needs_discovery: 5, qualification: 4, reformulation: 4, active_listening: 4, closing: 3 },
     },
     text: {
@@ -215,6 +221,8 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 10,
       personality: 'price_sensitive',
       decisionPower: 'decider',
+      manners: 'polite',
+      traits: ['bluffer'],
       skillWeights: { objection_handling: 5, value_proposition: 5, active_listening: 3, reformulation: 3, negotiation: 3, closing: 3 },
     },
     text: {
@@ -307,6 +315,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 15,
       personality: 'undecided',
       decisionPower: 'committee',
+      traits: ['fake_yes'],
       skillWeights: { closing: 5, negotiation: 4, objection_handling: 4, qualification: 3, value_proposition: 3, silence_management: 3 },
     },
     text: {
@@ -401,6 +410,8 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 8,
       personality: 'friendly',
       decisionPower: 'influencer',
+      manners: 'polite',
+      traits: ['chatty', 'joker'],
       skillWeights: { qualification: 5, questioning: 4, needs_discovery: 3, active_listening: 3, clarity: 3, closing: 2 },
     },
     text: {
@@ -483,6 +494,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 15,
       personality: 'skeptical',
       decisionPower: 'decider',
+      traits: ['bluffer'],
       skillWeights: { negotiation: 5, value_proposition: 4, objection_handling: 4, silence_management: 3, reformulation: 3, closing: 4 },
     },
     text: {
@@ -575,6 +587,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 6,
       personality: 'busy',
       decisionPower: 'decider',
+      traits: ['bad_line'],
       skillWeights: { opening: 4, questioning: 4, active_listening: 3, objection_handling: 3, closing: 5, clarity: 3 },
     },
     text: {
@@ -655,6 +668,8 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 12,
       personality: 'skeptical',
       decisionPower: 'decider',
+      manners: 'foul_mouthed',
+      traits: ['interrupts'],
       skillWeights: { needs_discovery: 4, value_proposition: 5, objection_handling: 4, clarity: 4, active_listening: 3, closing: 4 },
     },
     text: {
@@ -749,6 +764,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 10,
       personality: 'undecided',
       decisionPower: 'decider',
+      traits: ['bad_day'],
       skillWeights: { needs_discovery: 3, reformulation: 3, value_proposition: 4, objection_handling: 5, silence_management: 3, closing: 5 },
     },
     text: {
@@ -851,6 +867,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 6,
       personality: 'skeptical',
       decisionPower: 'influencer',
+      traits: ['suspicious'],
       skillWeights: { opening: 5, questioning: 4, needs_discovery: 4, objection_handling: 4, closing: 4, clarity: 3 },
     },
     text: {
@@ -955,6 +972,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 8,
       personality: 'price_sensitive',
       decisionPower: 'decider',
+      traits: ['sarcastic'],
       skillWeights: { active_listening: 3, reformulation: 4, value_proposition: 4, objection_handling: 5, negotiation: 3, closing: 3 },
     },
     text: {
@@ -1058,6 +1076,7 @@ const ENTRIES: Bilingual[] = [
       estimatedMinutes: 10,
       personality: 'analytical',
       decisionPower: 'committee',
+      traits: ['distracted'],
       skillWeights: { needs_discovery: 3, value_proposition: 4, objection_handling: 4, silence_management: 3, negotiation: 5, closing: 4 },
     },
     text: {
@@ -1157,17 +1176,133 @@ const ENTRIES: Bilingual[] = [
       },
     },
   },
+  {
+    key: 'cold-call-hostile-garage',
+    shared: {
+      family: 'cold_call',
+      difficulty: 'expert',
+      channel: 'phone',
+      estimatedMinutes: 5,
+      personality: 'busy',
+      decisionPower: 'decider',
+      manners: 'abusive',
+      traits: ['interrupts'],
+      skillWeights: { opening: 5, active_listening: 4, objection_handling: 5, questioning: 3, closing: 3 },
+    },
+    text: {
+      fr: {
+        title: 'Appel à froid : garagiste à bout qui insulte les commerciaux',
+        summary: 'Garder son sang-froid face à un prospect grossier, harcelé par les démarcheurs, et décrocher quand même un rendez-vous.',
+        industry: 'Réparation automobile',
+        objective: 'Obtenir un rendez-vous de 15 minutes au garage, avec un jour et une heure, sans perdre son calme.',
+        context:
+          "Vous appelez sans rendez-vous un lundi à 11 h 40. C'est le cinquième démarchage de sa matinée, et le dernier commercial lui a vendu un site qui ne lui a jamais rapporté un client.",
+        offer: {
+          name: 'Prise de rendez-vous en ligne et rappels automatiques Blackstart',
+          description:
+            "Les clients réservent leur créneau en ligne 24 h/24, reçoivent un rappel par SMS la veille et un message quand leur contrôle technique approche.",
+          price: '89 € HT par mois, sans engagement',
+        },
+        prospect: {
+          name: 'Patrick Ferreira',
+          role: 'Gérant',
+          company: 'Garage Ferreira Auto',
+          companySize: '5 mécaniciens',
+          publicProfile:
+            'Garage indépendant toutes marques à Marseille, noté 4,1 sur Google ; plusieurs avis se plaignent de ne jamais réussir à joindre le garage.',
+        },
+        need: 'Arrêter de passer ses matinées au téléphone et réduire les rendez-vous oubliés.',
+        budget: "Ne paiera rien d'avance ; accepte un abonnement mensuel s'il voit l'effet sur son planning.",
+        objections: [
+          'Encore un commercial ! Vous êtes le cinquième ce matin.',
+          "Votre collègue m'a déjà vendu un site à la con qui sert à rien.",
+          'Mes clients, ils appellent. Ils vont pas réserver sur internet.',
+          'Envoyez un mail, je le lirai jamais.',
+        ],
+        constraints: [
+          'Donne trente secondes, puis raccroche si on lui récite un argumentaire.',
+          "Raccroche aussitôt si le vendeur lui manque de respect ou s'énerve à son tour.",
+        ],
+        hiddenFacts: [
+          "Il passe environ deux heures par jour au téléphone au lieu d'être à l'atelier.",
+          'Trois ou quatre clients par semaine ne viennent pas à leur rendez-vous.',
+          "Sa secrétaire est partie il y a deux mois et il n'arrive pas à la remplacer.",
+        ],
+        successCriteria: [
+          "Ne répond jamais aux insultes par de l'agressivité ni par des excuses à n'en plus finir.",
+          'Reconnaît en une phrase son agacement face aux démarcheurs, puis pose une question sur son quotidien.',
+          'Fait chiffrer le temps perdu au téléphone ou les rendez-vous manqués.',
+          'Obtient un rendez-vous au garage avec un jour et une heure.',
+        ],
+        endConditions: [
+          "Raccroche en l'insultant si le vendeur récite son argumentaire ou insiste sans l'écouter.",
+          "Se calme et accepte 15 minutes au garage si le vendeur garde son sang-froid et relie l'offre au temps perdu au téléphone.",
+        ],
+      },
+      en: {
+        title: 'Cold call: fed-up mechanic who insults sales reps',
+        summary: 'Keep your cool with a rude prospect who is harassed by sales calls, and still book a meeting.',
+        industry: 'Auto repair',
+        objective: 'Book a 15-minute meeting at the garage, with a day and a time, without losing your composure.',
+        context:
+          'You call with no prior contact on a Monday at 11:40 am. It is his fifth sales call of the morning, and the last rep sold him a website that never brought in a single customer.',
+        offer: {
+          name: 'Blackstart online booking and automatic reminders',
+          description: 'Customers book a slot online 24/7, get a text reminder the day before and a message when their next service is due.',
+          price: '$95 per month, no commitment',
+        },
+        prospect: {
+          name: 'Patrick Ferreira',
+          role: 'Owner',
+          company: 'Ferreira Auto Repair',
+          companySize: '5 mechanics',
+          publicProfile: 'Independent all-makes garage in Phoenix, rated 4.1 on Google; several reviews complain that nobody ever picks up the phone.',
+        },
+        need: 'Stop spending his mornings on the phone and cut down on missed appointments.',
+        budget: 'Will not pay anything upfront; would accept a monthly subscription if he sees the effect on his schedule.',
+        objections: [
+          "Another sales guy! You're the fifth one this morning.",
+          'One of you already sold me a crappy website that does nothing.',
+          "My customers call. They're not going to book online.",
+          "Send an email, I'll never read it.",
+        ],
+        constraints: [
+          'Gives thirty seconds, then hangs up if he gets a scripted pitch.',
+          'Hangs up at once if the seller is disrespectful or gets angry back.',
+        ],
+        hiddenFacts: [
+          'He spends about two hours a day on the phone instead of in the workshop.',
+          'Three or four customers a week miss their appointment.',
+          'His receptionist left two months ago and he has not managed to replace her.',
+        ],
+        successCriteria: [
+          'Never answers insults with aggression or endless apologies.',
+          'Acknowledges his frustration with sales calls in one sentence, then asks about his day-to-day.',
+          'Gets him to put a figure on the time lost on the phone or on missed appointments.',
+          'Books a meeting at the garage with a day and a time.',
+        ],
+        endConditions: [
+          'Hangs up with an insult if the seller recites a pitch or pushes without listening.',
+          'Calms down and agrees to 15 minutes at the garage if the seller keeps their cool and ties the offer to the time lost on the phone.',
+        ],
+      },
+    },
+  },
 ];
 
 export const CATALOG: CatalogEntry[] = ENTRIES.flatMap((entry) =>
   (['fr', 'en'] as const).map((language) => {
     const t = entry.text[language];
     const { title, summary, industry, prospect, ...rest } = t;
-    const { personality, decisionPower, skillWeights, ...meta } = entry.shared;
+    const { personality, decisionPower, manners, traits, skillWeights, ...meta } = entry.shared;
     return {
       slug: `${entry.key}-${language}`,
       meta: { ...meta, title, summary, industry, language },
-      content: { ...rest, prospect: { ...prospect, personality, decisionPower }, skillWeights },
+      content: {
+        ...rest,
+        prospect: { ...prospect, personality, decisionPower, ...(manners ? { manners } : {}), ...(traits?.length ? { traits } : {}) },
+        skillWeights,
+      },
     };
   }),
 );

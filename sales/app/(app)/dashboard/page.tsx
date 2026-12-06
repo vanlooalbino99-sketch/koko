@@ -2,12 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, CalendarCheck, CircleAlert, ClipboardList, Clock, Coins, Gauge as GaugeIcon, Mic, PhoneCall, Play, Sparkles, Target, Trophy } from 'lucide-react';
 import { Change } from '@/components/cockpit/change';
+import { ParticleWave } from '@/components/cockpit/particle-wave';
 import {
-  AreaSpark,
   AreaWave,
   Bars,
   bucketRanges,
-  buckets,
   Bubbles,
   Donut,
   DotMatrix,
@@ -162,7 +161,7 @@ export default async function DashboardPage({ searchParams }: Props) {
           bleed
           index={0}
         >
-          <AreaSpark values={buckets(pulse.minutes.byDay, 12)} label={d.minutesChart} tips={minuteTips} tone="violet" />
+          <ParticleWave values={pulse.minutes.byDay} label={d.minutesChart} tips={minuteTips} />
         </KpiCard>
 
         <KpiCard

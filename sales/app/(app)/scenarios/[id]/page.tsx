@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Archive, EyeOff, Lock, Mic, Pencil, Phone } from 'lucide-react';
 import { archiveScenarioAction } from '@/app/actions/scenarios';
+import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { DifficultyBadge } from '@/components/scenarios/scenario-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/field';
+import { lookFromStored } from '@/lib/avatars/stored';
 import { getDb } from '@/lib/server/db';
 import { SKILLS, type DecisionPower, type Family, type Personality } from '@/lib/domain';
 import { format } from '@/lib/i18n';
@@ -53,6 +55,7 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
   const detail = await getScenario(await getDb(), auth, (await params).id);
   if (!detail) notFound();
   const { scenario, content } = detail;
+  const look = lookFromStored(scenario.language, content.prospect, scenario.industry);
   const saved = (await searchParams).saved;
   const weights = content.skillWeights as Record<string, number | undefined>;
   const voiceReady = voiceProviderFromEnv() !== null;
@@ -169,12 +172,15 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
           </Card>
           <Card className="grid gap-4">
             <CardTitle>{s.prospect}</CardTitle>
-            <div>
-              <p className="font-medium">{content.prospect.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {content.prospect.role} · {content.prospect.company}
-                {content.prospect.companySize && ` · ${content.prospect.companySize}`}
-              </p>
+            <div className="flex items-center gap-4">
+              {look && <ProspectAvatar look={look} size={72} />}
+              <div className="min-w-0">
+                <p className="font-medium">{content.prospect.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {content.prospect.role} · {content.prospect.company}
+                  {content.prospect.companySize && ` · ${content.prospect.companySize}`}
+                </p>
+              </div>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted-foreground">{s.personality}</dt>

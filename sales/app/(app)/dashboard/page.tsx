@@ -33,7 +33,7 @@ import { chartTips } from '@/lib/charts/tips';
 import { getDb } from '@/lib/server/db';
 import { can, SKILLS, type Difficulty, type Family, type Skill } from '@/lib/domain';
 import { format, formatDate, timeAgo } from '@/lib/i18n';
-import { recommendScenarios } from '@/lib/scenarios/service';
+import { cardProspects, recommendScenarios } from '@/lib/scenarios/service';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { syncPendingSimulations } from '@/lib/simulations/service';
 import { listMyMissions } from '@/lib/team/service';
@@ -85,6 +85,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   const [practice] = pulse.weakest
     ? await recommendScenarios(db, auth, { goals: [pulse.weakest.skill], experience: profile.experience }, locale, 1)
     : [];
+  const prospects = await cardProspects(db, picks.map((p) => p.scenario));
   // Missions à faire d'abord, puis les dernières remplies.
   const shownMissions = [...missions.filter((m) => m.status !== 'done'), ...missions.filter((m) => m.status === 'done').slice(0, 3)];
 
@@ -564,6 +565,7 @@ export default async function DashboardPage({ searchParams }: Props) {
               key={scenario.id}
               scenario={scenario}
               t={t}
+              prospect={prospects.get(scenario.id)}
               footer={
                 matchedGoals.length > 0 && (
                   <p className="flex items-center gap-1.5 border-t border-bs-line pt-3 text-[12.5px] font-medium text-[#12855a]">

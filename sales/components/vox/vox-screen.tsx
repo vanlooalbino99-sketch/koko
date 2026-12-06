@@ -50,6 +50,8 @@ import {
   type Signal,
 } from '@/lib/live/speech';
 import { Wordmark } from '@/components/shell/wordmark';
+import { LiveAvatar } from '@/components/avatars/live-avatar';
+import { toneMood, type ProspectLook } from '@/lib/avatars/situation';
 import { cn } from '@/lib/utils';
 import type { Tone } from '@/lib/voice/emotion';
 
@@ -89,7 +91,8 @@ export type VoxStatic = {
     chips: string[];
     // Prospect qui jure ou insulte : prévenu avant l'appel.
     warning?: string | null;
-    prospect: { name: string; role: string; company: string; publicProfile: string };
+    // look : visage du prospect (absent pour les écrans qui ne le fournissent pas, comme la démo publique).
+    prospect: { name: string; role: string; company: string; publicProfile: string; look?: ProspectLook | null };
     offer: { name: string; price: string };
     memo: { steps: string[]; criteria: string[] };
   };
@@ -495,7 +498,8 @@ const GLYPH = [
 // Couleur de chaque élément du glyphe : du bleu au rose Blackstart, en passant par le violet.
 const GLYPH_RGB = ['52 87 245', '72 76 242', '91 61 240', '104 58 236', '113 56 232', '140 62 222', '168 69 212', '192 73 198', '214 77 187'];
 
-function Glyph({ meter, active }: { meter?: VoxMeter; active: boolean }) {
+// face : visage du prospect, posé au-dessus des barres (qui n'apparaissent alors que pendant l'appel).
+function Glyph({ meter, active, face }: { meter?: VoxMeter; active: boolean; face?: React.ReactNode }) {
   const items = useRef<(HTMLSpanElement | null)[]>([]);
   const halo = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -534,25 +538,35 @@ function Glyph({ meter, active }: { meter?: VoxMeter; active: boolean }) {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [meter, active]);
+  const bars = (
+    <div aria-hidden="true" className={cn('relative flex items-center gap-[7px]', face && !active && 'hidden')}>
+      {GLYPH.map((g, i) => (
+        <span
+          key={i}
+          ref={(el) => {
+            items.current[i] = el;
+          }}
+          className="block rounded-full transition-[height] duration-75"
+          style={
+            'bar' in g
+              ? { width: 10, height: Math.round(g.bar * 0.62), background: `rgb(${GLYPH_RGB[i]} / ${g.tone})` }
+              : { width: g.dot, height: g.dot, background: `rgb(${GLYPH_RGB[i]} / ${g.tone})` }
+          }
+        />
+      ))}
+    </div>
+  );
   return (
     <>
       <div ref={halo} aria-hidden="true" className="vox-glow pointer-events-none absolute top-1/2 left-1/2 size-[min(78%,560px)] -translate-x-1/2 -translate-y-[56%] rounded-full" />
-      <div aria-hidden="true" className="relative flex items-center gap-[7px]">
-        {GLYPH.map((g, i) => (
-          <span
-            key={i}
-            ref={(el) => {
-              items.current[i] = el;
-            }}
-            className="block rounded-full transition-[height] duration-75"
-            style={
-              'bar' in g
-                ? { width: 10, height: Math.round(g.bar * 0.62), background: `rgb(${GLYPH_RGB[i]} / ${g.tone})` }
-                : { width: g.dot, height: g.dot, background: `rgb(${GLYPH_RGB[i]} / ${g.tone})` }
-            }
-          />
-        ))}
-      </div>
+      {face ? (
+        <div className="relative flex flex-col items-center gap-4">
+          {face}
+          {bars}
+        </div>
+      ) : (
+        bars
+      )}
     </>
   );
 }
@@ -625,10 +639,29 @@ function Waveform({ meter, signals, markers, elapsed }: { meter?: VoxMeter; sign
   return <canvas ref={canvas} aria-hidden="true" className="block h-16 w-full" />;
 }
 
+// Visage du prospect au centre de l'appel : son humeur suit le ton de sa dernière réplique (soupir, rire, colère…),
+// sa bouche suit sa voix. Avant et après l'appel, son visage au repos.
+function ProspectFace({ look, live, meter }: { look: ProspectLook; live: VoxLive; meter?: VoxMeter }) {
+  const on = live.phase === 'live';
+  const tone = on ? live.lines.findLast((l) => l.role === 'prospect')?.tones?.[0] : undefined;
+  return (
+    <LiveAvatar
+      avatar={look.avatar}
+      outfit={look.outfit}
+      mood={toneMood(tone, look.mood)}
+      active={on}
+      speaking={live.isSpeaking}
+      level={meter?.level}
+      className="size-[clamp(104px,19vh,168px)] shadow-[0_24px_48px_-22px_rgb(52_87_245/0.55)] ring-4 ring-white"
+    />
+  );
+}
+
 function Visualizer({ data, live, meter }: { data: VoxStatic; live: VoxLive; meter?: VoxMeter }) {
   const c = data.labels;
   const on = live.phase === 'live';
   const last = live.lines.at(-1);
+  const look = data.scenario.prospect.look;
   const status =
     live.phase === 'starting'
       ? c.connecting
@@ -662,8 +695,8 @@ function Visualizer({ data, live, meter }: { data: VoxStatic; live: VoxLive; met
         {data.voiceName && <p>{format(c.voice, { name: data.voiceName })}</p>}
       </div>
 
-      <div className="relative grid flex-1 place-items-center">
-        <Glyph meter={meter} active={on} />
+      <div className={cn('relative grid flex-1 place-items-center', look && !on && live.phase !== 'starting' && live.phase !== 'ending' && 'pb-[clamp(64px,11vh,96px)]')}>
+        <Glyph meter={meter} active={on} face={look && <ProspectFace look={look} live={live} meter={meter} />} />
         {!on && live.phase !== 'starting' && live.phase !== 'ending' && (
           <div className="absolute inset-x-4 bottom-4 grid justify-items-center gap-2 text-center">
             {data.blocked ? (

@@ -49,6 +49,8 @@ function readScenario(formData: FormData) {
         manners: text(formData, 'prospect.manners') || undefined,
         traits: traitsFrom(formData),
         publicProfile: text(formData, 'prospect.publicProfile'),
+        // Vide : visage automatique ; sinon un numéro du catalogue (vérifié par le schéma).
+        avatarId: text(formData, 'prospect.avatarId').trim() ? Number(text(formData, 'prospect.avatarId')) : undefined,
       },
       voiceId: text(formData, 'voiceId').trim() || undefined,
       need: text(formData, 'need'),

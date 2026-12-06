@@ -6,6 +6,8 @@ import type { Db } from '../db/client.ts';
 import { scenarioVersions, scenarios, type Scenario, type UserProfile } from '../db/schema.ts';
 import { can, DIFFICULTIES, type Difficulty, type Family, type Locale } from '../domain.ts';
 import { publicContent, ScenarioInputSchema, type ScenarioContent, type ScenarioInput } from './content.ts';
+import { lookFromStored } from '../avatars/stored.ts';
+import type { AvatarLook } from '../avatars/situation.ts';
 
 export type ScenarioFilters = {
   q?: string;
@@ -57,6 +59,33 @@ export async function listScenarios(db: Db, auth: AuthContext, filters: Scenario
     .where(and(...conditions))
     .orderBy(sql`${scenarios.organizationId} is null`, desc(scenarios.updatedAt))
     .limit(200);
+}
+
+// Prospect de chaque scénario d'une liste (nom, poste, société et visage), lu dans sa version courante. Rien de
+// caché n'en sort : seuls ces champs publics et le visage calculé.
+export type CardProspect = { name: string; role: string; company: string; look: AvatarLook | null };
+
+export async function cardProspects(db: Db, rows: Scenario[]): Promise<Map<string, CardProspect>> {
+  const ids = rows.map((r) => r.id);
+  const out = new Map<string, CardProspect>();
+  if (!ids.length) return out;
+  const found = await db
+    .select({ id: scenarioVersions.scenarioId, prospect: sql<unknown>`${scenarioVersions.content} -> 'prospect'` })
+    .from(scenarioVersions)
+    .innerJoin(scenarios, and(eq(scenarios.id, scenarioVersions.scenarioId), eq(scenarioVersions.version, scenarios.currentVersion)))
+    .where(inArray(scenarioVersions.scenarioId, ids));
+  for (const { id, prospect } of found) {
+    const row = rows.find((r) => r.id === id);
+    const p = prospect as { name?: unknown; role?: unknown; company?: unknown } | null;
+    if (!row || !p || typeof p.name !== 'string') continue;
+    out.set(id, {
+      name: p.name,
+      role: typeof p.role === 'string' ? p.role : '',
+      company: typeof p.company === 'string' ? p.company : '',
+      look: lookFromStored(row.language, prospect, row.industry),
+    });
+  }
+  return out;
 }
 
 export type ScenarioDetail = {

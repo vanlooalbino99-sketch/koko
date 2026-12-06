@@ -47,6 +47,7 @@ import {
   Trophy,
 } from '@/components/report/charts';
 import { ScenarioCard } from '@/components/scenarios/scenario-card';
+import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { ToneTag } from '@/components/vox/vox-screen';
 import { Badge } from '@/components/ui/badge';
 import { FormAlert } from '@/components/ui/field';
@@ -60,7 +61,7 @@ import type { TranscriptTurn } from '@/lib/db/schema';
 import type { Family, Locale, Skill } from '@/lib/domain';
 import { format, formatDate, type Dictionary } from '@/lib/i18n';
 import { annotate, speechReport, TALK_TARGET } from '@/lib/live/speech';
-import { listScenariosByIds } from '@/lib/scenarios/service';
+import { cardProspects, listScenariosByIds } from '@/lib/scenarios/service';
 import { scheduleAnalysis } from '@/lib/server/analysis';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { getSimulation, listSimulations, syncSimulation } from '@/lib/simulations/service';
@@ -253,7 +254,11 @@ export default async function SimulationPage({ params, searchParams }: Props) {
 
         <header className="flex flex-wrap items-start justify-between gap-4 px-5 pt-6 sm:px-7 sm:pt-7 lg:flex-nowrap">
           <div className="flex min-w-0 flex-1 gap-3">
-            <FileText className="mt-1 size-6 shrink-0 text-foreground" aria-hidden="true" />
+            {sim.prospectLook ? (
+              <ProspectAvatar look={sim.prospectLook} size={52} alt={sim.prospectName} className="mt-0.5" />
+            ) : (
+              <FileText className="mt-1 size-6 shrink-0 text-foreground" aria-hidden="true" />
+            )}
             <div className="min-w-0">
               <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-bs-ink">{r.title}</h1>
               <p className="mt-0.5 truncate text-sm text-muted-foreground" title={sim.scenarioTitle}>
@@ -655,9 +660,13 @@ export default async function SimulationPage({ params, searchParams }: Props) {
 
         {res.prospectMemory?.trim() && (
           <section aria-labelledby="prospect-memory" className="flex gap-3 rounded-2xl border border-bs-line bg-white p-5">
-            <span aria-hidden="true" className="vox-gradient grid size-9 shrink-0 place-items-center rounded-xl text-white">
-              <BrainCircuit className="size-[18px]" />
-            </span>
+            {current.prospectLook ? (
+              <ProspectAvatar look={current.prospectLook} size={44} />
+            ) : (
+              <span aria-hidden="true" className="vox-gradient grid size-9 shrink-0 place-items-center rounded-xl text-white">
+                <BrainCircuit className="size-[18px]" />
+              </span>
+            )}
             <div className="min-w-0">
               <h2 id="prospect-memory" className="text-[15px] font-semibold text-bs-ink">
                 {format(r.prospectMemory, { name: current.prospectName })}
@@ -784,6 +793,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
   async function RecommendationsTab() {
     const res = result!;
     const recommended = await listScenariosByIds(db, auth, res.recommendedScenarioIds);
+    const prospects = await cardProspects(db, recommended);
     return (
       <>
         {res.improvements.length > 0 && (
@@ -823,7 +833,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           ) : (
             <div className="grid gap-4 md:grid-cols-3">
               {recommended.map((scenario) => (
-                <ScenarioCard key={scenario.id} scenario={scenario} t={t} />
+                <ScenarioCard key={scenario.id} scenario={scenario} t={t} prospect={prospects.get(scenario.id)} />
               ))}
             </div>
           )}

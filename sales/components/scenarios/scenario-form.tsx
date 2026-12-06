@@ -143,7 +143,7 @@ export function ScenarioForm({
             <p className="mb-3 text-sm font-medium">{labels.skillWeights}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {skills.map((skill) => (
-                <label key={skill.value} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+                <label key={skill.value} className="flex items-center justify-between gap-3 rounded-xl border border-bs-line bg-white px-3 py-2 text-sm">
                   {skill.label}
                   <Select name={`weight.${skill.value}`} defaultValue={value(`weight.${skill.value}`) || '0'} className="h-9 w-20">
                     {[0, 1, 2, 3, 4, 5].map((w) => (
@@ -192,7 +192,7 @@ function TraitsField({
           return (
             <label
               key={t.value}
-              className={`flex items-start gap-3 rounded-lg border px-3 py-2 text-sm ${on ? 'border-primary/60 bg-primary/5' : 'border-border'} ${!on && full ? 'opacity-50' : ''}`}
+              className={`flex items-start gap-3 rounded-xl border px-3 py-2 text-sm ${on ? 'border-bs-violet bg-[#f6f2ff]' : 'border-bs-line bg-white'} ${!on && full ? 'opacity-50' : ''}`}
             >
               <input
                 type="checkbox"

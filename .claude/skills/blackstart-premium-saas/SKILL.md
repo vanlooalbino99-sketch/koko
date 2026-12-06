@@ -29,9 +29,10 @@ violet to pink to orange gradients, a large dashboard preview under a centred he
 1. **Inspect first.** Read the route and its components, `lib/i18n/fr.ts` + `en.ts`, and `app/globals.css`
    before changing anything. Reuse what exists; never rebuild a working feature to restyle it.
 2. **Bright, not dark.** White and `#F8F8FC` surfaces, pastel light in the background. No all-dark screen.
-   Landing, login, signup and invite are light. The in-app pages are still on the older dark theme: migrate
-   them page by page by wrapping the screen in `.bs-light bs-app-light` (see design-system.md), never by
-   flipping `:root` globally in one go.
+   The whole product is light: landing, auth, onboarding, the app shell (sidebar, dashboard, scenarios,
+   history, settings, billing, team, admin cockpit), the coaching report, the live call room and the demo.
+   `:root` holds the light tokens; every screen root also carries `.bs-light bs-app-light` (see
+   design-system.md). Never reintroduce a dark screen or a dark-only class.
 3. **Dark text.** The owner wants text in deep ink on light backgrounds: body `#17172B`, secondary
    `#4A4A5E` minimum. `#77778A` is only for tiny meta text (timestamps, axis ticks). Never light grey body copy.
 4. **Motion is short.** One entrance (fade + 12px rise, 500 to 700 ms, staggered) and hover states. No

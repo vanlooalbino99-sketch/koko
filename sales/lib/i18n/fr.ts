@@ -801,6 +801,7 @@ export const fr = {
   },
   settings: {
     title: 'Réglages',
+    subtitle: 'Votre profil, votre espace, votre abonnement et votre compte.',
     profileTitle: 'Profil d\'entraînement',
     profileText: 'Vos objectifs et votre offre orientent les recommandations.',
     profileEdit: 'Modifier mes réponses',

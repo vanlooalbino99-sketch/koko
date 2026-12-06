@@ -17,7 +17,7 @@ export default async function AccountPage() {
   const st = t.settings;
   return (
     <SettingsPanel title={st.accountTitle} subtitle={st.accountSubtitle}>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-2/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bs-line bg-bs-soft p-4">
         <p className="text-sm">
           <span className="block font-medium">{auth.user.name}</span>
           <span className="block text-muted-foreground">{format(st.signedInAs, { email: auth.user.email })}</span>

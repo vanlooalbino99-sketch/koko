@@ -65,29 +65,29 @@ export default async function DemoPage() {
     <>
       <DemoCallScreen data={data} call={call} lang={locale} text={d} />
 
-      <section aria-labelledby="tour-title" className="theme-vox border-t border-border bg-background px-4 py-16 sm:px-6">
+      <section aria-labelledby="tour-title" className="bs-light bs-app-light border-t border-bs-line bg-bs-soft px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">
-          <h2 id="tour-title" className="text-[28px] font-medium tracking-tight">
+          <h2 id="tour-title" className="font-display text-[clamp(28px,3.4vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-bs-ink">
             {d.tourTitle}
           </h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">{d.tourText}</p>
+          <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-bs-ink-2">{d.tourText}</p>
 
-          <div className="mt-8 rounded-xl border border-border bg-surface p-5">
-            <h3 className="font-medium">{during.title}</h3>
-            <p className="mt-1 text-[14px] text-muted-foreground">{during.text}</p>
+          <div className="bs-card mt-10 p-6">
+            <h3 className="text-[17px] font-semibold text-bs-ink">{during.title}</h3>
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-bs-ink-2">{during.text}</p>
           </div>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <figure className="flex flex-col rounded-xl border border-border bg-surface p-5">
-              <h3 className="font-medium">{after.title}</h3>
-              <p className="mt-1 text-[14px] text-muted-foreground">{after.text}</p>
+            <figure className="bs-card flex flex-col p-6">
+              <h3 className="text-[17px] font-semibold text-bs-ink">{after.title}</h3>
+              <p className="mt-1.5 text-[14.5px] leading-relaxed text-bs-ink-2">{after.text}</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/demo/rapport.webp" alt={d.reportAlt} width={1440} height={1374} loading="lazy" className="mt-5 w-full rounded-lg border border-border" />
-              <figcaption className="mt-2 text-[12px] text-muted-foreground">{d.sample}</figcaption>
+              <img src="/demo/rapport.webp" alt={d.reportAlt} width={1440} height={1374} loading="lazy" className="mt-5 w-full rounded-xl border border-bs-line shadow-[0_24px_50px_-30px_rgb(52_87_245/0.35)]" />
+              <figcaption className="mt-3 text-[12.5px] text-bs-ink-2">{d.sample}</figcaption>
             </figure>
-            <figure className="flex flex-col rounded-xl border border-border bg-surface p-5">
-              <h3 className="font-medium">{weekly.title}</h3>
-              <p className="mt-1 text-[14px] text-muted-foreground">{weekly.text}</p>
+            <figure className="bs-card flex flex-col p-6">
+              <h3 className="text-[17px] font-semibold text-bs-ink">{weekly.title}</h3>
+              <p className="mt-1.5 text-[14.5px] leading-relaxed text-bs-ink-2">{weekly.text}</p>
               <video
                 src="/demo/tableau-de-bord.mp4"
                 poster="/demo/tableau-de-bord.jpg"
@@ -99,34 +99,34 @@ export default async function DemoPage() {
                 loop
                 playsInline
                 preload="metadata"
-                className="mt-5 w-full rounded-lg border border-border"
+                className="mt-5 w-full rounded-xl border border-bs-line shadow-[0_24px_50px_-30px_rgb(52_87_245/0.35)]"
               />
-              <figcaption className="mt-2 text-[12px] text-muted-foreground">{d.sample}</figcaption>
+              <figcaption className="mt-3 text-[12.5px] text-bs-ink-2">{d.sample}</figcaption>
             </figure>
           </div>
 
           {demoSpaceEnabled() && (
-            <form action={enterDemoAction} className="mt-4 flex flex-col items-start gap-4 rounded-xl border border-primary/40 bg-primary/10 p-6 sm:flex-row sm:items-center sm:justify-between">
-              <p className="max-w-2xl text-[14px] text-muted-foreground">{d.exploreText}</p>
-              <button className="vox-gradient inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-[14px] font-medium text-white hover:brightness-110">
+            <form action={enterDemoAction} className="mt-4 flex flex-col items-start gap-4 rounded-[20px] bg-[linear-gradient(120deg,#eef1ff,#f6eeff_55%,#fdf0f8)] p-6 ring-1 ring-[#e7e3fb] sm:flex-row sm:items-center sm:justify-between">
+              <p className="max-w-2xl text-[14.5px] leading-relaxed text-bs-ink">{d.exploreText}</p>
+              <button className="bs-btn bs-btn-primary h-11 shrink-0 px-5 text-[14.5px]">
                 <LayoutDashboard className="size-4" aria-hidden="true" />
                 {d.explore}
               </button>
             </form>
           )}
 
-          <div className="mt-12 flex flex-col items-start gap-4 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="bs-card mt-12 flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
             <div>
-              <h2 className="text-[22px] font-medium tracking-tight">{d.ctaTitle}</h2>
-              <p className="mt-1 text-muted-foreground">{d.ctaText}</p>
+              <h2 className="font-display text-[26px] leading-tight font-bold tracking-[-0.025em] text-bs-ink">{d.ctaTitle}</h2>
+              <p className="mt-1.5 text-[15px] text-bs-ink-2">{d.ctaText}</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/" className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-[14px] hover:bg-surface-2">
+              <Link href="/" className="bs-btn bs-btn-secondary h-11 px-5 text-[14.5px]">
                 {d.home}
               </Link>
               <Link
                 href="/signup"
-                className="vox-gradient inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[14px] font-medium text-white shadow-[0_0_0_1px_rgb(255_255_255/0.12)_inset] hover:brightness-110"
+                className="bs-btn bs-btn-primary h-11 px-5 text-[14.5px]"
               >
                 {d.cta}
                 <ArrowRight className="size-4" aria-hidden="true" />

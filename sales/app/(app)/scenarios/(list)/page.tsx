@@ -41,12 +41,12 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{s.title}</h1>
-        <p className="mt-1 text-muted-foreground">{s.subtitle}</p>
+        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{s.title}</h1>
+        <p className="mt-1.5 text-[15px] text-bs-ink-2">{s.subtitle}</p>
       </div>
       {params.saved === 'archived' && <FormAlert tone="success" message={s.archived} />}
 
-      <nav aria-label={s.title} className="flex gap-1 border-b border-border">
+      <nav aria-label={s.title} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-white p-1 ring-1 ring-bs-line [scrollbar-width:none]">
         {(
           [
             ['all', s.scopeAll],
@@ -59,8 +59,8 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
             href={tabHref(value)}
             aria-current={scope === value ? 'page' : undefined}
             className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-              scope === value ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+              'flex h-9 shrink-0 items-center rounded-lg px-4 text-[13.5px] whitespace-nowrap transition-colors',
+              scope === value ? 'bg-[#f1ecfe] font-semibold text-bs-violet' : 'font-medium text-bs-ink-2 hover:bg-bs-soft hover:text-bs-ink',
             )}
           >
             {label}
@@ -68,7 +68,7 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
         ))}
       </nav>
 
-      <form className="grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-[1.5fr_1fr_1fr_1fr_auto]" role="search">
+      <form className="bs-panel grid gap-3 p-4 md:grid-cols-[1.5fr_1fr_1fr_1fr_auto]" role="search">
         <input type="hidden" name="scope" value={scope} />
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -106,11 +106,11 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
         </div>
       </form>
 
-      <p className="text-sm text-muted-foreground" aria-live="polite">
+      <p className="text-[13.5px] font-medium text-bs-ink-2" aria-live="polite">
         {format(s.count, { n: rows.length })}
       </p>
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-12 text-center text-muted-foreground">
+        <p className="rounded-2xl border border-dashed border-[#dcdce8] bg-white/60 px-4 py-12 text-center text-[15px] text-bs-ink-2">
           {scope === 'private' ? s.emptyPrivate : s.empty}
         </p>
       ) : (

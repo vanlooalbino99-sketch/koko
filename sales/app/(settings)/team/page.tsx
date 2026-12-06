@@ -33,9 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const STATUS_TONE: Record<MissionStatus, string> = {
-  todo: 'border-border text-muted-foreground',
-  overdue: 'border-destructive/30 bg-destructive/10 text-destructive',
-  done: 'border-success/30 bg-success/10 text-success',
+  todo: 'border-bs-line bg-bs-soft font-semibold text-bs-ink-2',
+  overdue: 'border-[#f6d3d8] bg-[#fdeced] font-semibold text-[#c8304f]',
+  done: 'border-[#cfeadd] bg-[#e7f6ef] font-semibold text-[#12855a]',
 };
 
 export default async function TeamPage({ searchParams }: Props) {
@@ -74,7 +74,7 @@ export default async function TeamPage({ searchParams }: Props) {
       <FormAlert message={error} />
 
       {!limits.teamSpace && (
-        <Card className="flex flex-wrap items-center justify-between gap-4 border-primary/30 bg-primary/5">
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-[#e7e3fb] bg-[linear-gradient(120deg,#eef1ff,#f6eeff_55%,#fdf0f8)]">
           <div className="max-w-2xl">
             <CardTitle>{tm.upsellTitle}</CardTitle>
             <CardDescription className="mt-1">{tm.upsellText}</CardDescription>
@@ -86,15 +86,17 @@ export default async function TeamPage({ searchParams }: Props) {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={<Mic className="size-4" />} label={tm.kpiCalls} value={totals.calls} />
-        <Kpi icon={<Clock className="size-4" />} label={tm.kpiMinutes} value={totals.minutes} />
+        <Kpi icon={<Mic className="size-4" />} label={tm.kpiCalls} value={totals.calls} tone="blue" />
+        <Kpi icon={<Clock className="size-4" />} label={tm.kpiMinutes} value={totals.minutes} tone="violet" />
         <Kpi
           icon={<Trophy className="size-4" />}
+          tone="green"
           label={tm.kpiScore}
           value={totals.averageScore === null ? <span className="text-base font-normal text-muted-foreground">{t.dashboard.noScore}</span> : totals.averageScore}
         />
         <Kpi
           icon={<Users className="size-4" />}
+          tone="orange"
           label={tm.kpiActive}
           value={totals.activeMembers}
           detail={format(tm.kpiActiveDetail, { n: overview.members.length })}
@@ -109,7 +111,7 @@ export default async function TeamPage({ searchParams }: Props) {
               <CardDescription className="mt-1">{tm.privacy}</CardDescription>
             </div>
           </CardHeader>
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <ul className="divide-y divide-bs-line overflow-hidden rounded-2xl border border-bs-line bg-white">
             {overview.members.map((m) => {
               const editable = canManageMember(actor, m);
               return (
@@ -185,7 +187,7 @@ export default async function TeamPage({ searchParams }: Props) {
           {overview.skills.length >= 3 ? (
             <SkillRadar title={tm.skillsTitle} skills={overview.skills.map((s) => ({ label: t.enums.skill[s.skill], score: s.score }))} />
           ) : (
-            <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{tm.skillsEmpty}</p>
+            <p className="rounded-2xl border border-dashed border-[#dcdce8] bg-bs-soft px-4 py-8 text-center text-sm text-bs-ink-2">{tm.skillsEmpty}</p>
           )}
         </Card>
       </div>
@@ -205,7 +207,7 @@ export default async function TeamPage({ searchParams }: Props) {
           {invitations.length > 0 && (
             <>
               <h3 className="mt-6 mb-3 text-sm font-semibold">{tm.pendingTitle}</h3>
-              <ul className="divide-y divide-border rounded-xl border border-border">
+              <ul className="divide-y divide-bs-line overflow-hidden rounded-2xl border border-bs-line bg-white">
                 {invitations.map((i) => (
                   <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                     <span>
@@ -255,9 +257,9 @@ export default async function TeamPage({ searchParams }: Props) {
             />
           )}
           {missions.length === 0 ? (
-            <p className="mt-6 rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{tm.missionsEmpty}</p>
+            <p className="mt-6 rounded-2xl border border-dashed border-[#dcdce8] bg-bs-soft px-4 py-8 text-center text-sm text-bs-ink-2">{tm.missionsEmpty}</p>
           ) : (
-            <ul className="mt-6 divide-y divide-border rounded-xl border border-border" aria-label={tm.missionsTitle}>
+            <ul className="mt-6 divide-y divide-bs-line overflow-hidden rounded-2xl border border-bs-line bg-white" aria-label={tm.missionsTitle}>
               {missions.map((m) => (
                 <li key={m.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm" data-mission={m.status}>
                   <span className="min-w-0">

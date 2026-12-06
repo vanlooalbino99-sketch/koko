@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { default: t.meta.title, template: `%s · ${t.common.appName}` }, description: t.meta.description };
 }
 
-export const viewport: Viewport = { themeColor: '#090c15', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#ffffff', colorScheme: 'light' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { locale } = await getI18n();

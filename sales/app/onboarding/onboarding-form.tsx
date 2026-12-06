@@ -62,17 +62,19 @@ export function OnboardingForm({
   };
 
   return (
-    <form action={action} className="mt-8 grid gap-8" noValidate>
+    <form action={action} className="bs-card bs-enter mt-8 grid gap-8 p-5 shadow-[0_30px_70px_-40px_rgb(52_87_245/0.3)] sm:p-8" style={{ ['--d' as string]: '80ms' }} noValidate>
       <FormAlert message={state.error} />
       <fieldset className="grid gap-3">
-        <legend className="mb-3 text-sm font-medium">{labels.personaQuestion}</legend>
+        <legend className="mb-3 text-[15px] font-semibold text-bs-ink">{labels.personaQuestion}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {personas.map((p) => (
             <label
               key={p.value}
               className={cn(
-                'flex cursor-pointer gap-3 rounded-xl border bg-surface p-4 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
-                persona === p.value ? 'border-primary/60 bg-primary/10' : 'border-border hover:border-input',
+                'flex cursor-pointer gap-3 rounded-2xl border bg-white p-4 transition-[border-color,background-color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
+                persona === p.value
+                  ? 'border-bs-violet bg-[#f6f2ff] shadow-[0_10px_24px_-16px_rgb(113_56_232/0.6)]'
+                  : 'border-bs-line hover:border-[#d9d3f5] hover:bg-bs-soft',
               )}
             >
               <input
@@ -85,8 +87,8 @@ export function OnboardingForm({
                 onChange={() => setPersona(p.value)}
               />
               <span>
-                <span className="block text-sm font-medium">{p.label}</span>
-                <span className="block text-xs text-muted-foreground">{p.hint}</span>
+                <span className={cn('block text-[14.5px] font-semibold', persona === p.value ? 'text-bs-violet' : 'text-bs-ink')}>{p.label}</span>
+                <span className="mt-0.5 block text-[13px] text-bs-ink-2">{p.hint}</span>
               </span>
             </label>
           ))}
@@ -95,12 +97,12 @@ export function OnboardingForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 text-sm font-medium">{labels.experienceQuestion}</legend>
+        <legend className="mb-3 text-[15px] font-semibold text-bs-ink">{labels.experienceQuestion}</legend>
         <div className="flex flex-wrap gap-2">
           {experiences.map((e) => (
             <label
               key={e.value}
-              className="cursor-pointer rounded-full border border-border bg-surface px-4 py-2 text-sm transition-colors has-[:checked]:border-primary/60 has-[:checked]:bg-primary/15 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40"
+              className="cursor-pointer rounded-full border border-bs-line bg-white px-4 py-2 text-[14px] font-medium text-bs-ink-2 transition-colors hover:text-bs-ink has-[:checked]:border-bs-violet has-[:checked]:bg-[#f6f2ff] has-[:checked]:font-semibold has-[:checked]:text-bs-violet has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40"
             >
               <input type="radio" name="experience" value={e.value} defaultChecked={initial.experience === e.value} required className="sr-only" />
               {e.label}
@@ -111,8 +113,8 @@ export function OnboardingForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 text-sm font-medium">
-          {labels.goalsQuestion} <span className="text-muted-foreground">· {goals.length}/{MAX_GOALS}</span>
+        <legend className="mb-3 text-[15px] font-semibold text-bs-ink">
+          {labels.goalsQuestion} <span className="font-medium text-bs-ink-2">· {goals.length}/{MAX_GOALS}</span>
         </legend>
         <div className="flex flex-wrap gap-2">
           {skills.map((s) => {
@@ -122,8 +124,8 @@ export function OnboardingForm({
               <label
                 key={s.value}
                 className={cn(
-                  'flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
-                  checked ? 'border-teal/60 bg-teal/10 text-foreground' : 'border-border bg-surface text-muted-foreground hover:text-foreground',
+                  'flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
+                  checked ? 'border-bs-violet bg-[#f6f2ff] font-semibold text-bs-violet' : 'border-bs-line bg-white font-medium text-bs-ink-2 hover:text-bs-ink',
                   disabled && 'cursor-not-allowed opacity-50',
                 )}
               >
@@ -136,7 +138,7 @@ export function OnboardingForm({
                   className="sr-only"
                   onChange={() => setGoals((g) => (checked ? g.filter((x) => x !== s.value) : [...g, s.value]))}
                 />
-                {checked && <Check className="size-3.5 text-teal" aria-hidden="true" />}
+                {checked && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
                 {s.label}
               </label>
             );
@@ -145,9 +147,9 @@ export function OnboardingForm({
         {errors.goals && <p className="mt-2 text-xs text-destructive">{labels.goalsError}</p>}
       </fieldset>
 
-      <fieldset className="grid gap-4 rounded-2xl border border-border bg-surface/60 p-5">
-        <legend className="px-1 text-sm font-medium">{labels.offerTitle}</legend>
-        <p className="-mt-1 text-xs text-muted-foreground">{labels.offerHint}</p>
+      <fieldset className="grid gap-4 rounded-2xl bg-bs-soft p-5 ring-1 ring-bs-line">
+        <legend className="float-left mb-1 w-full text-[15px] font-semibold text-bs-ink">{labels.offerTitle}</legend>
+        <p className="-mt-2 text-[13px] text-bs-ink-2">{labels.offerHint}</p>
         {(persona === 'team' || persona === 'agency') && canRenameOrganization && (
           <Field id="organizationName" label={labels.organizationName}>
             {(p) => <Input {...p} name="organizationName" defaultValue={v('organizationName')} maxLength={80} />}

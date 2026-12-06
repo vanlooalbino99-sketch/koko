@@ -60,7 +60,20 @@ function PlanCard({ auth, t }: { auth: AuthContext; t: Dictionary }) {
 // Coque claire de l'espace d'entraînement, dans le style de l'aperçu du tableau de bord de l'accueil : barre
 // latérale blanche (logo, navigation, forfait, compte), barre du haut translucide (recherche ⌘K, période et export
 // sur le tableau de bord et le cockpit), contenu sur fond #F8F8FC.
-export function AppShell({ auth, t, locale, children }: { auth: AuthContext; t: Dictionary; locale: Locale; children: React.ReactNode }) {
+// actions remplace les actions de la barre du haut (les réglages y placent le choix de la langue).
+export function AppShell({
+  auth,
+  t,
+  locale,
+  actions,
+  children,
+}: {
+  auth: AuthContext;
+  t: Dictionary;
+  locale: Locale;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const groups = appNavGroups(auth, t);
   const account = (
     <AccountMenu
@@ -110,17 +123,19 @@ export function AppShell({ auth, t, locale, children }: { auth: AuthContext; t: 
             <SearchBox label={t.nav.searchShort} />
           </div>
           <div className="ml-auto">
-            <Suspense>
-              <TopActions
-                tag={tag}
-                labels={{
-                  periods: t.dashboard.periods,
-                  period: t.dashboard.period,
-                  export: t.dashboard.export,
-                  newScenario: can(auth.role, 'scenario:create') ? t.nav.newScenario : null,
-                }}
-              />
-            </Suspense>
+            {actions ?? (
+              <Suspense>
+                <TopActions
+                  tag={tag}
+                  labels={{
+                    periods: t.dashboard.periods,
+                    period: t.dashboard.period,
+                    export: t.dashboard.export,
+                    newScenario: can(auth.role, 'scenario:create') ? t.nav.newScenario : null,
+                  }}
+                />
+              </Suspense>
+            )}
           </div>
         </header>
         <main id="contenu" className="mx-auto w-full max-w-[1480px] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8">

@@ -792,6 +792,7 @@ export const en: Dictionary = {
   },
   settings: {
     title: 'Settings',
+    subtitle: 'Your profile, workspace, plan and account.',
     profileTitle: 'Training profile',
     profileText: 'Your goals and offer drive the recommendations.',
     profileEdit: 'Edit my answers',

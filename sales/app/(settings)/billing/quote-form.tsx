@@ -34,7 +34,7 @@ export function QuoteForm({ labels, defaults }: { labels: Labels; defaults: { co
       <button
         type="submit"
         disabled={pending}
-        className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-foreground text-[13px] font-medium text-background hover:bg-foreground/90 disabled:opacity-60"
+        className="bs-btn bs-btn-primary h-10 w-full text-[14px] disabled:opacity-60"
       >
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />} {labels.submit}
       </button>

@@ -4,13 +4,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-[color,background-color,border-color,box-shadow,filter] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/90',
+        default: 'bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_12px_26px_-12px_rgb(52_87_245/0.6)] hover:brightness-110',
         destructive: 'bg-destructive/15 text-destructive border border-destructive/30 hover:bg-destructive/25',
-        outline: 'border border-border bg-surface hover:bg-surface-2',
+        outline: 'border border-border bg-surface text-foreground shadow-[0_1px_2px_rgb(23_23_43/0.05)] hover:bg-surface-2',
         secondary: 'bg-surface-2 text-foreground hover:bg-surface-2/70',
         ghost: 'text-muted-foreground hover:bg-surface-2 hover:text-foreground',
         link: 'text-primary underline-offset-4 hover:underline',

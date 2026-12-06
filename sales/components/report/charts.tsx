@@ -1,6 +1,7 @@
-// Graphiques du rapport de session (thème clair), dessinés en SVG à partir des vraies données de l'appel.
+// Graphiques du rapport de session (clair, couleurs Blackstart), dessinés en SVG à partir des vraies données de l'appel.
 
-const PURPLE = '#6a47e6';
+const PURPLE = '#7138e8';
+const BLUE = '#3457f5';
 
 // Anneau du score global, sur la carte violette.
 export function ScoreDial({ score, size = 92 }: { score: number; size?: number }) {
@@ -89,19 +90,19 @@ export function SkillRadarLight({
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full">
       {[20, 40, 60, 80, 100].map((lvl) => (
-        <polygon key={lvl} points={polygon(axes.map(() => lvl))} fill={lvl === 100 ? '#fbfaff' : 'none'} stroke="#e7e4f0" strokeWidth="1" />
+        <polygon key={lvl} points={polygon(axes.map(() => lvl))} fill={lvl === 100 ? '#fbfbfe' : 'none'} stroke="#ececf3" strokeWidth="1" />
       ))}
       {axes.map((_, i) => {
         const [x, y] = point(i, 100);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#ece9f4" />;
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#efeff5" />;
       })}
       {[20, 40, 60, 80, 100].map((lvl) => (
-        <text key={lvl} x={cx + 3} y={cy - (R * lvl) / 100 + 3} fontSize="8.5" fill="#8a8ca0">
+        <text key={lvl} x={cx + 3} y={cy - (R * lvl) / 100 + 3} fontSize="8.5" fill="#77778a">
           {lvl}
         </text>
       ))}
       {showAverage && (
-        <polygon points={polygon(axes.map((a) => a.average!))} fill="none" stroke="#9a9cb0" strokeWidth="1.5" strokeDasharray="4 3" />
+        <polygon points={polygon(axes.map((a) => a.average!))} fill="none" stroke="#77778a" strokeWidth="1.5" strokeDasharray="4 3" />
       )}
       <polygon points={polygon(axes.map((a) => a.score))} fill={PURPLE} fillOpacity="0.16" stroke={PURPLE} strokeWidth="2" strokeLinejoin="round" />
       {axes.map((a, i) => {
@@ -119,7 +120,7 @@ export function SkillRadarLight({
         const x = cx + cos * (R + 16);
         const y = cy + sin * (R + 16) + (sin > 0.3 ? 8 : sin < -0.3 ? -2 : 3);
         return (
-          <text key={a.label} x={x} y={y} fontSize="10.5" fill="#33354a" textAnchor={cos > 0.3 ? 'start' : cos < -0.3 ? 'end' : 'middle'}>
+          <text key={a.label} x={x} y={y} fontSize="10.5" fill="#4a4a5e" textAnchor={cos > 0.3 ? 'start' : cos < -0.3 ? 'end' : 'middle'}>
             {a.label}
           </text>
         );
@@ -150,24 +151,28 @@ export function ScoreOverTime({
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full">
       <defs>
         <linearGradient id="sot-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={PURPLE} stopOpacity="0.22" />
+          <stop offset="0" stopColor={PURPLE} stopOpacity="0.2" />
           <stop offset="1" stopColor={PURPLE} stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="sot-line" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={BLUE} />
+          <stop offset="1" stopColor={PURPLE} />
         </linearGradient>
       </defs>
       {[0, 25, 50, 75, 100].map((tick) => (
         <g key={tick}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(tick)} y2={y(tick)} stroke="#efedf5" />
-          <text x={pad.l - 8} y={y(tick) + 3} textAnchor="end" fontSize="9.5" fill="#6b6e82">
+          <line x1={pad.l} x2={W - pad.r} y1={y(tick)} y2={y(tick)} stroke="#ececf3" />
+          <text x={pad.l - 8} y={y(tick) + 3} textAnchor="end" fontSize="9.5" fill="#77778a">
             {tick}
           </text>
         </g>
       ))}
       <path d={area} fill="url(#sot-fill)" />
-      <path d={line} fill="none" stroke={PURPLE} strokeWidth="2" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke="url(#sot-line)" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={i}>
           <circle cx={x(i)} cy={y(p.score)} r={p.current ? 4.5 : 2.6} fill={p.current ? PURPLE : '#fff'} stroke={PURPLE} strokeWidth="1.6" />
-          <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="9.5" fill="#33354a">
+          <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="9.5" fill="#4a4a5e">
             {p.label}
           </text>
         </g>
@@ -190,7 +195,7 @@ export function ScoreOverTime({
   );
 }
 
-export const TIER_COLORS = { excellent: '#3f5bd8', good: '#22a884', average: '#f5c591', poor: '#ef6f87' } as const;
+export const TIER_COLORS = { excellent: '#3457f5', good: '#16a36a', average: '#f28a55', poor: '#e5484d' } as const;
 
 // Anneau de répartition des compétences par palier.
 export function TierDonut({
@@ -210,7 +215,7 @@ export function TierDonut({
   let offset = 0;
   return (
     <svg viewBox="0 0 140 140" className="h-auto w-full max-w-[150px]" aria-hidden="true">
-      <circle cx="70" cy="70" r={r} fill="none" stroke="#f1eff6" strokeWidth="22" />
+      <circle cx="70" cy="70" r={r} fill="none" stroke="#f0f0f6" strokeWidth="22" />
       {segments
         .filter((s) => s.count > 0)
         .map((s) => {
@@ -235,10 +240,10 @@ export function TierDonut({
           return el;
         })}
       <circle cx="70" cy="70" r="38" fill="#fff" />
-      <text x="70" y="72" textAnchor="middle" fontSize="24" fontWeight="600" fill="#1d1b2c">
+      <text x="70" y="72" textAnchor="middle" fontSize="24" fontWeight="700" fill="#17172b">
         {total}
       </text>
-      <text x="70" y="88" textAnchor="middle" fontSize="9" fill="#5d6074">
+      <text x="70" y="88" textAnchor="middle" fontSize="9" fill="#4a4a5e">
         {caption}
       </text>
     </svg>
@@ -251,25 +256,25 @@ export function Trophy() {
     <svg viewBox="0 0 220 120" className="h-auto w-[200px]" aria-hidden="true">
       <defs>
         <linearGradient id="trophy-cup" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9b7cff" />
-          <stop offset="1" stopColor="#5a35d6" />
+          <stop offset="0" stopColor="#5b7bff" />
+          <stop offset="1" stopColor="#7138e8" />
         </linearGradient>
         <linearGradient id="trophy-base" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#c9bcff" />
-          <stop offset="1" stopColor="#8f74f0" />
+          <stop offset="0" stopColor="#c7cfff" />
+          <stop offset="1" stopColor="#8b6cf0" />
         </linearGradient>
       </defs>
-      <ellipse cx="110" cy="110" rx="92" ry="8" fill="#e6e0fb" />
+      <ellipse cx="110" cy="110" rx="92" ry="8" fill="#e9e7fb" />
       <rect x="62" y="88" width="96" height="20" rx="4" fill="url(#trophy-base)" />
-      <rect x="80" y="76" width="60" height="14" rx="3" fill="#7a5cf0" />
-      <rect x="102" y="58" width="16" height="20" fill="#6a47e6" />
+      <rect x="80" y="76" width="60" height="14" rx="3" fill="#6a4cf0" />
+      <rect x="102" y="58" width="16" height="20" fill="#5b3df0" />
       <path d="M80 10 h60 v16 a30 30 0 0 1 -60 0 z" fill="url(#trophy-cup)" />
-      <path d="M80 16 h-12 a12 12 0 0 0 12 18" fill="none" stroke="#7a5cf0" strokeWidth="5" />
-      <path d="M140 16 h12 a12 12 0 0 1 -12 18" fill="none" stroke="#7a5cf0" strokeWidth="5" />
+      <path d="M80 16 h-12 a12 12 0 0 0 12 18" fill="none" stroke="#6a4cf0" strokeWidth="5" />
+      <path d="M140 16 h12 a12 12 0 0 1 -12 18" fill="none" stroke="#6a4cf0" strokeWidth="5" />
       <path d="M92 16 q4 16 14 22" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="4" strokeLinecap="round" />
       {[
-        [40, 30, '#f7a8c4'],
-        [178, 26, '#f7a8c4'],
+        [40, 30, '#f2a7dc'],
+        [178, 26, '#f2a7dc'],
         [30, 70, '#b9a8ff'],
         [192, 64, '#b9a8ff'],
         [58, 14, '#cfc4ff'],

@@ -1,10 +1,12 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { Brand } from '@/components/brand';
+import { BsWordmark } from '@/components/landing/mark';
 import { LanguageSwitch } from '@/components/shell/language-switch';
 import { EXPERIENCES, PERSONAS, SKILLS } from '@/lib/domain';
 import { getCurrentProfile, getI18n, requireAuth } from '@/lib/server/context';
 import { OnboardingForm } from './onboarding-form';
+
+export const viewport: Viewport = { themeColor: '#ffffff', colorScheme: 'light' };
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -17,16 +19,19 @@ export default async function OnboardingPage() {
   const { t, locale } = await getI18n();
   const o = t.onboarding;
   return (
-    <div className="glow min-h-dvh">
-      <header className="flex items-center justify-between px-4 py-4 sm:px-8">
-        <Link href={profile ? '/dashboard' : '/onboarding'}>
-          <Brand name={t.common.appName} sub={t.common.brand} />
+    <div className="bs-light bs-app-light bs-hero-light min-h-dvh">
+      <header className="flex items-center justify-between gap-4 px-4 py-5 sm:px-8">
+        <Link href={profile ? '/dashboard' : '/onboarding'} aria-label={`${t.common.brand} ${t.common.appName}`}>
+          <BsWordmark product={t.common.appName} />
         </Link>
         <LanguageSwitch locale={locale} label={t.common.language} />
       </header>
-      <main className="mx-auto max-w-3xl px-4 pt-4 pb-16">
-        <h1 className="text-3xl font-semibold tracking-tight">{o.title}</h1>
-        <p className="mt-2 text-muted-foreground">{o.subtitle}</p>
+      <main className="mx-auto max-w-3xl px-4 pt-6 pb-20">
+        <div className="bs-enter">
+          <p className="bs-eyebrow">{t.common.appName}</p>
+          <h1 className="mt-3 text-[32px] leading-[1.1] font-bold tracking-[-0.03em] text-bs-ink sm:text-[40px]">{o.title}</h1>
+          <p className="mt-3 text-[16px] leading-relaxed text-bs-ink-2">{o.subtitle}</p>
+        </div>
         <OnboardingForm
           canRenameOrganization={auth.role === 'owner'}
           initial={{

@@ -81,7 +81,8 @@ Card padding 20–24px (dashboard cards 16px). Gaps between cards 16px (dashboar
 - Entrance: class `bs-enter` (opacity 0 → 1, translateY 12px → 0), 650 ms, `cubic-bezier(.2,.7,.2,1)`, stagger
   with `style={{ '--d': '80ms' }}`. Runs once. Chart lines may draw once (`bs-draw-once` + `pathLength={1}`,
   never combined with `vector-effect: non-scaling-stroke`), fills fade once (`bs-fade-once`).
-  (`bs-rise`, `bs-float`… in globals.css belong to the older dark cockpit: do not reuse them on light pages.)
+  (The older dark-cockpit animations `bs-rise`, `bs-float`, `bs-twinkle`… were removed: use `bs-enter`,
+  `bs-fade-once` and `bs-draw-once` only.)
 - Hover: buttons lift 1px + brighter shadow (150 ms); cards gain `--bs-shadow-md` and lift 2px (200 ms).
 - **Never** infinite animations (no floating tiles, pulsing, shimmer loops). Skeletons may pulse only while loading.
 - `@media (prefers-reduced-motion: reduce)` removes transforms and transitions.

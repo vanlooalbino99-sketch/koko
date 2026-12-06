@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { AuthContext } from '../lib/auth/service.ts';
 import type { Db } from '../lib/db/client.ts';
+import type { Family } from '../lib/domain.ts';
 import { organizations, simulationAnalyses, simulations, type SimulationDrill, type TranscriptTurn } from '../lib/db/schema.ts';
 import { ScenarioMetaSchema, type ScenarioContent } from '../lib/scenarios/content.ts';
 import { getPlayableVersion, listScenarios } from '../lib/scenarios/service.ts';
@@ -58,7 +59,7 @@ function call(overrides: Partial<RecalledCall> = {}): RecalledCall {
   };
 }
 
-async function catalogScenario(auth: AuthContext, family = 'cold_call') {
+async function catalogScenario(auth: AuthContext, family: Family = 'cold_call') {
   const [scenario] = await listScenarios(db, auth, { scope: 'catalog', language: 'fr', family });
   return (await getPlayableVersion(db, auth, scenario.id))!;
 }

@@ -28,7 +28,7 @@ export function ScenarioCard({ scenario, t, footer, prospect }: { scenario: Scen
   return (
     <Link
       href={`/scenarios/${scenario.id}`}
-      className="group bs-panel bs-card-hover flex flex-col gap-3 rounded-2xl p-5 hover:border-[#d9d3f5] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+      className="group bs-panel bs-card-hover flex min-w-0 flex-col gap-3 rounded-2xl p-5 hover:border-[#d9d3f5] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="border-[#dfe5ff] bg-[#eef1ff] font-semibold text-bs-blue">

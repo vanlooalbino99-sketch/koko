@@ -1,10 +1,15 @@
-// Graphiques du tableau de bord et du cockpit, dessinés en SVG d'après la maquette « RevenuePulse » à partir des
-// chiffres calculés par le serveur. Animations d'entrée en CSS (globals.css), coupées si l'utilisateur réduit les
-// animations. La vague de particules et l'anneau de verre, animés en continu, sont des composants client à part.
+// Graphiques du tableau de bord et du cockpit, dessinés en SVG sur fond clair avec les couleurs Blackstart (skill
+// blackstart-premium-saas), à partir des chiffres calculés par le serveur. Une seule entrée en fondu, puis des
+// graphiques immobiles : aucune animation qui tourne en boucle. Les bulles passent par l'attribut data-tip
+// (components/charts/chart-tips.tsx).
 
-const PURPLE = '#5c55f0';
-const BLUE = '#4c7dff';
-const TEAL = '#3fe0b5';
+export const TONES = { violet: '#7138e8', blue: '#3457f5', green: '#16a36a', orange: '#f28a55', pink: '#d64dbb' } as const;
+export type ChartTone = keyof typeof TONES;
+
+const INK = '#17172b';
+const INK_2 = '#4a4a5e';
+const LINE = '#ececf3';
+const TRACK = '#f0f0f6';
 
 function scale(values: number[]) {
   const max = Math.max(...values, 0);
@@ -69,8 +74,54 @@ function averages(values: number[], n: number) {
   });
 }
 
-// Grille de points sur 7 lignes (13 colonnes pour 91 tranches) : point plus vif quand il y a eu de l'activité.
-export function DotMatrix({ values, label, tip }: { values: number[]; label: string; tip?: (i: number, value: number) => string }) {
+// Courbe lissée et aire en dégradé (couleur de la carte à 24 %, jusqu'à 0 en bas), sur toute la largeur.
+function Area({ values, label, tone, tips }: { values: number[]; label: string; tone: ChartTone; tips?: string[] }) {
+  const W = 200;
+  const H = 70;
+  const s = scale(values);
+  const pts = values.length >= 2 ? values.map((v, i) => [(i / (values.length - 1)) * W, H - 6 - s(v) * (H - 18)] as [number, number]) : [];
+  const line = pts.length ? smooth(pts) : `M0 ${H - 4} L${W} ${H - 4}`;
+  const color = TONES[tone];
+  const grad = `bs-area-${tone}`;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-[74px] w-full" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.24" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#${grad})`} className="bs-fade-once" />
+      <path d={line} fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="bs-fade-once" />
+      {tips && pts.length > 0 && <TipColumns xs={pts.map(([x]) => x)} width={W} height={H} tips={tips} />}
+    </svg>
+  );
+}
+
+// Courbe d'une série déjà découpée en tranches (une bulle par tranche), comme les mini-courbes de l'accueil.
+export function AreaSpark({ values, label, tips, tone = 'violet' }: { values: number[]; label: string; tips?: string[]; tone?: ChartTone }) {
+  return <Area values={values} label={label} tone={tone} tips={tips} />;
+}
+
+// Aire lissée d'une série brute : au-delà de dix points, moyenne par tranche (des collines douces, pas des pics).
+export function AreaWave({ values: raw, label, tip, tone = 'blue' }: { values: number[]; label: string; tip?: RangeTip; tone?: ChartTone }) {
+  const values = raw.length > 10 ? averages(raw, 10) : raw;
+  const tips = tip ? bucketRanges(raw.length, 10).map(([from, to], i) => tip(from, to, values[i])) : undefined;
+  return <Area values={values} label={label} tone={tone} tips={tips} />;
+}
+
+// Grille de points sur 7 lignes (13 colonnes pour 91 tranches) : point plus soutenu quand il y a eu de l'activité.
+export function DotMatrix({
+  values,
+  label,
+  tip,
+  tone = 'blue',
+}: {
+  values: number[];
+  label: string;
+  tip?: (i: number, value: number) => string;
+  tone?: ChartTone;
+}) {
   const cells = values.slice(0, 91);
   const s = scale(cells);
   const cols = Math.max(1, Math.ceil(cells.length / 7));
@@ -79,16 +130,16 @@ export function DotMatrix({ values, label, tip }: { values: number[]; label: str
       {cells.map((v, i) => {
         const col = Math.floor(i / 7);
         const row = i % 7;
-        const o = v ? 0.55 + 0.45 * s(v) : 0.22;
         return (
           <circle
             key={i}
             cx={col * 12 + 6}
             cy={row * 10 + 5}
-            r="1.7"
-            fill={v && s(v) >= 0.75 ? '#8f88ff' : '#e9ecf4'}
-            className={v ? 'bs-fade bs-twinkle' : 'bs-fade'}
-            style={{ opacity: o, ['--o' as string]: o, animationDelay: v ? `${col * 60}ms, ${(i % 9) * 400}ms` : `${col * 60}ms` }}
+            r={v ? 2.5 : 2}
+            fill={v ? TONES[tone] : '#e3e3ee'}
+            fillOpacity={v ? 0.35 + 0.65 * s(v) : 1}
+            className="bs-fade-once"
+            style={{ animationDelay: `${250 + col * 35}ms` }}
           />
         );
       })}
@@ -97,52 +148,20 @@ export function DotMatrix({ values, label, tip }: { values: number[]; label: str
   );
 }
 
-// Aire lissée, en pleine largeur de la carte comme sur la maquette (MRR, scores).
-export function AreaWave({ values: raw, label, tip }: { values: number[]; label: string; tip?: RangeTip }) {
-  const W = 200;
-  const H = 70;
-  // Au-delà de dix points, moyenne par tranche : des collines douces comme sur la maquette, pas des pics.
-  const values = raw.length > 10 ? averages(raw, 10) : raw;
-  const s = scale(values);
-  const pts = values.length >= 2 ? values.map((v, i) => [(i / (values.length - 1)) * W, H - 4 - s(v) * (H - 14)] as [number, number]) : [];
-  const line = pts.length ? smooth(pts) : `M0 ${H - 2} L${W} ${H - 2}`;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-[74px] w-full" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="pulse-area" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#45d6a6" stopOpacity="0.85" />
-          <stop offset="0.6" stopColor="#2a8f75" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#1d212c" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <g className="bs-grow-y">
-        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="url(#pulse-area)" />
-        <path d={line} fill="none" stroke="#6ff2c6" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
-      </g>
-      {tip && pts.length > 0 && (
-        <TipColumns
-          xs={pts.map(([x]) => x)}
-          width={W}
-          height={H}
-          tips={bucketRanges(raw.length, 10).map(([from, to], i) => tip(from, to, values[i]))}
-        />
-      )}
-    </svg>
-  );
-}
-
-// Ligne pointillée : un point blanc par repère, reliés par des tirets.
-export function DottedLine({ values, label, tip }: { values: number[]; label: string; tip?: RangeTip }) {
+// Ligne en tirets : un point cerclé par repère (blanc, contour de la couleur de la carte).
+export function DottedLine({ values, label, tip, tone = 'orange' }: { values: number[]; label: string; tip?: RangeTip; tone?: ChartTone }) {
   const W = 150;
   const H = 62;
   const pts8 = buckets(values, 8);
   const s = scale(pts8);
-  const pts = pts8.map((v, i) => [(i / 7) * (W - 12) + 6, H - 8 - s(v) * (H - 20)] as [number, number]);
+  const last = Math.max(pts8.length - 1, 1);
+  const pts = pts8.map((v, i) => [(i / last) * (W - 12) + 6, H - 8 - s(v) * (H - 20)] as [number, number]);
+  const color = TONES[tone];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-[70px] w-full">
-      <path d={smooth(pts)} fill="none" stroke="#c9ccff" strokeOpacity="0.8" strokeWidth="1.3" strokeDasharray="2 4" strokeLinecap="round" className="bs-fade" />
+      <path d={smooth(pts)} fill="none" stroke={color} strokeOpacity="0.55" strokeWidth="1.6" strokeDasharray="3 4" strokeLinecap="round" className="bs-fade-once" />
       {pts.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="2.3" fill="#eef0f5" className="bs-pop" style={{ animationDelay: `${i * 90}ms` }} />
+        <circle key={i} cx={x} cy={y} r="3" fill="#fff" stroke={color} strokeWidth="1.8" className="bs-fade-once" style={{ animationDelay: `${350 + i * 60}ms` }} />
       ))}
       {tip && (
         <TipColumns
@@ -156,37 +175,38 @@ export function DottedLine({ values, label, tip }: { values: number[]; label: st
   );
 }
 
-// Sept barres verticales turquoise (la période découpée en sept tranches).
-export function Bars({ values, label, tip }: { values: number[]; label: string; tip?: RangeTip }) {
+// Sept barres verticales arrondies (la période découpée en sept tranches), en dégradé de la couleur de la carte.
+export function Bars({ values, label, tip, tone = 'pink' }: { values: number[]; label: string; tip?: RangeTip; tone?: ChartTone }) {
   const seven = values.length === 7 ? values : buckets(values, 7);
   const s = scale(seven);
   const W = 150;
   const H = 70;
   const step = W / 7;
+  const grad = `bs-bar-${tone}`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-[74px] w-full">
+      <defs>
+        <linearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={TONES[tone]} />
+          <stop offset="1" stopColor={TONES[tone]} stopOpacity="0.45" />
+        </linearGradient>
+      </defs>
       {seven.map((v, i) => {
         const h = v ? 14 + s(v) * (H - 16) : 5;
         return (
           <rect
             key={i}
-            x={i * step + step / 2 - 2.6}
+            x={i * step + step / 2 - 4.5}
             y={H - h}
-            width="5.2"
+            width="9"
             height={h}
-            rx="2.6"
-            fill={v ? 'url(#pulse-bar)' : '#2f3542'}
-            className="bs-grow-y"
-            style={{ animationDelay: `${i * 80}ms` }}
+            rx="4.5"
+            fill={v ? `url(#${grad})` : LINE}
+            className="bs-fade-once"
+            style={{ animationDelay: `${300 + i * 60}ms` }}
           />
         );
       })}
-      <defs>
-        <linearGradient id="pulse-bar" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7ff7dc" />
-          <stop offset="1" stopColor="#2fbf98" />
-        </linearGradient>
-      </defs>
       {tip && values.length > 0 && (
         <TipColumns
           xs={seven.map((_, i) => i * step + step / 2)}
@@ -199,7 +219,7 @@ export function Bars({ values, label, tip }: { values: number[]; label: string; 
   );
 }
 
-// Jauge en demi-cercle : zones grise (< 50), turquoise (50-75) et violette (≥ 75), aiguille sur la valeur.
+// Jauge en demi-cercle : zones grise (< 50), pervenche (50-75) et violette (≥ 75), aiguille encre sur la valeur.
 export function Gauge({ value, label, tip }: { value: number | null; label: string; tip?: string }) {
   const r = 36;
   const cx = 50;
@@ -212,24 +232,28 @@ export function Gauge({ value, label, tip }: { value: number | null; label: stri
   const deg = ((value ?? 0) / 100) * 180 - 90;
   return (
     <svg viewBox="0 0 100 56" role="img" aria-label={label} className="mx-auto h-[66px] w-auto">
-      <path d={arc(0, 49)} fill="none" stroke="#5a5c66" strokeWidth="12" />
-      <path d={arc(51, 74)} fill="none" stroke="#5ff0c6" strokeWidth="12" />
-      <path d={arc(76, 100)} fill="none" stroke="#5c55f0" strokeWidth="12" />
+      <path d={arc(0, 49)} fill="none" stroke="#e6e6f0" strokeWidth="12" />
+      <path d={arc(51, 74)} fill="none" stroke="#b9c3ff" strokeWidth="12" />
+      <path d={arc(76, 100)} fill="none" stroke={TONES.violet} strokeWidth="12" />
       {value !== null && (
-        <g className="bs-needle" style={{ transformOrigin: `${cx}px ${cy}px`, transform: `rotate(${deg}deg)` }}>
-          <path d={`M${cx - 2.4} ${cy} L${cx} ${cy - r + 4} L${cx + 2.4} ${cy} Z`} fill="#c7cbd6" />
-        </g>
+        <path
+          d={`M${cx - 2.4} ${cy} L${cx} ${cy - r + 4} L${cx + 2.4} ${cy} Z`}
+          fill={INK}
+          transform={`rotate(${deg} ${cx} ${cy})`}
+          className="bs-fade-once"
+        />
       )}
-      <circle cx={cx} cy={cy} r="3.6" fill="#c7cbd6" />
+      <circle cx={cx} cy={cy} r="4" fill={INK} />
+      <circle cx={cx} cy={cy} r="1.5" fill="#fff" />
       {tip && <rect x="0" y="0" width="100" height="56" className="bs-tip-col" data-tip={tip} />}
     </svg>
   );
 }
 
-export const SERIES_COLORS = ['#5c55f0', '#7d76ff', '#5aa9ff', '#4fe3b5', '#a78bfa', '#f5a524', '#f06b8f', '#5ad1f0', '#8f96a8'] as const;
-export const PLAN_COLORS = { standard: SERIES_COLORS[2], advanced: SERIES_COLORS[0], premium: SERIES_COLORS[4] } as const;
+export const SERIES_COLORS = ['#7138e8', '#3457f5', '#d64dbb', '#f28a55', '#16a36a', '#5b8def', '#a78bfa', '#e0a43a', '#8a8aa0'] as const;
+export const PLAN_COLORS = { standard: TONES.blue, advanced: TONES.violet, premium: TONES.pink } as const;
 
-// Anneau épais : une part par segment (séparées par un fin espace), total au centre.
+// Anneau épais : une part par segment (séparées par un fin espace blanc), total au centre.
 export function Donut({
   segments,
   center,
@@ -248,8 +272,8 @@ export function Donut({
   let offset = 0;
   return (
     <svg viewBox="0 0 160 160" aria-hidden="true" className="h-auto w-full max-w-[176px]">
-      <circle cx="80" cy="80" r={r} fill="none" stroke="#262a36" strokeWidth="26" />
-      <g className="bs-pop">
+      <circle cx="80" cy="80" r={r} fill="none" stroke={TRACK} strokeWidth="24" />
+      <g className="bs-fade-once">
         {total > 0 &&
           segments
             .filter((s) => s.value > 0)
@@ -263,7 +287,7 @@ export function Donut({
                   r={r}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth="26"
+                  strokeWidth="24"
                   strokeDasharray={`${Math.max(0, len - (segments.length > 1 ? 2.5 : 0))} ${c}`}
                   strokeDashoffset={-offset}
                   transform="rotate(-90 80 80)"
@@ -275,10 +299,10 @@ export function Donut({
               return el;
             })}
       </g>
-      <text x="80" y="82" textAnchor="middle" fontSize="17" fontWeight="600" fill="#eef0f5" pointerEvents="none">
+      <text x="80" y="82" textAnchor="middle" fontSize="18" fontWeight="700" fill={INK} pointerEvents="none">
         {center}
       </text>
-      <text x="80" y="98" textAnchor="middle" fontSize="9" fill="#9aa1b2" pointerEvents="none">
+      <text x="80" y="98" textAnchor="middle" fontSize="9.5" fontWeight="500" fill={INK_2} pointerEvents="none">
         {caption}
       </text>
     </svg>
@@ -308,77 +332,50 @@ export function PlanDonut({
   );
 }
 
-// Entonnoir : une bande dégradée violet → turquoise dont l'épaisseur suit chaque étape, fines verticales sous chaque
-// étape. Elle se déroule depuis la gauche à l'ouverture, puis ondule lentement (épaisseur qui respire de quelques
-// pour cent) avec un reflet qui la parcourt ; mouvement coupé si l'utilisateur réduit les animations.
+// Entonnoir : une bande en dégradé Blackstart (bleu, violet, rose, orange) dont l'épaisseur suit chaque étape, posée
+// sur une grille de repères en tirets, avec une ombre colorée douce. Fixe après un fondu d'entrée.
 export function FunnelFlow({ values, label, tips }: { values: number[]; label: string; tips?: string[] }) {
   const W = 400;
   const H = 130;
   const max = Math.max(...values, 1);
-  const half = (v: number) => Math.max(1.5, (v / max) * (H / 2 - 9));
+  const half = (v: number) => Math.max(1.5, (v / max) * (H / 2 - 12));
   const xs = values.map((_, i) => ((i + 0.5) / values.length) * W);
   const profile: [number, number][] = [[0, half(values[0] ?? 0)], ...values.map((v, i) => [xs[i], half(v)] as [number, number]), [W - 12, 1.2]];
-  // Même tracé, épaisseur multipliée point par point (pour l'ondulation).
-  const shapeOf = (k: (i: number) => number) => {
-    const pts = profile.map(([x, h], i) => [x, h * k(i)] as [number, number]);
-    const top = smooth(pts.map(([x, h]) => [x, H / 2 - h]));
-    const bottom = smooth(pts.map(([x, h]) => [x, H / 2 + h] as [number, number]).reverse()).replace(/^M/, 'L');
-    return `${top} ${bottom} Z`;
-  };
-  const shape = shapeOf(() => 1);
-  const swellA = shapeOf((i) => 1 + 0.07 * (i % 2));
-  const swellB = shapeOf((i) => 1 + 0.07 * ((i + 1) % 2));
+  const top = smooth(profile.map(([x, h]) => [x, H / 2 - h]));
+  const bottom = smooth(profile.map(([x, h]) => [x, H / 2 + h] as [number, number]).reverse()).replace(/^M/, 'L');
+  const shape = `${top} ${bottom} Z`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-[130px] w-full" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="pulse-funnel" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#4a3fe0" />
-          <stop offset="0.3" stopColor="#6c63ff" />
-          <stop offset="0.62" stopColor="#7cc4f2" />
-          <stop offset="0.85" stopColor="#9ff3e3" />
-          <stop offset="1" stopColor="#e9fffb" />
+        <linearGradient id="bs-funnel" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={TONES.blue} />
+          <stop offset="0.38" stopColor={TONES.violet} />
+          <stop offset="0.72" stopColor={TONES.pink} />
+          <stop offset="1" stopColor={TONES.orange} />
         </linearGradient>
-        <linearGradient id="pulse-funnel-sheen" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0.32" />
-          <stop offset="0.6" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          <animateTransform attributeName="gradientTransform" type="translate" from="-1 0" to="1 0" dur="6s" repeatCount="indefinite" />
-        </linearGradient>
+        <filter id="bs-funnel-shadow" x="-5%" y="-30%" width="110%" height="160%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
       </defs>
-      <g className="bs-unroll">
-        <path d={shape} fill="url(#pulse-funnel)" />
-        <g className="bs-flow">
-          <path d={shape} fill="url(#pulse-funnel)">
-            <animate
-              attributeName="d"
-              values={`${shape};${swellA};${shape};${swellB};${shape}`}
-              dur="8s"
-              repeatCount="indefinite"
-              calcMode="spline"
-              keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
-            />
-          </path>
-          <rect width={W} height={H} fill="url(#pulse-funnel-sheen)" clipPath="url(#pulse-funnel-clip)" />
-        </g>
-        <clipPath id="pulse-funnel-clip">
-          <path d={shape} />
-        </clipPath>
-        <line x1={W - 12} x2={W} y1={H / 2} y2={H / 2} stroke="#e9fffb" strokeOpacity="0.7" strokeWidth="1" />
-      </g>
       {xs.map((x, i) => (
-        <line key={i} x1={x} x2={x} y1="0" y2={H} stroke="#e9ecf4" strokeOpacity="0.35" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <line key={i} x1={x} x2={x} y1="4" y2={H - 4} stroke={LINE} strokeWidth="1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
       ))}
+      <g className="bs-fade-once">
+        <path d={shape} fill="url(#bs-funnel)" opacity="0.28" filter="url(#bs-funnel-shadow)" transform="translate(0 7)" />
+        <path d={shape} fill="url(#bs-funnel)" />
+        <line x1={W - 12} x2={W} y1={H / 2} y2={H / 2} stroke={TONES.orange} strokeOpacity="0.7" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      </g>
       {tips && <TipColumns xs={xs} width={W} height={H} tips={tips} />}
     </svg>
   );
 }
 
-export const HEX_COLORS = ['#8f7dff', '#5aa9ff', '#7fe7d9', '#57e3b0', '#6d5cff', '#a78bfa'] as const;
+// Couleurs des tuiles (et des pastilles de légende) ; texte foncé de la même famille, lisible sur la teinte.
+export const HEX_COLORS = ['#7138e8', '#3457f5', '#d64dbb', '#f28a55', '#16a36a', '#5b8def'] as const;
+const HEX_TEXT = ['#4f22b8', '#233fc4', '#9c2b84', '#a8481a', '#0d6f47', '#2852b8'] as const;
 
-// Santé en nid d'abeille : un anneau hexagonal découpé en tuiles (une par facette, nom et valeur dedans), score
-// global dans l'hexagone central. Les couleurs suivent l'ordre des tuiles, comme sur la maquette.
+// Santé en nid d'abeille : un anneau hexagonal découpé en tuiles teintées (une par facette, nom et valeur dedans),
+// score global dans l'hexagone blanc central. Les couleurs suivent l'ordre des tuiles.
 export function HexHealth({
   facets,
   center,
@@ -416,44 +413,53 @@ export function HexHealth({
   const step = 360 / n;
   const inner = [-90, -30, 30, 90, 150, 210].map((a) => at(r - 3, a));
   return (
-    <svg viewBox="0 0 200 200" aria-hidden="true" className="h-auto w-full max-w-[190px]">
+    <svg viewBox="0 0 200 200" aria-hidden="true" className="h-auto w-full max-w-[200px]">
       {facets.map((f, i) => {
         const a0 = -90 + step * i - step / 2;
         const a1 = a0 + step;
         const mid = (a0 + a1) / 2;
         const [lx, ly] = at((R + r) / 2 + 2, mid);
         const name = f.label.length > 11 ? `${f.label.slice(0, 10)}…` : f.label;
+        const k = i % HEX_COLORS.length;
         return (
           <g
             key={f.label}
-            className="bs-pop bs-tip-hit"
-            style={{ animationDelay: `${i * 90}ms` }}
+            className="bs-fade-once bs-tip-hit"
+            style={{ animationDelay: `${300 + i * 80}ms` }}
             data-tip={[f.label, f.value === null ? '—' : `${f.value} / 100`, detail?.(i)].filter(Boolean).join('\n')}
           >
-            <path d={tile(a0, a1)} fill={HEX_COLORS[i % HEX_COLORS.length]} fillOpacity={f.value === null ? 0.35 : 0.92} stroke="#1d212c" strokeWidth="3" strokeLinejoin="round" />
-            <text x={lx} y={ly - 2} textAnchor="middle" fontSize="7.2" fill="#0f1218" fillOpacity="0.85">
+            <path
+              d={tile(a0, a1)}
+              fill={f.value === null ? '#f1f1f7' : HEX_COLORS[k]}
+              fillOpacity={f.value === null ? 1 : 0.17}
+              stroke="#fff"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <text x={lx} y={ly - 2} textAnchor="middle" fontSize="7.4" fontWeight="500" fill={INK_2}>
               {name}
             </text>
-            <text x={lx} y={ly + 9} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f1218">
+            <text x={lx} y={ly + 10} textAnchor="middle" fontSize="11" fontWeight="700" fill={f.value === null ? INK_2 : HEX_TEXT[k]}>
               {f.value ?? '—'}
             </text>
           </g>
         );
       })}
-      <path d={inner.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') + ' Z'} fill="#0b0d12" />
-      <text x={cx} y={cy + 4} textAnchor="middle" fontSize="24" fontWeight="700" fill="#f4f5f8" data-tip={`${caption}\n${center ?? '—'}${center === null ? '' : ' / 100'}`}>
+      <path d={inner.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') + ' Z'} fill="#fff" stroke={LINE} strokeWidth="1.5" strokeLinejoin="round" />
+      <text x={cx} y={cy + 4} textAnchor="middle" fontSize="24" fontWeight="700" fill={INK} data-tip={`${caption}\n${center ?? '—'}${center === null ? '' : ' / 100'}`}>
         {center ?? '—'}
       </text>
-      <text x={cx} y={cy + 17} textAnchor="middle" fontSize="7.5" fill="#c9cedb">
+      <text x={cx} y={cy + 17} textAnchor="middle" fontSize="7.5" fontWeight="500" fill={INK_2}>
         {caption}
       </text>
     </svg>
   );
 }
 
-const BUBBLE_FILLS = ['#5c55f0', '#4fc79a', '#5b8ff0', '#4338ca'];
+// Bulles pleines aux couleurs de la marque, texte blanc (contraste AA sur chaque teinte).
+const BUBBLE_FILLS = ['#7138e8', '#3457f5', '#b8379c', '#1b1f8f'];
 
-// Coupe un libellé en deux lignes au blanc le plus proche du milieu (« Workspace / Created » sur la maquette).
+// Coupe un libellé en deux lignes au blanc le plus proche du milieu (« Décision / repoussée »).
 function twoLines(label: string) {
   if (label.length <= 11 || !label.includes(' ')) return [label.length > 15 ? `${label.slice(0, 14)}…` : label];
   const spaces = [...label].flatMap((c, i) => (c === ' ' ? [i] : []));
@@ -461,8 +467,8 @@ function twoLines(label: string) {
   return [label.slice(0, cut), label.slice(cut + 1)].map((l) => (l.length > 14 ? `${l.slice(0, 13)}…` : l));
 }
 
-// Bulles : une par catégorie, placées comme sur la maquette (grosse à gauche, trois plus petites qui la touchent) ;
-// leur taille suit la part de chacune autour de ce gabarit. Elles flottent lentement.
+// Bulles : une par catégorie (grosse à gauche, trois plus petites qui la touchent) ; leur taille suit la part de
+// chacune autour de ce gabarit. Ombre colorée douce, aucun mouvement après l'entrée.
 export function Bubbles({ items, format }: { items: { label: string; value: number }[]; format?: (value: number) => string }) {
   const top = items.slice(0, 4);
   const total = top.reduce((n, i) => n + i.value, 0);
@@ -473,7 +479,12 @@ export function Bubbles({ items, format }: { items: { label: string; value: numb
     { x: 186, y: 121, r: 25, ref: 0.14 },
   ];
   return (
-    <svg viewBox="0 0 240 175" aria-hidden="true" className="h-auto w-full">
+    <svg viewBox="0 0 240 175" aria-hidden="true" className="h-auto w-full overflow-visible">
+      <defs>
+        <filter id="bs-bubble-shadow" x="-30%" y="-30%" width="160%" height="170%">
+          <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#4c3cc8" floodOpacity="0.22" />
+        </filter>
+      </defs>
       {top.map((item, i) => {
         const share = total ? item.value / total : 0;
         const radius = spots[i].r * Math.min(1.12, Math.max(0.78, Math.sqrt(share / spots[i].ref)));
@@ -481,22 +492,21 @@ export function Bubbles({ items, format }: { items: { label: string; value: numb
         const big = i === 0;
         const y0 = spots[i].y - (lines.length - 1) * 4;
         return (
-          <g key={item.label} className="bs-pop" style={{ animationDelay: `${i * 120}ms` }}>
-            <g
-              className="bs-float bs-tip-hit"
-              style={{ animationDelay: `${i * -1.5}s` }}
-              data-tip={format ? `${item.label}\n${format(item.value)} · ${Math.round(share * 100)} %` : undefined}
-            >
-              <circle cx={spots[i].x} cy={spots[i].y} r={radius} fill={BUBBLE_FILLS[i]} />
-              <text x={spots[i].x} y={y0 + (big ? 1 : 0)} textAnchor="middle" fontSize={big ? 17 : i === 1 ? 14 : 12} fontWeight="700" fill="#fff">
-                {Math.round(share * 100)}%
+          <g
+            key={item.label}
+            className="bs-fade-once bs-tip-hit"
+            style={{ animationDelay: `${300 + i * 100}ms` }}
+            data-tip={format ? `${item.label}\n${format(item.value)} · ${Math.round(share * 100)} %` : undefined}
+          >
+            <circle cx={spots[i].x} cy={spots[i].y} r={radius} fill={BUBBLE_FILLS[i]} filter="url(#bs-bubble-shadow)" />
+            <text x={spots[i].x} y={y0 + (big ? 1 : 0)} textAnchor="middle" fontSize={big ? 17 : i === 1 ? 14 : 12} fontWeight="700" fill="#fff">
+              {Math.round(share * 100)}%
+            </text>
+            {lines.map((line, k) => (
+              <text key={k} x={spots[i].x} y={y0 + (big ? 15 : 12) + k * 9} textAnchor="middle" fontSize={big ? 8.5 : 7.5} fontWeight="500" fill="#fff" fillOpacity="0.95">
+                {line}
               </text>
-              {lines.map((line, k) => (
-                <text key={k} x={spots[i].x} y={y0 + (big ? 15 : 12) + k * 9} textAnchor="middle" fontSize={big ? 8.5 : 7.5} fontWeight="500" fill="#fff" fillOpacity="0.92">
-                  {line}
-                </text>
-              ))}
-            </g>
+            ))}
           </g>
         );
       })}
@@ -504,16 +514,16 @@ export function Bubbles({ items, format }: { items: { label: string; value: numb
   );
 }
 
-// Tendance ondulée d'une ligne du tableau (moyenne glissante pour lisser les jours sans appel).
+// Tendance d'une ligne du tableau (moyenne glissante pour lisser les jours sans appel) : verte, rouge ou orange.
 export function TrendLine({ values, tone, tip }: { values: number[]; tone: 'up' | 'down' | 'flat'; tip?: (i: number, value: number) => string }) {
   const W = 84;
   const H = 22;
   const s = scale(values);
   const pts = values.map((v, i) => [(i / Math.max(values.length - 1, 1)) * W, H - 3 - s(v) * (H - 6)] as [number, number]);
-  const stroke = tone === 'down' ? '#f0506e' : tone === 'up' ? '#2fd07a' : '#f59e0b';
+  const stroke = tone === 'down' ? '#e5484d' : tone === 'up' ? TONES.green : TONES.orange;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="h-5 w-[84px]">
-      <path d={pts.length > 1 ? smooth(pts) : `M0 ${H / 2} L${W} ${H / 2}`} fill="none" stroke={stroke} strokeWidth="1.6" className="bs-draw" style={{ ['--len' as string]: 160 }} />
+    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="h-5 w-[84px] overflow-visible">
+      <path d={pts.length > 1 ? smooth(pts) : `M0 ${H / 2} L${W} ${H / 2}`} fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" pathLength={1} className="bs-draw-once" />
       {tip && pts.length > 0 && <TipColumns xs={pts.map(([x]) => x)} width={W} height={H} tips={values.map((v, i) => tip(i, v))} />}
     </svg>
   );
@@ -527,21 +537,25 @@ export function rolling(values: number[], k: number) {
   });
 }
 
-// Anneau de verre en SVG : affiché le temps que l'anneau 3D se charge, ou si le navigateur n'a pas WebGL.
-export function GlassRing() {
+// Anneau décoratif de la carte « À retenir » : ruban en dégradé Blackstart, reflet blanc et ombre colorée. Fixe.
+export function GlassRing({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" className="h-auto w-[112px]">
+    <svg viewBox="0 0 120 120" aria-hidden="true" className={className ?? 'h-auto w-[112px]'}>
       <defs>
-        <linearGradient id="pulse-ring" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#b9a2ff" />
-          <stop offset="0.4" stopColor="#8f5cff" />
-          <stop offset="0.7" stopColor="#5f86ff" />
-          <stop offset="1" stopColor="#22d8e6" />
+        <linearGradient id="bs-ring" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={TONES.blue} />
+          <stop offset="0.45" stopColor={TONES.violet} />
+          <stop offset="0.75" stopColor={TONES.pink} />
+          <stop offset="1" stopColor={TONES.orange} />
         </linearGradient>
+        <filter id="bs-ring-shadow" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="9" stdDeviation="8" floodColor="#7138e8" floodOpacity="0.3" />
+        </filter>
       </defs>
-      <ellipse cx="60" cy="62" rx="30" ry="44" fill="none" stroke="url(#pulse-ring)" strokeWidth="13" transform="rotate(-32 60 62)" opacity="0.9" />
+      <g transform="rotate(-32 60 62)">
+        <ellipse cx="60" cy="62" rx="30" ry="44" fill="none" stroke="url(#bs-ring)" strokeWidth="13" filter="url(#bs-ring-shadow)" />
+        <ellipse cx="60" cy="62" rx="30" ry="44" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="2.2" strokeDasharray="38 400" strokeDashoffset="-150" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
-
-export { PURPLE, BLUE, TEAL };

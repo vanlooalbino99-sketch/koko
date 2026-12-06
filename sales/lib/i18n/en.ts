@@ -50,6 +50,9 @@ export const en: Dictionary = {
     organization: 'Organization',
     billingUsage: 'Billing & usage',
     accountSettings: 'Account',
+    planLabel: 'Your plan',
+    planLink: 'View billing',
+    mainNav: 'App navigation',
   },
   landing: {
     nav: {

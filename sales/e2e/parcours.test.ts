@@ -222,6 +222,18 @@ function toneWav(seconds: number) {
 async function shot(page: Page, name: string) {
   if (!SHOTS) return;
   await page.evaluate(() => window.scrollTo(0, 0));
+  // Attend la fin des entrées en fondu (2,5 s au plus) : pas de cartes encore transparentes sur la capture.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]),
+  );
   await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 }
 
@@ -694,7 +706,7 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   await page.mouse.move(5, 5);
   await bubble.waitFor({ state: 'detached' });
   await page.locator('rect[data-tip^="Score moyen"]').first().hover();
-  if (SHOTS) await page.screenshot({ path: join(SHOTS, '29d-bulle-graphique.png'), clip: { x: 0, y: 0, width: 1440, height: 420 } });
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, '29d-bulle-graphique.png'), clip: { x: 0, y: 0, width: 1440, height: 680 } });
   await page.goto(`${BASE}/dashboard?period=7`);
   await assert.doesNotReject(page.locator('a[aria-current="true"][href="/dashboard?period=7"]').first().waitFor({ state: 'attached' }));
   await page.setViewportSize({ width: 390, height: 844 });

@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Plus, Upload } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { PeriodMenu } from '@/components/cockpit/period-menu';
 
 const PERIODS = [7, 30, 90] as const;
 const DAY = 86_400_000;
 
-// Actions de la barre du haut : période et export sur le tableau de bord et le cockpit (comme la maquette),
-// création de scénario ailleurs.
+// Actions de la barre du haut : période et export sur le tableau de bord et le cockpit, création de scénario
+// ailleurs. Boutons en dégradé Blackstart.
 export function TopActions({
   tag,
   labels,
@@ -22,10 +22,7 @@ export function TopActions({
   const exportPath = pathname === '/dashboard' ? '/api/dashboard/export' : pathname === '/admin' ? '/api/admin/export' : null;
   if (!exportPath) {
     return labels.newScenario ? (
-      <Link
-        href="/scenarios/new"
-        className="hidden h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-white hover:bg-primary/90 sm:flex"
-      >
+      <Link href="/scenarios/new" className="bs-btn bs-btn-primary hidden h-10 px-4 text-[13.5px] sm:flex">
         <Plus className="size-4" aria-hidden="true" /> {labels.newScenario}
       </Link>
     ) : null;
@@ -38,12 +35,9 @@ export function TopActions({
   return (
     <div className="flex items-center gap-2">
       <PeriodMenu path={pathname} range={`${short.format(since)} – ${short.format(now)}`} current={days} periods={PERIODS} labels={labels.periods} srLabel={labels.period} />
-      <a
-        href={`${exportPath}?period=${days}`}
-        download
-        className="flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-white hover:bg-primary/90"
-      >
-        <Upload className="size-4" aria-hidden="true" /> {labels.export}
+      <a href={`${exportPath}?period=${days}`} download className="bs-btn bs-btn-primary h-10 px-3.5 text-[13.5px] sm:px-4">
+        <Download className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">{labels.export}</span>
+        <span className="sr-only sm:hidden">{labels.export}</span>
       </a>
     </div>
   );

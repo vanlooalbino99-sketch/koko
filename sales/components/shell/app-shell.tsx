@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { Menu } from 'lucide-react';
+import { ArrowRight, Crown, Menu } from 'lucide-react';
 import { AccountMenu } from '@/components/shell/account-menu';
 import { NavLinks, type NavGroup } from '@/components/shell/nav-links';
 import { SearchBox } from '@/components/shell/search-box';
@@ -10,10 +10,11 @@ import type { AuthContext } from '@/lib/auth/service';
 import { can, type Locale } from '@/lib/domain';
 import type { Dictionary } from '@/lib/i18n';
 
-// Coque de l'espace d'entraînement, copiée de la maquette « RevenuePulse » : barre latérale et zone principale en
-// deux panneaux arrondis, recherche ⌘K en haut, période et export à droite sur le tableau de bord et le cockpit.
-export function AppShell({ auth, t, locale, children }: { auth: AuthContext; t: Dictionary; locale: Locale; children: React.ReactNode }) {
-  const groups: NavGroup[] = [
+type Plan = keyof Dictionary['enums']['plan'];
+
+// Liens de la barre latérale, selon le rôle (création de scénario, équipe, cockpit de l'éditeur).
+export function appNavGroups(auth: AuthContext, t: Dictionary): NavGroup[] {
+  return [
     { title: null, items: [{ href: '/dashboard', label: t.nav.overview, icon: 'dashboard' }] },
     {
       title: t.nav.training,
@@ -33,6 +34,34 @@ export function AppShell({ auth, t, locale, children }: { auth: AuthContext; t: 
       ],
     },
   ];
+}
+
+// Forfait de l'espace (vraie donnée du compte) et lien vers l'abonnement, en bas de la barre latérale.
+function PlanCard({ auth, t }: { auth: AuthContext; t: Dictionary }) {
+  const plan = t.enums.plan[auth.organization.plan as Plan] ?? auth.organization.plan;
+  return (
+    <div className="rounded-2xl bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)] p-4 ring-1 ring-[#e7e3fb]">
+      <span className="flex items-center gap-3">
+        <span className="bs-chip" data-tone="violet">
+          <Crown className="size-4" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 leading-tight">
+          <span className="block text-[12px] font-medium text-bs-ink-2">{t.nav.planLabel}</span>
+          <span className="mt-0.5 block truncate text-[14px] font-semibold text-bs-ink">{plan}</span>
+        </span>
+      </span>
+      <Link href="/billing" className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-bs-blue hover:underline">
+        {t.nav.planLink} <ArrowRight className="size-3.5" aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
+// Coque claire de l'espace d'entraînement, dans le style de l'aperçu du tableau de bord de l'accueil : barre
+// latérale blanche (logo, navigation, forfait, compte), barre du haut translucide (recherche ⌘K, période et export
+// sur le tableau de bord et le cockpit), contenu sur fond #F8F8FC.
+export function AppShell({ auth, t, locale, children }: { auth: AuthContext; t: Dictionary; locale: Locale; children: React.ReactNode }) {
+  const groups = appNavGroups(auth, t);
   const account = (
     <AccountMenu
       name={auth.user.name}
@@ -43,29 +72,39 @@ export function AppShell({ auth, t, locale, children }: { auth: AuthContext; t: 
   );
   const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
   return (
-    <div className="theme-pulse min-h-dvh lg:grid lg:grid-cols-[214px_minmax(0,1fr)] lg:gap-2.5 lg:p-2.5">
-      <aside className="sticky top-2.5 hidden h-[calc(100dvh-20px)] flex-col gap-6 rounded-2xl bg-[var(--panel)] px-3 py-5 lg:flex">
-        <Link href="/dashboard" className="px-2">
-          <Wordmark brand={t.common.brand} />
-        </Link>
-        <div className="flex-1 overflow-y-auto">
-          <NavLinks groups={groups} />
-        </div>
-        {account}
-      </aside>
-      <div className="min-w-0 bg-[var(--panel)] lg:rounded-2xl">
-        <header className="sticky top-0 z-20 flex items-center gap-3 bg-[var(--panel)]/90 px-4 py-3 backdrop-blur sm:px-5 lg:top-2.5 lg:rounded-t-2xl">
+    <div className="bs-light bs-app-light min-h-dvh bg-bs-soft lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
+      {/* Colonne blanche sur toute la hauteur ; la barre elle-même reste collée en haut de l'écran. */}
+      <div className="hidden border-r border-bs-line bg-white lg:block">
+        <aside className="sticky top-0 flex h-dvh flex-col gap-6 px-4 pt-6 pb-4">
+          <Link href="/dashboard" className="rounded-lg px-2">
+            <Wordmark product={t.common.appName} />
+          </Link>
+          <div className="-mx-1 flex-1 overflow-y-auto px-1">
+            <NavLinks groups={groups} label={t.nav.mainNav} />
+          </div>
+          <div className="grid gap-3 [&>*]:min-w-0">
+            <PlanCard auth={auth} t={t} />
+            {account}
+          </div>
+        </aside>
+      </div>
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-bs-line bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <details className="group lg:hidden">
-            <summary className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border border-border" aria-label={t.nav.openMenu}>
-              <Menu className="size-4" aria-hidden="true" />
+            <summary
+              className="grid size-10 cursor-pointer list-none place-items-center rounded-xl border border-bs-line bg-white text-bs-ink [&::-webkit-details-marker]:hidden"
+              aria-label={t.nav.openMenu}
+            >
+              <Menu className="size-[18px]" aria-hidden="true" />
             </summary>
-            <div className="fixed inset-x-0 top-[60px] z-30 grid max-h-[calc(100dvh-60px)] gap-6 overflow-y-auto border-b border-border bg-[var(--panel)] p-4">
-              <NavLinks groups={groups} />
+            <div className="fixed inset-x-0 top-16 z-30 grid max-h-[calc(100dvh-64px)] gap-5 overflow-y-auto border-b border-bs-line bg-white p-4 shadow-[0_24px_40px_-24px_rgb(23_23_43/0.25)] [&>*]:min-w-0">
+              <NavLinks groups={groups} label={t.nav.mainNav} />
+              <PlanCard auth={auth} t={t} />
               {account}
             </div>
           </details>
-          <Link href="/dashboard" className="lg:hidden" aria-label={t.nav.overview}>
-            <Wordmark brand={t.common.brand} />
+          <Link href="/dashboard" className="min-w-0 lg:hidden">
+            <Wordmark product={t.common.appName} />
           </Link>
           <div className="hidden flex-1 sm:block">
             <SearchBox label={t.nav.searchShort} />
@@ -84,7 +123,7 @@ export function AppShell({ auth, t, locale, children }: { auth: AuthContext; t: 
             </Suspense>
           </div>
         </header>
-        <main id="contenu" className="mx-auto w-full max-w-[1600px] px-4 pt-1 pb-5 sm:px-5">
+        <main id="contenu" className="mx-auto w-full max-w-[1480px] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8">
           {children}
         </main>
       </div>

@@ -49,6 +49,9 @@ export const fr = {
     organization: 'Organisation',
     billingUsage: 'Abonnement et usage',
     accountSettings: 'Compte',
+    planLabel: 'Votre forfait',
+    planLink: 'Voir l’abonnement',
+    mainNav: 'Navigation de l’application',
   },
   landing: {
     nav: {

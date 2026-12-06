@@ -1,9 +1,11 @@
 import { LOCALES, type Locale } from '@/lib/domain';
 import { cn } from '@/lib/utils';
 
-export function LanguageSwitch({ locale, label }: { locale: Locale; label: string }) {
+// Choix de la langue : formulaire POST classique vers /api/locale (jamais une action serveur). Pastille claire,
+// langue active en encre sur blanc.
+export function LanguageSwitch({ locale, label, className }: { locale: Locale; label: string; className?: string }) {
   return (
-    <form method="post" action="/api/locale" className="flex items-center rounded-lg border border-border bg-surface p-0.5" aria-label={label}>
+    <form method="post" action="/api/locale" className={cn('flex items-center rounded-lg bg-bs-soft p-0.5 ring-1 ring-bs-line', className)} aria-label={label}>
       {LOCALES.map((l) => (
         <button
           key={l}
@@ -12,8 +14,8 @@ export function LanguageSwitch({ locale, label }: { locale: Locale; label: strin
           value={l}
           aria-pressed={l === locale}
           className={cn(
-            'rounded-md px-2 py-1 text-xs font-medium uppercase transition-colors',
-            l === locale ? 'bg-surface-2 text-foreground' : 'text-muted-foreground hover:text-foreground',
+            'h-7 rounded-md px-2.5 text-xs font-semibold uppercase transition-colors',
+            l === locale ? 'bg-white text-bs-ink shadow-[0_1px_2px_rgb(23_23_43/0.12)]' : 'text-bs-ink-2 hover:text-bs-ink',
           )}
         >
           {l}

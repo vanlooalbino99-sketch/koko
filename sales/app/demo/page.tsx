@@ -82,23 +82,19 @@ export default async function DemoPage() {
               <h3 className="text-[17px] font-semibold text-bs-ink">{after.title}</h3>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-bs-ink-2">{after.text}</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/demo/rapport.webp" alt={d.reportAlt} width={1440} height={1374} loading="lazy" className="mt-5 w-full rounded-xl border border-bs-line shadow-[0_24px_50px_-30px_rgb(52_87_245/0.35)]" />
+              <img src="/demo/rapport.webp" alt={d.reportAlt} width={1440} height={1379} loading="lazy" className="mt-5 w-full rounded-xl border border-bs-line shadow-[0_24px_50px_-30px_rgb(52_87_245/0.35)]" />
               <figcaption className="mt-3 text-[12.5px] text-bs-ink-2">{d.sample}</figcaption>
             </figure>
             <figure className="bs-card flex flex-col p-6">
               <h3 className="text-[17px] font-semibold text-bs-ink">{weekly.title}</h3>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-bs-ink-2">{weekly.text}</p>
-              <video
-                src="/demo/tableau-de-bord.mp4"
-                poster="/demo/tableau-de-bord.jpg"
-                aria-label={d.dashboardLabel}
-                width={1168}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/demo/tableau-de-bord.webp"
+                alt={d.dashboardLabel}
+                width={1184}
                 height={864}
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
+                loading="lazy"
                 className="mt-5 w-full rounded-xl border border-bs-line shadow-[0_24px_50px_-30px_rgb(52_87_245/0.35)]"
               />
               <figcaption className="mt-3 text-[12.5px] text-bs-ink-2">{d.sample}</figcaption>

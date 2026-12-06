@@ -597,7 +597,7 @@ export const en: Dictionary = {
       { title: 'Week after week', text: 'Your progress, your weak spots and the scenarios to work on them.' },
     ],
     reportAlt: 'Call report: overall score, skills and key points',
-    dashboardLabel: 'Animated dashboard: minutes, calls, score and skills',
+    dashboardLabel: 'Dashboard: minutes, calls, score and skills',
     ctaTitle: 'Your turn to pick up.',
     ctaText: 'Create your account and make your first call to an AI prospect.',
     explore: 'Explore the app with sample data',

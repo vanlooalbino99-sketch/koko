@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { AnalyzerError, type Analyzer } from '../lib/analysis/claude.ts';
+import { AnalyzerError, AnalyzerUnavailableError, type Analyzer } from '../lib/analysis/claude.ts';
 import { strictJsonSchema } from '../lib/analysis/json-schema.ts';
 import { analysisPrompt } from '../lib/analysis/prompt.ts';
 import type { AnalysisResult, ClaudeAnalysis } from '../lib/analysis/schema.ts';
 import { ClaudeAnalysisSchema } from '../lib/analysis/schema.ts';
 import { BENCHMARK_MIN, scenarioBenchmark, tierOf } from '../lib/analysis/benchmark.ts';
-import { analyzeSimulation, canReanalyze, getAnalysis, hasEnoughSpeech, requestReanalysis } from '../lib/analysis/service.ts';
+import {
+  analyzeSimulation,
+  canReanalyze,
+  getAnalysis,
+  hasEnoughSpeech,
+  isUnavailable,
+  requestReanalysis,
+  unavailableDetail,
+} from '../lib/analysis/service.ts';
 import type { Db } from '../lib/db/client.ts';
 import { simulations, type TranscriptTurn } from '../lib/db/schema.ts';
 import type { Skill } from '../lib/domain.ts';
@@ -70,6 +78,7 @@ function analysisFor(weights: Partial<Record<Skill, number>>, overrides: Partial
       { turn: 1, said: 'Phrase jamais prononcée', better: '…', why: '…' },
     ],
     focusSkills: ['closing'],
+    prospectMemory: "Un vendeur m'a proposé une démo jeudi ; je lui ai dit que je rate une dizaine d'appels par semaine.",
     ...overrides,
   };
 }
@@ -220,4 +229,27 @@ test('rapport : centile et moyennes du scénario seulement à partir de cinq aut
   assert.equal(tierOf(80), 'excellent');
   assert.equal(tierOf(79), 'good');
   assert.equal(tierOf(39), 'poor');
+});
+
+test('analyse : Claude indisponible (crédit épuisé, service saturé), l’essai n’est pas compté et l’analyse repart plus tard', async () => {
+  const { sim, weights } = await completedSimulation('Dalia');
+  let down = true;
+  const { analyzer, calls } = fakeAnalyzer(() =>
+    down ? new AnalyzerUnavailableError(400, 'Your credit balance is too low to access the Anthropic API.') : analysisFor(weights),
+  );
+  for (let i = 0; i < 4; i++) {
+    const row = await analyzeSimulation(db, analyzer, sim.id);
+    assert.equal(row?.status, 'failed');
+    assert.equal(row?.attempts, 0, 'une panne de Claude ne consomme pas d’essai');
+    assert.ok(isUnavailable(row!));
+    assert.equal(unavailableDetail(row!), '400 · Your credit balance is too low to access the Anthropic API.');
+  }
+  assert.equal(calls.length, 4);
+  // Crédit acheté : l'analyse aboutit, avec ses trois essais intacts pour une régénération.
+  down = false;
+  const row = await analyzeSimulation(db, analyzer, sim.id);
+  assert.equal(row?.status, 'completed');
+  assert.equal(row?.attempts, 1);
+  assert.equal(isUnavailable(row!), false);
+  assert.ok(canReanalyze(row!));
 });

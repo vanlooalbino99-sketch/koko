@@ -48,6 +48,7 @@ function Room({ data }: { data: VoxStatic }) {
   const [volumeOn, setVolumeOn] = useState(true);
   const [interrupted, setInterrupted] = useState(false);
   const [dropped, setDropped] = useState<{ resumeHref: string; reportHref: string }>();
+  const [memoryOn, setMemoryOn] = useState(true);
 
   const simulationId = useRef<string | null>(null);
   const maxSeconds = useRef(Infinity);
@@ -209,7 +210,10 @@ function Room({ data }: { data: VoxStatic }) {
       setPhase('idle');
       return;
     }
-    const res = await startSimulationAction(data.scenario.id, data.drill?.ref ?? undefined).catch(() => ({ ok: false as const, error: 'provider_error' as const }));
+    const res = await startSimulationAction(data.scenario.id, data.drill?.ref ?? undefined, memoryOn).catch(() => ({
+      ok: false as const,
+      error: 'provider_error' as const,
+    }));
     if (!res.ok) {
       setError(errors[res.error]);
       setPhase('idle');
@@ -231,10 +235,12 @@ function Room({ data }: { data: VoxStatic }) {
     setMarkers([]);
     setStats(EMPTY_STATS);
     setVolumeOn(true);
-    // Exercice ciblé ou reprise : le prospect décroche sur la réplique choisie par le serveur.
+    // Souvenirs du prospect (variables de sa consigne) ; exercice ciblé ou reprise : il décroche sur la réplique
+    // choisie par le serveur.
     startSession({
       conversationToken: res.token,
       connectionType: 'webrtc',
+      dynamicVariables: res.dynamicVariables,
       ...(res.firstMessage ? { overrides: { agent: { firstMessage: res.firstMessage } } } : {}),
     });
   }
@@ -267,6 +273,7 @@ function Room({ data }: { data: VoxStatic }) {
         interrupted,
         error,
         dropped,
+        memoryOn,
       }}
       on={{
         start: () => void start(),
@@ -281,6 +288,7 @@ function Room({ data }: { data: VoxStatic }) {
           setVolumeOn(!volumeOn);
         },
         mark,
+        toggleMemory: () => setMemoryOn((on) => !on),
       }}
     />
   );

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   BarChart3,
+  BrainCircuit,
   Check,
   ClipboardList,
   Clock,
@@ -52,7 +53,7 @@ import { FormAlert } from '@/components/ui/field';
 import { BENCHMARK_MIN, scenarioBenchmark, TIERS, tierOf } from '@/lib/analysis/benchmark';
 import { analyzerFromEnv } from '@/lib/analysis/claude';
 import type { AnalysisResult } from '@/lib/analysis/schema';
-import { canReanalyze, getAnalysis } from '@/lib/analysis/service';
+import { canReanalyze, getAnalysis, isUnavailable, unavailableDetail } from '@/lib/analysis/service';
 import { platformUsage } from '@/lib/billing/credits';
 import { getDb } from '@/lib/server/db';
 import type { TranscriptTurn } from '@/lib/db/schema';
@@ -339,24 +340,31 @@ export default async function SimulationPage({ params, searchParams }: Props) {
 
           {sim.status === 'completed' && !result && (
             <Panel className="flex items-start gap-3 border-[#e4dafc] bg-[#f6f2ff]">
-              {waitingForAnalysis ? (
+              {waitingForAnalysis && !isUnavailable(analysis) ? (
                 <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
               ) : (
                 <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               )}
-              <p className="text-sm" role="status">
-                {!analyzerReady
-                  ? r.notConfigured
-                  : deferred
-                    ? r.deferred
-                    : analysis?.status === 'insufficient'
-                      ? r.insufficient
-                      : analysis?.status === 'failed' && !regenerating
-                        ? analysis.attempts < 3
-                          ? r.failed
-                          : r.failedFinal
-                        : r.analyzing}
-              </p>
+              <div className="grid gap-1">
+                <p className="text-sm" role="status">
+                  {!analyzerReady
+                    ? r.notConfigured
+                    : deferred
+                      ? r.deferred
+                      : analysis?.status === 'insufficient'
+                        ? r.insufficient
+                        : isUnavailable(analysis)
+                          ? r.unavailable
+                          : analysis?.status === 'failed' && !regenerating
+                            ? analysis.attempts < 3
+                              ? r.failed
+                              : r.failedFinal
+                            : r.analyzing}
+                </p>
+                {analysis && isUnavailable(analysis) && auth.user.isPlatformAdmin && (
+                  <p className="text-xs break-words text-bs-ink-2">{format(r.unavailableDetail, { detail: unavailableDetail(analysis) })}</p>
+                )}
+              </div>
             </Panel>
           )}
 
@@ -644,6 +652,21 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           </div>
           <Trophy />
         </section>
+
+        {res.prospectMemory?.trim() && (
+          <section aria-labelledby="prospect-memory" className="flex gap-3 rounded-2xl border border-bs-line bg-white p-5">
+            <span aria-hidden="true" className="vox-gradient grid size-9 shrink-0 place-items-center rounded-xl text-white">
+              <BrainCircuit className="size-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="prospect-memory" className="text-[15px] font-semibold text-bs-ink">
+                {format(r.prospectMemory, { name: current.prospectName })}
+              </h2>
+              <blockquote className="mt-1.5 text-sm leading-relaxed text-bs-ink-2 italic">« {res.prospectMemory.trim()} »</blockquote>
+              <p className="mt-2 text-xs text-muted-foreground">{format(r.prospectMemoryHint, { name: current.prospectName })}</p>
+            </div>
+          </section>
+        )}
       </>
     );
   }

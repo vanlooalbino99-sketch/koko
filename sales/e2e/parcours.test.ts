@@ -87,6 +87,7 @@ async function seedCompletedCall() {
         { turn: 1, said: 'Phrase jamais prononcée par le vendeur', better: '…', why: '…' },
       ],
       focusSkills: ['needs_discovery'],
+      prospectMemory: "Un vendeur de Blackstart m'a appelé pour un standard qui répond à ma place. Je lui ai dit que je rate une dizaine d'appels par semaine. Il voulait une démo jeudi, j'ai dit que je n'avais pas le temps.",
     };
     claudeAnswer = JSON.stringify(answer);
     const total = skills.reduce((n, k) => n + weights[k]!, 0);

@@ -11,11 +11,24 @@ import {
 } from '../db/schema.ts';
 import { DIFFICULTIES, isOneOf, LOCALES, SKILLS, type Locale, type Skill } from '../domain.ts';
 import { ScenarioMetaSchema, type ScenarioContent } from '../scenarios/content.ts';
-import { AnalyzerError, type Analyzer } from './claude.ts';
+import { AnalyzerError, AnalyzerUnavailableError, type Analyzer } from './claude.ts';
 import { analysisPrompt } from './prompt.ts';
 import type { AnalysisResult, ClaudeAnalysis } from './schema.ts';
 
 const MAX_ATTEMPTS = 3;
+// Préfixe de l'erreur enregistrée quand Claude n'a pas répondu : l'essai n'est pas compté.
+const UNAVAILABLE = 'unavailable:';
+
+// Claude n'a pas répondu lors du dernier essai (crédit épuisé, clé refusée, service saturé…).
+export function isUnavailable(analysis: Pick<SimulationAnalysis, 'status' | 'error'> | null): boolean {
+  return analysis?.status === 'failed' && Boolean(analysis.error?.startsWith(UNAVAILABLE));
+}
+
+// Détail de la panne pour l'administrateur : « 400 · Your credit balance is too low… ».
+export function unavailableDetail(analysis: Pick<SimulationAnalysis, 'error'>): string {
+  const [status, ...rest] = (analysis.error ?? '').slice(UNAVAILABLE.length).split(':');
+  return [status, rest.join(':').trim()].filter(Boolean).join(' · ');
+}
 // Une analyse « en cours » depuis plus longtemps a été interrompue (redémarrage du serveur) : on la relance.
 const STALE_MS = 5 * 60 * 1000;
 
@@ -160,7 +173,7 @@ export async function analyzeSimulation(db: Db, analyzer: Analyzer, simulationId
   const feedbackLocale: Locale = isOneOf(LOCALES, loaded.userLocale) ? loaded.userLocale : 'fr';
   try {
     const meta = ScenarioMetaSchema.parse(scenario);
-    const output = await analyzer.analyze(analysisPrompt({ meta, content, weights, transcript, feedbackLocale, drill: sim.drill }));
+    const output = await analyzer.analyze(analysisPrompt({ meta, content, weights, transcript, feedbackLocale, drill: sim.drill, recalledCalls: sim.recalledCalls }));
     const final = finalizeAnalysis(output.analysis, weights, transcript);
     // Compétences à travailler : celles citées par Claude, sinon les deux plus faibles de l'appel.
     const focus = final.focusSkills.length
@@ -187,6 +200,14 @@ export async function analyzeSimulation(db: Db, analyzer: Analyzer, simulationId
     return row;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    if (error instanceof AnalyzerUnavailableError) {
+      // Claude n'a pas répondu : l'essai est rendu, l'analyse repartira à la prochaine visite (voir scheduleAnalysis).
+      const detail = `${UNAVAILABLE}${error.status ?? 'network'}:${error.detail}`.slice(0, 500);
+      console.error('[analyse] Claude indisponible', simulationId, detail.slice(0, 300));
+      const attempts = Math.max(0, claimed.attempts - 1);
+      if (claimed.result) return finish({ status: 'completed', attempts, error: detail });
+      return finish({ status: 'failed', attempts, error: detail });
+    }
     console.error('[analyse] échec', simulationId, message.slice(0, 300));
     // Une nouvelle analyse demandée qui échoue laisse le rapport précédent en place.
     if (claimed.result) return finish({ status: 'completed', error: message.slice(0, 500) });

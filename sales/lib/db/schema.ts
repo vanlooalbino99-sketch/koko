@@ -249,6 +249,10 @@ export const simulations = pgTable(
     markers: integer('markers').array().notNull().default(sql`'{}'::integer[]`),
     // Exercice ciblé (rejouer un moment d'un appel précédent) ou reprise après une coupure : calculé par le serveur.
     drill: jsonb('drill').$type<SimulationDrill>(),
+    // Appels précédents du même vendeur dont le prospect se souvenait à l'ouverture (0 : premier contact).
+    recalledCalls: integer('recalled_calls').notNull().default(0),
+    // Le vendeur a choisi de repartir de zéro : le prospect oublie les appels plus anciens que celui-ci.
+    freshStart: boolean('fresh_start').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
@@ -261,6 +265,7 @@ export const simulations = pgTable(
     check('simulations_end_reason_check', sql`${t.endReason} is null or ${t.endReason} in ('user', 'agent', 'error', 'timeout')`),
     check('simulations_score_check', sql`${t.overallScore} is null or ${t.overallScore} between 0 and 100`),
     check('simulations_duration_check', sql`${t.durationSeconds} is null or ${t.durationSeconds} >= 0`),
+    check('simulations_recalled_check', sql`${t.recalledCalls} between 0 and 10`),
   ],
 );
 

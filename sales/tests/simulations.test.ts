@@ -557,11 +557,17 @@ test('prospect vocal : accent de France pour un prospect français, jamais québ
   assert.equal(pickProspectVoice(noFrance, 'fr', { name: 'Sophie Martin' }, 'female'), 'femme_us_0001');
   assert.equal(byFrenchAccent([pool[0]!, pool[1]!]).length, 2, 'rien d\'autre : on garde ce qu\'il y a');
   // Accent lu dans les étiquettes, la langue vérifiée et la description d'ElevenLabs.
-  assert.equal(frenchVariant(['canadian'], 'canadian'), 'canada');
-  assert.equal(frenchVariant(['french', 'fr-CA'], 'french'), 'canada');
-  assert.equal(frenchVariant(['Voix posée, accent parisien', 'Paris'], null), 'france');
-  assert.equal(frenchVariant(['french'], 'french'), 'france');
-  assert.equal(frenchVariant(['american'], 'american'), null);
+  assert.equal(frenchVariant({ accent: 'canadian' }), 'canada');
+  assert.equal(frenchVariant({ accent: 'french', verified: [{ language: 'fr', accent: 'quebecois', locale: 'fr-CA' }] }), 'canada');
+  assert.equal(frenchVariant({ description: 'Voix posée, accent parisien', name: 'Paris' }), 'france');
+  assert.equal(frenchVariant({ accent: 'french' }), 'france');
+  assert.equal(frenchVariant({ accent: 'standard', language: 'fr' }), 'france');
+  assert.equal(frenchVariant({ accent: 'american' }), null);
+  // Voix toute faite d'ElevenLabs (Roger, Sarah…) : anglaise, elle parle aussi français, mais avec son accent.
+  const multilingual = ['en', 'fr', 'de', 'es', 'it'].map((language) => ({ language, accent: 'standard', locale: language === 'fr' ? 'fr-FR' : null }));
+  assert.equal(frenchVariant({ accent: 'american', name: 'Roger - Laid-Back, Casual, Resonant', verified: multilingual }), null);
+  // Voix de la bibliothèque vérifiée en français seulement : native.
+  assert.equal(frenchVariant({ accent: 'standard', verified: [{ language: 'fr', accent: 'standard', locale: 'fr-FR' }] }), 'france');
 });
 
 test('prospect vocal : langage du poli à l\'insultant, comportements humains, analyse prévenue', async () => {

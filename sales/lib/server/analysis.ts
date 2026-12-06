@@ -26,8 +26,10 @@ export async function scheduleAnalysis(simulationId: string) {
       (!isUnavailable(existing) || Date.now() - existing.updatedAt.getTime() > UNAVAILABLE_RETRY_MS)) ||
     (existing.status === 'running' && Date.now() - existing.updatedAt.getTime() > RETRYABLE_AFTER_MS);
   if (!due || (await platformUsage(db)).analysisSaturated) return;
+  // La base de la requête sert aussi après la réponse : dans after(), relire les cookies (getDb le fait pour l'espace
+  // de démo) est interdit quand l'appel vient du rendu d'une page, et l'analyse échouait sans bruit.
   after(async () => {
     const analyzer = analyzerFromEnv();
-    if (analyzer) await analyzeSimulation(await getDb(), analyzer, simulationId);
+    if (analyzer) await analyzeSimulation(db, analyzer, simulationId);
   });
 }

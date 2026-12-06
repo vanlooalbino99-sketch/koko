@@ -49,6 +49,9 @@ export const fr = {
     organization: 'Organisation',
     billingUsage: 'Abonnement et usage',
     accountSettings: 'Compte',
+    planLabel: 'Votre forfait',
+    planLink: 'Voir l’abonnement',
+    mainNav: 'Navigation de l’application',
   },
   landing: {
     nav: {
@@ -603,7 +606,7 @@ export const fr = {
       },
     ],
     reportAlt: "Rapport d'un appel : score global, compétences et points clés",
-    dashboardLabel: 'Tableau de bord animé : minutes, appels, score et compétences',
+    dashboardLabel: 'Tableau de bord : minutes, appels, score et compétences',
     ctaTitle: 'À vous de décrocher.',
     ctaText: 'Créez votre compte et passez votre premier appel face à un prospect IA.',
     explore: "Explorer l'app avec des données fictives",
@@ -798,6 +801,7 @@ export const fr = {
   },
   settings: {
     title: 'Réglages',
+    subtitle: 'Votre profil, votre espace, votre abonnement et votre compte.',
     profileTitle: 'Profil d\'entraînement',
     profileText: 'Vos objectifs et votre offre orientent les recommandations.',
     profileEdit: 'Modifier mes réponses',

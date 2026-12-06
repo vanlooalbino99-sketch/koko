@@ -3,7 +3,7 @@ import { logOutAction } from '@/app/actions/auth';
 import { LanguageSwitch } from '@/components/shell/language-switch';
 import type { Locale } from '@/lib/domain';
 
-function initials(name: string) {
+export function initials(name: string) {
   return name
     .split(/\s+/)
     .map((p) => p[0])
@@ -12,7 +12,8 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-// Bas de la barre latérale : avatar, nom, rôle, et un menu « ⋮ » pour la langue et la déconnexion.
+// Bas de la barre latérale : avatar en dégradé Blackstart, nom, rôle, et un menu « ⋮ » (carte blanche qui s'ouvre
+// vers le haut) pour la langue et la déconnexion.
 export function AccountMenu({
   name,
   detail,
@@ -25,29 +26,35 @@ export function AccountMenu({
   labels: { menu: string; language: string; logout: string };
 }) {
   return (
-    <div className="flex items-center gap-3 px-1.5 py-2">
+    <div className="flex items-center gap-3 rounded-2xl border border-bs-line bg-white px-2.5 py-2.5">
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#8ea2ff,#5c55f0_55%,#3fe0b5)] text-xs font-semibold text-white ring-2 ring-white/10"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#3457f5,#7138e8_55%,#d64dbb)] text-xs font-bold text-white"
       >
         {initials(name)}
       </span>
       <span className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate text-[13px] font-medium">{name}</span>
-        <span className="block truncate text-[11.5px] text-[#9aa1b2]">{detail}</span>
+        <span className="block truncate text-[13.5px] font-semibold text-bs-ink">{name}</span>
+        <span className="mt-0.5 block truncate text-[12px] text-bs-ink-2">{detail}</span>
       </span>
       <details className="relative">
-        <summary className="grid size-8 cursor-pointer list-none place-items-center rounded-lg text-[#9aa1b2] hover:bg-white/5 hover:text-foreground" aria-label={labels.menu}>
+        <summary
+          className="grid size-8 cursor-pointer list-none place-items-center rounded-lg text-bs-ink-2 transition-colors hover:bg-bs-soft hover:text-bs-ink [&::-webkit-details-marker]:hidden"
+          aria-label={labels.menu}
+        >
           <EllipsisVertical className="size-4" aria-hidden="true" />
         </summary>
-        <div className="absolute right-0 bottom-10 z-30 grid w-48 gap-2 rounded-xl border border-border bg-surface-2 p-2 shadow-2xl">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <span className="text-[12px] text-[#9aa1b2]">{labels.language}</span>
+        <div className="absolute right-0 bottom-10 z-30 grid w-52 gap-1 rounded-[14px] border border-bs-line bg-white p-2 shadow-[0_12px_32px_-12px_rgb(23_23_43/0.22)]">
+          <div className="flex items-center justify-between gap-2 px-2 py-1">
+            <span className="text-[12.5px] font-medium text-bs-ink-2">{labels.language}</span>
             <LanguageSwitch locale={locale} label={labels.language} />
           </div>
           <form action={logOutAction}>
-            <button type="submit" className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-white/5">
-              <LogOut className="size-4 text-[#9aa1b2]" aria-hidden="true" /> {labels.logout}
+            <button
+              type="submit"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13.5px] font-medium text-bs-ink transition-colors hover:bg-bs-soft"
+            >
+              <LogOut className="size-4 text-bs-ink-2" aria-hidden="true" /> {labels.logout}
             </button>
           </form>
         </div>

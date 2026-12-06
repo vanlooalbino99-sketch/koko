@@ -13,7 +13,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams;
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t.auth.loginTitle}</h1>
+      <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] text-bs-ink">{t.auth.loginTitle}</h1>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.auth.loginSubtitle}</p>
       <LoginForm
         next={safeNext(next) ?? undefined}

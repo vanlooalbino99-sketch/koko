@@ -35,7 +35,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
     const message = !view ? iv.invalid : view.status === 'expired' ? t.team.errors.expired : t.team.errors.used;
     return (
       <AuthFrame>
-        <h1 className="text-2xl font-semibold tracking-tight">{iv.title}</h1>
+        <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] text-bs-ink">{iv.title}</h1>
         <p className="mt-3 text-sm text-muted-foreground">{message}</p>
         <Button asChild variant="outline" className="mt-6 w-full">
           <Link href={auth ? '/dashboard' : '/login'}>{auth ? t.nav.dashboard : t.auth.login}</Link>
@@ -55,7 +55,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
       <span aria-hidden="true" className="mb-4 grid size-11 place-items-center rounded-xl bg-primary/15 text-primary">
         <Users className="size-5" />
       </span>
-      <h1 className="text-2xl font-semibold tracking-tight">{format(iv.heading, { org: view.organizationName })}</h1>
+      <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] text-bs-ink">{format(iv.heading, { org: view.organizationName })}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{intro}</p>
       <p className="mt-1 text-xs text-muted-foreground">{format(iv.forEmail, { email: view.email })}</p>
       <p className="mt-4 rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-xs text-muted-foreground">{iv.privacy}</p>

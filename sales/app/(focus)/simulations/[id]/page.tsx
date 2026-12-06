@@ -139,7 +139,7 @@ function clock(seconds: number) {
 
 function Panel({ title, className, children, actions }: { title?: string; className?: string; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <section className={cn('rounded-2xl border border-border bg-white p-5 shadow-[0_1px_2px_rgb(30_20_80/0.04)]', className)}>
+    <section className={cn('rounded-2xl border border-bs-line bg-white p-5 shadow-[0_1px_2px_rgb(23_23_43/0.04)]', className)}>
       {(title || actions) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>}
@@ -175,11 +175,11 @@ function Transcript({ turns, prospectName, t, language }: { turns: TranscriptTur
                       {p.text}
                     </span>
                   ) : p.mark ? (
-                    <mark key={k} className={cn('rounded px-0.5 text-foreground', p.mark === 'hedge' ? 'bg-[#f5c591]/50' : 'bg-[#ef6f87]/25')}>
+                    <mark key={k} className={cn('rounded px-0.5 text-foreground', p.mark === 'hedge' ? 'bg-[#f28a55]/25' : 'bg-[#d64dbb]/20')}>
                       {p.text}
                     </mark>
                   ) : p.question ? (
-                    <mark key={k} className="rounded bg-[#22a884]/15 px-0.5 text-foreground">
+                    <mark key={k} className="rounded bg-[#16a36a]/15 px-0.5 text-foreground">
                       {p.text}
                     </mark>
                   ) : (
@@ -236,11 +236,11 @@ export default async function SimulationPage({ params, searchParams }: Props) {
   const href = (to: Tab) => (to === 'overview' ? `/simulations/${sim.id}` : `/simulations/${sim.id}?tab=${to}`);
 
   const button =
-    'inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-white px-3.5 text-sm font-medium shadow-[0_1px_2px_rgb(30_20_80/0.06)] hover:bg-surface-2 disabled:opacity-50';
+    'bs-btn bs-btn-secondary h-10 px-3.5 text-[13.5px] disabled:pointer-events-none disabled:opacity-50';
 
   return (
-    <div className="theme-light min-h-dvh bg-[radial-gradient(80%_60%_at_50%_0%,#ece8fb,transparent_70%)] px-2 py-3 sm:px-6 sm:py-8 print:p-0">
-      <article className="relative mx-auto max-w-[1240px] rounded-[22px] border border-[#e2ddf5] bg-[#fcfcfe] shadow-[0_24px_70px_-36px_rgb(76_52_170/0.45)] ring-[6px] ring-[#ebe7fa]/70 print:border-0 print:shadow-none print:ring-0">
+    <div className="bs-light bs-app-light min-h-dvh bg-bs-soft bg-[radial-gradient(70%_45%_at_50%_0%,#e9edff,transparent_70%),radial-gradient(35%_30%_at_100%_8%,#f5eaff,transparent_70%),radial-gradient(30%_25%_at_0%_20%,#fdeee6,transparent_70%)] px-2 py-3 sm:px-6 sm:py-8 print:bg-white print:bg-none print:p-0">
+      <article className="bs-enter relative mx-auto max-w-[1240px] rounded-[24px] border border-bs-line bg-white shadow-[0_40px_100px_-40px_rgb(52_87_245/0.35),0_18px_40px_-24px_rgb(23_23_43/0.16)] print:border-0 print:shadow-none">
         <Link
           href="/simulations"
           aria-label={r.close}
@@ -254,7 +254,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           <div className="flex min-w-0 flex-1 gap-3">
             <FileText className="mt-1 size-6 shrink-0 text-foreground" aria-hidden="true" />
             <div className="min-w-0">
-              <h1 className="text-[19px] font-semibold tracking-tight">{r.title}</h1>
+              <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-bs-ink">{r.title}</h1>
               <p className="mt-0.5 truncate text-sm text-muted-foreground" title={sim.scenarioTitle}>
                 {format(r.by, { name: auth.user.name, scenario: sim.scenarioTitle, date: formatDate(sim.createdAt, locale) })}
               </p>
@@ -317,12 +317,12 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                       aria-current={active ? 'page' : undefined}
                       className={cn(
                         'relative mb-2 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] transition-colors',
-                        active ? 'bg-[#efeafe] font-medium text-primary' : 'text-[#43465a] hover:bg-surface-2',
+                        active ? 'bg-[#f1ecfe] font-semibold text-bs-violet' : 'font-medium text-bs-ink-2 hover:bg-bs-soft hover:text-bs-ink',
                       )}
                     >
                       <Icon className="size-4" aria-hidden="true" />
                       {r.tabs[key]}
-                      {active && <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-[2.5px] rounded-full bg-primary" />}
+                      {active && <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-[2.5px] rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" />}
                     </Link>
                   </li>
                 );
@@ -338,7 +338,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           {sim.status === 'cancelled' && <FormAlert message={h.cancelled} />}
 
           {sim.status === 'completed' && !result && (
-            <Panel className="flex items-start gap-3 border-primary/25 bg-[#f7f4ff]">
+            <Panel className="flex items-start gap-3 border-[#e4dafc] bg-[#f6f2ff]">
               {waitingForAnalysis ? (
                 <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
               ) : (
@@ -410,15 +410,15 @@ export default async function SimulationPage({ params, searchParams }: Props) {
     const tiers = TIERS.map((tier) => ({ key: tier.key, count: res.skills.filter((s) => tierOf(s.score) === tier.key).length }));
     const total = res.skills.length;
     const insights = [
-      res.strengths[0] && { icon: TrendingUp, tone: 'bg-[#e6f6f0] text-teal', text: res.strengths[0] },
+      res.strengths[0] && { icon: TrendingUp, tone: 'bg-[#e7f6ef] text-[#12855a]', text: res.strengths[0] },
       res.focusSkills.length > 0 && {
         icon: Target,
-        tone: 'bg-[#fdf0e3] text-warning',
+        tone: 'bg-[#fdf1e7] text-[#a8481a]',
         text: format(r.insightFocus, { skills: res.focusSkills.map(skillLabel).join(', ') }),
       },
-      res.improvements[0] && { icon: MessageSquare, tone: 'bg-[#efeafe] text-primary', text: res.improvements[0].why },
+      res.improvements[0] && { icon: MessageSquare, tone: 'bg-[#f1ecfe] text-bs-violet', text: res.improvements[0].why },
     ].filter(Boolean) as { icon: typeof FileText; tone: string; text: string }[];
-    const kpi = 'flex items-start justify-between gap-3 rounded-2xl border border-border bg-white p-5 shadow-[0_1px_2px_rgb(30_20_80/0.04)]';
+    const kpi = 'bs-panel bs-card-hover flex items-start justify-between gap-3 rounded-2xl p-5';
     const durationText = current.durationSeconds != null ? clock(current.durationSeconds) : '—';
 
     return (
@@ -426,7 +426,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.55fr_1fr_1fr_1fr_1fr]">
           <section
             aria-labelledby="report-title"
-            className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#7b5cf5,#5a34db)] p-5 text-white shadow-[0_14px_30px_-16px_rgb(90_52_219/0.8)] sm:col-span-2 xl:col-span-1"
+            className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3457f5,#5b3df0_50%,#7138e8)] p-5 text-white shadow-[0_18px_36px_-16px_rgb(52_87_245/0.65)] sm:col-span-2 xl:col-span-1"
           >
             <span aria-hidden="true" className="absolute -top-10 -right-8 size-32 rounded-full bg-white/10" />
             <h2 id="report-title" className="relative text-[15px] font-medium">
@@ -474,7 +474,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
               <p className="mt-2 text-[30px] leading-none font-semibold tabular-nums">{strengths}</p>
               <p className="mt-2 text-xs text-muted-foreground">{r.strengthsText}</p>
             </div>
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e6f6f0] text-teal">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e7f6ef] text-[#12855a]">
               <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
           </section>
@@ -485,7 +485,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
               <p className="mt-2 text-[30px] leading-none font-semibold tabular-nums">{weak}</p>
               <p className="mt-2 text-xs text-muted-foreground">{r.improveText}</p>
             </div>
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#fdf0e3] text-[#e08a1e]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#fdf1e7] text-[#c2581f]">
               <Zap className="size-5" aria-hidden="true" />
             </span>
           </section>
@@ -496,7 +496,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
               <p className="mt-2 text-[30px] leading-none font-semibold tabular-nums">{durationText}</p>
               <p className="mt-2 text-xs text-muted-foreground">{r.durationUnit}</p>
             </div>
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e8eefc] text-[#3f5bd8]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eef1ff] text-bs-blue">
               <Clock className="size-5" aria-hidden="true" />
             </span>
           </section>
@@ -512,7 +512,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                 </span>
                 {Object.keys(benchmark.skillAverages).length > 0 && (
                   <span className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-[#9a9cb0]" /> {r.averageScore}
+                    <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-[#77778a]" /> {r.averageScore}
                   </span>
                 )}
               </span>
@@ -552,16 +552,16 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                       <span
                         className={cn(
                           'grid size-9 shrink-0 place-items-center rounded-lg',
-                          s.score >= 60 ? 'bg-[#e6f6f0] text-teal' : 'bg-[#efeafe] text-primary',
+                          s.score >= 60 ? 'bg-[#e7f6ef] text-[#12855a]' : 'bg-[#f1ecfe] text-bs-violet',
                         )}
                       >
                         <Icon className="size-[18px]" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13.5px] font-medium">{skillLabel(s.skill)}</p>
-                        <div className="mt-1.5 h-[5px] rounded-full bg-[#efedf5]">
+                        <div className="mt-1.5 h-[5px] rounded-full bg-[#ececf4]">
                           <div
-                            className={cn('h-full rounded-full', s.score >= 60 ? 'bg-[#22a884]' : 'bg-[#7b5cf5]')}
+                            className={cn('h-full rounded-full', s.score >= 60 ? 'bg-[linear-gradient(90deg,#16a36a,#34c58a)]' : 'bg-[linear-gradient(90deg,#3457f5,#7138e8)]')}
                             style={{ width: `${s.score}%` }}
                           />
                         </div>
@@ -628,7 +628,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           </Panel>
         </div>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-[linear-gradient(90deg,#f8f6ff,#f3effe)] p-5">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e7e3fb] bg-[linear-gradient(100deg,#f3f5ff,#f6f0ff_55%,#fdf2fa)] p-5">
           <div className="flex max-w-3xl gap-3">
             <ClipboardList className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden="true" />
             <div>
@@ -638,7 +638,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                   {r.outcome[res.outcome]}
                 </Badge>
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#3f4155]">{res.summary}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-bs-ink-2">{res.summary}</p>
               <p className="mt-2 text-xs text-muted-foreground">{r.overallHint}</p>
             </div>
           </div>
@@ -660,8 +660,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                 <span className="text-lg font-semibold text-foreground">{s.score}</span>/100 · {format(r.weight, { n: res.weights[s.skill] ?? 0 })}
               </span>
             </div>
-            <div className="h-[5px] rounded-full bg-[#efedf5]">
-              <div className={cn('h-full rounded-full', s.score >= 60 ? 'bg-[#22a884]' : 'bg-[#7b5cf5]')} style={{ width: `${s.score}%` }} />
+            <div className="h-[5px] rounded-full bg-[#ececf4]">
+              <div className={cn('h-full rounded-full', s.score >= 60 ? 'bg-[linear-gradient(90deg,#16a36a,#34c58a)]' : 'bg-[linear-gradient(90deg,#3457f5,#7138e8)]')} style={{ width: `${s.score}%` }} />
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">{s.justification}</p>
             {s.evidence.length > 0 && (
@@ -838,8 +838,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                   .map((f) => (
                     <li key={f.key} className="grid grid-cols-[120px_minmax(0,1fr)_32px] items-center gap-3 text-sm">
                       <span>{f.label}</span>
-                      <span aria-hidden="true" className="h-[6px] rounded-full bg-[#efedf5]">
-                        <span className="block h-full rounded-full bg-[#7b5cf5]" style={{ width: `${(f.count / max) * 100}%` }} />
+                      <span aria-hidden="true" className="h-[6px] rounded-full bg-[#ececf4]">
+                        <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${(f.count / max) * 100}%` }} />
                       </span>
                       <span className="text-right tabular-nums">{f.count}</span>
                     </li>

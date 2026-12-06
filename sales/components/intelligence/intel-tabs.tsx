@@ -3,8 +3,8 @@
 import { useId, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-// Onglets de l'Intelligence IA (pastille claire sur l'onglet actif, comme la maquette). Les panneaux arrivent
-// déjà rendus par le serveur : seul le choix de l'onglet vit dans le navigateur.
+// Onglets de l'Intelligence IA : rail clair, onglet actif en carte blanche (comme le choix de période de l'accueil).
+// Les panneaux arrivent déjà rendus par le serveur : seul le choix de l'onglet vit dans le navigateur.
 export function IntelTabs({ tabs, label }: { tabs: { key: string; label: string; panel: React.ReactNode }[]; label: string }) {
   const [active, setActive] = useState(tabs[0]?.key);
   const id = useId();
@@ -15,29 +15,31 @@ export function IntelTabs({ tabs, label }: { tabs: { key: string; label: string;
   };
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">
-        {tabs.map((tab, i) => (
-          <button
-            key={tab.key}
-            id={`${id}-tab-${tab.key}`}
-            type="button"
-            role="tab"
-            aria-selected={active === tab.key}
-            aria-controls={`${id}-panel-${tab.key}`}
-            tabIndex={active === tab.key ? 0 : -1}
-            onClick={() => setActive(tab.key)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight') move(i, 1);
-              if (e.key === 'ArrowLeft') move(i, -1);
-            }}
-            className={cn(
-              'shrink-0 rounded-xl px-5 py-3 text-[14px] font-medium whitespace-nowrap transition-colors sm:px-8',
-              active === tab.key ? 'bg-[#2b2c36] text-white' : 'text-[#9aa1b2] hover:text-[#d3d7e1]',
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="max-w-full overflow-x-auto [scrollbar-width:none]">
+        <div role="tablist" aria-label={label} className="inline-flex gap-1 rounded-xl bg-bs-soft p-1 ring-1 ring-bs-line">
+          {tabs.map((tab, i) => (
+            <button
+              key={tab.key}
+              id={`${id}-tab-${tab.key}`}
+              type="button"
+              role="tab"
+              aria-selected={active === tab.key}
+              aria-controls={`${id}-panel-${tab.key}`}
+              tabIndex={active === tab.key ? 0 : -1}
+              onClick={() => setActive(tab.key)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight') move(i, 1);
+                if (e.key === 'ArrowLeft') move(i, -1);
+              }}
+              className={cn(
+                'h-9 shrink-0 rounded-lg px-4 text-[13.5px] whitespace-nowrap transition-colors sm:px-5',
+                active === tab.key ? 'bg-white font-semibold text-bs-ink shadow-[0_1px_3px_rgb(23_23_43/0.12)]' : 'font-medium text-bs-ink-2 hover:text-bs-ink',
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
       {tabs.map((tab) => (
         <div
@@ -46,7 +48,7 @@ export function IntelTabs({ tabs, label }: { tabs: { key: string; label: string;
           role="tabpanel"
           aria-labelledby={`${id}-tab-${tab.key}`}
           hidden={active !== tab.key}
-          className="mt-8"
+          className="mt-6"
         >
           {tab.panel}
         </div>

@@ -59,6 +59,9 @@
     --input: #dcdce8;
     --ring: #7138e8;
   }
+  .bs-app-light [data-slot='card'] {
+    box-shadow: 0 1px 2px rgb(23 23 43 / 0.04);
+  }
   .bs-app-light [data-slot='button'][class*='bg-primary'] {
     background-image: var(--bs-gradient-brand);
     box-shadow:
@@ -321,8 +324,9 @@
   }
 
   /* Entrée unique : fondu et montée de 12 px, décalée par --d. */
+  /* backwards et non both : une fois l'entrée finie, l'animation ne fige plus transform (le survol peut soulever). */
   .bs-enter {
-    animation: bs-enter 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: bs-enter 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     animation-delay: var(--d, 0ms);
   }
   .bs-draw-once {
@@ -332,6 +336,17 @@
   }
   .bs-fade-once {
     animation: bs-fade-once 0.6s ease 0.6s both;
+  }
+}
+
+/* Page claire : le fond du document suit (rebond du défilement, zones hors de l'écran). */
+@layer base {
+  body:has(.bs-light) {
+    background: #fff;
+    color-scheme: light;
+  }
+  body:has(.bs-app-light) {
+    background: #f8f8fc;
   }
 }
 

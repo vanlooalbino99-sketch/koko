@@ -14,7 +14,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const email = typeof params.email === 'string' && params.email.length <= 254 ? params.email : undefined;
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">{t.auth.signupTitle}</h1>
+      <h1 className="text-[26px] leading-tight font-bold tracking-[-0.025em] text-bs-ink">{t.auth.signupTitle}</h1>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.auth.signupSubtitle}</p>
       <SignupForm
         next={safeNext(params.next) ?? undefined}

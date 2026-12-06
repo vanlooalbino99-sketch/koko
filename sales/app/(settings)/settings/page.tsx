@@ -35,7 +35,7 @@ export default async function SettingsPage() {
         <dt className="text-muted-foreground">{t.dashboard.focusTitle}</dt>
         <dd className="flex flex-wrap gap-1.5">
           {profile.goals.map((g) => (
-            <Badge key={g} variant="outline" className="border-primary/25 bg-primary/5 text-foreground">
+            <Badge key={g} variant="outline" className="border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet">
               {t.enums.skill[g as Skill]}
             </Badge>
           ))}
@@ -47,7 +47,7 @@ export default async function SettingsPage() {
           </>
         )}
       </dl>
-      <Card className="bg-surface-2/60 p-4 sm:p-5">
+      <Card className="bg-bs-soft p-4 sm:p-5">
         <CardHeader className="mb-0 items-center">
           <div>
             <CardTitle className="text-sm">{st.languageTitle}</CardTitle>

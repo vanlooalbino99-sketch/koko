@@ -23,8 +23,8 @@ export default async function EditScenarioPage({ params }: { params: Promise<{ i
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.form.editTitle}</h1>
-        <p className="mt-1 text-muted-foreground">{t.form.editSubtitle}</p>
+        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{t.form.editTitle}</h1>
+        <p className="mt-1.5 text-[15px] text-bs-ink-2">{t.form.editSubtitle}</p>
       </div>
       <ScenarioForm
         action={updateScenarioAction}

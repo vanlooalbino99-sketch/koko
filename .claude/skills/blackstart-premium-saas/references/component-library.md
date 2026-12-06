@@ -14,10 +14,15 @@
 | `components/landing/sections.tsx` | Audience strip, simulation (chat bubbles), features, steps, FAQ, CTA band, footer |
 | `components/landing/pricing.tsx` | Plan cards read from `lib/billing/plans.ts` |
 | `components/landing/mark.tsx` | `BsMark` (B monogram) and `BsWordmark` |
-| `components/shell/auth-frame.tsx` | Light auth layout (form card + gradient panel), first app screens migrated |
-| `components/ui/` | `button`, `card`, `badge`, `input`, `field`, `label`, `kpi` (shadcn-style, cva variants) |
-| `components/shell/` | App shell (sidebar, top actions, account menu, language switch, skeletons) |
-| `components/charts/` | `score-trend`, `skill-radar` (SVG, no chart lib) |
+| `components/shell/auth-frame.tsx` | Light auth layout (form card + gradient panel) |
+| `components/ui/` | `button`, `card`, `badge`, `input`, `field`, `label`, `kpi` (shadcn-style, cva variants, light) |
+| `components/shell/app-shell.tsx` | App shell like the landing's dashboard preview: white sidebar (`Wordmark`, `NavLinks` with violet active pill, `PlanCard`, `AccountMenu`), translucent top bar (search ⌘K, `TopActions` or an `actions` override), content on `#F8F8FC` |
+| `components/shell/settings-shell.tsx` | Settings inside the same `AppShell`: page title, `SettingsNav` card, `SettingsPanel` section card; header keeps the visible language switch |
+| `components/cockpit/panel.tsx` | `card`, `enter(i)` stagger, `CardTitle`, `KpiCard` (title, `bs-chip` icon, value, delta, chart), `LiveBadge`, `ViewAll` |
+| `components/cockpit/charts.tsx` | Light SVG charts with `TONES`: `AreaSpark`, `AreaWave`, `DotMatrix`, `DottedLine`, `Bars`, `Gauge`, `Donut`, `FunnelFlow`, `HexHealth`, `Bubbles`, `TrendLine`, `GlassRing` (all static after a short entrance) |
+| `components/charts/chart-tips.tsx` | One global tooltip for any `[data-tip]` element (white card, ink text) |
+| `components/report/charts.tsx` | Report charts in brand colours (score dial, radar, score over time, tier donut, trophy) |
+| `components/vox/vox-screen.tsx` | Live call room and public demo, light: white sidebar and performance rail, `vox-frame` visualizer, `vox-gradient` actions |
 | `lib/i18n/{fr,en}.ts` | All copy. `Dictionary` type is derived from `fr.ts` |
 | `lib/billing/plans.ts` | Real plan names, prices and limits: pricing UI must read from here |
 
@@ -34,12 +39,14 @@ SVG cannot give cheaply; if Recharts is added, wrap it once in `components/chart
 - Text: `bs-gradient-text` (headline gradient, use on block-level lines), `bs-eyebrow`, `bs-lead`.
 - Badges: `bs-pill` (announcement), `bs-delta` + `data-dir="up|down"`.
 - Glass: `bs-glass` for floating tiles.
-- Inputs (to add when migrating forms): 44px, radius 14, `--bs-bg-soft` fill, 1px line border, focus ring
-  blue 35 %. Labels 13px/600 ink. Errors in `--bs-red` with an icon, never colour alone.
+- Inputs (`fieldClass` in `components/ui/input.tsx`): 44px, radius 12, white fill, 1px `#DCDCE8` border,
+  violet focus ring 20 %. Labels 13px/600 ink. Errors in `--bs-red` with an icon, never colour alone.
+- Tabs / segmented controls: white rail with `ring-1 ring-bs-line`, active item `bg-[#f1ecfe] text-bs-violet`
+  (same as the sidebar's active link). Status badges are tinted pills (green done, blue running, red failed).
 - Dropdowns / modals: white, radius 14 / 20, `--bs-shadow-md` / `--bs-shadow-lg`, 8px item padding,
   overlay `rgb(23 23 43 / .35)` + 4px blur. Close on Escape, trap focus.
 
-## Screen recipes (apply when migrating each route to light)
+## Screen recipes (every route is light now; keep these when changing a screen)
 
 | Screen | Route | Must have |
 |---|---|---|

@@ -29,7 +29,7 @@ function List({ items }: { items: string[] }) {
     <ul className="grid gap-2">
       {items.map((item, i) => (
         <li key={i} className="flex gap-2 text-sm">
-          <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+          <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-bs-violet" />
           {item}
         </li>
       ))}
@@ -40,7 +40,7 @@ function List({ items }: { items: string[] }) {
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-2">
-      <h3 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">{title}</h3>
+      <h3 className="text-[11px] font-semibold tracking-[0.08em] text-bs-ink-2 uppercase">{title}</h3>
       <div className="text-sm leading-relaxed">{children}</div>
     </div>
   );
@@ -68,11 +68,11 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="border-primary/30 bg-primary/10 text-foreground">
+            <Badge variant="outline" className="border-[#dfe5ff] bg-[#eef1ff] font-semibold text-bs-blue">
               {t.enums.family[scenario.family as Family]}
             </Badge>
             <DifficultyBadge difficulty={scenario.difficulty} t={t} />
-            <Badge variant="outline" className={detail.isPrivate ? 'border-teal/30 text-teal' : 'text-muted-foreground'}>
+            <Badge variant="outline" className={detail.isPrivate ? 'border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet' : 'border-bs-line bg-white text-bs-ink-2'}>
               {detail.isPrivate && <Lock aria-hidden="true" />} {detail.isPrivate ? s.badgePrivate : s.badgeCatalog}
             </Badge>
             <span className="text-xs text-muted-foreground">
@@ -80,8 +80,8 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
               {format(s.estimated, { n: scenario.estimatedMinutes })}
             </span>
           </div>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{scenario.title}</h1>
-          <p className="mt-2 text-muted-foreground">{scenario.summary}</p>
+          <h1 className="mt-3 text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{scenario.title}</h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-bs-ink-2">{scenario.summary}</p>
         </div>
         {detail.canEdit && (
           <div className="flex gap-2">
@@ -101,7 +101,7 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="grid gap-4 lg:col-span-2">
+        <div className="grid content-start gap-4 lg:col-span-2">
           <Card className="grid gap-5">
             <Block title={s.objective}>{content.objective}</Block>
             {content.context && <Block title={s.context}>{content.context}</Block>}
@@ -124,7 +124,7 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
             )}
           </Card>
           {'hiddenFacts' in content && (
-            <Card className="grid gap-5 border-warning/30 bg-warning/5">
+            <Card className="grid gap-5 border-[#f6dcc8] bg-[#fff8f2]">
               <div className="flex items-start gap-3">
                 <EyeOff className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
                 <div>
@@ -143,9 +143,9 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
         </div>
 
         <div className="grid content-start gap-4">
-          <Card className="grid gap-4 border-primary/30 bg-primary/5">
+          <Card className="grid gap-4 border-[#e7e3fb] bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)]">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-primary/20 text-primary">
+              <span className="grid size-10 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white shadow-[0_10px_20px_-10px_rgb(52_87_245/0.7)]">
                 <Mic className="size-5" aria-hidden="true" />
               </span>
               <CardTitle>{s.startTitle}</CardTitle>
@@ -190,7 +190,7 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
                 <p className="text-sm font-medium">{s.traits}</p>
                 <ul className="flex flex-wrap gap-2">
                   {content.prospect.traits.map((trait) => (
-                    <li key={trait} className="rounded-md border border-border px-2.5 py-1 text-xs">
+                    <li key={trait} className="rounded-full border border-bs-line bg-bs-soft px-2.5 py-1 text-xs font-medium">
                       {t.enums.trait[trait]}
                     </li>
                   ))}
@@ -220,8 +220,8 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
                     <span>{t.enums.skill[k]}</span>
                     <span className="text-xs text-muted-foreground">{format(s.weight, { n: weights[k]! })}</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-surface-2">
-                    <div className="h-1.5 rounded-full bg-teal" style={{ width: `${(weights[k]! / 5) * 100}%` }} />
+                  <div className="h-1.5 rounded-full bg-[#ececf4]">
+                    <div className="h-1.5 rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${(weights[k]! / 5) * 100}%` }} />
                   </div>
                 </li>
               ))}

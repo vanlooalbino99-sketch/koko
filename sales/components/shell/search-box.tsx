@@ -19,17 +19,17 @@ export function SearchBox({ label }: { label: string }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <form action="/scenarios" role="search" className="relative w-full max-w-[290px]">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#9aa1b2]" aria-hidden="true" />
+    <form action="/scenarios" role="search" className="relative w-full max-w-[340px]">
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-bs-ink-2" aria-hidden="true" />
       <input
         ref={input}
         name="q"
         type="search"
         placeholder={label}
         aria-label={label}
-        className="h-9 w-full rounded-lg border border-border bg-surface pr-14 pl-9 text-[13px] outline-none placeholder:text-[#9aa1b2] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+        className="h-10 w-full rounded-xl border border-bs-line bg-bs-soft pr-16 pl-10 text-[13.5px] text-bs-ink outline-none transition-[border-color,box-shadow,background-color] placeholder:text-bs-ink-3 hover:border-[#dcdce8] focus-visible:border-bs-blue/50 focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-bs-blue/15"
       />
-      <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-border bg-surface-2 px-1.5 py-0.5 font-sans text-[10.5px] text-[#c9cedb]">
+      <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-bs-line bg-white px-1.5 py-0.5 font-sans text-[11px] font-medium text-bs-ink-2">
         {mac ? '⌘K' : 'Ctrl K'}
       </kbd>
     </form>

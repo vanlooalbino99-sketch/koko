@@ -7,6 +7,7 @@ import {
   ArrowRight,
   AudioLines,
   Bookmark,
+  BrainCircuit,
   ChevronDown,
   ClipboardList,
   CreditCard,
@@ -94,6 +95,8 @@ export type VoxStatic = {
   };
   // Exercice ciblé ou reprise après une coupure : ce que le prospect dira en décrochant et le conseil à appliquer.
   drill?: { ref: DrillRequest; kind: 'moment' | 'resume'; prospectLine: string; said?: string; better?: string } | null;
+  // Appels précédents dont le prospect se souvient (0 : premier contact) et date du dernier, déjà mise en mots.
+  memory?: { calls: number; when: string | null } | null;
   voiceName: string | null;
   remaining: string | null;
   // L'appel ne peut pas démarrer (clé absente, minutes épuisées) : message et lien éventuel.
@@ -137,6 +140,8 @@ export type VoxLive = {
   notice?: string;
   // L'appel a coupé après la connexion : reprendre tout de suite ou lire le rapport de la partie enregistrée.
   dropped?: { resumeHref: string; reportHref: string };
+  // false : le vendeur repart de zéro, le prospect ne se souviendra pas des appels précédents.
+  memoryOn?: boolean;
 };
 
 // Lecture du son en continu, sans re-rendu React : niveau global, spectre et historique de l'appel.
@@ -148,6 +153,8 @@ export type VoxHandlers = {
   toggleMute(): void;
   toggleVolume(): void;
   mark(): void;
+  // Le prospect se souvient (ou non) des appels précédents : choisi avant de décrocher.
+  toggleMemory?(): void;
 };
 
 export const EMPTY_STATS: LiveState = {
@@ -204,7 +211,7 @@ export function VoxScreen({
       <Header data={data} />
       <main id="contenu" className="flex min-h-0 flex-col lg:col-start-2 xl:row-start-2">
         <div className="relative flex min-h-0 flex-1 flex-col px-4 pt-6 pb-3">
-          <Brief data={data} />
+          <Brief data={data} live={live} on={on} />
           <Visualizer data={data} live={live} meter={meter} />
           <Transcript data={data} live={live} />
         </div>
@@ -378,7 +385,7 @@ function Header({ data }: { data: VoxStatic }) {
 
 // ─── Centre : objectif, visualiseur, transcription ───────────────────────────
 
-function Brief({ data }: { data: VoxStatic }) {
+function Brief({ data, live, on }: { data: VoxStatic; live: VoxLive; on: VoxHandlers }) {
   const c = data.labels;
   const s = data.scenario;
   return (
@@ -405,7 +412,41 @@ function Brief({ data }: { data: VoxStatic }) {
         </p>
       )}
       {data.drill && <DrillCard data={data} />}
+      {data.memory && !data.drill && <MemoryNote data={data} live={live} on={on} />}
     </section>
+  );
+}
+
+// Mémoire du prospect : il reconnaît le vendeur et se souvient des appels précédents, sauf si l'on repart de zéro.
+function MemoryNote({ data, live, on }: { data: VoxStatic; live: VoxLive; on: VoxHandlers }) {
+  const m = data.labels.memory;
+  const { calls, when } = data.memory!;
+  const name = data.scenario.prospect.name;
+  const kept = live.memoryOn !== false;
+  const text =
+    calls === 0
+      ? format(m.first, { name })
+      : !kept
+        ? format(m.off, { name })
+        : format(calls === 1 ? m.one : m.many, { name, n: calls, when: when ?? '' });
+  return (
+    <div role="note" aria-label={m.title} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-bs-line bg-white px-3.5 py-2.5 text-[13px]">
+      <span aria-hidden="true" className={cn('grid size-7 shrink-0 place-items-center rounded-lg', kept && calls > 0 ? 'vox-gradient text-white' : 'bg-bs-soft text-bs-violet')}>
+        <BrainCircuit className="size-4" />
+      </span>
+      <p className={cn('min-w-0 flex-1', kept ? 'text-bs-ink' : 'text-bs-ink-2')}>{text}</p>
+      {calls > 0 && on.toggleMemory && (
+        <button
+          type="button"
+          onClick={on.toggleMemory}
+          disabled={live.phase !== 'idle' && live.phase !== 'loading'}
+          aria-pressed={!kept}
+          className="h-8 shrink-0 rounded-lg border border-bs-line bg-white px-3 text-[13px] font-medium text-bs-ink hover:bg-bs-soft disabled:opacity-50"
+        >
+          {kept ? m.reset : m.keep}
+        </button>
+      )}
+    </div>
   );
 }
 

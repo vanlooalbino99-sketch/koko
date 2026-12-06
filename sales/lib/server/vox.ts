@@ -4,11 +4,24 @@ import type { AuthContext } from '@/lib/auth/service';
 import { creditStatus } from '@/lib/billing/credits';
 import type { Db } from '@/lib/db/client';
 import { can, type Difficulty, type Family, type Locale } from '@/lib/domain';
-import { format, type Dictionary } from '@/lib/i18n';
+import { format, timeAgo, type Dictionary } from '@/lib/i18n';
 import type { ScenarioDetail } from '@/lib/scenarios/service';
 import { listSimulations, type DrillRequest } from '@/lib/simulations/service';
+import { recalledCalls } from '@/lib/simulations/memory';
 import type { SimulationDrill } from '@/lib/db/schema';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
+
+const DAY = 86_400_000;
+
+// « il y a 3 jours », « la semaine dernière », « il y a 2 mois » : date du dernier appel dont le prospect se souvient.
+function lastCallLabel(at: Date, now: Date, tag: string): string {
+  const days = (now.getTime() - at.getTime()) / DAY;
+  if (days < 7) return timeAgo(new Date(Math.min(at.getTime(), now.getTime() - 60_000)), now, tag);
+  const rtf = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' });
+  if (days < 30) return rtf.format(-Math.round(days / 7), 'week');
+  if (days < 365) return rtf.format(-Math.max(1, Math.round(days / 30)), 'month');
+  return rtf.format(-1, 'year');
+}
 
 // Données de l'écran d'appel. Seuls des champs visibles par l'apprenant sont copiés : jamais les faits
 // cachés ni les conditions de fin du scénario.
@@ -24,7 +37,15 @@ export async function voxData(
   const c = t.call;
   const { scenario, content } = detail;
   const configured = voiceProviderFromEnv() !== null;
-  const [credits, recents] = await Promise.all([creditStatus(db, auth.organization), listSimulations(db, auth, 5)]);
+  // Souvenirs du prospect (appel normal seulement : un exercice ciblé n'en a pas, une reprise garde l'appel coupé).
+  const language = scenario.language as Locale;
+  const [credits, recents, remembered] = await Promise.all([
+    creditStatus(db, auth.organization),
+    listSimulations(db, auth, 5),
+    drill || auth.demo ? null : recalledCalls(db, auth, language, content.prospect).catch(() => null),
+  ]);
+  const now = new Date();
+  const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
 
   const nav: VoxNavItem[] = [
     { href: '/scenarios', label: t.nav.scenarios, icon: 'scenarios' },
@@ -60,7 +81,7 @@ export async function voxData(
       id: scenario.id,
       family: scenario.family,
       familyLabel: t.enums.family[scenario.family as Family],
-      language: scenario.language as Locale,
+      language,
       estimatedMinutes: scenario.estimatedMinutes,
       objective: content.objective,
       context: content.context,
@@ -87,6 +108,10 @@ export async function voxData(
       prospectLine: drill.data.prospectLine,
       said: drill.data.said,
       better: drill.data.better,
+    },
+    memory: remembered && {
+      calls: remembered.length,
+      when: remembered[0] ? lastCallLabel(remembered[0].at, now, tag) : null,
     },
     voiceName,
     remaining: !configured

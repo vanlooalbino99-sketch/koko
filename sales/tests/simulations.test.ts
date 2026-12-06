@@ -8,7 +8,8 @@ import { ScenarioMetaSchema } from '../lib/scenarios/content.ts';
 import { agentPayload, firstMessage, prospectPrompt } from '../lib/voice/agent-config.ts';
 import { guessGender } from '../lib/voice/gender.ts';
 import { withProspectVoice } from '../lib/voice/assign.ts';
-import { completeVoices, pickProspectVoice, prospectVoiceId } from '../lib/voice/voices.ts';
+import { byFrenchAccent, completeVoices, pickProspectVoice, prospectVoiceId } from '../lib/voice/voices.ts';
+import { frenchVariant } from '../lib/voice/catalog.ts';
 import { analysisPrompt } from '../lib/analysis/prompt.ts';
 import {
   ensureVoiceAgent,
@@ -538,6 +539,29 @@ test('prospect vocal : chaque prospect a sa propre voix, stable et cohérente', 
   // Une voix choisie dans le scénario passe toujours en premier ; sans voix du compte, la voix par défaut.
   assert.equal(agentPayload(meta, { ...playable.content, voiceId: 'voixScenario1' }, version, voices).conversation_config.tts.voice_id, 'voixScenario1');
   assert.equal(pickProspectVoice([], 'fr', { name: 'Marc Lefèvre' }, 'male'), undefined);
+});
+
+test('prospect vocal : accent de France pour un prospect français, jamais québécois s\'il y a une autre voix', () => {
+  const v = (id: string, gender: string, accent: string | null, variant: 'france' | 'canada' | null) => ({ id, name: id, previewUrl: null, hint: '', gender, accent, variant });
+  const pool = [
+    v('femme_quebec1', 'female', 'canadian french', 'canada'),
+    v('femme_quebec2', 'female', 'french', 'canada'),
+    v('femme_paris01', 'female', 'parisian', 'france'),
+    v('femme_us_0001', 'female', 'american', null),
+  ];
+  for (const name of ['Nathalie Roux', 'Sophie Martin', 'Claire Dubois', 'Julie Petit']) {
+    assert.equal(pickProspectVoice(pool, 'fr', { name }, 'female'), 'femme_paris01');
+  }
+  // Sans voix de France : une voix française d'ailleurs, puis tout sauf le Québec.
+  const noFrance = pool.filter((x) => x.variant !== 'france');
+  assert.equal(pickProspectVoice(noFrance, 'fr', { name: 'Sophie Martin' }, 'female'), 'femme_us_0001');
+  assert.equal(byFrenchAccent([pool[0]!, pool[1]!]).length, 2, 'rien d\'autre : on garde ce qu\'il y a');
+  // Accent lu dans les étiquettes, la langue vérifiée et la description d'ElevenLabs.
+  assert.equal(frenchVariant(['canadian'], 'canadian'), 'canada');
+  assert.equal(frenchVariant(['french', 'fr-CA'], 'french'), 'canada');
+  assert.equal(frenchVariant(['Voix posée, accent parisien', 'Paris'], null), 'france');
+  assert.equal(frenchVariant(['french'], 'french'), 'france');
+  assert.equal(frenchVariant(['american'], 'american'), null);
 });
 
 test('prospect vocal : langage du poli à l\'insultant, comportements humains, analyse prévenue', async () => {

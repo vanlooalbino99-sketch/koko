@@ -115,6 +115,8 @@ const TEMPLATES: Template[] = [
         { turn: 9, said: "Je vous l'envoie, promis.", better: "Avec plaisir. Pour que ce mail vous serve vraiment : qui gère le téléphone aujourd'hui quand vous êtes en intervention ?", why: 'Accepter le mail trop vite met fin à la découverte.' },
       ],
       focusSkills: ['needs_discovery', 'objection_handling'],
+      prospectMemory:
+        "Une certaine Camille, de Blackstart, m'a appelé au moment où je partais sur un chantier, pour un standard qui répond à ma place. Je lui ai dit que je rate une dizaine d'appels par semaine, dont deux ou trois chantiers, et que mes clients veulent parler à un humain. On a calé une démo jeudi à 8 h, un quart d'heure pas plus.",
     },
   },
   {
@@ -169,6 +171,8 @@ const TEMPLATES: Template[] = [
         { turn: 12, said: 'Mardi 14 h, ça vous irait à tous les deux ?', better: 'On bloque mardi 14 h maintenant et vous transférez l’invitation à Paul, ou vous préférez que je l’appelle directement ?', why: 'Une étape « à confirmer » glisse souvent : mieux vaut la verrouiller pendant l’appel.' },
       ],
       focusSkills: ['closing', 'qualification'],
+      prospectMemory:
+        "Camille, de Blackstart, m'a rappelée après ma demande sur les plannings. Je lui ai expliqué qu'on y passe six heures par semaine et par restaurant sur Excel, que la paie est souvent fausse et qu'on ouvre un cinquième restaurant en mars. C'est mon associé Paul qui signe : je devais lui proposer une démo mardi à 14 h.",
     },
   },
   {
@@ -222,6 +226,8 @@ const TEMPLATES: Template[] = [
         { turn: 11, said: 'Très bien, je vous rappelle mardi prochain.', better: 'D’accord. Pour mardi, qu’est-ce qui doit être clair pour que vous puissiez dire oui ?', why: 'Un rappel sans critère de décision mène souvent à un nouveau report.' },
       ],
       focusSkills: ['negotiation', 'closing', 'objection_handling'],
+      prospectMemory:
+        "Camille, de Blackstart, m'a présenté une refonte de site à 6 500 euros ; je lui ai dit qu'un freelance m'en demandait 2 000. Je lui ai avoué qu'on avait perdu un projet de 40 000 à 80 000 euros à cause du site. Elle m'a proposé 5 % de remise, j'ai dit que je réfléchissais : elle doit me rappeler mardi prochain.",
     },
   },
   {
@@ -275,6 +281,8 @@ const TEMPLATES: Template[] = [
         { turn: 10, said: 'On peut aussi commencer par un premier atelier en décembre, si c’est plus simple.', better: '(Se taire et laisser Thomas répondre à la question précédente.)', why: 'Relancer pendant le silence offre une porte de sortie au prospect.' },
       ],
       focusSkills: ['silence_management', 'closing'],
+      prospectMemory:
+        "Camille, de Blackstart, m'a rappelé pour son programme de formation à 18 000 euros. Je lui ai dit qu'on a perdu une quarantaine de commandes, que mes deux commerciaux seniors sont démotivés et que notre directeur financier a vu une formation en ligne à 7 000 euros. Elle doit m'envoyer le calcul sur douze mois, que je présente jeudi.",
     },
   },
 ];

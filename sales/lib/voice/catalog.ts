@@ -12,7 +12,20 @@ export type Voice = {
   age?: string | null;
   // premade, generated, professional, cloned… : une voix clonée (celle du vendeur) ne sert jamais de prospect.
   category?: string | null;
+  // Français de France ou du Canada (québécois), d'après l'accent, la langue vérifiée et la description.
+  variant?: FrenchVariant;
 };
+
+export type FrenchVariant = 'france' | 'canada' | null;
+const CANADA = /canad|qu[ée]b[ée]c|qu[ée]becois|acadi|montr[ée]al|fr-ca\b/i;
+const FRANCE = /parisian|paris|france|metropolitan|fr-fr\b/i;
+
+export function frenchVariant(fields: (string | null | undefined)[], accent: string | null): FrenchVariant {
+  const text = fields.filter(Boolean).join(' | ');
+  if (CANADA.test(text)) return 'canada';
+  if (FRANCE.test(text) || accent === 'french' || accent === 'standard french') return 'france';
+  return null;
+}
 
 const VoicesSchema = z.object({
   voices: z.array(
@@ -21,7 +34,11 @@ const VoicesSchema = z.object({
       name: z.string(),
       preview_url: z.string().nullish(),
       category: z.string().nullish(),
+      description: z.string().nullish(),
       labels: z.record(z.string(), z.string().nullish()).nullish(),
+      verified_languages: z
+        .array(z.object({ language: z.string().nullish(), accent: z.string().nullish(), locale: z.string().nullish() }))
+        .nullish(),
     }),
   ),
 });
@@ -53,8 +70,27 @@ export async function listVoices(): Promise<Voice[]> {
         accent: v.labels?.accent?.toLowerCase() ?? null,
         age: v.labels?.age?.toLowerCase() ?? null,
         category: v.category?.toLowerCase() ?? null,
+        variant: frenchVariant(
+          [
+            v.labels?.accent,
+            v.labels?.language,
+            v.labels?.locale,
+            v.name,
+            v.description?.slice(0, 300),
+            ...(v.verified_languages ?? []).filter((l) => l.language?.toLowerCase().startsWith('fr')).flatMap((l) => [l.accent, l.locale]),
+          ],
+          v.labels?.accent?.toLowerCase() ?? null,
+        ),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
+    if (!cached) {
+      // Une fois par démarrage : quelles voix françaises le compte propose (pour vérifier l'accent des prospects).
+      const fr = voices.filter((v) => v.variant);
+      console.log(
+        '[voice] voix du compte',
+        JSON.stringify({ total: voices.length, france: fr.filter((v) => v.variant === 'france').map((v) => `${v.name} (${v.gender ?? '?'})`), canada: fr.filter((v) => v.variant === 'canada').map((v) => v.name) }),
+      );
+    }
     cache.__bsVoices = { at: Date.now(), voices };
     return voices;
   } catch (error) {

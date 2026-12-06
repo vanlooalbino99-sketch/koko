@@ -43,6 +43,11 @@ export const ClaudeAnalysisSchema = z.object({
     )
     .max(4),
   focusSkills: z.array(z.enum(SKILLS)).max(3).describe('The skills the seller should practice next, weakest first.'),
+  prospectMemory: z
+    .string()
+    .describe(
+      "What the prospect will remember of this call, written by the prospect in the first person and in the language of the call, 2 to 4 short sentences: who called (first name and company if given), what they offered, how the prospect felt about the call and the seller, what was agreed or promised (callback, email, quote, meeting, with the date if said), and the personal details the prospect revealed (names, figures, tools, events). Only what was actually said.",
+    ),
 });
 export type ClaudeAnalysis = z.infer<typeof ClaudeAnalysisSchema>;
 

@@ -26,6 +26,8 @@ export type AgentPayload = {
     agent: {
       first_message: string;
       language: string;
+      // Valeurs par défaut des variables {{…}} de la consigne, remplacées par celles envoyées à l'ouverture de l'appel.
+      dynamic_variables: { dynamic_variable_placeholders: Record<string, string> };
       prompt: {
         prompt: string;
         llm: string;

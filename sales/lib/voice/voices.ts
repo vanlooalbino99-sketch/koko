@@ -31,9 +31,19 @@ export function defaultVoice(voices: VoiceDefaults, language: Locale, gender: Ge
 
 // Voix du compte du bon genre, l'accent de la langue d'abord ; l'ordre alphabétique garde le même choix d'un appel à l'autre.
 export function pickGendered(voices: Voice[], language: Locale, gender: Gender): string | undefined {
-  const accent = language === 'fr' ? /french|fran|parisian/ : /american|british|english/;
   const ok = voices.filter((v) => v.gender === gender);
-  return (ok.find((v) => v.accent && accent.test(v.accent)) ?? ok[0])?.id;
+  return (language === 'fr' ? byFrenchAccent(ok) : ok.filter((v) => v.accent && /american|british|english/.test(v.accent)).concat(ok))[0]?.id;
+}
+
+// Prospect français : une voix de France avant tout (accent parisien ou français standard), sinon une autre voix
+// française qui n'est pas québécoise, sinon ce qui reste, les voix québécoises en dernier.
+export function byFrenchAccent(list: Voice[]): Voice[] {
+  const france = list.filter((v) => v.variant === 'france');
+  if (france.length) return france;
+  const french = list.filter((v) => v.variant !== 'canada' && v.accent && ACCENT.fr.test(v.accent));
+  if (french.length) return french;
+  const rest = list.filter((v) => v.variant !== 'canada');
+  return rest.length ? rest : list;
 }
 
 // Réglages complétés avec les voix du compte : une prospecte a une voix de femme même si la voix par défaut de la
@@ -85,7 +95,7 @@ export type ProspectProfile = { name: string; role?: string; company?: string };
 export function prospectCandidates(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null): Voice[] {
   let list = pool.filter((v) => v.gender === (gender ?? 'male') && v.category !== 'cloned');
   if (list.length === 0) return [];
-  list = prefer(list, (v) => Boolean(v.accent && ACCENT[language].test(v.accent)));
+  list = language === 'fr' ? byFrenchAccent(list) : prefer(list, (v) => Boolean(v.accent && ACCENT[language].test(v.accent)));
   const age = ageFor(prospect.role ?? '');
   if (age) list = prefer(list, (v) => Boolean(v.age && age.test(v.age)));
   return list;

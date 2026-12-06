@@ -22,7 +22,12 @@ import { allow } from '@/lib/server/limits';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
 import { resolvedVoices } from '@/lib/voice/voices';
 
-export async function startSimulationAction(scenarioId: string, drill?: DrillRequest): Promise<StartResult | { ok: false; error: 'not_configured' }> {
+// memory : false pour rejouer un premier appel avec un prospect qui ne se souvient pas du vendeur.
+export async function startSimulationAction(
+  scenarioId: string,
+  drill?: DrillRequest,
+  memory = true,
+): Promise<StartResult | { ok: false; error: 'not_configured' }> {
   const auth = await requireAuth();
   const provider = voiceProviderFromEnv();
   // Démo : aucun appel n'est lancé (ni payé) ; l'écran d'appel l'annonce déjà.
@@ -36,7 +41,7 @@ export async function startSimulationAction(scenarioId: string, drill?: DrillReq
       : drill?.kind === 'resume'
         ? { kind: 'resume', from: String(drill.from) }
         : undefined;
-  return startSimulation(await getDb(), provider, auth, String(scenarioId), await resolvedVoices(), request);
+  return startSimulation(await getDb(), provider, auth, String(scenarioId), await resolvedVoices(), request, { memory: memory !== false });
 }
 
 export async function markConnectedAction(simulationId: string, conversationId: string): Promise<boolean> {

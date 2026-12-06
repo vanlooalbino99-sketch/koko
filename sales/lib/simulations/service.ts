@@ -16,10 +16,11 @@ import {
 import type { Locale } from '../domain.ts';
 import { ScenarioMetaSchema } from '../scenarios/content.ts';
 import { getPlayableVersion, type PlayableVersion } from '../scenarios/service.ts';
-import { agentPayload, payloadHash, type AgentOptions } from '../voice/agent-config.ts';
+import { agentPayload, FIRST_CALL_MEMORY, MEMORY_VARIABLE, payloadHash, type AgentOptions } from '../voice/agent-config.ts';
 import { withProspectVoice } from '../voice/assign.ts';
 import { splitTones } from '../voice/emotion.ts';
 import type { VoiceDefaults } from '../voice/voices.ts';
+import { recallProspect, type ProspectRecall } from './memory.ts';
 import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
 
 const ACTIVE = ['connecting', 'in_progress', 'processing'] as const;
@@ -86,7 +87,17 @@ export async function ensureVoiceAgent(db: Db, provider: VoiceProvider, playable
 }
 
 export type StartResult =
-  | { ok: true; simulationId: string; token: string; maxSeconds: number; firstMessage?: string }
+  | {
+      ok: true;
+      simulationId: string;
+      token: string;
+      maxSeconds: number;
+      firstMessage?: string;
+      // Variables de la consigne du prospect, à transmettre à l'ouverture de l'appel (souvenirs du vendeur).
+      dynamicVariables: Record<string, string>;
+      // Appels précédents dont le prospect se souvient (0 : il ne connaît pas le vendeur).
+      recalledCalls: number;
+    }
   | { ok: false; error: 'not_found' | 'quota_exceeded' | 'concurrent_limit' | 'platform_saturated' | 'provider_error' };
 
 // Demande du navigateur : rejouer le moment n° « moment » des reformulations d'un appel, ou reprendre un appel coupé.
@@ -141,6 +152,10 @@ export async function prepareDrill(db: Db, auth: AuthContext, scenarioId: string
   };
 }
 
+// memory : le prospect se souvient des appels précédents du vendeur (par défaut). Le vendeur peut repartir de zéro
+// pour rejouer un premier appel. Un exercice ciblé n'en a pas besoin ; une reprise garde toujours l'appel coupé.
+export type StartOptions = { memory?: boolean; now?: Date };
+
 export async function startSimulation(
   db: Db,
   provider: VoiceProvider,
@@ -148,6 +163,7 @@ export async function startSimulation(
   scenarioId: string,
   voices: VoiceDefaults = {},
   drillRequest?: DrillRequest,
+  options: StartOptions = {},
 ): Promise<StartResult> {
   const playable = await getPlayableVersion(db, auth, scenarioId);
   if (!playable) return { ok: false, error: 'not_found' };
@@ -173,6 +189,23 @@ export async function startSimulation(
     return { ok: false, error: 'provider_error' };
   }
 
+  // Souvenirs du prospect, calculés avant de créer la simulation (elle n'en fait pas partie). Sans eux, l'appel
+  // part quand même : le prospect ne connaît simplement pas le vendeur.
+  let recall: ProspectRecall | null = null;
+  const remember = drill?.kind === 'resume' || (drill?.kind !== 'moment' && options.memory !== false);
+  if (remember) {
+    try {
+      recall = await recallProspect(db, auth, playable.scenario.language as Locale, playable.content.prospect, {
+        now: options.now,
+        resumed: drill?.kind === 'resume' ? drill.fromSimulationId : null,
+      });
+    } catch (error) {
+      console.error('[voice] souvenirs du prospect indisponibles', error instanceof Error ? error.message : error);
+    }
+  }
+  const recalledCalls = recall?.calls.length ?? 0;
+  const dynamicVariables = { [MEMORY_VARIABLE]: recall?.text || FIRST_CALL_MEMORY };
+
   const [sim] = await db
     .insert(simulations)
     .values({
@@ -182,6 +215,9 @@ export async function startSimulation(
       status: 'connecting',
       providerAgentId: agentId,
       drill,
+      recalledCalls,
+      // Premier appel rejoué volontairement : les appels plus anciens ne compteront plus dans ses souvenirs.
+      freshStart: !drill && options.memory === false,
     })
     .returning({ id: simulations.id });
 
@@ -195,13 +231,21 @@ export async function startSimulation(
       actorUserId: auth.user.id,
       targetType: 'simulation',
       targetId: sim.id,
-      metadata: { scenarioId, version: playable.versionNumber, ...(drill ? { drill: drill.kind, from: drill.fromSimulationId } : {}) },
+      metadata: { scenarioId, version: playable.versionNumber, recalledCalls, ...(drill ? { drill: drill.kind, from: drill.fromSimulationId } : {}) },
     });
     // L'essai coupe l'appel plus tôt (5 minutes) : l'écran d'appel raccroche à cette limite.
     const maxSeconds = Math.min(credits.maxCallMinutes, credits.remaining) * 60;
     return drill
-      ? { ok: true, simulationId: sim.id, token, maxSeconds: drill.kind === 'moment' ? Math.min(maxSeconds, DRILL_MAX_SECONDS) : maxSeconds, firstMessage: drill.prospectLine }
-      : { ok: true, simulationId: sim.id, token, maxSeconds };
+      ? {
+          ok: true,
+          simulationId: sim.id,
+          token,
+          maxSeconds: drill.kind === 'moment' ? Math.min(maxSeconds, DRILL_MAX_SECONDS) : maxSeconds,
+          firstMessage: drill.prospectLine,
+          dynamicVariables,
+          recalledCalls,
+        }
+      : { ok: true, simulationId: sim.id, token, maxSeconds, dynamicVariables, recalledCalls };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[voice] jeton de conversation refusé', message);

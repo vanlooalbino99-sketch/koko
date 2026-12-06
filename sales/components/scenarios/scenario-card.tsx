@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { Clock, Lock, Phone, Video } from 'lucide-react';
+import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { Badge } from '@/components/ui/badge';
 import type { Scenario } from '@/lib/db/schema';
 import type { Difficulty, Family } from '@/lib/domain';
+import type { CardProspect } from '@/lib/scenarios/service';
 import { format, type Dictionary } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +23,7 @@ export function DifficultyBadge({ difficulty, t }: { difficulty: string; t: Dict
   );
 }
 
-export function ScenarioCard({ scenario, t, footer }: { scenario: Scenario; t: Dictionary; footer?: React.ReactNode }) {
+export function ScenarioCard({ scenario, t, footer, prospect }: { scenario: Scenario; t: Dictionary; footer?: React.ReactNode; prospect?: CardProspect }) {
   const ChannelIcon = scenario.channel === 'video' ? Video : Phone;
   return (
     <Link
@@ -41,6 +43,15 @@ export function ScenarioCard({ scenario, t, footer }: { scenario: Scenario; t: D
       </div>
       <h3 className="text-[16px] leading-snug font-semibold text-bs-ink group-hover:text-bs-violet">{scenario.title}</h3>
       <p className="line-clamp-2 text-[14px] leading-relaxed text-bs-ink-2">{scenario.summary}</p>
+      {prospect && (
+        <div className="flex min-w-0 items-center gap-3">
+          {prospect.look && <ProspectAvatar look={prospect.look} size={40} />}
+          <p className="min-w-0 text-[13px] leading-snug">
+            <span className="block truncate font-semibold text-bs-ink">{prospect.name}</span>
+            <span className="block truncate text-bs-ink-2">{[prospect.role, prospect.company].filter(Boolean).join(' · ')}</span>
+          </p>
+        </div>
+      )}
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-bs-line pt-3 text-[12.5px] text-bs-ink-2">
         <span className="flex items-center gap-1.5">
           <ChannelIcon className="size-3.5" aria-hidden="true" /> {t.enums.channel[scenario.channel as 'phone' | 'video']}

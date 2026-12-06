@@ -8,7 +8,7 @@ import { Input, Select } from '@/components/ui/input';
 import { getDb } from '@/lib/server/db';
 import { DIFFICULTIES, FAMILIES, LOCALES, isOneOf } from '@/lib/domain';
 import { format } from '@/lib/i18n';
-import { listScenarios } from '@/lib/scenarios/service';
+import { cardProspects, listScenarios } from '@/lib/scenarios/service';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +32,9 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
     language: isOneOf(LOCALES, params.language) ? params.language : undefined,
     scope,
   };
-  const rows = await listScenarios(await getDb(), auth, filters);
+  const db = await getDb();
+  const rows = await listScenarios(db, auth, filters);
+  const prospects = await cardProspects(db, rows);
   const tabHref = (value: string) => {
     const next = new URLSearchParams(Object.entries({ ...filters, scope: value }).filter((e): e is [string, string] => !!e[1]));
     return `/scenarios?${next}`;
@@ -116,7 +118,7 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((row) => (
-            <ScenarioCard key={row.id} scenario={row} t={t} />
+            <ScenarioCard key={row.id} scenario={row} t={t} prospect={prospects.get(row.id)} />
           ))}
         </div>
       )}

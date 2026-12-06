@@ -91,6 +91,8 @@ export function toneMood(tone: Tone | undefined, rest: Mood): Mood {
 }
 
 export type ProspectLook = { avatar: Avatar; outfit: Outfit; mood: Mood };
+// Même chose en abrégé, pour une image servie par /api/avatars.
+export type AvatarLook = { id: number; outfit: Outfit; mood: Mood };
 
 // Genre par défaut d'un prénom inconnu : le même que celui de la voix (masculine par défaut).
 export const DEFAULT_GENDER: AvatarGender = 'male';

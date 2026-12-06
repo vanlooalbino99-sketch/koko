@@ -1,7 +1,6 @@
-import { avatarUrl, type Mood, type Outfit } from '@/lib/avatars/render';
+import { avatarUrl } from '@/lib/avatars/render';
+import type { AvatarLook } from '@/lib/avatars/situation';
 import { cn } from '@/lib/utils';
-
-export type AvatarLook = { id: number; outfit: Outfit; mood: Mood };
 
 // Portrait du prospect (image SVG servie par /api/avatars et gardée en cache). Décoratif par défaut : le nom du
 // prospect est toujours écrit à côté.

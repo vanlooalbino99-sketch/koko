@@ -1,6 +1,7 @@
 import 'server-only';
 import type { VoxNavItem, VoxStatic } from '@/components/vox/vox-screen';
 import type { AuthContext } from '@/lib/auth/service';
+import { prospectLook } from '@/lib/avatars/prospect';
 import { creditStatus } from '@/lib/billing/credits';
 import type { Db } from '@/lib/db/client';
 import { can, type Difficulty, type Family, type Locale } from '@/lib/domain';
@@ -97,6 +98,8 @@ export async function voxData(
         role: content.prospect.role,
         company: content.prospect.company,
         publicProfile: content.prospect.publicProfile,
+        // Son visage : tenue de son métier, humeur de sa personnalité (jamais de ses comportements cachés).
+        look: prospectLook(language, content.prospect, scenario.industry),
       },
       offer: { name: content.offer.name, price: content.offer.price },
       // Fiche mémo consultable pendant l'appel : trame du type d'appel et critères de réussite.

@@ -72,6 +72,7 @@ export function valuesFrom(scenario: Scenario, content: ScenarioContent): Record
     'prospect.manners': content.prospect.manners ?? 'standard',
     ...Object.fromEntries((content.prospect.traits ?? []).map((t) => [`trait.${t}`, 'on'])),
     'prospect.publicProfile': content.prospect.publicProfile,
+    'prospect.avatarId': content.prospect.avatarId ? String(content.prospect.avatarId) : '',
     voiceId: content.voiceId ?? '',
     need: content.need,
     budget: content.budget,

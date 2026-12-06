@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FormAlert } from '@/components/ui/field';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { initialFormState, type FormState } from '@/lib/forms';
+import { AVATAR_CONTEXT_FIELDS, AvatarField, type AvatarContext } from './avatar-field';
 
 type Option = { value: string; label: string };
 type TraitOption = Option & { hint: string };
@@ -37,6 +38,17 @@ export function ScenarioForm({
   const value = (name: string) => {
     const echoed = state.values?.[name];
     return typeof echoed === 'string' ? echoed : (initial[name] ?? '');
+  };
+  // Ce que le visage du prospect suit pendant la saisie : prénom, poste, secteur, langue, personnalité, langage.
+  const [avatarContext, setAvatarContext] = useState<AvatarContext>(() => {
+    const ctx = { name: '', role: '', company: '', industry: '', language: '', personality: '', manners: '' };
+    for (const [field, key] of Object.entries(AVATAR_CONTEXT_FIELDS)) ctx[key] = value(field);
+    return ctx;
+  });
+  const watch = (e: React.FormEvent<HTMLFormElement>) => {
+    const el = e.target as HTMLInputElement | HTMLSelectElement;
+    const key = AVATAR_CONTEXT_FIELDS[el.name];
+    if (key) setAvatarContext((ctx) => (ctx[key] === el.value ? ctx : { ...ctx, [key]: el.value }));
   };
   // Chaque champ texte du formulaire : même structure, nom « à plat » identique au chemin du schéma.
   const text = (name: string, label: string, opts: { area?: boolean; rows?: number; hint?: string; max?: number; required?: boolean } = {}) => (
@@ -71,7 +83,7 @@ export function ScenarioForm({
   );
 
   return (
-    <form action={formAction} className="grid gap-6" noValidate>
+    <form action={formAction} onChange={watch} className="grid gap-6" noValidate>
       {id && <input type="hidden" name="$id" value={id} />}
       <FormAlert message={state.error} />
       {section(
@@ -114,6 +126,7 @@ export function ScenarioForm({
             {select('personality', labels.personality, 'prospect.personality')}
             {select('decisionPower', labels.decisionPower, 'prospect.decisionPower')}
           </div>
+          <AvatarField initial={value('prospect.avatarId')} context={avatarContext} labels={labels} error={errors['prospect.avatarId']} />
           {select('manners', labels.manners, 'prospect.manners', labels.mannersHint)}
           <TraitsField traits={traits} checked={(t) => value(`trait.${t}`) === 'on'} error={errors['prospect.traits']} labels={labels} />
           {text('prospect.publicProfile', labels.publicProfile, { area: true, rows: 2, max: 800 })}

@@ -24,5 +24,5 @@ export function prospectAvatarId(language: Locale, prospect: Pick<AvatarProspect
 
 export function prospectLook(language: Locale, prospect: AvatarProspect, industry?: string): ProspectLook {
   const avatar = getAvatar(prospectAvatarId(language, prospect));
-  return { avatar, outfit: outfitFor(avatar, prospect.role, industry), mood: restMood(prospect.personality, prospect.manners) };
+  return { avatar, outfit: outfitFor(avatar, prospect.role, industry, prospect.company), mood: restMood(prospect.personality, prospect.manners) };
 }

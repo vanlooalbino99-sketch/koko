@@ -154,7 +154,7 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={avatarUrl(a.id, outfitFor(a, context.role, context.industry), look.mood)}
+                      src={avatarUrl(a.id, outfitFor(a, context.role, context.industry, context.company), look.mood)}
                       alt=""
                       width={80}
                       height={80}

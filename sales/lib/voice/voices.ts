@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import type { Locale } from '../domain.ts';
 import { listVoices, type Voice } from './catalog.ts';
 import { guessGender, type Gender } from './gender.ts';
+import { prospectKey, type ProspectProfile } from './prospect-key.ts';
+
+export { prospectKey, type ProspectProfile };
 
 // Voix ElevenLabs par défaut du prospect : « fr », « en », et par genre « fr_female », « en_male »… Sans réglage,
 // l'agent garde la voix par défaut d'ElevenLabs, qui parle les deux langues avec le modèle multilingue.
@@ -88,8 +91,6 @@ const prefer = (list: Voice[], ok: (v: Voice) => boolean) => {
   return kept.length >= 2 ? kept : list;
 };
 
-export type ProspectProfile = { name: string; role?: string; company?: string };
-
 // Voix du compte qui conviennent au prospect : bon genre (masculin si le prénom est inconnu), accent de la langue
 // et âge du poste préférés quand il en reste au moins deux. Les voix clonées (la voix du vendeur) sont écartées.
 export function prospectCandidates(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null): Voice[] {
@@ -99,11 +100,6 @@ export function prospectCandidates(pool: Voice[], language: Locale, prospect: Pr
   const age = ageFor(prospect.role ?? '');
   if (age) list = prefer(list, (v) => Boolean(v.age && age.test(v.age)));
   return list;
-}
-
-export function prospectKey(language: Locale, prospect: ProspectProfile): string {
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
-  return `${language}:${norm(prospect.name)}|${norm(prospect.company ?? '')}`.slice(0, 300);
 }
 
 // Ordre propre au prospect (tiré de sa clé) : départage les voix également utilisées, et sert de choix stable

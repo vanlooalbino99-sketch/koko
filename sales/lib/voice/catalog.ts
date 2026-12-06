@@ -12,7 +12,7 @@ export type Voice = {
   age?: string | null;
   // premade, generated, professional, cloned… : une voix clonée (celle du vendeur) ne sert jamais de prospect.
   category?: string | null;
-  // Français de France ou du Canada (québécois), d'après l'accent, la langue vérifiée et la description.
+  // Français de France ou du Canada (québécois) parlé nativement, d'après les étiquettes, la langue vérifiée et la description.
   variant?: FrenchVariant;
 };
 
@@ -20,11 +20,30 @@ export type FrenchVariant = 'france' | 'canada' | null;
 const CANADA = /canad|qu[ée]b[ée]c|qu[ée]becois|acadi|montr[ée]al|fr-ca\b/i;
 const FRANCE = /parisian|paris|france|metropolitan|fr-fr\b/i;
 
-export function frenchVariant(fields: (string | null | undefined)[], accent: string | null): FrenchVariant {
-  const text = fields.filter(Boolean).join(' | ');
-  if (CANADA.test(text)) return 'canada';
-  if (FRANCE.test(text) || accent === 'french' || accent === 'standard french') return 'france';
-  return null;
+type Verified = { language?: string | null; accent?: string | null; locale?: string | null };
+export type VoiceSignals = {
+  accent?: string | null;
+  language?: string | null;
+  locale?: string | null;
+  name?: string | null;
+  description?: string | null;
+  verified?: Verified[] | null;
+};
+
+// Variante du français que la voix parle nativement. Les voix toutes faites d'ElevenLabs sont anglaises : elles
+// savent parler français (« fr-FR » parmi leurs nombreuses langues vérifiées), mais avec leur accent anglais ou
+// américain, que l'on entend comme québécois. Elles ne comptent donc pas comme voix de France : seule une voix
+// étiquetée française (accent, langue, description) ou vérifiée en français seulement en est une.
+export function frenchVariant(v: VoiceSignals): FrenchVariant {
+  const verified = v.verified ?? [];
+  const french = verified.filter((l) => l.language?.toLowerCase().startsWith('fr'));
+  const own = [v.accent, v.language, v.locale, v.name, v.description].filter(Boolean).join(' | ');
+  const verifiedText = french.flatMap((l) => [l.accent, l.locale]).filter(Boolean).join(' | ');
+  if (CANADA.test(own) || CANADA.test(verifiedText)) return 'canada';
+  const accent = v.accent?.toLowerCase().trim() ?? '';
+  const labelled = FRANCE.test(own) || accent === 'french' || accent === 'standard french' || /^fr\b/i.test(v.language?.trim() ?? '');
+  const onlyFrench = french.length > 0 && french.length === verified.length;
+  return labelled || onlyFrench ? 'france' : null;
 }
 
 const VoicesSchema = z.object({
@@ -70,21 +89,18 @@ export async function listVoices(): Promise<Voice[]> {
         accent: v.labels?.accent?.toLowerCase() ?? null,
         age: v.labels?.age?.toLowerCase() ?? null,
         category: v.category?.toLowerCase() ?? null,
-        variant: frenchVariant(
-          [
-            v.labels?.accent,
-            v.labels?.language,
-            v.labels?.locale,
-            v.name,
-            v.description?.slice(0, 300),
-            ...(v.verified_languages ?? []).filter((l) => l.language?.toLowerCase().startsWith('fr')).flatMap((l) => [l.accent, l.locale]),
-          ],
-          v.labels?.accent?.toLowerCase() ?? null,
-        ),
+        variant: frenchVariant({
+          accent: v.labels?.accent,
+          language: v.labels?.language,
+          locale: v.labels?.locale,
+          name: v.name,
+          description: v.description?.slice(0, 300),
+          verified: v.verified_languages,
+        }),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
     if (!cached) {
-      // Une fois par démarrage : quelles voix françaises le compte propose (pour vérifier l'accent des prospects).
+      // Une fois par démarrage : quelles voix françaises natives le compte propose (pour vérifier l'accent des prospects).
       const fr = voices.filter((v) => v.variant);
       console.log(
         '[voice] voix du compte',

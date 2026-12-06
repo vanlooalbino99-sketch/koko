@@ -851,12 +851,15 @@ function Controls({ data, live, on }: { data: VoxStatic; live: VoxLive; on: VoxH
   return (
     <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-bs-line bg-white/90 px-3 py-3 backdrop-blur-md sm:flex-nowrap sm:px-4">
       <div className="relative order-2 flex items-center gap-2 sm:order-none">
+        {/* Pendant le chargement du module d'appel, l'écran affiché est remplacé par celui du module : un brief
+            ouvert à ce moment se refermerait tout seul. Le bouton attend donc que l'écran soit prêt. */}
         <button
           type="button"
           onClick={() => setBrief((v) => !v)}
+          disabled={live.phase === 'loading'}
           aria-expanded={brief}
           aria-controls="call-brief"
-          className="h-9 rounded-xl border border-bs-line bg-white px-3.5 text-[14px] font-medium text-bs-ink hover:bg-bs-soft"
+          className="h-9 rounded-xl border border-bs-line bg-white px-3.5 text-[14px] font-medium text-bs-ink hover:bg-bs-soft disabled:opacity-50"
         >
           {c.brief}
         </button>

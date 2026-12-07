@@ -8,9 +8,11 @@ import { ScenarioMetaSchema } from '../lib/scenarios/content.ts';
 import { agentPayload, firstMessage, prospectPrompt } from '../lib/voice/agent-config.ts';
 import { guessGender } from '../lib/voice/gender.ts';
 import { withProspectVoice } from '../lib/voice/assign.ts';
-import { byFrenchAccent, completeVoices, pickProspectVoice, prospectVoiceId } from '../lib/voice/voices.ts';
+import { byFrenchAccent, completeVoices, pickProspectVoice, prospectVoiceId, usableVoices } from '../lib/voice/voices.ts';
 import { frenchVariant } from '../lib/voice/catalog.ts';
-import { LIBRARY_VOICES, libraryVoices } from '../lib/voice/library.ts';
+import { LIBRARY_VOICES, libraryClosed } from '../lib/voice/library.ts';
+import { isRefusedVoice } from '../lib/voice/refused.ts';
+import type { Voice } from '../lib/voice/catalog.ts';
 import { analysisPrompt } from '../lib/analysis/prompt.ts';
 import {
   ensureVoiceAgent,
@@ -542,41 +544,82 @@ test('prospect vocal : chaque prospect a sa propre voix, stable et cohérente', 
   assert.equal(pickProspectVoice([], 'fr', { name: 'Marc Lefèvre' }, 'male'), undefined);
 });
 
-test('prospect vocal : une voix de la bibliothèque refusée par ElevenLabs laisse la place à la suivante', async () => {
-  const { auth } = await newUser(db, 'Biblio');
+// Réponses d'ElevenLabs vues en production le 7 décembre 2026 : voix de la bibliothèque absente du compte, voix du
+// compte dont l'auteur a activé la modération en direct.
+const NOT_FOUND = (id: string) =>
+  new VoiceProviderError(`ElevenLabs POST /v1/convai/agents/create → 400 {"detail":{"type":"not_found","code":"voice_not_found","message":"A voice for the voice_id ${id} was not found.","status":"voice_not_found"}}`, 400);
+const MODERATED = (id: string) =>
+  new VoiceProviderError(
+    `ElevenLabs POST /v1/convai/agents/create → 400 {"detail":{"type":"invalid_request","code":"bad_request","message":"Voice '${id}' has live moderation enabled and cannot be used for agents. Please choose a voice without live moderation.","status":"voice_live_moderated_not_allowed"}}`,
+    400,
+  );
+
+// Refuse les voix données, comme ElevenLabs ; retient chaque voix essayée (« defaut » : sans voix, celle d'ElevenLabs).
+class RefusesVoices extends FakeProvider {
+  tries: string[] = [];
+  refuse = new Map<string, (id: string) => VoiceProviderError>();
+  async createAgent(config: AgentPayload) {
+    const id = config.conversation_config.tts.voice_id ?? 'defaut';
+    this.tries.push(id);
+    const why = this.refuse.get(id);
+    if (why) throw why(id);
+    return super.createAgent(config);
+  }
+}
+
+test('prospect vocal : une voix refusée par ElevenLabs laisse la place à la suivante, l’appel ne bloque jamais', async () => {
+  const { auth } = await newUser(db, 'Refus');
   const scenario = await firstCatalogScenario(auth);
   const playable = (await getPlayableVersion(db, auth, scenario.id))!;
-  const content = { ...playable.content, prospect: { ...playable.content.prospect, name: 'Nathalie Refus' } };
-  const pool = LIBRARY_VOICES.filter((v) => v.gender === 'female' && v.variant === 'france' && !v.place);
-  const first = prospectVoiceId(await withProspectVoice(db, { pool }, 'fr', content), 'fr', content)!;
-  class RefusesOne extends FakeProvider {
-    tries = 0;
-    async createAgent(config: AgentPayload) {
-      this.tries++;
-      if (config.conversation_config.tts.voice_id === first) {
-        throw new VoiceProviderError('ElevenLabs POST /v1/convai/agents/create → 400 {"detail":{"status":"voice_not_found"}}', 400);
-      }
-      return super.createAgent(config);
-    }
-  }
-  const provider = new RefusesOne();
-  await ensureVoiceAgent(db, provider, { ...playable, content }, { pool });
-  assert.equal(provider.agents.length, 1, 'le prospect est créé avec une autre voix');
-  const used = provider.agents[0]!.conversation_config.tts.voice_id!;
-  assert.notEqual(used, first);
-  assert.ok(pool.some((v) => v.id === used));
-  // La voix refusée n'est plus proposée, et le prospect garde sa nouvelle voix.
-  assert.equal(libraryVoices().some((v) => v.id === first), false);
-  assert.equal(prospectVoiceId(await withProspectVoice(db, { pool: libraryVoices() }, 'fr', content), 'fr', content), used);
-  // Une panne ou une clé refusée n'est pas un refus de voix : pas de voix suivante.
+  const as = (name: string) => ({ ...playable, content: { ...playable.content, voiceId: undefined, prospect: { ...playable.content.prospect, name } } });
+  const voice = (id: string): Voice => ({ id, name: id, previewUrl: null, hint: '', gender: 'female', accent: 'standard', age: 'middle_aged', category: 'professional', variant: 'france', place: null });
+  const voiceOf = async (pool: Voice[], content: ReturnType<typeof as>['content']) =>
+    prospectVoiceId(await withProspectVoice(db, usableVoices({ pool }), 'fr', content), 'fr', content);
+
+  // Voix du compte attribuée au prospect, puis refusée (modération en direct) : un seul essai avec elle, pas les
+  // quatre configurations ; le prospect prend une autre voix du compte, enregistrée à la place.
+  const lina = voice('linaModeree01');
+  const clemence = voice('clemenceOk001');
+  const linaProspect = as('Nathalie Modérée');
+  assert.equal(await voiceOf([lina], linaProspect.content), lina.id);
+  const moderated = new RefusesVoices();
+  moderated.refuse.set(lina.id, MODERATED);
+  await ensureVoiceAgent(db, moderated, linaProspect, { pool: [lina, clemence] });
+  assert.deepEqual(moderated.tries, [lina.id, clemence.id]);
+  assert.equal(moderated.agents.length, 1);
+  assert.ok(isRefusedVoice(lina.id));
+  assert.equal(await voiceOf([lina, clemence], linaProspect.content), clemence.id, 'nouvelle voix enregistrée');
+  // Une voix interdite aux agents d'après la liste du compte n'est jamais proposée.
+  assert.equal(await voiceOf([{ ...voice('moderee00002'), moderated: true }], as('Sophie Autre').content), undefined);
+
+  // Voix de la bibliothèque absente du compte : refusée, et toute la bibliothèque est coupée d'un coup.
+  const library = LIBRARY_VOICES.filter((v) => v.gender === 'female' && v.variant === 'france' && !v.place);
+  const libraryProspect = as('Nathalie Bibliothèque');
+  const first = (await voiceOf(library.slice(0, 1), libraryProspect.content))!;
+  const notFound = new RefusesVoices();
+  for (const v of library) notFound.refuse.set(v.id, NOT_FOUND);
+  const account = voice('voixDuCompte1');
+  await ensureVoiceAgent(db, notFound, libraryProspect, { pool: [...library, account] });
+  assert.deepEqual(notFound.tries, [first, account.id], 'aucune autre voix de la bibliothèque essayée');
+  assert.ok(libraryClosed());
+
+  // Plus aucune voix acceptée : la voix par défaut d'ElevenLabs plutôt qu'un appel impossible.
+  const all = ['refusee00001', 'refusee00002', 'refusee00003', 'refusee00004'].map(voice);
+  const none = new RefusesVoices();
+  for (const v of all) none.refuse.set(v.id, MODERATED);
+  await ensureVoiceAgent(db, none, as('Claire Sans-Voix'), { pool: all, fr: all[0]!.id });
+  assert.equal(none.tries.length, 4);
+  assert.equal(none.tries.at(-1), 'defaut');
+  assert.equal(none.agents[0]!.conversation_config.tts.voice_id, undefined);
+
+  // Une panne ou une clé refusée n'est pas un refus de voix : erreur rendue, aucune voix écartée.
   const down = new (class extends FakeProvider {
     async createAgent(): Promise<{ agentId: string }> {
       throw new VoiceProviderError('ElevenLabs POST /v1/convai/agents/create → 401', 401);
     }
   })();
-  const other = { ...playable.content, prospect: { ...playable.content.prospect, name: 'Nathalie Panne' } };
-  await assert.rejects(ensureVoiceAgent(db, down, { ...playable, content: other }, { pool }), /401/);
-  assert.equal(libraryVoices().length, LIBRARY_VOICES.length - 1, 'aucune autre voix écartée');
+  await assert.rejects(ensureVoiceAgent(db, down, as('Nathalie Panne'), { pool: [voice('voixPanne0001')] }), /401/);
+  assert.equal(isRefusedVoice('voixPanne0001'), false);
 });
 
 test('prospect vocal : accent de France pour un prospect français, jamais québécois s\'il y a une autre voix', () => {

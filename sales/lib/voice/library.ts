@@ -1,11 +1,14 @@
 import type { Voice } from './catalog.ts';
 import type { Place } from './place.ts';
 
-// Voix natives choisies dans la bibliothèque ElevenLabs (Voice Library) pour les prospects. ElevenLabs les accepte
-// pour un agent sans qu'elles soient ajoutées au compte (vérifié le 7 décembre 2026 avec un agent de test) : chaque
-// prospect a ainsi sa propre voix de sa langue et de son pays, même si le compte n'a que quelques voix.
-// Les voix du compte passent avant (même identifiant) ; une voix que l'abonnement refuse est écartée jusqu'au
-// prochain démarrage (refuseLibraryVoice). ELEVENLABS_LIBRARY_VOICES=off coupe la bibliothèque.
+// Voix natives choisies dans la bibliothèque ElevenLabs (Voice Library) pour les prospects : France, Afrique
+// francophone, Nigeria, Ghana, Kenya.
+// ElevenLabs n'accepte pour un agent que les voix AJOUTÉES AU COMPTE (My Voices) : une voix de la bibliothèque qui n'y
+// est pas est refusée (« voice_not_found », vu en production le 7 décembre 2026 sur toutes les voix essayées). La
+// bibliothèque n'entre donc dans le choix des voix que sur demande (ELEVENLABS_LIBRARY_VOICES=on), et le premier refus
+// la coupe jusqu'au prochain démarrage (closeLibrary). Une voix ajoutée au compte garde le même identifiant : elle est
+// alors choisie comme les autres voix du compte, avec l'accent de son pays (étiquettes d'ElevenLabs).
+// Cette liste sert aussi à donner un nom aux voix, et de liste de voix à ajouter au compte.
 type Entry = { id: string; name: string; gender: 'female' | 'male'; age: 'young' | 'middle_aged' | null; accent: string; place?: Place };
 
 // Français de France : voix au timbre naturel, faites pour la conversation plutôt que pour la publicité.
@@ -62,20 +65,25 @@ const toVoice = (e: Entry, french: boolean): Voice => ({
 
 export const LIBRARY_VOICES: readonly Voice[] = [...FRENCH.map((e) => toVoice(e, true)), ...ENGLISH.map((e) => toVoice(e, false))];
 
-const refused = ((globalThis as typeof globalThis & { __bsRefusedLibrary?: Set<string> }).__bsRefusedLibrary ??= new Set());
+const closed = globalThis as typeof globalThis & { __bsLibraryClosed?: boolean };
 
 export const isLibraryVoice = (id: string | null | undefined) => Boolean(id && LIBRARY_VOICES.some((v) => v.id === id));
 
-// Voix refusée par ElevenLabs (retirée de la bibliothèque, abonnement qui ne la permet plus) : plus proposée.
-export function refuseLibraryVoice(id: string) {
-  refused.add(id);
+// ElevenLabs a refusé une voix de la bibliothèque : les autres le seront aussi, plus aucune n'est proposée.
+export function closeLibrary() {
+  closed.__bsLibraryClosed = true;
 }
 
-// Voix de la bibliothèque encore utilisables, hors voix déjà présentes dans le compte.
+export const libraryClosed = () => Boolean(closed.__bsLibraryClosed);
+
+const ON = /^(1|on|true|oui|yes)$/i;
+
+// Voix de la bibliothèque proposées aux prospects (seulement avec ELEVENLABS_LIBRARY_VOICES=on, tant qu'ElevenLabs
+// ne les refuse pas), hors voix déjà présentes dans le compte.
 export function libraryVoices(account: readonly Voice[] = []): Voice[] {
-  if (/^(0|off|false|non|no)$/i.test(process.env.ELEVENLABS_LIBRARY_VOICES?.trim() ?? '')) return [];
+  if (!ON.test(process.env.ELEVENLABS_LIBRARY_VOICES?.trim() ?? '') || closed.__bsLibraryClosed) return [];
   const own = new Set(account.map((v) => v.id));
-  return LIBRARY_VOICES.filter((v) => !own.has(v.id) && !refused.has(v.id));
+  return LIBRARY_VOICES.filter((v) => !own.has(v.id));
 }
 
 export function libraryVoiceName(id: string): string | null {

@@ -8,10 +8,14 @@ import { CATALOG } from '../lib/scenarios/catalog.ts';
 import { withProspectVoice } from '../lib/voice/assign.ts';
 import { voiceName, type Voice } from '../lib/voice/catalog.ts';
 import { guessGender } from '../lib/voice/gender.ts';
-import { isLibraryVoice, LIBRARY_VOICES, libraryVoiceName, libraryVoices, refuseLibraryVoice } from '../lib/voice/library.ts';
+import { closeLibrary, isLibraryVoice, LIBRARY_VOICES, libraryVoiceName, libraryVoices } from '../lib/voice/library.ts';
 import { prospectPlace, voicePlace } from '../lib/voice/place.ts';
 import { prospectCandidates, prospectVoiceId, resolvedVoices } from '../lib/voice/voices.ts';
 import { testDb } from './helpers.ts';
+
+// La bibliothèque n'entre dans le choix des voix que sur demande (ElevenLabs refuse une voix absente du compte) :
+// ces tests la demandent pour vérifier le choix par pays.
+process.env.ELEVENLABS_LIBRARY_VOICES = 'on';
 
 let db: Db;
 let close: () => Promise<void>;
@@ -82,6 +86,9 @@ test('bibliothèque : voix natives connues, sans doublon avec le compte, coupée
   process.env.ELEVENLABS_LIBRARY_VOICES = 'off';
   assert.deepEqual(libraryVoices(), []);
   delete process.env.ELEVENLABS_LIBRARY_VOICES;
+  assert.deepEqual(libraryVoices(), [], 'coupée sans demande : ElevenLabs refuse une voix absente du compte');
+  process.env.ELEVENLABS_LIBRARY_VOICES = 'on';
+  assert.ok(libraryVoices().length > 0);
   assert.ok(isLibraryVoice(camille.id));
   assert.equal(isLibraryVoice('voixInconnue1'), false);
   assert.equal(libraryVoiceName(camille.id), 'Camille - Radiant and Persuasive');
@@ -149,7 +156,9 @@ test('liste du compte indisponible : marquée partielle, avec la bibliothèque s
   const server = createServer((_req, res) => {
     if (!up) return void res.writeHead(503).end();
     const clemence = { voice_id: 'i21CEl4V2LyRfaESBSjO', name: 'Clémence', category: 'professional', labels: { gender: 'female', accent: 'standard', language: 'fr', age: 'young' } };
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ voices: [clemence] }));
+    // Lina : ajoutée au compte, mais son auteur a activé la modération en direct (ElevenLabs l'interdit aux agents).
+    const lina = { ...clemence, voice_id: 'nIrAvmS0cICU7mF3itpD', name: 'Lina', sharing: { status: 'copied', live_moderation_enabled: true } };
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ voices: [clemence, lina] }));
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   process.env.ELEVENLABS_API_KEY = 'cle-de-test';
@@ -162,6 +171,7 @@ test('liste du compte indisponible : marquée partielle, avec la bibliothèque s
     const ok = await resolvedVoices();
     assert.equal(ok.partial, undefined);
     assert.equal(ok.pool!.find((v) => v.id === 'i21CEl4V2LyRfaESBSjO')?.variant, 'france');
+    assert.equal(ok.pool!.some((v) => v.id === 'nIrAvmS0cICU7mF3itpD'), false, 'voix interdite aux agents : jamais proposée');
   } finally {
     delete process.env.ELEVENLABS_API_KEY;
     delete process.env.ELEVENLABS_API_BASE;
@@ -204,6 +214,7 @@ test('nom de la voix : celle du compte, sinon celle de la bibliothèque', async 
   const camille = LIBRARY_VOICES.find((v) => v.name.startsWith('Camille'))!;
   assert.equal(await voiceName(camille.id), 'Camille - Radiant and Persuasive');
   assert.equal(await voiceName('voixInconnue1'), null);
-  refuseLibraryVoice(camille.id);
-  assert.equal(libraryVoices().some((v) => v.id === camille.id), false, 'voix refusée : plus proposée');
+  closeLibrary();
+  assert.deepEqual(libraryVoices(), [], 'une voix refusée par ElevenLabs coupe toute la bibliothèque');
+  assert.equal(libraryVoiceName(camille.id), 'Camille - Radiant and Persuasive', 'le nom reste connu');
 });

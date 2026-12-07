@@ -19,9 +19,10 @@ import { getPlayableVersion, type PlayableVersion } from '../scenarios/service.t
 import { agentPayload, FIRST_CALL_MEMORY, MEMORY_VARIABLE, payloadHash, type AgentOptions } from '../voice/agent-config.ts';
 import { withProspectVoice } from '../voice/assign.ts';
 import { splitTones } from '../voice/emotion.ts';
-import { isLibraryVoice, refuseLibraryVoice } from '../voice/library.ts';
+import { closeLibrary, isLibraryVoice } from '../voice/library.ts';
 import { callMoment, MOMENT_VARIABLE, openingLine, RESUME_MOMENT } from '../voice/opening.ts';
-import { prospectVoiceId, type VoiceDefaults } from '../voice/voices.ts';
+import { prospectVoiceId, usableVoices, type VoiceDefaults } from '../voice/voices.ts';
+import { isRefusedVoice, refuseVoice, voiceRejected } from '../voice/refused.ts';
 import { recallProspect, type ProspectRecall } from './memory.ts';
 import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
 import { lookFromStored } from '../avatars/stored.ts';
@@ -56,7 +57,8 @@ async function createAgentWithFallback(provider: VoiceProvider, build: (a: Requi
     return await provider.createAgent(build(attempt));
   } catch (err) {
     const next = AGENT_ATTEMPTS[i + 1];
-    if (!next || !configRefused(err)) throw err;
+    // Voix refusée : une autre configuration n'y changerait rien, c'est la voix qu'il faut changer (ensureVoiceAgent).
+    if (!next || !configRefused(err) || voiceRejected(err)) throw err;
     console.warn(`[voice] ElevenLabs refuse le prospect (${describeAttempt(attempt)}), nouvel essai (${describeAttempt(next)}) :`, err.message);
     return createAgentWithFallback(provider, build, i + 1);
   }
@@ -66,25 +68,29 @@ async function createAgentWithFallback(provider: VoiceProvider, build: (a: Requi
 // premiers appels simultanés créent chacun un agent.
 // Si ElevenLabs refuse la configuration voulue, le prospect est créé avec la suivante de AGENT_ATTEMPTS ;
 // l'empreinte enregistrée reste celle de la configuration voulue, pour ne pas retenter à chaque appel.
-// Une voix de la bibliothèque refusée (retirée par son auteur, abonnement qui ne la permet plus) est écartée, et
-// le prospect reçoit la voix suivante plutôt qu'un appel impossible.
+// Si ElevenLabs refuse la voix (absente du compte, interdite aux agents), elle est écartée (refused.ts) et le prospect
+// reçoit la voix suivante ; après VOICE_RETRIES refus, la voix par défaut d'ElevenLabs : l'appel n'échoue jamais à
+// cause d'une voix. Une voix de la bibliothèque refusée coupe toute la bibliothèque (seules les voix du compte passent).
+const VOICE_RETRIES = 3;
+
 export async function ensureVoiceAgent(db: Db, provider: VoiceProvider, playable: PlayableVersion, defaults: VoiceDefaults = {}) {
   const language = playable.scenario.language as Locale;
-  const voices = await withProspectVoice(db, defaults, language, playable.content);
-  try {
-    return await ensureAgentWith(db, provider, playable, voices);
-  } catch (err) {
-    const voiceId = prospectVoiceId(voices, language, playable.content);
-    if (!voiceId || !isLibraryVoice(voiceId) || !voiceRefused(err)) throw err;
-    refuseLibraryVoice(voiceId);
-    console.warn(`[voice] ElevenLabs refuse la voix de bibliothèque ${voiceId}, voix suivante :`, err.message);
-    const pool = (defaults.pool ?? []).filter((v) => v.id !== voiceId);
-    return ensureAgentWith(db, provider, playable, await withProspectVoice(db, { ...defaults, pool }, language, playable.content));
+  for (let refusals = 0; ; refusals++) {
+    // Voix imposée par le scénario mais refusée, ou plus aucune voix sûre : le choix de voix suivant.
+    const last = refusals >= VOICE_RETRIES;
+    const imposed = playable.content.voiceId;
+    const version = !last && !isRefusedVoice(imposed) ? playable : { ...playable, content: { ...playable.content, voiceId: undefined } };
+    const voices = last ? {} : await withProspectVoice(db, usableVoices(defaults), language, version.content);
+    try {
+      return await ensureAgentWith(db, provider, version, voices);
+    } catch (err) {
+      const voiceId = prospectVoiceId(voices, language, version.content);
+      if (last || !voiceId || !voiceRejected(err)) throw err;
+      refuseVoice(voiceId);
+      if (isLibraryVoice(voiceId)) closeLibrary();
+      console.warn(`[voice] ElevenLabs refuse la voix ${voiceId} pour le prospect, voix suivante :`, (err as Error).message);
+    }
   }
-}
-
-function voiceRefused(err: unknown): err is VoiceProviderError {
-  return err instanceof VoiceProviderError && [400, 402, 403, 404, 422].includes(err.status ?? 0) && !/invalid_api_key|authentication_error/.test(err.message);
 }
 
 async function ensureAgentWith(db: Db, provider: VoiceProvider, playable: PlayableVersion, voices: VoiceDefaults) {

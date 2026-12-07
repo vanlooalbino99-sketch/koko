@@ -697,6 +697,29 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   assert.equal(csv.status(), 200);
   assert.match(await csv.text(), /Date \(UTC\),Scénario,Statut/);
   await shot(page, '29b-tableau-de-bord-rempli');
+  // « Minutes d'entraînement » : la vague de points ondule lentement sans s'arrêter, comme la première version
+  // (demande d'albino) ; elle reste immobile si l'utilisateur réduit les animations.
+  const wave = page.getByRole('img', { name: "Minutes d'entraînement par jour" });
+  const waveFrame = () =>
+    wave.evaluate((c: HTMLCanvasElement) => {
+      const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) sum = (sum * 31 + data[i]) | 0;
+      return sum;
+    });
+  await wave.waitFor();
+  const waveBefore = await waveFrame();
+  await page.waitForTimeout(600);
+  assert.notEqual(await waveFrame(), waveBefore, 'la vague de points ondule');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await wave.waitFor();
+  await page.waitForTimeout(300);
+  const waveStill = await waveFrame();
+  await page.waitForTimeout(600);
+  assert.equal(await waveFrame(), waveStill, 'vague immobile quand les animations sont réduites');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
   // Graphiques : au survol, une bulle donne la tranche et sa valeur.
   const bubble = page.locator('[data-chart-tip]');
   await page.locator('rect.bs-tip-col[data-tip$=" 1 appel"], rect.bs-tip-col[data-tip$="1 appel"]').first().hover();

@@ -85,6 +85,8 @@ Card padding 20–24px (dashboard cards 16px). Gaps between cards 16px (dashboar
   `bs-fade-once` and `bs-draw-once` only.)
 - Hover: buttons lift 1px + brighter shadow (150 ms); cards gain `--bs-shadow-md` and lift 2px (200 ms).
 - **Never** infinite animations (no floating tiles, pulsing, shimmer loops). Skeletons may pulse only while loading.
+  Only exception, the owner's own request (2026-12-07): the dashboard dot wave (`ParticleWave`) undulates slowly
+  and twinkles continuously like its first version; it stops off screen and under reduced motion.
 - `@media (prefers-reduced-motion: reduce)` removes transforms and transitions.
 
 ## Breakpoints

@@ -3,16 +3,16 @@ import type { Db } from '../db/client.ts';
 import { prospectVoices } from '../db/schema.ts';
 import type { Locale } from '../domain.ts';
 import { guessGender } from './gender.ts';
-import { prospectCandidates, prospectKey, rankFor, type ProspectProfile, type VoiceDefaults } from './voices.ts';
-
-type Content = { voiceId?: string; prospect: ProspectProfile };
+import { prospectPlace } from './place.ts';
+import { prospectCandidates, prospectKey, rankFor, type VoiceContent, type VoiceDefaults } from './voices.ts';
 
 // Voix propre au prospect, enregistrée en base : la première fois, la voix du compte la moins utilisée par les
 // autres prospects (départage propre au prospect) ; ensuite, toujours la même. Si la voix enregistrée a disparu
-// du compte ou ne convient plus, une nouvelle est attribuée. Rend les réglages complétés de cette voix.
-export async function withProspectVoice(db: Db, voices: VoiceDefaults, language: Locale, content: Content): Promise<VoiceDefaults> {
+// du compte ou ne convient plus (une voix anglaise pour un prospect français, une voix de Paris pour un prospect de
+// Dakar), une nouvelle est attribuée. Rend les réglages complétés de cette voix.
+export async function withProspectVoice(db: Db, voices: VoiceDefaults, language: Locale, content: VoiceContent): Promise<VoiceDefaults> {
   if (content.voiceId) return voices;
-  const candidates = prospectCandidates(voices.pool ?? [], language, content.prospect, guessGender(content.prospect.name));
+  const candidates = prospectCandidates(voices.pool ?? [], language, content.prospect, guessGender(content.prospect.name), prospectPlace(content));
   if (candidates.length === 0) return voices;
   const key = prospectKey(language, content.prospect);
   const ids = new Set(candidates.map((v) => v.id));

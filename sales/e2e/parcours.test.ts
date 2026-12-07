@@ -310,6 +310,8 @@ before(async () => {
       ELEVENLABS_API_KEY: 'cle-de-test',
       ELEVENLABS_API_BASE: `http://127.0.0.1:${MOCK_PORT}`,
       ELEVENLABS_VOICE_FR: 'voixThomas01',
+      // Voix du compte simulé seulement : le choix parmi les voix de la bibliothèque est vérifié par tests/voices-library.test.ts.
+      ELEVENLABS_LIBRARY_VOICES: 'off',
       ANTHROPIC_API_KEY: 'cle-de-test',
       ANTHROPIC_BASE_URL: `http://127.0.0.1:${MOCK_PORT}`,
       ANALYSIS_MODEL: '',

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { libraryVoiceName } from './library.ts';
+import { voicePlace, type Place } from './place.ts';
 
 // Voix disponibles dans le compte ElevenLabs (voix prêtes à l'emploi et voix ajoutées par le compte), pour
 // choisir celle du prospect d'un scénario. La liste est gardée 10 minutes en mémoire ; la clé reste côté serveur.
@@ -14,6 +16,10 @@ export type Voice = {
   category?: string | null;
   // Français de France ou du Canada (québécois) parlé nativement, d'après les étiquettes, la langue vérifiée et la description.
   variant?: FrenchVariant;
+  // Pays de l'accent (Nigeria, Ghana, Kenya, Afrique de l'Ouest…) ; null : accent par défaut de la langue.
+  place?: Place | null;
+  // Voix de la bibliothèque ElevenLabs utilisée sans être dans le compte (voir library.ts).
+  library?: boolean;
 };
 
 export type FrenchVariant = 'france' | 'canada' | null;
@@ -89,6 +95,7 @@ export async function listVoices(): Promise<Voice[]> {
         accent: v.labels?.accent?.toLowerCase() ?? null,
         age: v.labels?.age?.toLowerCase() ?? null,
         category: v.category?.toLowerCase() ?? null,
+        place: voicePlace(v.labels?.accent),
         variant: frenchVariant({
           accent: v.labels?.accent,
           language: v.labels?.language,
@@ -124,7 +131,11 @@ export async function listVoices(): Promise<Voice[]> {
   }
 }
 
+// Vrai dès que la liste des voix du compte a été lue une fois depuis le démarrage : sinon ElevenLabs n'a pas encore
+// répondu (délai dépassé, panne) et les voix du compte sont inconnues.
+export const voicesListed = () => Boolean(cache.__bsVoices);
+
 export async function voiceName(id: string | null | undefined): Promise<string | null> {
   if (!id) return null;
-  return (await listVoices()).find((v) => v.id === id)?.name ?? null;
+  return (await listVoices()).find((v) => v.id === id)?.name ?? libraryVoiceName(id);
 }

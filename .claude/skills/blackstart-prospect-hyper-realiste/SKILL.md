@@ -14,7 +14,7 @@ déployée sur Render, service `blackstart-sales`, à chaque fusion dans `claude
 
 | Couche | Où | Règles |
 |---|---|---|
-| Voix et accent | `lib/voice/voices.ts`, `assign.ts`, `catalog.ts` | Une voix par prospect, attribuée une fois puis gardée (table `prospect_voices`, clé `prospectKey`). Le genre vient du prénom (`gender.ts`). Un prospect français prend une voix **native de France** : les voix toutes faites d'ElevenLabs sont anglaises et, même « vérifiées fr-FR », elles parlent avec un accent entendu comme québécois. Elles ne comptent pas comme France (`frenchVariant`). Une voix `fr-CA` ne sert qu'en dernier recours. |
+| Voix et accent | `lib/voice/voices.ts`, `assign.ts`, `catalog.ts`, `library.ts`, `place.ts` | Une voix par prospect, attribuée une fois puis gardée (table `prospect_voices`, clé `prospectKey`), la moins utilisée d'abord. Le genre vient du prénom (`gender.ts`). Les voix possibles : celles du compte ElevenLabs, plus 28 voix natives de la bibliothèque (`library.ts`), qu'ElevenLabs accepte pour un agent sans les ajouter au compte. Un francophone prend une voix qui parle français nativement : les voix toutes faites d'ElevenLabs sont anglaises et, même « vérifiées fr-FR », elles parlent avec un accent entendu comme québécois (`frenchVariant`). Un anglophone ne prend jamais une voix française. Puis l'accent du pays (`place.ts`, lu dans la société et le profil public) : Dakar, Abidjan, Douala → français d'Afrique ; Lagos → Nigeria ; Nairobi → Kenya ; Accra → Ghana ; Paris ou Londres → accent par défaut. Une voix de la bibliothèque refusée par ElevenLabs est écartée et le prospect prend la suivante. Liste du compte pas encore lue (délai dépassé au démarrage) : `partial`, une voix du compte déjà attribuée reste, un prospect sans pays garde la voix par défaut de sa langue. |
 | Esprit | `lib/voice/agent-config.ts` (consigne v5) | Personnalité, langage (`manners` : poli → insultant) et 3 comportements au plus (`traits`). Le prospect a une vie, réfléchit à voix haute, calcule de tête, pose ses propres questions, répond parfois à côté et décide comme un humain. `HARD_LIMITS` toujours actifs : jamais d'insulte sur l'origine, la religion ou le genre, jamais de menace. |
 | Tours de parole | `agent-config.ts` (réglages « extras ») | « Euh… » après 1,5 s de silence du modèle (`soft_timeout_config`), les « oui », « d'accord » du vendeur ne le coupent pas (`interruption_ignore_terms`), phrases courtes de téléphone. Voix expressive `eleven_v4_turbo` avec balises d'émotion (`emotion.ts`), repli sur la voix rapide sans balises. |
 | Mémoire | `lib/simulations/memory.ts` | Les 3 derniers appels du même vendeur, souvenirs qui s'estompent, colère et promesses retenues, oubli après un an, « Repartir de zéro ». Passée à l'ouverture de l'appel par la variable `{{prospect_memory}}`, jamais écrite dans la consigne (un seul agent sert tous les vendeurs d'une version de scénario). |
@@ -38,9 +38,10 @@ déployée sur Render, service `blackstart-sales`, à chaque fusion dans `claude
 
 ## Leviers par ordre d'effet
 
-1. **Voix natives de France dans le compte ElevenLabs** (Voices › Library, langue Français, accent parisien :
-   au moins 2 voix d'homme et 2 de femme). Sans elles, l'accent reste étranger ; avec elles, les prospects
-   français les prennent au prochain appel, sans déploiement.
+1. **Voix natives** : la liste `library.ts` donne déjà à chaque prospect du catalogue sa propre voix de sa langue et
+   de son pays. Une voix ajoutée au compte ElevenLabs (Voices › Library) entre aussi dans le choix au prochain
+   appel, sans déploiement. Pour un nouveau pays, ajouter ses villes à `place.ts` et 2 voix par genre à
+   `library.ts` (chercher avec le connecteur ElevenLabs : langue, accent, usage « conversational »).
 2. **Crédit Claude** sur le compte de la clé `ANTHROPIC_API_KEY` : sans crédit, pas de rapport ni de souvenir écrit
    par Claude (« credit balance too low » dans le journal Render).
 3. **Scénarios précis** : poste, secteur et société réels (ils habillent le visage et nourrissent la voix),

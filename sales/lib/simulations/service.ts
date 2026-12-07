@@ -19,7 +19,8 @@ import { getPlayableVersion, type PlayableVersion } from '../scenarios/service.t
 import { agentPayload, FIRST_CALL_MEMORY, MEMORY_VARIABLE, payloadHash, type AgentOptions } from '../voice/agent-config.ts';
 import { withProspectVoice } from '../voice/assign.ts';
 import { splitTones } from '../voice/emotion.ts';
-import type { VoiceDefaults } from '../voice/voices.ts';
+import { isLibraryVoice, refuseLibraryVoice } from '../voice/library.ts';
+import { prospectVoiceId, type VoiceDefaults } from '../voice/voices.ts';
 import { recallProspect, type ProspectRecall } from './memory.ts';
 import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
 import { lookFromStored } from '../avatars/stored.ts';
@@ -64,8 +65,28 @@ async function createAgentWithFallback(provider: VoiceProvider, build: (a: Requi
 // premiers appels simultanés créent chacun un agent.
 // Si ElevenLabs refuse la configuration voulue, le prospect est créé avec la suivante de AGENT_ATTEMPTS ;
 // l'empreinte enregistrée reste celle de la configuration voulue, pour ne pas retenter à chaque appel.
+// Une voix de la bibliothèque refusée (retirée par son auteur, abonnement qui ne la permet plus) est écartée, et
+// le prospect reçoit la voix suivante plutôt qu'un appel impossible.
 export async function ensureVoiceAgent(db: Db, provider: VoiceProvider, playable: PlayableVersion, defaults: VoiceDefaults = {}) {
-  const voices = await withProspectVoice(db, defaults, playable.scenario.language as Locale, playable.content);
+  const language = playable.scenario.language as Locale;
+  const voices = await withProspectVoice(db, defaults, language, playable.content);
+  try {
+    return await ensureAgentWith(db, provider, playable, voices);
+  } catch (err) {
+    const voiceId = prospectVoiceId(voices, language, playable.content);
+    if (!voiceId || !isLibraryVoice(voiceId) || !voiceRefused(err)) throw err;
+    refuseLibraryVoice(voiceId);
+    console.warn(`[voice] ElevenLabs refuse la voix de bibliothèque ${voiceId}, voix suivante :`, err.message);
+    const pool = (defaults.pool ?? []).filter((v) => v.id !== voiceId);
+    return ensureAgentWith(db, provider, playable, await withProspectVoice(db, { ...defaults, pool }, language, playable.content));
+  }
+}
+
+function voiceRefused(err: unknown): err is VoiceProviderError {
+  return err instanceof VoiceProviderError && [400, 402, 403, 404, 422].includes(err.status ?? 0) && !/invalid_api_key|authentication_error/.test(err.message);
+}
+
+async function ensureAgentWith(db: Db, provider: VoiceProvider, playable: PlayableVersion, voices: VoiceDefaults) {
   const build = (opts: AgentOptions) =>
     agentPayload(
       ScenarioMetaSchema.parse(playable.scenario),

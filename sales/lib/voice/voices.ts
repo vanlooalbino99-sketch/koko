@@ -1,16 +1,25 @@
 import { createHash } from 'node:crypto';
 import type { Locale } from '../domain.ts';
-import { listVoices, type Voice } from './catalog.ts';
+import { listVoices, voicesListed, type Voice } from './catalog.ts';
 import { guessGender, type Gender } from './gender.ts';
+import { libraryVoices } from './library.ts';
+import { prospectPlace, type Place } from './place.ts';
 import { prospectKey, type ProspectProfile } from './prospect-key.ts';
 
 export { prospectKey, type ProspectProfile };
 
+// Ce que le choix de la voix lit dans le contenu d'un scénario : la voix imposée, le prospect et le contexte (pour
+// l'accent de son pays).
+export type VoiceContent = { voiceId?: string; context?: string; prospect: ProspectProfile & { publicProfile?: string } };
+
 // Voix ElevenLabs par défaut du prospect : « fr », « en », et par genre « fr_female », « en_male »… Sans réglage,
 // l'agent garde la voix par défaut d'ElevenLabs, qui parle les deux langues avec le modèle multilingue.
-// pool : les voix du compte ElevenLabs, pour donner à chaque prospect sa propre voix.
+// pool : les voix du compte ElevenLabs et celles de la bibliothèque (library.ts), pour donner à chaque prospect sa
+// propre voix.
 // assigned : la voix déjà attribuée à ce prospect (voir assignProspectVoice).
-export type VoiceDefaults = Partial<Record<Locale | `${Locale}_${Gender}`, string>> & { pool?: Voice[]; assigned?: string };
+// partial : ElevenLabs n'a pas donné la liste des voix du compte (délai dépassé, panne) ; pool ne contient que la
+// bibliothèque, et une voix du compte déjà attribuée est gardée sans être vérifiée (voir withProspectVoice).
+export type VoiceDefaults = Partial<Record<Locale | `${Locale}_${Gender}`, string>> & { pool?: Voice[]; assigned?: string; partial?: boolean };
 
 const LOCALES: Locale[] = ['fr', 'en'];
 const ENV_GENDER: Record<Gender, string> = { female: 'FEMALE', male: 'MALE' };
@@ -70,8 +79,11 @@ export function completeVoices(env: VoiceDefaults, account: Voice[]): VoiceDefau
 }
 
 export async function resolvedVoices(): Promise<VoiceDefaults> {
+  const key = Boolean(process.env.ELEVENLABS_API_KEY?.trim());
   const account = await listVoices();
-  return { ...completeVoices(configuredVoices(), account), pool: account };
+  const voices: VoiceDefaults = { ...completeVoices(configuredVoices(), account), pool: [...account, ...(key ? libraryVoices(account) : [])] };
+  if (key && !voicesListed()) voices.partial = true;
+  return voices;
 }
 
 const ACCENT: Record<Locale, RegExp> = { fr: /french|fran|parisian/, en: /american|british|english|australian|irish|scottish/ };
@@ -91,12 +103,30 @@ const prefer = (list: Voice[], ok: (v: Voice) => boolean) => {
   return kept.length >= 2 ? kept : list;
 };
 
-// Voix du compte qui conviennent au prospect : bon genre (masculin si le prénom est inconnu), accent de la langue
-// et âge du poste préférés quand il en reste au moins deux. Les voix clonées (la voix du vendeur) sont écartées.
-export function prospectCandidates(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null): Voice[] {
+// Anglophone : les voix qui parlent français nativement (de France, d'Afrique ou du Québec) sont écartées.
+function nativeEnglish(list: Voice[]): Voice[] {
+  const english = list.filter((v) => !v.variant);
+  return english.length ? english : list;
+}
+
+// Accent du pays du prospect : une voix du même pays, sinon une autre voix d'Afrique. Un prospect sans lieu
+// reconnu (Paris, Londres, Chicago…) ne prend jamais l'accent d'un autre pays : s'il ne reste que celles-là (liste
+// du compte indisponible), il garde la voix par défaut de sa langue.
+export function byPlace(list: Voice[], place: Place | null): Voice[] {
+  if (!place) return list.filter((v) => !v.place);
+  const same = list.filter((v) => v.place === place);
+  if (same.length) return same;
+  const elsewhere = list.filter((v) => v.place);
+  return elsewhere.length ? elsewhere : list;
+}
+
+// Voix qui conviennent au prospect : bon genre (masculin si le prénom est inconnu), voix native de sa langue, accent
+// de son pays, puis âge du poste préféré quand il en reste au moins deux. Les voix clonées (le vendeur) sont écartées.
+export function prospectCandidates(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null, place: Place | null = null): Voice[] {
   let list = pool.filter((v) => v.gender === (gender ?? 'male') && v.category !== 'cloned');
   if (list.length === 0) return [];
-  list = language === 'fr' ? byFrenchAccent(list) : prefer(list, (v) => Boolean(v.accent && ACCENT[language].test(v.accent)));
+  list = byPlace(language === 'fr' ? byFrenchAccent(list) : nativeEnglish(list), place);
+  if (language !== 'fr' && !place) list = prefer(list, (v) => Boolean(v.accent && ACCENT[language].test(v.accent)));
   const age = ageFor(prospect.role ?? '');
   if (age) list = prefer(list, (v) => Boolean(v.age && age.test(v.age)));
   return list;
@@ -109,15 +139,15 @@ export function rankFor(list: Voice[], key: string): Voice[] {
   return [...list].sort((a, b) => score(a.id) - score(b.id) || a.id.localeCompare(b.id));
 }
 
-export function pickProspectVoice(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null): string | undefined {
-  return rankFor(prospectCandidates(pool, language, prospect, gender), prospectKey(language, prospect))[0]?.id;
+export function pickProspectVoice(pool: Voice[], language: Locale, prospect: ProspectProfile, gender: Gender | null, place: Place | null = null): string | undefined {
+  return rankFor(prospectCandidates(pool, language, prospect, gender, place), prospectKey(language, prospect))[0]?.id;
 }
 
 // Voix du prospect d'un scénario : celle choisie dans le scénario, sinon sa voix à lui parmi celles du compte,
 // sinon la voix par défaut de la langue (et du genre).
-export function prospectVoiceId(voices: VoiceDefaults, language: Locale, content: { voiceId?: string; prospect: ProspectProfile }): string | undefined {
+export function prospectVoiceId(voices: VoiceDefaults, language: Locale, content: VoiceContent): string | undefined {
   if (content.voiceId) return content.voiceId;
   if (voices.assigned) return voices.assigned;
   const gender = guessGender(content.prospect.name);
-  return pickProspectVoice(voices.pool ?? [], language, content.prospect, gender) ?? defaultVoice(voices, language, gender);
+  return pickProspectVoice(voices.pool ?? [], language, content.prospect, gender, prospectPlace(content)) ?? defaultVoice(voices, language, gender);
 }

@@ -365,6 +365,14 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.goto(BASE);
   await assert.doesNotReject(page.getByRole('heading', { level: 1 }).waitFor());
   await shot(page, '01-accueil');
+  // La bande « Pensé pour celles et ceux qui vendent au téléphone » défile vers la gauche (demande d'albino) ; ses
+  // copies ne sont pas lues deux fois par les lecteurs d'écran.
+  const audienceTrack = page.locator('.bs-marquee-track');
+  const audienceX = () => audienceTrack.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+  const audienceStart = await audienceX();
+  await page.waitForTimeout(500);
+  assert.ok((await audienceX()) < audienceStart, 'la bande du public visé défile vers la gauche');
+  assert.equal(await page.getByRole('list').filter({ hasText: 'Closers high-ticket' }).count(), 1);
 
   // Les pages protégées renvoient vers la connexion.
   await page.goto(`${BASE}/dashboard`);

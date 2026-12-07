@@ -44,22 +44,37 @@ function SectionHeading({ eyebrow, title, subtitle, id, className }: { eyebrow: 
 
 const AUDIENCE_ICONS: LucideIcon[] = [Target, Headset, Briefcase, UsersRound, Building2, GraduationCap];
 
+// Bande du public visé : elle défile vers la gauche sans fin (demande d'albino, 7 décembre). La liste est répétée
+// quatre fois pour que le défilement boucle sans trou, quelle que soit la largeur ; seule la première est lue par
+// les lecteurs d'écran. Pause au survol ; liste immobile et centrée si l'utilisateur réduit les animations
+// (styles .bs-marquee dans app/bs-light.css).
+const AUDIENCE_COPIES = 4;
+
 export function Audience({ t }: { t: Dictionary }) {
   const l = t.landing;
   return (
     <section aria-label={l.audienceLead} className="mx-auto max-w-[1280px] px-4 pt-4 pb-20 sm:px-6">
       <p className="text-center text-[14.5px] font-medium text-bs-ink-2">{l.audienceLead}</p>
-      <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-10 gap-y-5 sm:gap-x-14">
-        {l.audience.map((item, i) => {
-          const Icon = AUDIENCE_ICONS[i] ?? Target;
-          return (
-            <li key={item} className="flex items-center gap-2.5 font-display text-[19px] font-semibold tracking-[-0.01em] text-[#2b2b45]">
-              <Icon className="size-[22px] text-[#5a5a78]" strokeWidth={2.2} aria-hidden="true" />
-              {item}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="bs-marquee mt-7">
+        <div className="bs-marquee-track">
+          {Array.from({ length: AUDIENCE_COPIES }, (_, copy) => (
+            <ul key={copy} className="bs-marquee-row" aria-hidden={copy > 0 ? true : undefined}>
+              {l.audience.map((item, i) => {
+                const Icon = AUDIENCE_ICONS[i] ?? Target;
+                return (
+                  <li
+                    key={item}
+                    className="flex shrink-0 items-center gap-2.5 font-display text-[19px] font-semibold tracking-[-0.01em] whitespace-nowrap text-[#2b2b45]"
+                  >
+                    <Icon className="size-[22px] text-[#5a5a78]" strokeWidth={2.2} aria-hidden="true" />
+                    {item}
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

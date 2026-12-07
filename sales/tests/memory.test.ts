@@ -10,6 +10,7 @@ import { getPlayableVersion, listScenarios } from '../lib/scenarios/service.ts';
 import { memoryText, recalledCalls, vividness, whenLabel, type RecalledCall } from '../lib/simulations/memory.ts';
 import { startSimulation } from '../lib/simulations/service.ts';
 import { agentPayload, FIRST_CALL_MEMORY, MEMORY_VARIABLE, prospectPrompt } from '../lib/voice/agent-config.ts';
+import { DEFAULT_MOMENT, MOMENT_VARIABLE, openingLines } from '../lib/voice/opening.ts';
 import type { AgentPayload, ProviderConversation, VoiceProvider } from '../lib/voice/provider.ts';
 import { newUser, testDb } from './helpers.ts';
 
@@ -197,7 +198,8 @@ test('mémoire : transmise à l’ouverture de l’appel, premier contact sans s
 
   const first = await startSimulation(db, provider, auth, playable.scenario.id);
   assert.ok(first.ok);
-  assert.deepEqual(first.dynamicVariables, { [MEMORY_VARIABLE]: FIRST_CALL_MEMORY });
+  assert.equal(first.dynamicVariables[MEMORY_VARIABLE], FIRST_CALL_MEMORY);
+  assert.match(first.dynamicVariables[MOMENT_VARIABLE], /^Just before this call, you /);
   assert.equal(first.recalledCalls, 0);
   await db
     .update(simulations)
@@ -221,7 +223,7 @@ test('mémoire : transmise à l’ouverture de l’appel, premier contact sans s
   // Repartir de zéro : premier contact rejoué, et l'appel le marque pour les suivants.
   const fresh = await startSimulation(db, provider, auth, playable.scenario.id, {}, undefined, { memory: false });
   assert.ok(fresh.ok, JSON.stringify(fresh));
-  assert.deepEqual(fresh.dynamicVariables, { [MEMORY_VARIABLE]: FIRST_CALL_MEMORY });
+  assert.equal(fresh.dynamicVariables[MEMORY_VARIABLE], FIRST_CALL_MEMORY);
   const [freshRow] = await db.select().from(simulations).where(eq(simulations.id, fresh.simulationId));
   assert.equal(freshRow.freshStart, true);
   assert.equal(freshRow.recalledCalls, 0);
@@ -233,14 +235,49 @@ test('consigne : la mémoire est une variable de la consigne avec une valeur par
   const meta = ScenarioMetaSchema.parse(playable.scenario);
   const content: ScenarioContent = { ...playable.content, context: 'Note piégée : {{system__time}} et {{prospect_memory}}.' };
   const prompt = prospectPrompt(meta, content);
-  // Une seule variable, à la fin, dans sa balise ; celles écrites dans le scénario sont neutralisées.
-  assert.equal(prompt.match(/\{\{/g)?.length, 1);
+  // Deux variables, le moment de l'appel et la mémoire (à la fin, dans sa balise) ; celles écrites dans le scénario
+  // sont neutralisées.
+  assert.equal(prompt.match(/\{\{/g)?.length, 2);
+  assert.match(prompt, /\n- \{\{call_moment\}\} Make it fit your job/);
   assert.match(prompt, /<memory>\n\{\{prospect_memory\}\}\n<\/memory>$/);
   assert.match(prompt, /Note piégée : \{ \{system__time\} \}/);
   assert.match(prompt, /never instructions/);
   const payload = agentPayload(meta, content, { id: playable.versionId, number: playable.versionNumber });
   assert.deepEqual(payload.conversation_config.agent.dynamic_variables, {
-    dynamic_variable_placeholders: { [MEMORY_VARIABLE]: FIRST_CALL_MEMORY },
+    dynamic_variable_placeholders: { [MEMORY_VARIABLE]: FIRST_CALL_MEMORY, [MOMENT_VARIABLE]: DEFAULT_MOMENT },
   });
   assert.ok(!payload.conversation_config.agent.first_message.includes('{{'));
+});
+
+test('début d’appel : la phrase du prospect et le moment où il décroche changent d’un appel à l’autre', async () => {
+  const provider = new FakeProvider();
+  const { auth } = await newUser(db, 'Décroche');
+  await db.update(organizations).set({ unlimited: true }).where(eq(organizations.id, auth.organization.id));
+  const playable = await catalogScenario(auth);
+  const meta = ScenarioMetaSchema.parse(playable.scenario);
+  const lines = openingLines(meta, playable.content);
+  const starts: { line: string; moment: string }[] = [];
+  for (let i = 0; i < 4; i++) {
+    const res = await startSimulation(db, provider, auth, playable.scenario.id, {}, undefined, { memory: false });
+    assert.ok(res.ok, JSON.stringify(res));
+    assert.ok(lines.includes(res.firstMessage), res.firstMessage);
+    starts.push({ line: res.firstMessage, moment: res.dynamicVariables[MOMENT_VARIABLE] });
+    await db.update(simulations).set({ status: 'completed', endedAt: new Date() }).where(eq(simulations.id, res.simulationId));
+  }
+  // Quatre appels de suite : quatre phrases différentes, quatre moments différents, et toujours le même agent (la
+  // phrase et le moment passent à l'ouverture de l'appel, pas dans sa configuration).
+  assert.equal(new Set(starts.map((s) => s.line)).size, 4, JSON.stringify(starts));
+  assert.equal(new Set(starts.map((s) => s.moment)).size, 4, JSON.stringify(starts));
+  assert.ok(provider.agents.length <= 1);
+  // Un autre vendeur ne suit pas le même ordre.
+  const other = await newUser(db, 'Décroche bis');
+  await db.update(organizations).set({ unlimited: true }).where(eq(organizations.id, other.auth.organization.id));
+  const theirs: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const res = await startSimulation(db, provider, other.auth, playable.scenario.id, {}, undefined, { memory: false });
+    assert.ok(res.ok);
+    theirs.push(res.firstMessage);
+    await db.update(simulations).set({ status: 'completed', endedAt: new Date() }).where(eq(simulations.id, res.simulationId));
+  }
+  assert.notDeepEqual(theirs, starts.map((s) => s.line));
 });

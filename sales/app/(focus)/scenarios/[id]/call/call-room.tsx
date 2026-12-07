@@ -235,8 +235,8 @@ function Room({ data }: { data: VoxStatic }) {
     setMarkers([]);
     setStats(EMPTY_STATS);
     setVolumeOn(true);
-    // Souvenirs du prospect (variables de sa consigne) ; exercice ciblé ou reprise : il décroche sur la réplique
-    // choisie par le serveur.
+    // Souvenirs du prospect et moment où son téléphone sonne (variables de sa consigne) ; il décroche sur la phrase
+    // tirée par le serveur pour cet appel, ou sur la réplique d'un exercice ciblé.
     startSession({
       conversationToken: res.token,
       connectionType: 'webrtc',

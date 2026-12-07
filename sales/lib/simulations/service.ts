@@ -20,6 +20,7 @@ import { agentPayload, FIRST_CALL_MEMORY, MEMORY_VARIABLE, payloadHash, type Age
 import { withProspectVoice } from '../voice/assign.ts';
 import { splitTones } from '../voice/emotion.ts';
 import { isLibraryVoice, refuseLibraryVoice } from '../voice/library.ts';
+import { callMoment, MOMENT_VARIABLE, openingLine, RESUME_MOMENT } from '../voice/opening.ts';
 import { prospectVoiceId, type VoiceDefaults } from '../voice/voices.ts';
 import { recallProspect, type ProspectRecall } from './memory.ts';
 import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
@@ -115,8 +116,10 @@ export type StartResult =
       simulationId: string;
       token: string;
       maxSeconds: number;
-      firstMessage?: string;
-      // Variables de la consigne du prospect, à transmettre à l'ouverture de l'appel (souvenirs du vendeur).
+      // Phrase du prospect quand il décroche : tirée à chaque appel, ou la réplique d'un exercice ciblé.
+      firstMessage: string;
+      // Variables de la consigne du prospect, à transmettre à l'ouverture de l'appel (souvenirs du vendeur, moment
+      // où le téléphone sonne).
       dynamicVariables: Record<string, string>;
       // Appels précédents dont le prospect se souvient (0 : il ne connaît pas le vendeur).
       recalledCalls: number;
@@ -227,7 +230,16 @@ export async function startSimulation(
     }
   }
   const recalledCalls = recall?.calls.length ?? 0;
-  const dynamicVariables = { [MEMORY_VARIABLE]: recall?.text || FIRST_CALL_MEMORY };
+  // Début propre à cet appel : phrase quand il décroche et moment où le téléphone sonne, dans un ordre propre au
+  // vendeur et au scénario, sans répétition d'un appel au suivant (n : appels déjà passés sur ce scénario).
+  const meta = ScenarioMetaSchema.parse(playable.scenario);
+  const seed = `${auth.user.id}:${playable.scenario.id}`;
+  const n = await callsSoFar(db, auth, playable.scenario.id);
+  const dynamicVariables = {
+    [MEMORY_VARIABLE]: recall?.text || FIRST_CALL_MEMORY,
+    [MOMENT_VARIABLE]: drill?.kind === 'resume' ? RESUME_MOMENT : callMoment(meta, playable.content, seed, n),
+  };
+  const firstMessage = drill ? drill.prospectLine : openingLine(meta, playable.content, seed, n);
 
   const [sim] = await db
     .insert(simulations)
@@ -264,17 +276,27 @@ export async function startSimulation(
           simulationId: sim.id,
           token,
           maxSeconds: drill.kind === 'moment' ? Math.min(maxSeconds, DRILL_MAX_SECONDS) : maxSeconds,
-          firstMessage: drill.prospectLine,
+          firstMessage,
           dynamicVariables,
           recalledCalls,
         }
-      : { ok: true, simulationId: sim.id, token, maxSeconds, dynamicVariables, recalledCalls };
+      : { ok: true, simulationId: sim.id, token, maxSeconds, firstMessage, dynamicVariables, recalledCalls };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[voice] jeton de conversation refusé', message);
     await db.update(simulations).set({ status: 'failed', errorMessage: message.slice(0, 500), endReason: 'error' }).where(eq(simulations.id, sim.id));
     return { ok: false, error: 'provider_error' };
   }
+}
+
+// Appels déjà passés par ce vendeur sur ce scénario (toutes versions), réussis ou non.
+async function callsSoFar(db: Db, auth: AuthContext, scenarioId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(simulations)
+    .innerJoin(scenarioVersions, eq(simulations.scenarioVersionId, scenarioVersions.id))
+    .where(and(eq(simulations.userId, auth.user.id), eq(scenarioVersions.scenarioId, scenarioId)));
+  return Number(row?.n ?? 0);
 }
 
 async function ownSimulation(db: Db, auth: AuthContext, id: string): Promise<Simulation | null> {

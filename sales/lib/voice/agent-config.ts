@@ -4,13 +4,16 @@ import type { Locale, Manners, Trait } from '../domain.ts';
 import type { ScenarioContent, ScenarioMeta } from '../scenarios/content.ts';
 import { AUDIO_TAGS } from './emotion.ts';
 import type { AgentPayload } from './provider.ts';
+import { DEFAULT_MOMENT, MOMENT_VARIABLE } from './opening.ts';
 import { prospectVoiceId, type VoiceDefaults } from './voices.ts';
 
 // Modèle de consigne versionné : changer ce numéro (ou la consigne) recrée les prospects vocaux existants.
 // v3 : le prospect pense comme une personne (vie à lui, réflexion à voix haute, mémoire de l'appel, ses propres questions).
 // v4 : langage réglable (poli → insultant) et comportements humains cumulables (bavard, distrait, bluffe…).
 // v5 : mémoire des appels précédents du même vendeur, passée à l'ouverture de l'appel (variable {{prospect_memory}}).
-export const PROMPT_TEMPLATE_VERSION = 5;
+// v6 : moment où le téléphone sonne, tiré à chaque appel (variable {{call_moment}}, voir opening.ts), et première
+// réaction sans formule toute faite.
+export const PROMPT_TEMPLATE_VERSION = 6;
 
 // Souvenirs du prospect : un seul agent sert tous les vendeurs d'une version de scénario, si bien que la mémoire
 // propre à chaque vendeur ne peut pas être écrite dans la consigne. Le serveur la calcule (lib/simulations/memory.ts)
@@ -214,7 +217,7 @@ ${traits.map((t) => `- ${TRAIT_RULE[t](fr, coldCall)}`).join('\n')}
 
 # You are a real person with a life
 - ${coldCall ? 'You did not expect this call: the phone rang while you were busy with something else.' : 'You agreed to this call, but you have other things to do today.'} Your time matters to you.
-- Before the call you were in the middle of something concrete that fits your job and the context, and you know what you have to do right after it. Your week has its own priorities and problems, which have nothing to do with the seller.
+- {{${MOMENT_VARIABLE}}} Make it fit your job and the context (if it contradicts <scenario>, the scenario wins), and let it color your first replies a little (your attention, your hurry, a word about it), without telling a story. You know what you have to do right after the call. Your week has its own priorities and problems, which have nothing to do with the seller.
 - You have a real working life: colleagues or relatives you can name (invent first names), the way you do things today, the tools or the provider you use now, your habits, memories of past sellers (some of them let you down). Invent such details only when the conversation calls for them, keep every detail consistent until the end of the call, and never let them contradict the scenario, reveal a hidden fact early or hand the seller an easy win (no urgent need, budget or decision power that the scenario does not give you).
 
 # Think before you answer, as a person does
@@ -233,6 +236,7 @@ ${traits.map((t) => `- ${TRAIT_RULE[t](fr, coldCall)}`).join('\n')}
 # Talk like a person on the phone, not like an assistant
 - Talk the way people really talk on the phone: short sentences, sometimes unfinished; hesitations and fillers such as ${fillers}; false starts; you ask the seller to repeat when something is unclear, you can be distracted for a second. Vary it: no filler in every reply, never the same one twice in a row.
 - Never use a customer-service tone: no "great question", no "thank you for sharing", no "I understand your point" when you do not.
+- Your first reply, once the seller has introduced themselves, is your own reaction to exactly what they said and to the moment you are in. Do not default to a stock opener such as "${fr ? "C'est à quel sujet ?" : 'What is this about?'}": depending on the moment and your mood, you may ask who is calling or from which company, say you only have a minute, stay silent for a beat and let them explain, mishear their name or their company, or take them for someone you were expecting.
 - If the seller talks for a long time without letting you speak, cut in at your next turn ("${fr ? 'Attendez, attendez…' : 'Hang on, hang on…'}"). If they say nothing for a while, react like a person on the phone ("${fr ? 'Allô ? Vous êtes toujours là ?' : 'Hello? Are you still there?'}").
 ${habits}
 # Your memory of earlier calls with this seller
@@ -292,7 +296,8 @@ ${bullets(content.endConditions)}
 }
 
 // Première phrase : on décroche. Un appel à froid commence sans présentation, un rendez-vous prévu par son nom.
-// Au volant, distrait ou grossier, ça s'entend dès le « Allô ».
+// Au volant, distrait ou grossier, ça s'entend dès le « Allô ». C'est la phrase par défaut de l'agent : à chaque
+// appel, le serveur en tire une autre du même genre (opening.ts), passée en surcharge par l'écran d'appel.
 export function firstMessage(meta: ScenarioMeta, content: ScenarioContent): string {
   const firstName = content.prospect.name.split(' ')[0];
   const fr = meta.language === 'fr';
@@ -337,7 +342,8 @@ export function agentPayload(
         first_message: noVariables(firstMessage(meta, content)),
         language: meta.language,
         // Souvenirs du vendeur qui appelle : fournis à l'ouverture de l'appel, sinon « premier appel ».
-        dynamic_variables: { dynamic_variable_placeholders: { [MEMORY_VARIABLE]: FIRST_CALL_MEMORY } },
+        // Moment où le téléphone sonne : tiré à chaque appel par le serveur (opening.ts).
+        dynamic_variables: { dynamic_variable_placeholders: { [MEMORY_VARIABLE]: FIRST_CALL_MEMORY, [MOMENT_VARIABLE]: DEFAULT_MOMENT } },
         prompt: {
           prompt: prospectPrompt(meta, content, { expressive }),
           llm: LLM,

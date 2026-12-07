@@ -131,6 +131,10 @@ export async function listVoices(): Promise<Voice[]> {
   }
 }
 
+// Vrai dès que la liste des voix du compte a été lue une fois depuis le démarrage : sinon ElevenLabs n'a pas encore
+// répondu (délai dépassé, panne) et les voix du compte sont inconnues.
+export const voicesListed = () => Boolean(cache.__bsVoices);
+
 export async function voiceName(id: string | null | undefined): Promise<string | null> {
   if (!id) return null;
   return (await listVoices()).find((v) => v.id === id)?.name ?? libraryVoiceName(id);

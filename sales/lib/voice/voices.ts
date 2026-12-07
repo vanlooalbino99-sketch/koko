@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Locale } from '../domain.ts';
-import { listVoices, type Voice } from './catalog.ts';
+import { listVoices, voicesListed, type Voice } from './catalog.ts';
 import { guessGender, type Gender } from './gender.ts';
 import { libraryVoices } from './library.ts';
 import { prospectPlace, type Place } from './place.ts';
@@ -17,7 +17,9 @@ export type VoiceContent = { voiceId?: string; context?: string; prospect: Prosp
 // pool : les voix du compte ElevenLabs et celles de la bibliothèque (library.ts), pour donner à chaque prospect sa
 // propre voix.
 // assigned : la voix déjà attribuée à ce prospect (voir assignProspectVoice).
-export type VoiceDefaults = Partial<Record<Locale | `${Locale}_${Gender}`, string>> & { pool?: Voice[]; assigned?: string };
+// partial : ElevenLabs n'a pas donné la liste des voix du compte (délai dépassé, panne) ; pool ne contient que la
+// bibliothèque, et une voix du compte déjà attribuée est gardée sans être vérifiée (voir withProspectVoice).
+export type VoiceDefaults = Partial<Record<Locale | `${Locale}_${Gender}`, string>> & { pool?: Voice[]; assigned?: string; partial?: boolean };
 
 const LOCALES: Locale[] = ['fr', 'en'];
 const ENV_GENDER: Record<Gender, string> = { female: 'FEMALE', male: 'MALE' };
@@ -77,9 +79,11 @@ export function completeVoices(env: VoiceDefaults, account: Voice[]): VoiceDefau
 }
 
 export async function resolvedVoices(): Promise<VoiceDefaults> {
+  const key = Boolean(process.env.ELEVENLABS_API_KEY?.trim());
   const account = await listVoices();
-  const library = process.env.ELEVENLABS_API_KEY?.trim() ? libraryVoices(account) : [];
-  return { ...completeVoices(configuredVoices(), account), pool: [...account, ...library] };
+  const voices: VoiceDefaults = { ...completeVoices(configuredVoices(), account), pool: [...account, ...(key ? libraryVoices(account) : [])] };
+  if (key && !voicesListed()) voices.partial = true;
+  return voices;
 }
 
 const ACCENT: Record<Locale, RegExp> = { fr: /french|fran|parisian/, en: /american|british|english|australian|irish|scottish/ };
@@ -106,12 +110,10 @@ function nativeEnglish(list: Voice[]): Voice[] {
 }
 
 // Accent du pays du prospect : une voix du même pays, sinon une autre voix d'Afrique. Un prospect sans lieu
-// reconnu (Paris, Londres, Chicago…) ne prend une voix d'un autre pays que s'il ne reste rien d'autre.
+// reconnu (Paris, Londres, Chicago…) ne prend jamais l'accent d'un autre pays : s'il ne reste que celles-là (liste
+// du compte indisponible), il garde la voix par défaut de sa langue.
 export function byPlace(list: Voice[], place: Place | null): Voice[] {
-  if (!place) {
-    const plain = list.filter((v) => !v.place);
-    return plain.length ? plain : list;
-  }
+  if (!place) return list.filter((v) => !v.place);
   const same = list.filter((v) => v.place === place);
   if (same.length) return same;
   const elsewhere = list.filter((v) => v.place);

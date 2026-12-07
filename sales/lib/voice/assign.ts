@@ -3,6 +3,7 @@ import type { Db } from '../db/client.ts';
 import { prospectVoices } from '../db/schema.ts';
 import type { Locale } from '../domain.ts';
 import { guessGender } from './gender.ts';
+import { isLibraryVoice } from './library.ts';
 import { prospectPlace } from './place.ts';
 import { prospectCandidates, prospectKey, rankFor, type VoiceContent, type VoiceDefaults } from './voices.ts';
 
@@ -10,15 +11,19 @@ import { prospectCandidates, prospectKey, rankFor, type VoiceContent, type Voice
 // autres prospects (départage propre au prospect) ; ensuite, toujours la même. Si la voix enregistrée a disparu
 // du compte ou ne convient plus (une voix anglaise pour un prospect français, une voix de Paris pour un prospect de
 // Dakar), une nouvelle est attribuée. Rend les réglages complétés de cette voix.
+// Liste du compte indisponible (voices.partial) : une voix du compte déjà attribuée ne peut pas être vérifiée, elle
+// est gardée telle quelle, sans rien réécrire ; une voix de la bibliothèque, connue d'avance, est vérifiée.
 export async function withProspectVoice(db: Db, voices: VoiceDefaults, language: Locale, content: VoiceContent): Promise<VoiceDefaults> {
   if (content.voiceId) return voices;
   const candidates = prospectCandidates(voices.pool ?? [], language, content.prospect, guessGender(content.prospect.name), prospectPlace(content));
-  if (candidates.length === 0) return voices;
+  if (candidates.length === 0 && !voices.partial) return voices;
   const key = prospectKey(language, content.prospect);
   const ids = new Set(candidates.map((v) => v.id));
   try {
     const [row] = await db.select().from(prospectVoices).where(eq(prospectVoices.prospectKey, key)).limit(1);
     if (row && ids.has(row.voiceId)) return { ...voices, assigned: row.voiceId };
+    if (row && voices.partial && !isLibraryVoice(row.voiceId)) return { ...voices, assigned: row.voiceId };
+    if (candidates.length === 0) return voices;
     const used = await db
       .select({ voiceId: prospectVoices.voiceId, n: sql<number>`count(*)::int` })
       .from(prospectVoices)
@@ -38,6 +43,7 @@ export async function withProspectVoice(db: Db, voices: VoiceDefaults, language:
     return { ...voices, assigned: saved && ids.has(saved.voiceId) ? saved.voiceId : best.id };
   } catch (error) {
     console.error('[voice] attribution de la voix du prospect impossible', error instanceof Error ? error.message : error);
-    return { ...voices, assigned: rankFor(candidates, key)[0]!.id };
+    const first = rankFor(candidates, key)[0];
+    return first ? { ...voices, assigned: first.id } : voices;
   }
 }

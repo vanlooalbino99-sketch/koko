@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import type { Db } from '../lib/db/client.ts';
 import type { Locale } from '../lib/domain.ts';
@@ -8,7 +10,7 @@ import { voiceName, type Voice } from '../lib/voice/catalog.ts';
 import { guessGender } from '../lib/voice/gender.ts';
 import { isLibraryVoice, LIBRARY_VOICES, libraryVoiceName, libraryVoices, refuseLibraryVoice } from '../lib/voice/library.ts';
 import { prospectPlace, voicePlace } from '../lib/voice/place.ts';
-import { prospectCandidates, prospectVoiceId } from '../lib/voice/voices.ts';
+import { prospectCandidates, prospectVoiceId, resolvedVoices } from '../lib/voice/voices.ts';
 import { testDb } from './helpers.ts';
 
 let db: Db;
@@ -140,6 +142,62 @@ test('voix anglaise déjà attribuée à un prospect français : remplacée par 
   const after = prospectVoiceId(await withProspectVoice(db, { pool: POOL }, 'fr', content), 'fr', content)!;
   assert.equal(byId.get(after)!.variant, 'france');
   assert.equal(prospectVoiceId(await withProspectVoice(db, { pool: POOL }, 'fr', content), 'fr', content), after, 'puis gardée');
+});
+
+test('liste du compte indisponible : marquée partielle, avec la bibliothèque seule, jusqu’à la réponse d’ElevenLabs', async () => {
+  let up = false;
+  const server = createServer((_req, res) => {
+    if (!up) return void res.writeHead(503).end();
+    const clemence = { voice_id: 'i21CEl4V2LyRfaESBSjO', name: 'Clémence', category: 'professional', labels: { gender: 'female', accent: 'standard', language: 'fr', age: 'young' } };
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ voices: [clemence] }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  process.env.ELEVENLABS_API_KEY = 'cle-de-test';
+  process.env.ELEVENLABS_API_BASE = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const down = await resolvedVoices();
+    assert.equal(down.partial, true);
+    assert.ok(down.pool!.length > 0 && down.pool!.every((v) => v.library), 'seulement la bibliothèque');
+    up = true;
+    const ok = await resolvedVoices();
+    assert.equal(ok.partial, undefined);
+    assert.equal(ok.pool!.find((v) => v.id === 'i21CEl4V2LyRfaESBSjO')?.variant, 'france');
+  } finally {
+    delete process.env.ELEVENLABS_API_KEY;
+    delete process.env.ELEVENLABS_API_BASE;
+    server.close();
+  }
+});
+
+test('liste du compte indisponible : un anglophone sans lieu garde la voix par défaut, jamais l’accent d’un autre pays', () => {
+  const entry = CATALOG.find((e) => e.meta.language === 'en' && !prospectPlace(e.content))!;
+  const content = { ...entry.content, voiceId: undefined };
+  const libraryOnly = libraryVoices();
+  assert.deepEqual(prospectCandidates(libraryOnly, 'en', content.prospect, guessGender(content.prospect.name), null), []);
+  assert.equal(prospectVoiceId({ pool: libraryOnly, partial: true, en: 'voixParDefautEn' }, 'en', content), 'voixParDefautEn');
+});
+
+test('liste du compte indisponible : la voix du compte déjà attribuée reste, celle de la bibliothèque est vérifiée', async () => {
+  const entry = CATALOG.find((e) => e.slug === 'objections-website-redesign-fr')!;
+  const base = { ...entry.content, voiceId: undefined, context: 'Appel de suivi.' };
+  const clemence = 'i21CEl4V2LyRfaESBSjO';
+  const partial = { pool: libraryVoices(), partial: true };
+  const voiceOf = async (voices: typeof partial | { pool: Voice[] }, content: typeof base) =>
+    prospectVoiceId(await withProspectVoice(db, voices, 'fr', content), 'fr', content)!;
+
+  // Voix du compte attribuée quand ElevenLabs répondait : gardée sans la liste, et rien n'est réécrit. (Poste sans
+  // âge de voix préféré : Clémence, jeune, reste candidate une fois la liste revenue.)
+  const sophie = { ...base, prospect: { ...base.prospect, name: 'Sophie Garnier-Test', role: 'Responsable communication', publicProfile: 'Agence installée à Lyon' } };
+  assert.equal(await voiceOf({ pool: ACCOUNT }, sophie), clemence);
+  assert.equal(await voiceOf(partial, sophie), clemence, 'gardée sans la liste du compte');
+  assert.equal(await voiceOf({ pool: POOL }, sophie), clemence, 'toujours la même une fois la liste revenue');
+
+  // Voix de la bibliothèque qui ne convient plus (la société a quitté Dakar pour Paris) : remplacée même sans la liste.
+  const aminata = { ...base, prospect: { ...base.prospect, name: 'Aminata Sow-Test', publicProfile: 'Agence installée à Dakar' } };
+  assert.equal(byId.get(await voiceOf({ pool: POOL }, aminata))!.place, 'africa');
+  const moved = byId.get(await voiceOf(partial, { ...aminata, prospect: { ...aminata.prospect, publicProfile: 'Agence installée à Paris' } }))!;
+  assert.equal(moved.place ?? null, null);
+  assert.equal(moved.variant, 'france');
 });
 
 test('nom de la voix : celle du compte, sinon celle de la bibliothèque', async () => {

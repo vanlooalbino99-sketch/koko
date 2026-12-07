@@ -37,9 +37,11 @@ violet to pink to orange gradients, a large dashboard preview under a centred he
    `#4A4A5E` minimum. `#77778A` is only for tiny meta text (timestamps, axis ticks). Never light grey body copy.
 4. **Motion is short.** One entrance (fade + 12px rise, 500 to 700 ms, staggered) and hover states. No
    looping, floating or shimmering animation that keeps running: the owner rejected permanent motion.
-   **One exception, asked by the owner (2026-12-07):** the dot wave of the dashboard « Minutes d'entraînement »
+   **Two exceptions, asked by the owner (2026-12-07):** the dot wave of the dashboard « Minutes d'entraînement »
    card (`components/cockpit/particle-wave.tsx`) undulates slowly and twinkles without stopping, exactly like
-   its first version. Keep it; it pauses off screen and stays still under reduced motion (e2e checks both).
+   its first version; and the landing audience strip « Pensé pour celles et ceux qui vendent au téléphone »
+   (`Audience` in `components/landing/sections.tsx`, `.bs-marquee` in `app/bs-light.css`) scrolls left without
+   end (40 px/s, faded edges, pause on hover). Keep both; they stay still under reduced motion (e2e checks them).
    Everything respects `prefers-reduced-motion`. No voice or narration added to UI features.
 5. **Every string goes through i18n** (`t.landing…`, `t.dashboard…`) in both `fr.ts` and `en.ts`. French is the
    default locale. No hard-coded copy in components.

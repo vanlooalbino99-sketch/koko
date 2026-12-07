@@ -100,11 +100,19 @@ export async function listVoices(): Promise<Voice[]> {
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
     if (!cached) {
-      // Une fois par démarrage : quelles voix françaises natives le compte propose (pour vérifier l'accent des prospects).
+      // Une fois par démarrage : quelles voix françaises natives les prospects peuvent prendre (genre et âge, pour
+      // vérifier l'accent et la répartition). Les voix clonées (celle du vendeur) sont à part : jamais de prospect.
       const fr = voices.filter((v) => v.variant);
+      const usable = fr.filter((v) => v.category !== 'cloned');
+      const label = (v: Voice) => `${v.name} (${[v.gender ?? '?', v.age].filter(Boolean).join(', ')})`;
       console.log(
         '[voice] voix du compte',
-        JSON.stringify({ total: voices.length, france: fr.filter((v) => v.variant === 'france').map((v) => `${v.name} (${v.gender ?? '?'})`), canada: fr.filter((v) => v.variant === 'canada').map((v) => v.name) }),
+        JSON.stringify({
+          total: voices.length,
+          france: usable.filter((v) => v.variant === 'france').map(label),
+          canada: usable.filter((v) => v.variant === 'canada').map(label),
+          clonees: fr.filter((v) => v.category === 'cloned').map((v) => v.name),
+        }),
       );
     }
     cache.__bsVoices = { at: Date.now(), voices };

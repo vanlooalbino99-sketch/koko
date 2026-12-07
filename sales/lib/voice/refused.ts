@@ -7,7 +7,8 @@ import { VoiceProviderError } from './provider.ts';
 // Une voix refusée est écartée du choix pendant 6 heures (puis réessayée : l'auteur a pu lever la modération), et le
 // prospect en reçoit une autre.
 const TTL_MS = 6 * 60 * 60 * 1000;
-const store = ((globalThis as typeof globalThis & { __bsRefusedVoices?: Map<string, number> }).__bsRefusedVoices ??= new Map());
+// Nom propre au prospect vocal : __bsRefusedVoices est déjà pris par les voix de la démo (lib/demo/voices.ts, un Set).
+const store = ((globalThis as typeof globalThis & { __bsRefusedAgentVoices?: Map<string, number> }).__bsRefusedAgentVoices ??= new Map());
 
 export function refuseVoice(id: string) {
   store.set(id, Date.now());

@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import type { Locale } from '../domain.ts';
 import { listVoices, voicesListed, type Voice } from './catalog.ts';
 import { guessGender, type Gender } from './gender.ts';
-import { libraryVoices } from './library.ts';
+import { libraryClosed, libraryVoices } from './library.ts';
+import { isRefusedVoice } from './refused.ts';
 import { prospectPlace, type Place } from './place.ts';
 import { prospectKey, type ProspectProfile } from './prospect-key.ts';
 
@@ -78,12 +79,27 @@ export function completeVoices(env: VoiceDefaults, account: Voice[]): VoiceDefau
   return voices;
 }
 
+// Voix des prospects : celles du compte (hors voix interdites aux agents ou refusées par ElevenLabs, voir
+// refused.ts) et, sur demande, celles de la bibliothèque.
 export async function resolvedVoices(): Promise<VoiceDefaults> {
   const key = Boolean(process.env.ELEVENLABS_API_KEY?.trim());
-  const account = await listVoices();
-  const voices: VoiceDefaults = { ...completeVoices(configuredVoices(), account), pool: [...account, ...(key ? libraryVoices(account) : [])] };
+  const listed = await listVoices();
+  const account = listed.filter((v) => !v.moderated && !isRefusedVoice(v.id));
+  const voices = usableVoices({ ...completeVoices(configuredVoices(), account), pool: [...account, ...(key ? libraryVoices(listed) : [])] });
   if (key && !voicesListed()) voices.partial = true;
   return voices;
+}
+
+const DEFAULT_KEYS = ['fr', 'en', 'fr_female', 'fr_male', 'en_female', 'en_male'] as const;
+
+// Réglages sans les voix qu'ElevenLabs vient de refuser (voix par défaut de l'environnement comprises) : le prospect
+// en prend une autre, ou la voix par défaut d'ElevenLabs s'il n'en reste aucune.
+export function usableVoices(voices: VoiceDefaults): VoiceDefaults {
+  const kept: VoiceDefaults = { ...voices };
+  for (const k of DEFAULT_KEYS) if (isRefusedVoice(kept[k])) delete kept[k];
+  if (isRefusedVoice(kept.assigned)) delete kept.assigned;
+  if (kept.pool) kept.pool = kept.pool.filter((v) => !isRefusedVoice(v.id) && !v.moderated && !(v.library && libraryClosed()));
+  return kept;
 }
 
 const ACCENT: Record<Locale, RegExp> = { fr: /french|fran|parisian/, en: /american|british|english|australian|irish|scottish/ };

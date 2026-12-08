@@ -20,6 +20,8 @@ export type Voice = {
   place?: Place | null;
   // Voix de la bibliothèque ElevenLabs utilisée sans être dans le compte (voir library.ts).
   library?: boolean;
+  // Modération en direct activée par l'auteur de la voix : ElevenLabs l'interdit aux agents, jamais de prospect.
+  moderated?: boolean;
 };
 
 export type FrenchVariant = 'france' | 'canada' | null;
@@ -64,6 +66,8 @@ const VoicesSchema = z.object({
       verified_languages: z
         .array(z.object({ language: z.string().nullish(), accent: z.string().nullish(), locale: z.string().nullish() }))
         .nullish(),
+      // Réglages de partage d'une voix venue de la bibliothèque ; une forme inattendue ne doit pas perdre la liste.
+      sharing: z.object({ live_moderation_enabled: z.boolean().nullish() }).nullish().catch(null),
     }),
   ),
 });
@@ -96,6 +100,7 @@ export async function listVoices(): Promise<Voice[]> {
         age: v.labels?.age?.toLowerCase() ?? null,
         category: v.category?.toLowerCase() ?? null,
         place: voicePlace(v.labels?.accent),
+        moderated: v.sharing?.live_moderation_enabled === true,
         variant: frenchVariant({
           accent: v.labels?.accent,
           language: v.labels?.language,
@@ -110,7 +115,7 @@ export async function listVoices(): Promise<Voice[]> {
       // Une fois par démarrage : quelles voix françaises natives les prospects peuvent prendre (genre et âge, pour
       // vérifier l'accent et la répartition). Les voix clonées (celle du vendeur) sont à part : jamais de prospect.
       const fr = voices.filter((v) => v.variant);
-      const usable = fr.filter((v) => v.category !== 'cloned');
+      const usable = fr.filter((v) => v.category !== 'cloned' && !v.moderated);
       const label = (v: Voice) => `${v.name} (${[v.gender ?? '?', v.age].filter(Boolean).join(', ')})`;
       console.log(
         '[voice] voix du compte',
@@ -119,6 +124,7 @@ export async function listVoices(): Promise<Voice[]> {
           france: usable.filter((v) => v.variant === 'france').map(label),
           canada: usable.filter((v) => v.variant === 'canada').map(label),
           clonees: fr.filter((v) => v.category === 'cloned').map((v) => v.name),
+          interdites_aux_agents: voices.filter((v) => v.moderated).map((v) => v.name),
         }),
       );
     }

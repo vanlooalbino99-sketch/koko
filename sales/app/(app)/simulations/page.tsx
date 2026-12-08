@@ -7,6 +7,7 @@ import { format, formatDate } from '@/lib/i18n';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { listSimulations } from '@/lib/simulations/service';
 import { StatusBadge, duration } from './status';
+import { LevelBadge } from '@/components/report/level';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -41,6 +42,7 @@ export default async function SimulationsPage() {
                 <th className="px-5 py-3 font-semibold">{h.date}</th>
                 <th className="px-5 py-3 font-semibold">{h.duration}</th>
                 <th className="px-5 py-3 font-semibold">{h.status}</th>
+                <th className="px-5 py-3 font-semibold">{h.level}</th>
                 <th className="px-5 py-3 text-right font-semibold">{h.score}</th>
               </tr>
             </thead>
@@ -60,6 +62,7 @@ export default async function SimulationsPage() {
                   <td className="px-5 py-3.5">
                     <StatusBadge status={row.status} t={t} />
                   </td>
+                  <td className="px-5 py-3">{row.overallScore == null ? <span className="text-muted-foreground">—</span> : <LevelBadge score={row.overallScore} labels={t.report.levels} />}</td>
                   <td className="px-5 py-3 text-right tabular-nums">
                     {row.overallScore == null ? (
                       '—'

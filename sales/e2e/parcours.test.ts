@@ -5,6 +5,7 @@
 // Prérequis : npm run build. BS_SHOTS=dossier pour enregistrer des captures d'écran.
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
+import { levelOf } from '../lib/analysis/levels.ts';
 import { createServer, type Server } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -624,6 +625,15 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   // Courbe et centile calculés sur les cinq séances précédentes, réellement enregistrées.
   await assert.doesNotReject(page.getByRole('img', { name: 'Score au fil des sessions' }).waitFor());
   await assert.doesNotReject(page.getByText('des autres appels sur ce scénario', { exact: false }).waitFor());
+  // Niveau atteint : Débutant, Intermédiaire, Expert ou Pro selon le score global, avec ce qui manque pour le suivant.
+  const ladder = page.getByTestId('level-ladder');
+  const expectedLevel = levelOf(report.expectedScore);
+  assert.equal(await ladder.getAttribute('data-level'), expectedLevel);
+  await assert.doesNotReject(ladder.getByRole('heading', { name: 'Niveau atteint' }).waitFor());
+  assert.equal(await ladder.locator('li').count(), 4, 'les quatre niveaux');
+  await assert.doesNotReject(ladder.locator('li[aria-current="step"]').waitFor());
+  if (expectedLevel !== 'pro') await assert.doesNotReject(ladder.getByText(/pour atteindre le niveau/).waitFor());
+  assert.equal(await overall.locator(`[data-level="${expectedLevel}"]`).count(), 1, 'niveau dans la carte du score global');
   await shot(page, '12-rapport');
   const tabs = page.getByRole('navigation', { name: 'Sections du rapport' });
   // Seules les citations réellement prononcées par le vendeur sont affichées.
@@ -695,6 +705,7 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   assert.equal(mockCalls.filter((c) => c.url.startsWith('/v1/messages')).length, claude.length);
   await page.goto(`${BASE}/simulations`);
   await assert.doesNotReject(page.getByRole('cell', { name: String(report.expectedScore), exact: true }).waitFor());
+  await assert.doesNotReject(page.locator(`td [data-level="${levelOf(report.expectedScore)}"]`).first().waitFor());
 
   // Tableau de bord : les séances analysées alimentent les compétences, l'issue des appels et l'export.
   await page.goto(`${BASE}/dashboard`);

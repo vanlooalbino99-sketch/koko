@@ -41,7 +41,6 @@ import {
   ScoreOverTime,
   SkillRadarLight,
   Sparkline,
-  TIER_COLORS,
   TierDonut,
   TrendGlyph,
   Trophy,
@@ -51,7 +50,9 @@ import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { ToneTag } from '@/components/vox/vox-screen';
 import { Badge } from '@/components/ui/badge';
 import { FormAlert } from '@/components/ui/field';
-import { BENCHMARK_MIN, scenarioBenchmark, TIERS, tierOf } from '@/lib/analysis/benchmark';
+import { BENCHMARK_MIN, scenarioBenchmark } from '@/lib/analysis/benchmark';
+import { LEVEL_COLORS, LEVELS, levelOf } from '@/lib/analysis/levels';
+import { LevelBadge, LevelLadder } from '@/components/report/level';
 import { analyzerFromEnv } from '@/lib/analysis/claude';
 import type { AnalysisResult } from '@/lib/analysis/schema';
 import { canReanalyze, getAnalysis, isUnavailable, unavailableDetail } from '@/lib/analysis/service';
@@ -113,13 +114,6 @@ const HANDLING_TONE: Record<AnalysisResult['objections'][number]['handling'], st
   poorly: 'border-destructive/30 bg-destructive/5 text-destructive',
   not_raised: 'text-muted-foreground',
 };
-
-const FEEDBACK_TONE = {
-  excellent: 'border-teal/30 bg-teal/10 text-teal',
-  good: 'border-teal/25 bg-white text-teal',
-  average: 'border-destructive/25 bg-destructive/5 text-destructive',
-  poor: 'border-destructive/30 bg-destructive/10 text-destructive',
-} as const;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { auth } = await requireOnboarded();
@@ -420,7 +414,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
       .reverse();
     const strengths = res.skills.filter((s) => s.score >= 70).length;
     const weak = res.skills.filter((s) => s.score < 50).length;
-    const tiers = TIERS.map((tier) => ({ key: tier.key, count: res.skills.filter((s) => tierOf(s.score) === tier.key).length }));
+    // Du plus haut au plus bas : Pro, Expert, Intermédiaire, Débutant.
+    const tiers = [...LEVELS].reverse().map((level) => ({ key: level, count: res.skills.filter((s) => levelOf(s.score) === level).length }));
     const total = res.skills.length;
     const insights = [
       res.strengths[0] && { icon: TrendingUp, tone: 'bg-[#e7f6ef] text-[#12855a]', text: res.strengths[0] },
@@ -446,14 +441,17 @@ export default async function SimulationPage({ params, searchParams }: Props) {
               {r.overall}
             </h2>
             <div className="relative mt-3 flex items-center gap-3">
-              <div className="relative grid shrink-0 place-items-center" data-tip={`${t.charts.overall}\n${res.overallScore} / 100\n${r.tierLabel[tierOf(res.overallScore)]}`}>
+              <div className="relative grid shrink-0 place-items-center" data-tip={`${t.charts.overall}\n${res.overallScore} / 100\n${format(r.levelBadge, { level: r.levels[levelOf(res.overallScore)] })}`}>
                 <ScoreDial score={res.overallScore} size={84} />
                 <span className="absolute grid justify-items-center leading-none">
                   <span className="text-[24px] font-semibold tabular-nums">{res.overallScore}</span>
                   <span className="mt-0.5 text-[10px] opacity-80">/100</span>
                 </span>
               </div>
-              <p className="w-[86px] shrink-0 text-[13px] leading-snug opacity-95">{r.tierLabel[tierOf(res.overallScore)]}</p>
+              <div className="shrink-0">
+                <p className="text-[11px] font-medium tracking-[0.04em] uppercase opacity-85">{r.levelReached}</p>
+                <LevelBadge score={res.overallScore} labels={r.levels} size="md" className="mt-1 border-white/70 shadow-sm" />
+              </div>
               <div className="min-w-0 flex-1">
                 <Sparkline
                   values={scored.map((s) => s.overallScore!)}
@@ -515,6 +513,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           </section>
         </div>
 
+        <LevelLadder score={res.overallScore} focus={res.focusSkills.map(skillLabel)} r={r} />
+
         <div className="grid gap-4 lg:grid-cols-[1fr_1.25fr]">
           <Panel
             title={r.skillOverview}
@@ -550,7 +550,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           </Panel>
 
           <Panel title={r.breakdown}>
-            <div className="grid grid-cols-[minmax(0,1fr)_56px_minmax(96px,auto)] items-center gap-x-4 pb-2 text-xs text-muted-foreground">
+            <div className="grid grid-cols-[minmax(0,1fr)_48px_112px] sm:grid-cols-[minmax(0,1fr)_56px_124px] items-center gap-x-4 pb-2 text-xs text-muted-foreground">
               <span />
               <span className="text-right">{r.scoreCol}</span>
               <span>{r.feedbackCol}</span>
@@ -558,9 +558,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
             <ul className="grid gap-3.5">
               {res.skills.map((s) => {
                 const Icon = SKILL_ICONS[s.skill as Skill] ?? Sparkles;
-                const tier = tierOf(s.score);
                 return (
-                  <li key={s.skill} className="grid grid-cols-[minmax(0,1fr)_56px_minmax(96px,auto)] items-center gap-x-4">
+                  <li key={s.skill} className="grid grid-cols-[minmax(0,1fr)_48px_112px] sm:grid-cols-[minmax(0,1fr)_56px_124px] items-center gap-x-4">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
                         className={cn(
@@ -581,7 +580,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                       </div>
                     </div>
                     <span className={cn('text-right text-sm font-semibold tabular-nums', s.score < 40 && 'text-destructive')}>{s.score}%</span>
-                    <span className={cn('justify-self-start rounded-md border px-2 py-0.5 text-[11.5px]', FEEDBACK_TONE[tier])}>{r.feedback[tier]}</span>
+                    <LevelBadge score={s.score} labels={r.levels} className="justify-self-start" />
                   </li>
                 );
               })}
@@ -609,14 +608,14 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           <Panel title={r.byCategory}>
             <div className="flex items-center gap-4">
               <div className="w-[42%] max-w-[150px] shrink-0">
-                <TierDonut segments={tiers} total={total} caption={r.totalSkills} labels={r.tierRange} />
+                <TierDonut segments={tiers} total={total} caption={r.totalSkills} labels={r.levelRange} />
               </div>
               <ul className="grid flex-1 gap-3 text-[12.5px] whitespace-nowrap">
                 {tiers.map((tier) => (
                   <li key={tier.key} className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2">
-                      <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ background: TIER_COLORS[tier.key] }} />
-                      {r.tierRange[tier.key]}
+                      <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ background: LEVEL_COLORS[tier.key] }} />
+                      {r.levelRange[tier.key]}
                     </span>
                     <span className="font-medium tabular-nums">
                       {tier.count} ({total ? Math.round((tier.count / total) * 100) : 0}%)

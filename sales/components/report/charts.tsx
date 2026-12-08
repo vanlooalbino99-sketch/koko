@@ -1,5 +1,7 @@
 // Graphiques du rapport de session (clair, couleurs Blackstart), dessinés en SVG à partir des vraies données de l'appel.
 
+import { LEVEL_COLORS, type Level } from '@/lib/analysis/levels';
+
 const PURPLE = '#7138e8';
 const BLUE = '#3457f5';
 
@@ -195,20 +197,18 @@ export function ScoreOverTime({
   );
 }
 
-export const TIER_COLORS = { excellent: '#3457f5', good: '#16a36a', average: '#f28a55', poor: '#e5484d' } as const;
-
-// Anneau de répartition des compétences par palier.
+// Anneau de répartition des compétences par niveau (Débutant, Intermédiaire, Expert, Pro).
 export function TierDonut({
   segments,
   total,
   caption,
   labels,
 }: {
-  segments: { key: keyof typeof TIER_COLORS; count: number }[];
+  segments: { key: Level; count: number }[];
   total: number;
   caption: string;
   // Nom de chaque palier dans sa bulle ; sans eux, pas de bulle.
-  labels?: Record<keyof typeof TIER_COLORS, string>;
+  labels?: Record<Level, string>;
 }) {
   const r = 52;
   const c = 2 * Math.PI * r;
@@ -227,7 +227,7 @@ export function TierDonut({
               cy="70"
               r={r}
               fill="none"
-              stroke={TIER_COLORS[s.key]}
+              stroke={LEVEL_COLORS[s.key]}
               strokeWidth="22"
               strokeDasharray={`${Math.max(0, len - 1.5)} ${c}`}
               strokeDashoffset={-offset}

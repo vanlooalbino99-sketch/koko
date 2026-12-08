@@ -46,15 +46,3 @@ export async function scenarioBenchmark(db: Db, scenarioId: string, simulationId
     skillAverages,
   };
 }
-
-// Paliers de score utilisés dans le rapport.
-export type Tier = 'excellent' | 'good' | 'average' | 'poor';
-export const TIERS: { key: Tier; min: number; max: number }[] = [
-  { key: 'excellent', min: 80, max: 100 },
-  { key: 'good', min: 60, max: 79 },
-  { key: 'average', min: 40, max: 59 },
-  { key: 'poor', min: 0, max: 39 },
-];
-export function tierOf(score: number): Tier {
-  return TIERS.find((t) => score >= t.min)!.key;
-}

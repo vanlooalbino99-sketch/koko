@@ -39,6 +39,8 @@ import { syncPendingSimulations } from '@/lib/simulations/service';
 import { listMyMissions } from '@/lib/team/service';
 import { cn } from '@/lib/utils';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
+import { LevelBadge } from '@/components/report/level';
+import { levelOf } from '@/lib/analysis/levels';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -225,7 +227,16 @@ export default async function DashboardPage({ searchParams }: Props) {
           title={d.kpiScore}
           icon={GaugeIcon}
           tone="violet"
-          value={pulse.score.value === null ? <span className="text-[15px] font-semibold tracking-normal text-bs-ink-2">{d.noScore}</span> : pulse.score.value}
+          value={
+            pulse.score.value === null ? (
+              <span className="text-[15px] font-semibold tracking-normal text-bs-ink-2">{d.noScore}</span>
+            ) : (
+              <span className="flex flex-wrap items-center gap-2">
+                {pulse.score.value}
+                <LevelBadge score={pulse.score.value} labels={t.report.levels} className="tracking-normal" />
+              </span>
+            )
+          }
           delta={<Change value={pulse.score.value} previous={pulse.score.previous} label={format(d.scoreHint, { n: pulse.score.n })} points tag={tag} />}
           index={5}
         >
@@ -403,7 +414,12 @@ export default async function DashboardPage({ searchParams }: Props) {
                     </span>
                   </Link>
                   {s.overallScore !== null && (
-                    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums', scoreTone(s.overallScore))}>{s.overallScore}</span>
+                    <span
+                      className={cn('shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums', scoreTone(s.overallScore))}
+                      title={t.report.levels[levelOf(s.overallScore)]}
+                    >
+                      {s.overallScore}
+                    </span>
                   )}
                 </li>
               ))}

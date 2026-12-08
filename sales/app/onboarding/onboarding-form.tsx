@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, PhoneIncoming, PhoneOutgoing, Repeat, Sparkles } from 'lucide-react';
 import { saveOnboardingAction } from '@/app/actions/onboarding';
 import { Button } from '@/components/ui/button';
 import { Field, FormAlert } from '@/components/ui/field';
@@ -16,6 +16,7 @@ const MAX_GOALS = 5;
 export function OnboardingForm({
   initial,
   personas,
+  directions,
   experiences,
   skills,
   labels,
@@ -30,8 +31,11 @@ export function OnboardingForm({
     idealCustomer: string;
     averageDeal: string;
     organizationName: string;
+    about: string;
+    callDirection?: string;
   };
   personas: Option[];
+  directions: Option[];
   experiences: Option[];
   skills: Option[];
   labels: Record<
@@ -46,6 +50,13 @@ export function OnboardingForm({
     | 'idealCustomer'
     | 'averageDeal'
     | 'organizationName'
+    | 'directionQuestion'
+    | 'aboutTitle'
+    | 'aboutHint'
+    | 'about'
+    | 'aboutPlaceholder'
+    | 'generating'
+    | 'generatingHint'
     | 'submit'
     | 'optional',
     string
@@ -55,6 +66,7 @@ export function OnboardingForm({
   const [state, action, pending] = useActionState(saveOnboardingAction, initialFormState);
   const [persona, setPersona] = useState(initial.persona ?? '');
   const [goals, setGoals] = useState<string[]>(initial.goals);
+  const [direction, setDirection] = useState(initial.callDirection ?? 'outbound');
   const errors = state.fieldErrors ?? {};
   const v = (key: keyof typeof initial) => {
     const echoed = state.values?.[key];
@@ -94,6 +106,46 @@ export function OnboardingForm({
           ))}
         </div>
         {errors.persona && <p className="text-xs text-destructive">{errors.persona}</p>}
+      </fieldset>
+
+      <fieldset className="grid gap-3">
+        <legend className="mb-3 text-[15px] font-semibold text-bs-ink">{labels.directionQuestion}</legend>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {directions.map((d) => {
+            const Icon = d.value === 'inbound' ? PhoneIncoming : d.value === 'both' ? Repeat : PhoneOutgoing;
+            const on = direction === d.value;
+            return (
+              <label
+                key={d.value}
+                className={cn(
+                  'flex cursor-pointer flex-col gap-2 rounded-2xl border bg-white p-4 transition-[border-color,background-color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
+                  on ? 'border-bs-violet bg-[#f6f2ff] shadow-[0_10px_24px_-16px_rgb(113_56_232/0.6)]' : 'border-bs-line hover:border-[#d9d3f5] hover:bg-bs-soft',
+                )}
+              >
+                <input type="radio" name="callDirection" value={d.value} className="sr-only" checked={on} onChange={() => setDirection(d.value)} />
+                <span
+                  className={cn(
+                    'grid size-9 place-items-center rounded-xl',
+                    on ? 'bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white' : 'bg-[#eef1ff] text-bs-blue',
+                  )}
+                  aria-hidden="true"
+                >
+                  <Icon className="size-[18px]" />
+                </span>
+                <span className={cn('block text-[14.5px] font-semibold', on ? 'text-bs-violet' : 'text-bs-ink')}>{d.label}</span>
+                <span className="block text-[13px] leading-snug text-bs-ink-2">{d.hint}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-[15px] font-semibold text-bs-ink">{labels.aboutTitle}</legend>
+        <p className="text-[13px] text-bs-ink-2">{labels.aboutHint}</p>
+        <Field id="about" label={labels.about}>
+          {(p) => <Textarea {...p} name="about" defaultValue={v('about')} maxLength={1000} rows={4} placeholder={labels.aboutPlaceholder} />}
+        </Field>
       </fieldset>
 
       <fieldset>
@@ -171,9 +223,21 @@ export function OnboardingForm({
         </Field>
       </fieldset>
 
-      <Button type="submit" size="lg" disabled={pending} className="justify-self-start">
-        {pending && <Loader2 className="animate-spin" />} {labels.submit}
-      </Button>
+      {pending ? (
+        <div role="status" className="flex items-start gap-3 rounded-2xl border border-[#e4dafc] bg-[#f6f2ff] p-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white" aria-hidden="true">
+            <Loader2 className="size-[18px] animate-spin motion-reduce:animate-none" />
+          </span>
+          <span>
+            <span className="block text-[14.5px] font-semibold text-bs-ink">{labels.generating}</span>
+            <span className="mt-0.5 block text-[13px] text-bs-ink-2">{labels.generatingHint}</span>
+          </span>
+        </div>
+      ) : (
+        <Button type="submit" size="lg" className="justify-self-start">
+          <Sparkles /> {labels.submit}
+        </Button>
+      )}
     </form>
   );
 }

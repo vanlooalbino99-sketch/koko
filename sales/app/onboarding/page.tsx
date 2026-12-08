@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { BsWordmark } from '@/components/landing/mark';
 import { LanguageSwitch } from '@/components/shell/language-switch';
-import { EXPERIENCES, PERSONAS, SKILLS } from '@/lib/domain';
+import { EXPERIENCES, PERSONAS, SKILLS, TRAINING_DIRECTIONS } from '@/lib/domain';
 import { getCurrentProfile, getI18n, requireAuth } from '@/lib/server/context';
 import { OnboardingForm } from './onboarding-form';
 
@@ -43,8 +43,11 @@ export default async function OnboardingPage() {
             idealCustomer: profile?.idealCustomer ?? '',
             averageDeal: profile?.averageDeal ?? '',
             organizationName: auth.organization.kind === 'team' ? auth.organization.name : '',
+            about: profile?.about ?? '',
+            callDirection: profile?.callDirection,
           }}
           personas={PERSONAS.map((p) => ({ value: p, label: t.enums.persona[p], hint: t.enums.personaHint[p] }))}
+          directions={TRAINING_DIRECTIONS.map((d) => ({ value: d, label: o.directions[d].label, hint: o.directions[d].hint }))}
           experiences={EXPERIENCES.map((e) => ({ value: e, label: t.enums.experience[e] }))}
           skills={SKILLS.map((s) => ({ value: s, label: t.enums.skill[s] }))}
           labels={{
@@ -59,6 +62,13 @@ export default async function OnboardingPage() {
             idealCustomer: o.idealCustomer,
             averageDeal: o.averageDeal,
             organizationName: o.organizationName,
+            directionQuestion: o.directionQuestion,
+            aboutTitle: o.aboutTitle,
+            aboutHint: o.aboutHint,
+            about: o.about,
+            aboutPlaceholder: o.aboutPlaceholder,
+            generating: o.generating,
+            generatingHint: o.generatingHint,
             submit: o.submit,
             optional: t.common.optional,
           }}

@@ -67,6 +67,8 @@ export async function createMissions(db: Db, auth: AuthContext, input: MissionIn
         eq(scenarios.id, input.scenarioId),
         eq(scenarios.status, 'active'),
         or(isNull(scenarios.organizationId), eq(scenarios.organizationId, auth.organization.id)),
+        // Un scénario généré pour une personne (inscription) ne s'assigne pas aux autres.
+        isNull(scenarios.generatedFor),
       ),
     )
     .limit(1);

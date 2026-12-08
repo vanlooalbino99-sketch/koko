@@ -32,9 +32,13 @@ export class PlanLimitError extends Error {
   }
 }
 
-// Un scénario est visible s'il est public ou s'il appartient à l'organisation active. Toute lecture passe ici.
+// Un scénario est visible s'il est public ou s'il appartient à l'organisation active. Un scénario généré pour une
+// personne à partir de son profil (inscription) reste à elle seule, même dans une équipe. Toute lecture passe ici.
 function visibleTo(auth: AuthContext): SQL {
-  return or(isNull(scenarios.organizationId), eq(scenarios.organizationId, auth.organization.id))!;
+  return and(
+    or(isNull(scenarios.organizationId), eq(scenarios.organizationId, auth.organization.id)),
+    or(isNull(scenarios.generatedFor), eq(scenarios.generatedFor, auth.user.id)),
+  )!;
 }
 
 function escapeLike(value: string) {
@@ -111,12 +115,15 @@ export async function getScenario(db: Db, auth: AuthContext, id: string): Promis
     .limit(1);
   if (!row) return null;
   const isPrivate = row.scenario.organizationId === auth.organization.id;
-  const showsHidden = isPrivate && can(auth.role, 'scenario:view_hidden');
+  // Un scénario écrit pour la personne à l'inscription garde ses surprises (faits cachés, raison d'un appel entrant) :
+  // elle ne l'a pas écrit, elle le découvre au téléphone. Il ne se modifie pas : il se réécrit depuis le profil.
+  const generated = row.scenario.generatedFor !== null;
+  const showsHidden = isPrivate && !generated && can(auth.role, 'scenario:view_hidden');
   return {
     scenario: row.scenario,
     version: row.scenario.currentVersion,
     isPrivate,
-    canEdit: isPrivate && can(auth.role, 'scenario:edit') && row.scenario.status === 'active',
+    canEdit: isPrivate && !generated && can(auth.role, 'scenario:edit') && row.scenario.status === 'active',
     content: showsHidden ? row.content : publicContent(row.content),
     showsHidden,
   };
@@ -163,7 +170,8 @@ export async function createScenario(db: Db, auth: AuthContext, input: ScenarioI
       const [{ n }] = await tx
         .select({ n: sql<number>`count(*)`.mapWith(Number) })
         .from(scenarios)
-        .where(and(eq(scenarios.organizationId, auth.organization.id), eq(scenarios.status, 'active')));
+        // Les scénarios générés à l'inscription sont offerts : ils ne comptent pas dans la limite du forfait.
+        .where(and(eq(scenarios.organizationId, auth.organization.id), eq(scenarios.status, 'active'), isNull(scenarios.generatedFor)));
       if (n >= limits.privateScenarios) throw new PlanLimitError(limits.privateScenarios);
     }
     const [row] = await tx
@@ -190,7 +198,7 @@ export async function updateScenario(db: Db, auth: AuthContext, id: string, inpu
     const [current] = await tx
       .select({ version: scenarios.currentVersion })
       .from(scenarios)
-      .where(and(eq(scenarios.id, id), eq(scenarios.organizationId, auth.organization.id), eq(scenarios.status, 'active')))
+      .where(and(eq(scenarios.id, id), eq(scenarios.organizationId, auth.organization.id), eq(scenarios.status, 'active'), isNull(scenarios.generatedFor)))
       .for('update')
       .limit(1);
     if (!current) throw new ForbiddenError();
@@ -242,7 +250,8 @@ export async function recommendScenarios(
       scenarioVersions,
       and(eq(scenarioVersions.scenarioId, scenarios.id), eq(scenarioVersions.version, scenarios.currentVersion)),
     )
-    .where(and(visibleTo(auth), eq(scenarios.status, 'active'), eq(scenarios.language, locale)));
+    // Les scénarios écrits pour la personne ont leur propre section : pas de doublon dans les recommandations.
+    .where(and(visibleTo(auth), eq(scenarios.status, 'active'), eq(scenarios.language, locale), isNull(scenarios.generatedFor)));
   const level = DIFFICULTIES.indexOf((profile?.experience ?? 'beginner') as Difficulty);
   return rows
     .map(({ scenario, content }) => {

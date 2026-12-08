@@ -30,10 +30,17 @@ export async function getDashboard(db: Db, auth: AuthContext): Promise<Dashboard
   const [scenarioCounts] = await db
     .select({
       catalog: sql<number>`count(*) filter (where ${scenarios.organizationId} is null)`.mapWith(Number),
-      private: sql<number>`count(*) filter (where ${scenarios.organizationId} is not null)`.mapWith(Number),
+      // Scénarios écrits par l'organisation (ceux générés à l'inscription ne comptent pas dans le forfait).
+      private: sql<number>`count(*) filter (where ${scenarios.organizationId} is not null and ${scenarios.generatedFor} is null)`.mapWith(Number),
     })
     .from(scenarios)
-    .where(and(eq(scenarios.status, 'active'), or(isNull(scenarios.organizationId), eq(scenarios.organizationId, auth.organization.id))));
+    .where(
+      and(
+        eq(scenarios.status, 'active'),
+        or(isNull(scenarios.organizationId), eq(scenarios.organizationId, auth.organization.id)),
+        or(isNull(scenarios.generatedFor), eq(scenarios.generatedFor, auth.user.id)),
+      ),
+    );
   const [memberCount] = await db
     .select({ n: count() })
     .from(memberships)

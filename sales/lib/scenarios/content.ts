@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  CALL_DIRECTIONS,
   CHANNELS,
   DECISION_POWERS,
   DIFFICULTIES,
@@ -48,6 +49,9 @@ export const ScenarioContentSchema = z.object({
     .optional(),
   need: line(800),
   budget: line(300),
+  // Appel entrant : pourquoi le client appelle, avec ses mots à lui. L'apprenant (le conseiller) le découvre au
+  // téléphone, comme dans la vraie vie : jamais affiché avant l'appel.
+  callReason: z.string().trim().min(1).max(600).optional(),
   objections: list(10, 1),
   constraints: list(10),
   // Révélé seulement si le vendeur pose les bonnes questions : jamais affiché à l'apprenant.
@@ -69,6 +73,8 @@ export const ScenarioMetaSchema = z.object({
   difficulty: z.enum(DIFFICULTIES),
   language: z.enum(LOCALES),
   channel: z.enum(CHANNELS),
+  // Absent = appel sortant (tous les scénarios écrits avant le 8 décembre 2026).
+  direction: z.enum(CALL_DIRECTIONS).optional(),
   estimatedMinutes: z.number().int().min(2).max(30),
 });
 export type ScenarioMeta = z.infer<typeof ScenarioMetaSchema>;
@@ -88,10 +94,12 @@ export function splitLines(value: FormDataEntryValue | null): string[] {
 // Version vue par l'apprenant : les informations cachées et les conditions de fin restent côté serveur.
 // Les comportements du prospect (bavard, bluffe…) font partie de la surprise : l'apprenant ne les voit pas. Son
 // langage reste visible, pour que personne ne soit insulté sans avoir été prévenu.
+// La raison d'un appel entrant non plus : le conseiller la découvre quand le client parle.
 export function publicContent(content: ScenarioContent): Omit<ScenarioContent, 'hiddenFacts' | 'endConditions'> {
   const rest: Partial<ScenarioContent> = { ...content };
   delete rest.hiddenFacts;
   delete rest.endConditions;
+  delete rest.callReason;
   const prospect = { ...content.prospect };
   delete prospect.traits;
   rest.prospect = prospect;

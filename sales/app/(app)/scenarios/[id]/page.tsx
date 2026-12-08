@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Archive, EyeOff, Lock, Mic, Pencil, Phone } from 'lucide-react';
+import { Archive, ArrowLeft, EyeOff, Lock, Mic, Pencil, Phone, PhoneIncoming, PhoneOutgoing } from 'lucide-react';
 import { archiveScenarioAction } from '@/app/actions/scenarios';
 import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { DifficultyBadge } from '@/components/scenarios/scenario-card';
@@ -75,6 +75,10 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
               {t.enums.family[scenario.family as Family]}
             </Badge>
             <DifficultyBadge difficulty={scenario.difficulty} t={t} />
+            <Badge variant="outline" className={scenario.direction === 'inbound' ? 'border-[#f3d5ec] bg-[#fdf0f9] font-semibold text-[#b03a98]' : 'border-[#dfe5ff] bg-white font-semibold text-bs-blue'}>
+              {scenario.direction === 'inbound' ? <PhoneIncoming aria-hidden="true" /> : <PhoneOutgoing aria-hidden="true" />}{' '}
+              {t.enums.direction[scenario.direction === 'inbound' ? 'inbound' : 'outbound']}
+            </Badge>
             <Badge variant="outline" className={detail.isPrivate ? 'border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet' : 'border-bs-line bg-white text-bs-ink-2'}>
               {detail.isPrivate && <Lock aria-hidden="true" />} {detail.isPrivate ? s.badgePrivate : s.badgeCatalog}
             </Badge>

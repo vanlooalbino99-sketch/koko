@@ -67,6 +67,9 @@ export type HealthSample = {
   trackLive?: boolean;
   // Qualité de la connexion du vendeur, telle que la juge le serveur audio.
   quality?: Quality;
+  // Le prospect parle : l'annulation d'écho du navigateur peut alors étouffer tout à fait le micro du vendeur. Ce
+  // silence-là ne compte pas ; un micro muet est vu dès que le prospect se tait (il relance au bout de 7 s).
+  prospectSpeaking?: boolean;
 };
 
 export type HealthSummary = {
@@ -123,8 +126,12 @@ export function createCallHealth() {
     } else {
       const lost = s.trackLive === false;
       const silent = lost || (s.peak !== null && s.peak < DEAD_PEAK);
-      lastDead = silent;
-      if (silent) {
+      const masked = silent && !lost && s.prospectSpeaking === true;
+      lastDead = silent && !masked;
+      if (masked) {
+        deadSince = null;
+        soundSince = null;
+      } else if (silent) {
         soundSince = null;
         deadSince ??= s.t;
         if (s.t - deadSince >= (lost ? LOST_TRACK_SECONDS : DEAD_SECONDS)) raise('dead_mic');

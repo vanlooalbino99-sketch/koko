@@ -246,6 +246,7 @@ function Room({ data }: { data: VoxStatic }) {
         muted: muted.current,
         trackLive: media ? media.readyState === 'live' && !media.muted : undefined,
         quality: qualityOf(room),
+        prospectSpeaking: prospect,
       });
       const blocked = room?.canPlaybackAudio === false;
       if (blocked) blockedSeen.current = true;

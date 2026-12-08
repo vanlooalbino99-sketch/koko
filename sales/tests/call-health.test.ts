@@ -113,6 +113,25 @@ test('une réplique du vendeur transcrite prouve que sa voix arrive : l’alerte
   assert.equal(sum.firstSellerAt, 6.1);
 });
 
+test('pendant que le prospect parle, un silence parfait ne compte pas (annulation d’écho) ; il compte dès qu’il se tait', () => {
+  const h = createCallHealth();
+  run(h, 0, 12, { peak: 0, muted: false, prospectSpeaking: true });
+  assert.equal(h.alert, null);
+  assert.equal(h.summary().deadSeconds, 0);
+  // Le prospect se tait et attend une réponse : micro muet signalé au bout de 5 s.
+  run(h, 12.25, 17, { peak: 0, muted: false, prospectSpeaking: false });
+  assert.equal(h.alert, null);
+  run(h, 17.25, 17.25, { peak: 0, muted: false, prospectSpeaking: false });
+  assert.equal(h.alert, 'dead_mic');
+  // L'alerte reste pendant que le prospect relance : seul le son du vendeur la fait tomber.
+  run(h, 17.5, 20, { peak: 0, muted: false, prospectSpeaking: true });
+  assert.equal(h.alert, 'dead_mic');
+  // Piste du micro arrêtée par le système : signalée même pendant que le prospect parle.
+  const lost = createCallHealth();
+  run(lost, 0, 1, { peak: null, muted: false, trackLive: false, prospectSpeaking: true });
+  assert.equal(lost.alert, 'dead_mic');
+});
+
 test('connexion faible pendant 4 s : alerte, levée après 2 s de bonne connexion ; le micro muet reste prioritaire', () => {
   const h = createCallHealth();
   run(h, 0, 3.5, { peak: NOISE, muted: false, quality: 'poor' });

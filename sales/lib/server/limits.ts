@@ -11,6 +11,8 @@ export const LIMITS = {
   export: { limit: 20, windowMs: 10 * 60_000 },
   demoAudio: { limit: 120, windowMs: 10 * 60_000 },
   demoVoices: { limit: 60, windowMs: 60_000 },
+  // Bilans techniques des appels (test du micro, fin d'appel) : quelques-uns par appel.
+  voiceHealth: { limit: 60, windowMs: 10 * 60_000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

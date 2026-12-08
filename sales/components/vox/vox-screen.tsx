@@ -25,6 +25,7 @@ import {
   Play,
   Radio,
   Settings,
+  TriangleAlert,
   Users,
   Volume2,
   VolumeX,
@@ -145,6 +146,15 @@ export type VoxLive = {
   dropped?: { resumeHref: string; reportHref: string };
   // false : le vendeur repart de zéro, le prospect ne se souviendra pas des appels précédents.
   memoryOn?: boolean;
+  // Le micro est testé avant l'appel (quelques dixièmes de seconde, jusqu'à 3 s pour un casque Bluetooth).
+  checkingMic?: boolean;
+  // Micros du poste (leurs noms sont connus une fois le micro autorisé) et celui choisi ('' : celui du système).
+  mics?: { id: string; label: string }[];
+  micId?: string;
+  // Le test d'avant l'appel a trouvé un micro muet, suspendu ou débranché : l'appel n'est pas lancé.
+  micIssue?: 'silent' | 'muted' | 'ended' | null;
+  // Pendant l'appel : le prospect ne vous entend pas, connexion faible, son de l'appel bloqué par le navigateur.
+  alert?: 'dead_mic' | 'poor_network' | 'audio_blocked' | null;
 };
 
 // Lecture du son en continu, sans re-rendu React : niveau global, spectre et historique de l'appel.
@@ -158,6 +168,12 @@ export type VoxHandlers = {
   mark(): void;
   // Le prospect se souvient (ou non) des appels précédents : choisi avant de décrocher.
   toggleMemory?(): void;
+  // Choix du micro, avant ou pendant l'appel ('' : celui du système).
+  pickMic?(id: string): void;
+  // Appeler malgré un micro jugé muet par le test.
+  forceStart?(): void;
+  // Relancer le son de l'appel bloqué par le navigateur.
+  enableAudio?(): void;
 };
 
 export const EMPTY_STATS: LiveState = {
@@ -215,7 +231,7 @@ export function VoxScreen({
       <main id="contenu" className="flex min-h-0 flex-col lg:col-start-2 xl:row-start-2">
         <div className="relative flex min-h-0 flex-1 flex-col px-4 pt-6 pb-3">
           <Brief data={data} live={live} on={on} />
-          <Visualizer data={data} live={live} meter={meter} />
+          <Visualizer data={data} live={live} meter={meter} handlers={on} />
           <Transcript data={data} live={live} />
         </div>
         <Controls data={data} live={live} on={on} />
@@ -657,14 +673,57 @@ function ProspectFace({ look, live, meter }: { look: ProspectLook; live: VoxLive
   );
 }
 
-function Visualizer({ data, live, meter }: { data: VoxStatic; live: VoxLive; meter?: VoxMeter }) {
+// Choix du micro : celui du système par défaut, ou un micro précis (casque, micro USB…), retenu pour les appels suivants.
+function MicPicker({
+  id,
+  labels,
+  mics,
+  value,
+  onPick,
+}: {
+  id: string;
+  labels: CallLabels;
+  mics: { id: string; label: string }[];
+  value: string;
+  onPick: (id: string) => void;
+}) {
+  return (
+    <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+      <Mic className="size-3.5 shrink-0 text-bs-ink-2" aria-hidden="true" />
+      <label htmlFor={id} className="sr-only">
+        {labels.micLabel}
+      </label>
+      <select
+        id={id}
+        value={mics.some((m) => m.id === value) ? value : ''}
+        onChange={(e) => onPick(e.target.value)}
+        className="h-8 max-w-[15rem] min-w-0 truncate rounded-lg border border-bs-line bg-white px-2 text-[13px] text-bs-ink focus-visible:ring-2 focus-visible:ring-bs-violet/40 focus-visible:outline-none"
+      >
+        <option value="">{labels.micSystem}</option>
+        {mics.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.label}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
+function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: VoxLive; meter?: VoxMeter; handlers: VoxHandlers }) {
   const c = data.labels;
   const on = live.phase === 'live';
   const last = live.lines.at(-1);
   const look = data.scenario.prospect.look;
+  const firstName = data.scenario.prospect.name.split(' ')[0];
+  const mics = handlers.pickMic && live.mics ? live.mics : [];
+  const picker = (id: string) =>
+    handlers.pickMic && mics.length > 0 ? <MicPicker id={id} labels={c} mics={mics} value={live.micId ?? ''} onPick={handlers.pickMic} /> : null;
   const status =
     live.phase === 'starting'
-      ? c.connecting
+      ? live.checkingMic
+        ? c.micChecking
+        : c.connecting
       : live.phase === 'ending'
         ? c.saving
         : on
@@ -695,7 +754,30 @@ function Visualizer({ data, live, meter }: { data: VoxStatic; live: VoxLive; met
         {data.voiceName && <p>{format(c.voice, { name: data.voiceName })}</p>}
       </div>
 
-      <div className={cn('relative grid flex-1 place-items-center', look && !on && live.phase !== 'starting' && live.phase !== 'ending' && 'pb-[clamp(64px,11vh,96px)]')}>
+      {on && live.alert && (
+        <div
+          role="alert"
+          className="relative z-10 mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#f3c48f] bg-[#fff6ec] px-3.5 py-2.5 text-[13px] text-bs-ink shadow-[0_10px_24px_-18px_rgb(23_23_43/0.45)]"
+        >
+          <TriangleAlert className="size-4 shrink-0 text-[#c2410c]" aria-hidden="true" />
+          <p className="min-w-0 flex-1 basis-56">
+            {format(live.alert === 'dead_mic' ? c.alertDeadMic : live.alert === 'poor_network' ? c.alertPoorNetwork : c.alertAudioBlocked, { name: firstName })}
+          </p>
+          {live.alert === 'dead_mic' && picker('micro-alerte')}
+          {live.alert === 'audio_blocked' && handlers.enableAudio && (
+            <button type="button" onClick={handlers.enableAudio} className="bs-btn bs-btn-primary h-8 px-3 text-[13px]">
+              {c.enableAudio}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div
+        className={cn(
+          'relative grid flex-1 place-items-center',
+          look && !on && live.phase !== 'starting' && live.phase !== 'ending' && (live.micIssue ? 'pb-[clamp(112px,19vh,140px)]' : 'pb-[clamp(64px,11vh,96px)]'),
+        )}
+      >
         <Glyph meter={meter} active={on} face={look && <ProspectFace look={look} live={live} meter={meter} />} />
         {!on && live.phase !== 'starting' && live.phase !== 'ending' && (
           <div className="absolute inset-x-4 bottom-4 grid justify-items-center gap-2 text-center">
@@ -719,10 +801,23 @@ function Visualizer({ data, live, meter }: { data: VoxStatic; live: VoxLive; met
               </>
             ) : live.notice ? (
               <p className="max-w-md text-[15px] text-balance">{live.notice}</p>
+            ) : live.micIssue ? (
+              <div role="alert" className="grid max-w-xl justify-items-center gap-2 rounded-xl border border-[#f3c48f] bg-[#fff6ec] px-3.5 py-2.5 text-[13px] text-bs-ink">
+                <p className="text-balance">{live.micIssue === 'ended' ? c.micEnded : live.micIssue === 'muted' ? c.micMutedBySystem : c.micSilent}</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {picker('micro-test')}
+                  {handlers.forceStart && (
+                    <button type="button" onClick={handlers.forceStart} className="bs-btn bs-btn-secondary h-8 px-3 text-[13px]">
+                      {c.callAnyway}
+                    </button>
+                  )}
+                </div>
+              </div>
             ) : (
               <>
                 <p className="text-[15px]">{format(c.ready, { name: data.scenario.prospect.name })}</p>
                 <p className="max-w-md text-[13px] text-muted-foreground">{c.micHint}</p>
+                {mics.length > 1 && picker('micro-appel')}
                 {data.remaining && <p className="text-[12px] text-muted-foreground">{data.remaining}</p>}
               </>
             )}

@@ -456,6 +456,21 @@ export const fr = {
     providerError: "Le service de voix n'a pas répondu. Réessayez dans un instant.",
     notFound: "Ce scénario n'est plus disponible.",
     micDenied: "Le micro est bloqué. Autorisez-le dans votre navigateur (icône à gauche de l'adresse), puis réessayez.",
+    micChecking: 'Test du micro…',
+    micLabel: 'Micro',
+    micSystem: 'Micro du système',
+    micSilent:
+      "Votre micro n'envoie aucun son : il est sans doute coupé (touche micro du clavier ou du casque, réglage du système) ou ce n'est pas le bon. Réactivez-le ou choisissez-en un autre, puis relancez l'appel.",
+    micMutedBySystem:
+      "Votre micro est suspendu par le système ou par une autre application (appel ou visio en cours). Libérez-le ou choisissez-en un autre, puis relancez l'appel.",
+    micEnded: "Votre micro s'est déconnecté. Rebranchez-le ou choisissez-en un autre, puis relancez l'appel.",
+    callAnyway: 'Appeler quand même',
+    alertDeadMic:
+      "{name} ne vous entend pas : votre micro n'envoie aucun son. Réactivez-le (touche micro du clavier ou du casque) ou choisissez-en un autre.",
+    alertPoorNetwork: "Connexion faible : {name} vous entend mal. Rapprochez-vous de votre box ou coupez les autres usages d'internet.",
+    alertAudioBlocked: "Votre navigateur bloque le son de l'appel : vous n'entendez pas {name}.",
+    enableAudio: 'Activer le son',
+    micSwitchFailed: 'Ce micro ne répond pas. Choisissez-en un autre.',
     connectionError: 'La connexion audio a été coupée.',
     title: 'Appel : {title}',
     briefTitle: 'Avant de décrocher',

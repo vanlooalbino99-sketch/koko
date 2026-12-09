@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Search } from 'lucide-react';
+import { Search, Sparkles } from 'lucide-react';
+import { GenerateButton } from '@/components/scenarios/generate-button';
 import { ScenarioCard } from '@/components/scenarios/scenario-card';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/field';
@@ -24,7 +25,7 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
   const { t } = await getI18n();
   const s = t.scenarios;
   const params = await searchParams;
-  const scope = isOneOf(['all', 'catalog', 'private'] as const, params.scope) ? params.scope : 'all';
+  const scope = isOneOf(['all', 'catalog', 'private', 'mine'] as const, params.scope) ? params.scope : 'all';
   const filters = {
     q: params.q?.slice(0, 80),
     family: isOneOf(FAMILIES, params.family) ? params.family : undefined,
@@ -42,11 +43,17 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{s.title}</h1>
-        <p className="mt-1.5 text-[15px] text-bs-ink-2">{s.subtitle}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{s.title}</h1>
+          <p className="mt-1.5 text-[15px] text-bs-ink-2">{s.subtitle}</p>
+        </div>
+        <Link href="/scenarios/generate" className="bs-btn bs-btn-secondary">
+          <Sparkles className="size-4" aria-hidden="true" /> {s.generateCta}
+        </Link>
       </div>
       {params.saved === 'archived' && <FormAlert tone="success" message={s.archived} />}
+      {params.saved === 'removed' && <FormAlert tone="success" message={t.generate.removed} />}
 
       <nav aria-label={s.title} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-white p-1 ring-1 ring-bs-line [scrollbar-width:none]">
         {(
@@ -54,6 +61,7 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
             ['all', s.scopeAll],
             ['catalog', s.scopeCatalog],
             ['private', s.scopePrivate],
+            ['mine', s.scopeMine],
           ] as const
         ).map(([value, label]) => (
           <Link
@@ -112,9 +120,10 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
         {format(s.count, { n: rows.length })}
       </p>
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#dcdce8] bg-white/60 px-4 py-12 text-center text-[15px] text-bs-ink-2">
-          {scope === 'private' ? s.emptyPrivate : s.empty}
-        </p>
+        <div className="grid justify-items-center gap-4 rounded-2xl border border-dashed border-[#dcdce8] bg-white/60 px-4 py-12 text-center">
+          <p className="text-[15px] text-bs-ink-2">{scope === 'private' ? s.emptyPrivate : scope === 'mine' && !filters.q && !filters.family && !filters.difficulty && !filters.language ? s.emptyMine : s.empty}</p>
+          {scope === 'mine' && <GenerateButton label={t.generate.quick} pendingLabel={t.generate.generating} className="justify-items-center" />}
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((row) => (

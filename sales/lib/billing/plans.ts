@@ -45,7 +45,13 @@ export type PlanLimits = {
   privateScenarios: number | null;
   // Invitations, rôles et tableau de l'équipe.
   teamSpace: boolean;
+  // Scénarios écrits par Claude avec le bouton « Générer », par personne et par 24 heures (coût Anthropic).
+  dailyGenerations: number;
 };
+
+// Générations par personne et par 24 heures : l'essai découvre, les offres payantes s'entraînent.
+const TRIAL_GENERATIONS = () => envInt('TRIAL_DAILY_GENERATIONS', 5);
+const PAID_GENERATIONS = () => envInt('PLAN_DAILY_GENERATIONS', 25);
 
 export function planLimits(plan: Plan): PlanLimits {
   if (plan === 'standard') {
@@ -57,6 +63,7 @@ export function planLimits(plan: Plan): PlanLimits {
       concurrentCalls: 1,
       privateScenarios: 5,
       teamSpace: false,
+      dailyGenerations: PAID_GENERATIONS(),
     };
   }
   if (plan === 'advanced') {
@@ -68,6 +75,7 @@ export function planLimits(plan: Plan): PlanLimits {
       concurrentCalls: 1,
       privateScenarios: null,
       teamSpace: false,
+      dailyGenerations: PAID_GENERATIONS(),
     };
   }
   if (plan === 'premium') {
@@ -80,6 +88,7 @@ export function planLimits(plan: Plan): PlanLimits {
       concurrentCalls: Math.min(seats, 3),
       privateScenarios: null,
       teamSpace: true,
+      dailyGenerations: PAID_GENERATIONS(),
     };
   }
   // Essai : 2 appels de 5 minutes, une seule fois.
@@ -93,6 +102,7 @@ export function planLimits(plan: Plan): PlanLimits {
     concurrentCalls: 1,
     privateScenarios: 3,
     teamSpace: false,
+    dailyGenerations: TRIAL_GENERATIONS(),
   };
 }
 
@@ -100,7 +110,7 @@ export function planLimits(plan: Plan): PlanLimits {
 // d'un appel et les garde-fous de la plateforme restent en place.
 export const UNLIMITED_CREDITS = 1_000_000;
 export function unlimitedLimits(): PlanLimits {
-  return { ...planLimits('premium'), monthlyCredits: UNLIMITED_CREDITS };
+  return { ...planLimits('premium'), monthlyCredits: UNLIMITED_CREDITS, dailyGenerations: envInt('UNLIMITED_DAILY_GENERATIONS', 100) };
 }
 
 // Garde-fous de la plateforme, au-dessus de toutes les organisations : ils protègent la facture
@@ -109,6 +119,8 @@ export function platformLimits() {
   return {
     monthlyMinutes: envInt('PLATFORM_MONTHLY_MINUTES', 250),
     dailyAnalyses: envInt('PLATFORM_DAILY_ANALYSES', 100),
+    // Scénarios écrits avec le bouton « Générer », toutes organisations confondues, par 24 heures.
+    dailyGenerations: envInt('PLATFORM_DAILY_GENERATIONS', 500),
   };
 }
 

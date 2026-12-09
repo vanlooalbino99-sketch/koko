@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, CalendarCheck, CircleAlert, ClipboardList, Clock, Coins, Gauge as GaugeIcon, Mic, PhoneCall, Play, Sparkles, Target, Trophy } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CircleAlert, ClipboardList, Clock, Coins, Gauge as GaugeIcon, Mic, PhoneCall, Play, SlidersHorizontal, Sparkles, Target, Trophy } from 'lucide-react';
 import { Change } from '@/components/cockpit/change';
 import { ParticleWave } from '@/components/cockpit/particle-wave';
 import {
@@ -22,6 +22,7 @@ import {
 import { card, CardTitle, enter, KpiCard, LiveBadge, ViewAll } from '@/components/cockpit/panel';
 import { PeriodMenu } from '@/components/cockpit/period-menu';
 import { AiIntelligence } from '@/components/intelligence/ai-intelligence';
+import { GenerateButton } from '@/components/scenarios/generate-button';
 import { ScenarioCard } from '@/components/scenarios/scenario-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -89,7 +90,9 @@ export default async function DashboardPage({ searchParams }: Props) {
   const [practice] = pulse.weakest
     ? await recommendScenarios(db, auth, { goals: [pulse.weakest.skill], experience: profile.experience }, locale, 1)
     : [];
-  const prospects = await cardProspects(db, [...picks.map((p) => p.scenario), ...personal]);
+  // Six scénarios « Créés pour vous » au plus : les derniers générés, puis la série du profil.
+  const personalShown = personal.slice(0, 6);
+  const prospects = await cardProspects(db, [...picks.map((p) => p.scenario), ...personalShown]);
   // Missions à faire d'abord, puis les dernières remplies.
   const shownMissions = [...missions.filter((m) => m.status !== 'done'), ...missions.filter((m) => m.status === 'done').slice(0, 3)];
 
@@ -134,24 +137,56 @@ export default async function DashboardPage({ searchParams }: Props) {
       `${d.funnelSteps[key]}\n${tip.calls(funnelValues[i])}${i > 0 && funnelValues[i - 1] ? `\n${format(t.charts.fromPrevious, { n: pct((funnelValues[i] / funnelValues[i - 1]) * 100) })}` : ''}`,
   );
 
-  // Scénarios écrits pour la personne à l'inscription : en tête tant qu'elle n'a passé aucun appel, puis avant les recommandations.
-  const personalSection = personal.length > 0 && (
+  // Scénarios écrits pour la personne (inscription et bouton « Générer ») : en tête tant qu'elle n'a passé aucun
+  // appel, puis avant les recommandations. Toujours affichés : sans scénario, l'encart invite à en générer un.
+  const generateActions = (
+    <div className="flex flex-wrap items-start gap-2">
+      <GenerateButton label={t.generate.quick} pendingLabel={t.generate.generating} />
+      <Link href="/scenarios/generate" className="bs-btn bs-btn-secondary">
+        <SlidersHorizontal className="size-4" aria-hidden="true" /> {t.generate.customize}
+      </Link>
+    </div>
+  );
+  const personalSection = (
     <section id="pour-vous" aria-labelledby="personal-title" className="grid scroll-mt-24 gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 id="personal-title" className="flex items-center gap-2 font-display text-[22px] font-bold tracking-[-0.02em] text-bs-ink">
             <Sparkles className="size-5 text-bs-violet" aria-hidden="true" /> {d.personalTitle}
           </h2>
           <p className="mt-0.5 text-[14px] text-bs-ink-2">{d.personalSubtitle}</p>
         </div>
+        {personal.length > 0 && generateActions}
+      </div>
+      {personal.length > 0 ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {personalShown.map((scenario) => (
+            <ScenarioCard key={scenario.id} scenario={scenario} t={t} prospect={prospects.get(scenario.id)} />
+          ))}
+        </div>
+      ) : (
+        <div className="bs-card grid items-center gap-4 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-6 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <span className="grid size-12 place-items-center rounded-2xl bg-[linear-gradient(135deg,#3457f5,#7138e8_60%,#d64dbb)] text-white shadow-[0_14px_28px_-14px_rgb(113_56_232/0.8)]" aria-hidden="true">
+            <Sparkles className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[16px] font-semibold text-bs-ink">{d.personalEmptyTitle}</p>
+            <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-bs-ink-2">{d.personalEmptyText}</p>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-1">{generateActions}</div>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        {personal.length > personalShown.length ? (
+          <Link href="/scenarios?scope=mine" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-bs-blue hover:underline">
+            {format(d.personalSeeAll, { n: personal.length })} <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        ) : (
+          <span />
+        )}
         <Link href="/onboarding" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-bs-blue hover:underline">
           {d.personalEdit} <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
-      </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {personal.map((scenario) => (
-          <ScenarioCard key={scenario.id} scenario={scenario} t={t} prospect={prospects.get(scenario.id)} />
-        ))}
       </div>
     </section>
   );

@@ -20,6 +20,7 @@ export function appNavGroups(auth: AuthContext, t: Dictionary): NavGroup[] {
       title: t.nav.training,
       items: [
         { href: '/scenarios', label: t.nav.scenarios, icon: 'scenarios' },
+        { href: '/scenarios/generate', label: t.nav.generate, icon: 'generate' },
         { href: '/simulations', label: t.nav.history, icon: 'history' },
         ...(can(auth.role, 'scenario:create') ? [{ href: '/scenarios/new', label: t.nav.newScenario, icon: 'new' as const }] : []),
       ],

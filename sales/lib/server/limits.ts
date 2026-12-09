@@ -13,6 +13,8 @@ export const LIMITS = {
   demoVoices: { limit: 60, windowMs: 60_000 },
   // Bilans techniques des appels (test du micro, fin d'appel) : quelques-uns par appel.
   voiceHealth: { limit: 60, windowMs: 10 * 60_000 },
+  // Bouton « Générer » : en plus de la limite du jour, pas de rafale (chaque scénario est écrit par Claude).
+  scenarioGenerate: { limit: 10, windowMs: 10 * 60_000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

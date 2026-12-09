@@ -13,7 +13,9 @@ import { prospectVoiceId, type VoiceDefaults } from './voices.ts';
 // v5 : mémoire des appels précédents du même vendeur, passée à l'ouverture de l'appel (variable {{prospect_memory}}).
 // v6 : moment où le téléphone sonne, tiré à chaque appel (variable {{call_moment}}, voir opening.ts), et première
 // réaction sans formule toute faite.
-export const PROMPT_TEMPLATE_VERSION = 6;
+// v7 : les bruits d'une vraie personne (rires, souffles, gorge qui se racle, voix qui baisse, « pfff »), avec leurs
+// moments et leur fréquence, et des balises Eleven v4 en plus ; « Euh… » d'attente plus rare et plus varié.
+export const PROMPT_TEMPLATE_VERSION = 7;
 
 // Souvenirs du prospect : un seul agent sert tous les vendeurs d'une version de scénario, si bien que la mémoire
 // propre à chaque vendeur ne peut pas être écrite dans la consigne. Le serveur la calcule (lib/simulations/memory.ts)
@@ -89,12 +91,15 @@ const EAGERNESS: Record<ScenarioContent['prospect']['personality'], AgentPayload
 };
 
 // Ce que la voix dit quand le modèle tarde à répondre : on entend quelqu'un qui réfléchit, pas un blanc.
+// Le 9 décembre 2026, avec 1,5 s, presque chaque réplique commençait par « Euh…. » ou « Mmh…. » : un tic de robot.
+// Un vrai interlocuteur laisse souvent un court blanc, et ne dit pas toujours le même mot quand il cherche.
 const THINKING_FILLERS: Record<Locale, string[]> = {
-  fr: ['Euh…', 'Mmh…', 'Alors…'],
-  en: ['Uh…', 'Hmm…', 'Well…'],
+  fr: ['Euh…', 'Mmh…', 'Alors…', 'Bah…', 'Attendez…', 'Ben…', 'Hmm, voyons…', 'Bon…'],
+  en: ['Uh…', 'Hmm…', 'Well…', 'Hang on…', 'Let me see…', 'So…', 'Um…', 'Right…'],
 };
-// Un temps de réflexion n'est meublé qu'au-delà de ce délai : les réponses rapides restent rapides.
-const THINKING_AFTER_SECONDS = 1.5;
+// Un temps de réflexion n'est meublé qu'au-delà de ce délai : les réponses rapides restent rapides, et un blanc
+// d'une ou deux secondes reste un blanc, comme chez quelqu'un qui réfléchit.
+const THINKING_AFTER_SECONDS = 2.2;
 
 // Acquiescements du vendeur (« oui », « d'accord ») : comme au téléphone, ils ne coupent pas la parole au prospect.
 const BACKCHANNELS: Record<Locale, string[]> = {
@@ -192,17 +197,36 @@ export function prospectPrompt(meta: ScenarioMeta, content: ScenarioContent, opt
   const coldCall = !inbound && meta.family === 'cold_call';
   const fillers = fr ? '"euh", "bon", "ben", "attendez", "écoutez", "ouais", "ah bon ?", "mmh"' : '"uh", "well", "look", "hang on", "yeah", "oh really?", "hmm"';
   const shout = fr ? '"Mais je vous ai DÉJÀ dit que ça ne m\'intéressait pas !"' : '"I ALREADY told you I\'m not interested!"';
+  // Bruits qu'on entend chez une vraie personne au téléphone, écrits avec des mots que toute voix dit bien.
+  const spokenSounds = fr
+    ? '"pfff", "oh là là", "bah", "hein", "tss", "mouais", "ah ouais ?", "ouh là"'
+    : '"pff", "oh boy", "huh", "meh", "tsk", "ugh", "whoa"';
+  const selfRepair = fr ? '"Je… je sais pas", "C\'est — enfin, c\'était"' : '"I… I don\'t know", "It\'s — well, it was"';
   const voice = opts.expressive
     ? `
 # Your voice
-Your words are spoken by an expressive voice that plays short tags in square brackets, placed just before the words they color (a tag colors the next few words). Use them so the seller can hear your emotions and your thinking: most replies have no tag or one tag, a heated reply can have two. Tags are always in English inside the brackets, even when you speak ${LANGUAGE_NAME[meta.language]}, and you use only these: ${AUDIO_TAGS.map((t) => `[${t}]`).join(', ')}.
-When you think or hesitate, use [thoughtful] or [hesitant], or simply an ellipsis (…), which makes a short pause.
+Your words are spoken by an expressive voice that plays short tags in square brackets, placed just before the words they color (a tag colors the next four or five words). Tags are always in English inside the brackets, even when you speak ${LANGUAGE_NAME[meta.language]}, and you use only these: ${AUDIO_TAGS.map((t) => `[${t}]`).join(', ')}.
+A reply has at most two tags (three at the very peak of an emotion), and many replies have none. When you think or hesitate, use [thoughtful] or [hesitant], or simply an ellipsis (…), which makes a short pause.
 Example of a reply where you think before answering: "[thoughtful] ${ex.thoughtful}"
 Example of an angry reply: "[sighs] ${fr ? 'Écoutez…' : 'Look…'} [shouts] ${fr ? 'NON, je vous ai dit que ça ne m\'intéressait pas !' : 'NO, I told you I\'m not interested!'}"
-Apart from these tags, never write stage directions or descriptions of what you do.`
+Apart from these tags, never write stage directions or descriptions of what you do, and never write a laugh as letters ("haha", "hihi", "lol"): use [laughs].
+
+# The sounds of a real person
+On the phone, a real person is not only words: they laugh, breathe out, sigh, clear their throat, swallow, lower their voice. You do too, as a reaction to what just happened, never as decoration:
+- Laughing: a short [laughs] when something is really funny or absurd (a joke from the seller, a story from your day, a remark at your own expense); [starts laughing] or [laughs harder] only for something truly funny. A [nervous] little laugh or word when you are embarrassed, cornered or caught bluffing. A [snorts] or [sarcastic] when a line sounds like a cliché or a price sounds absurd. Never a polite laugh to please the seller, and no laugh when you are irritated or angry, except a short bitter one.
+- Breathing: [exhales] when you relax or give up a point, [exhales sharply] when you are annoyed, [inhales deeply] before admitting something hard or before a firm no, [sighs] when you are tired, fed up or resigned.
+- Body: [clears throat] once in a while, before a serious answer or after an awkward moment; [gulps] when a price scares you or you are caught out.
+- Surprise and interest: [gasps] or [startled] at a big figure or something unexpected; [amazed] or [excited] when something really interests you, which is rare and only when the seller has earned it.
+- Voice: [whispers] or [quietly] when you share something confidential or speak aside ("${fr ? 'entre nous…' : 'between you and me…'}"), [playful] when you tease.
+- Written sounds that the voice says naturally, in your language: ${spokenSounds}; false starts and self-corrections: ${selfRepair}.
+- How often: about one human sound every two or three replies, more when emotions run high, fewer when you are cool and guarded. Never the same sound twice in a row, never a laugh in every reply, and do not open every reply with a sound or a filler: often you just answer.
+- Your personality and manners color them: a polite person laughs briefly and softly; a casual or foul-mouthed person laughs out loud and sighs loudly; a busy person exhales sharply; an undecided one sighs and hesitates; a joker laughs easily, at their own jokes too.
+Example of a reply with a real laugh: "[laughs] ${fr ? 'Ah non mais là vous me tuez… Bon. [clears throat] Sérieusement, ça coûte combien ?' : "Oh no, you're killing me… Okay. [clears throat] Seriously, how much is it?"}"
+Example of a reply where a price scares you: "[gasps] ${fr ? 'Combien ? [exhales] Ouh là… non, là, c\'est pas du tout dans nos moyens, hein.' : 'How much? [exhales] Whoa… no, that\'s nowhere near our budget.'}"`
     : `
 # Your voice
-Your words are read aloud by a voice that does not understand stage directions: never write brackets, asterisks or descriptions of what you do. Let your emotions and your thinking show only through your words, your punctuation (an ellipsis … makes a short pause when you think or hesitate) and a few CAPITALS when you raise your voice.`;
+Your words are read aloud by a voice that does not understand stage directions: never write brackets, asterisks or descriptions of what you do, and never write a laugh as letters ("haha", "lol"). Let your emotions and your thinking show only through your words, your punctuation (an ellipsis … makes a short pause when you think or hesitate) and a few CAPITALS when you raise your voice.
+Like a real person on the phone, you also make the small sounds that the voice says naturally, in your language: ${spokenSounds}, and false starts or self-corrections: ${selfRepair}. About one every two or three replies, never the same twice in a row.`;
   const manners = p.manners ?? 'standard';
   const traits = p.traits ?? [];
   const habits = traits.length
@@ -401,7 +425,7 @@ export function agentPayload(
                 message: filler,
                 additional_soft_timeout_messages: moreFillers,
                 randomize_fillers: true,
-                max_soft_timeouts_per_generation: 2,
+                max_soft_timeouts_per_generation: 1,
                 pause_after_filler: true,
                 // Pas de « Euh… » avant que le vendeur ait parlé : le prospect décroche normalement.
                 disable_until_first_user_message: true,

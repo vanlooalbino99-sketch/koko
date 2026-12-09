@@ -16,3 +16,14 @@ test('ton du prospect : balises retirées du texte, ponctuation française intac
   // Le prospect qui hésite ou réfléchit avant de répondre.
   assert.deepEqual(splitTones('[hesitant] Euh… [thoughtful] je dirais trois ans.'), { text: 'Euh… je dirais trois ans.', tones: ['doubt', 'calm'] });
 });
+
+test('bruits humains : rires, souffles, voix basse retirés du texte, avec le bon ton', () => {
+  assert.deepEqual(splitTones('[laughs] Ah non mais là vous me tuez… [clears throat] Sérieusement ?'), {
+    text: 'Ah non mais là vous me tuez… Sérieusement ?',
+    tones: ['laughs'],
+  });
+  assert.deepEqual(splitTones('[starts laughing] Ah ouais ? [snorts]'), { text: 'Ah ouais ?', tones: ['laughs'] });
+  assert.deepEqual(splitTones('[gasps] Combien ? [exhales] Ouh là…'), { text: 'Combien ? Ouh là…', tones: ['sighs'] });
+  assert.deepEqual(splitTones('[inhales deeply] Bon. [nervous] Euh…'), { text: 'Bon. Euh…', tones: ['sighs', 'doubt'] });
+  assert.deepEqual(splitTones('[whispers] Entre nous…'), { text: 'Entre nous…', tones: ['calm'] });
+});

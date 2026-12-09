@@ -710,7 +710,8 @@ test('micro muet : repéré avant l\'appel sans rien dépenser, bilan envoyé au
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await signUp(page, 'Marc Muet', `marc.${Date.now()}@example.com`);
-    await onboard(page);
+    // Appels sortants et entrants : le micro muet est aussi repéré quand le prospect appelle (le conseiller parle le premier).
+    await onboard(page, 'Les deux');
     await page.goto(`${BASE}/scenarios?language=fr`);
     await page.getByRole('link', { name: /plombier/ }).click();
     await page.getByRole('link', { name: "Démarrer l'appel" }).click();
@@ -746,6 +747,18 @@ test('micro muet : repéré avant l\'appel sans rien dépenser, bilan envoyé au
       mockCalls.slice(before).some((c) => c.url.startsWith('/v1/convai/conversation/token')),
       "l'appel est lancé quand le vendeur appelle quand même",
     );
+
+    // Appel entrant, même micro muet : repéré avant de décrocher, et le bouton parle de décrocher, pas d'appeler.
+    await page.goto(`${BASE}/dashboard`);
+    await page.locator('section[aria-labelledby="personal-title"] a[href^="/scenarios/"]').filter({ hasText: 'Appel entrant' }).first().click();
+    await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}$/);
+    await page.goto(`${page.url()}/call`);
+    const inboundBefore = mockCalls.length;
+    await page.getByRole('button', { name: 'Décrocher' }).click();
+    await assert.doesNotReject(page.getByText("Votre micro n'envoie aucun son", { exact: false }).waitFor());
+    assert.equal(mockCalls.length, inboundBefore, 'appel entrant : rien demandé à ElevenLabs avec un micro muet');
+    assert.equal(await page.getByRole('button', { name: 'Décrocher quand même' }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'Appeler quand même' }).count(), 0);
     assert.deepEqual(errors, [], 'aucune erreur JavaScript');
     await context.close();
   } finally {

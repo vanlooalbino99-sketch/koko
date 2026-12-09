@@ -86,7 +86,9 @@ export async function voxData(
       estimatedMinutes: scenario.estimatedMinutes,
       objective: content.objective,
       context: content.context,
+      inbound: scenario.direction === 'inbound',
       chips: [
+        ...(scenario.direction === 'inbound' ? [t.enums.direction.inbound] : []),
         t.enums.difficulty[scenario.difficulty as Difficulty],
         t.enums.personality[content.prospect.personality],
         t.enums.decisionPower[content.prospect.decisionPower],

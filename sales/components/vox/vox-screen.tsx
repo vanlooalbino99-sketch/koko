@@ -96,6 +96,8 @@ export type VoxStatic = {
     prospect: { name: string; role: string; company: string; publicProfile: string; look?: ProspectLook | null };
     offer: { name: string; price: string };
     memo: { steps: string[]; criteria: string[] };
+    // Appel entrant : le client appelle, l'apprenant décroche (libellés de l'écran d'attente).
+    inbound?: boolean;
   };
   // Exercice ciblé ou reprise après une coupure : ce que le prospect dira en décrochant et le conseil à appliquer.
   drill?: { ref: DrillRequest; kind: 'moment' | 'resume'; prospectLine: string; said?: string; better?: string } | null;
@@ -808,15 +810,16 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
                   {picker('micro-test')}
                   {handlers.forceStart && (
                     <button type="button" onClick={handlers.forceStart} className="bs-btn bs-btn-secondary h-8 px-3 text-[13px]">
-                      {c.callAnyway}
+                      {data.scenario.inbound ? c.pickUpAnyway : c.callAnyway}
                     </button>
                   )}
                 </div>
               </div>
             ) : (
               <>
-                <p className="text-[15px]">{format(c.ready, { name: data.scenario.prospect.name })}</p>
-                <p className="max-w-md text-[13px] text-muted-foreground">{c.micHint}</p>
+                <p className="text-[15px]">{format(data.scenario.inbound ? c.readyInbound : c.ready, { name: data.scenario.prospect.name })}</p>
+                {/* Appel entrant : la consigne du conseiller remplace l'aide sur le micro (même place, l'avatar reste dégagé). */}
+                <p className="max-w-md text-[13px] text-muted-foreground">{data.scenario.inbound ? c.inboundHint : c.micHint}</p>
                 {mics.length > 1 && picker('micro-appel')}
                 {data.remaining && <p className="text-[12px] text-muted-foreground">{data.remaining}</p>}
               </>
@@ -1095,7 +1098,7 @@ function Controls({ data, live, on }: { data: VoxStatic; live: VoxLive; on: VoxH
             className="vox-gradient inline-flex h-9 items-center gap-2 rounded-xl px-4 text-[14px] font-semibold text-white hover:brightness-110 disabled:opacity-50"
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            {live.phase === 'starting' ? c.connecting : live.phase === 'ending' ? c.saving : c.start}
+            {live.phase === 'starting' ? c.connecting : live.phase === 'ending' ? c.saving : data.scenario.inbound ? c.startInbound : c.start}
             {!busy && <ArrowRight className="size-4" aria-hidden="true" />}
           </button>
         )}

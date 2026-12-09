@@ -77,6 +77,14 @@ export type DecisionPower = (typeof DECISION_POWERS)[number];
 export const CHANNELS = ['phone', 'video'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
+// Sens de l'appel. outbound : l'apprenant appelle le prospect (vendeur). inbound : le client appelle l'apprenant
+// (conseiller, service client, accueil commercial) ; le prospect IA parle alors comme quelqu'un qui a composé le numéro.
+export const CALL_DIRECTIONS = ['outbound', 'inbound'] as const;
+export type CallDirection = (typeof CALL_DIRECTIONS)[number];
+// Ce que l'apprenant veut travailler, choisi à l'inscription : un sens, ou les deux.
+export const TRAINING_DIRECTIONS = ['outbound', 'inbound', 'both'] as const;
+export type TrainingDirection = (typeof TRAINING_DIRECTIONS)[number];
+
 export const PERSONAS = ['freelance', 'closer', 'team', 'agency'] as const;
 export type Persona = (typeof PERSONAS)[number];
 

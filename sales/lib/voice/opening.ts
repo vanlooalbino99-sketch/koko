@@ -152,6 +152,20 @@ const DRIVING_MOMENTS = [
   'you have just parked and are still in the car, on hands-free',
 ];
 
+// Appel entrant : ce que le client faisait juste avant de composer le numéro (le conseiller décroche, rien à dire avant).
+const INBOUND_MOMENTS = [
+  'you had just found the number on their website and called right away',
+  'you had been meaning to call for days and finally took five minutes',
+  'you had just read an email or a letter from them that you did not fully understand',
+  'you had been put on hold for a few minutes before someone answered',
+  'you had just talked about it with your partner or a colleague, who told you to call',
+  'you had just compared two offers online and still had questions',
+  'you are calling during your lunch break',
+  'you had tried to sort it out online and gave up',
+  'you are calling from your car, parked, between two appointments',
+  'a friend recommended them and you wanted to know more',
+];
+
 // Ordre propre à la graine (vendeur et scénario), puis l'appel n° n prend l'élément n de cet ordre : aucune répétition
 // tant que la liste n'est pas épuisée, et deux vendeurs n'entendent pas la même suite.
 export function rotate<T>(list: readonly T[], seed: string, n: number): T {
@@ -186,6 +200,8 @@ function pool(meta: ScenarioMeta, content: ScenarioContent): Pool {
 
 // Toutes les phrases possibles pour ce prospect (tests, et choix de l'appel).
 export function openingLines(meta: ScenarioMeta, content: ScenarioContent): string[] {
+  // Appel entrant : le client a appelé, c'est le conseiller qui décroche et parle le premier.
+  if (meta.direction === 'inbound') return [];
   const w = who(meta, content);
   return pool(meta, content)
     [meta.language].map((line) => line(w))
@@ -194,12 +210,15 @@ export function openingLines(meta: ScenarioMeta, content: ScenarioContent): stri
 }
 
 // Phrase du prospect quand il décroche, pour l'appel n° n (0 : premier appel) de ce vendeur sur ce scénario.
+// Chaîne vide pour un appel entrant : le prospect attend que le conseiller décroche.
 export function openingLine(meta: ScenarioMeta, content: ScenarioContent, seed: string, n: number): string {
+  if (meta.direction === 'inbound') return '';
   return rotate(openingLines(meta, content), `${seed}:line`, n);
 }
 
 // Moment où le téléphone sonne, pour l'appel n° n ; tiré dans un autre ordre que la phrase.
 export function callMoment(meta: ScenarioMeta, content: ScenarioContent, seed: string, n: number): string {
+  if (meta.direction === 'inbound') return `Just before this call, ${rotate(INBOUND_MOMENTS, `${seed}:moment`, n)}.`;
   if ((content.prospect.traits ?? []).includes('bad_line')) return `Right now, ${rotate(DRIVING_MOMENTS, `${seed}:moment`, n)}.`;
   return `Just before this call, ${rotate(meta.family === 'cold_call' ? COLD_MOMENTS : EXPECTED_MOMENTS, `${seed}:moment`, n)}.`;
 }

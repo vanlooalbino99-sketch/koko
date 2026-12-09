@@ -262,6 +262,41 @@ before(async () => {
       }
       if (req.method === 'POST' && req.url?.startsWith('/v1/messages')) {
         mockCalls[mockCalls.length - 1].key = req.headers['x-api-key'] as string;
+        // Scénarios personnalisés de l'inscription : Claude écrit un scénario par case, d'après le profil.
+        const asked = JSON.parse(mockCalls[mockCalls.length - 1].body || '{}') as { system?: string; messages?: { content: string }[] };
+        if (asked.system?.includes('training scenarios')) {
+          const inbound = asked.messages?.[0]?.content.includes('Direction: INBOUND') ?? false;
+          const level = /Level: (\w+)/.exec(asked.messages?.[0]?.content ?? '')?.[1] ?? 'beginner';
+          const written = {
+            title: `Écrit par Claude : ${inbound ? 'appel entrant' : 'appel sortant'} ${level}`,
+            summary: 'Un artisan pressé, un standard IA à présenter.',
+            industry: 'Artisanat',
+            objective: 'Obtenir une démonstration datée.',
+            context: 'Vous parlez à un plombier lyonnais débordé.',
+            offer: { name: 'Standard téléphonique IA', description: 'Répond aux appels 24 h/24.', price: '149 € par mois' },
+            prospect: { name: 'Bernard Petit', role: 'Gérant', company: 'Plomberie Petit', companySize: '6 salariés', publicProfile: 'Plombier à Lyon.' },
+            callReason: inbound ? "Bonjour, j'ai vu votre publicité, je rate plein d'appels sur les chantiers." : '',
+            need: 'Ne plus rater les urgences.',
+            budget: 'Autour de 150 € par mois.',
+            objections: ['Trop cher.', 'Mes clients veulent un humain.'],
+            constraints: [],
+            hiddenFacts: ['Sa femme arrête de tenir le téléphone en janvier.', 'Il rate dix appels par semaine.'],
+            successCriteria: ['Deux questions sur les appels manqués.', 'Démonstration datée.'],
+            endConditions: ['Raccroche si on lui récite un argumentaire.'],
+          };
+          const scenarioMessage = {
+            id: 'msg_e2e_scenario',
+            type: 'message',
+            role: 'assistant',
+            model: 'claude-opus-5-5',
+            content: [{ type: 'text', text: JSON.stringify(written) }],
+            stop_reason: 'end_turn',
+            stop_sequence: null,
+            usage: { input_tokens: 900, output_tokens: 700 },
+          };
+          setTimeout(() => res.end(JSON.stringify(scenarioMessage)), 300);
+          return;
+        }
         const message = {
           id: 'msg_e2e',
           type: 'message',
@@ -347,13 +382,15 @@ async function signUp(page: Page, name: string, email: string) {
   await page.waitForURL(`${BASE}/onboarding`);
 }
 
-async function onboard(page: Page) {
+async function onboard(page: Page, direction: 'Appels sortants' | 'Appels entrants' | 'Les deux' = 'Appels sortants') {
   await page.getByText('Indépendant ou freelance').click();
+  await page.getByText(direction, { exact: true }).click();
+  await page.getByLabel('Votre métier, votre entreprise, vos clients, votre situation').fill('Je vends un standard téléphonique IA aux artisans et je reçois aussi les appels entrants des clients.');
   await page.getByText('Confirmé', { exact: true }).click();
   await page.getByText('Traitement des objections', { exact: true }).click();
   await page.getByText('Conclusion', { exact: true }).click();
   await page.getByLabel('Offre ou produit').fill('Assistant téléphonique IA');
-  await page.getByRole('button', { name: 'Voir mon tableau de bord' }).click();
+  await page.getByRole('button', { name: 'Créer mes scénarios personnalisés' }).click();
   await page.waitForURL(`${BASE}/dashboard`);
 }
 
@@ -387,9 +424,30 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.goto(`${BASE}/dashboard`);
   await page.waitForURL(`${BASE}/onboarding`);
   await shot(page, '02-onboarding');
-  await onboard(page);
+  await onboard(page, 'Les deux');
 
   await assert.doesNotReject(page.getByRole('heading', { name: 'Bonjour Albino' }).waitFor());
+  // Scénarios écrits d'après le profil (demande d'albino, 8 décembre) : trois appels sortants et trois entrants.
+  const personal = page.locator('section[aria-labelledby="personal-title"] a[href^="/scenarios/"]');
+  assert.equal(await personal.count(), 6);
+  assert.equal(await personal.filter({ hasText: 'Appel entrant' }).count(), 3);
+  assert.equal(await personal.filter({ hasText: 'Appel sortant' }).count(), 3);
+  assert.equal(await personal.filter({ hasText: 'Écrit par Claude' }).count(), 6, 'scénarios écrits par Claude, pas le modèle de secours');
+  const writing = mockCalls.filter((c) => c.url.startsWith('/v1/messages') && c.body.includes('training scenarios'));
+  assert.equal(writing.length, 6);
+  assert.ok(writing.every((c) => !c.body.includes(email) && !c.body.includes('Albino')), 'ni nom ni e-mail envoyés à Claude');
+  assert.ok(writing.every((c) => c.body.includes('standard téléphonique IA aux artisans')), 'la description de la personne est envoyée');
+  await shot(page, '03a-crees-pour-vous');
+  // Appel entrant : le conseiller décroche, la raison de l'appel reste une surprise.
+  await personal.filter({ hasText: 'Appel entrant' }).first().click();
+  await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}$/);
+  assert.equal(await page.getByText('Informations cachées').count(), 0, 'pas de spoiler sur un scénario généré');
+  await page.goto(`${page.url()}/call`);
+  await assert.doesNotReject(page.getByText(/va vous appeler/).waitFor());
+  assert.equal(await page.getByRole('button', { name: 'Décrocher' }).count(), 1);
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Décrocher') && !b.disabled));
+  await shot(page, '03b-appel-entrant');
+  await page.goto(`${BASE}/dashboard`);
   assert.equal(await page.getByText('Pas encore de score').count(), 1, 'aucun score inventé');
   assert.equal(await page.getByText('Aucune simulation pour l\'instant.').count(), 1);
   const recommended = page.locator('section[aria-labelledby="reco"] a[href^="/scenarios/"]');
@@ -399,10 +457,11 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   // Catalogue : 26 scénarios, filtre par langue, recherche.
   await page.getByRole('link', { name: 'Scénarios', exact: true }).first().click();
   await page.waitForURL(`${BASE}/scenarios`);
-  await assert.doesNotReject(page.getByText('26 scénarios').waitFor());
+  // 26 du catalogue et les 6 écrits pour la personne.
+  await assert.doesNotReject(page.getByText('32 scénarios').waitFor());
   await page.getByLabel("Langue de l'appel").selectOption('fr');
   await page.getByRole('button', { name: 'Filtrer' }).click();
-  await assert.doesNotReject(page.getByText('13 scénarios').waitFor());
+  await assert.doesNotReject(page.getByText('19 scénarios').waitFor());
   await shot(page, '04-scenarios');
 
   // Un scénario du catalogue ne montre jamais ses informations cachées.
@@ -493,7 +552,9 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   const res = await otherPage.goto(privateUrl);
   assert.equal(res?.status(), 404);
   await otherPage.goto(`${BASE}/scenarios?scope=private`);
-  await assert.doesNotReject(otherPage.getByText("Vous n'avez pas encore de scénario privé.").waitFor());
+  // Bob ne voit que ses propres scénarios, écrits pour lui à l'inscription.
+  await assert.doesNotReject(otherPage.getByText(/Écrit par Claude/).first().waitFor());
+  assert.equal(await otherPage.getByText("Relance d'un garage automobile").count(), 0);
   await other.close();
 
   // Mobile : menu et pages lisibles sans défilement horizontal.
@@ -649,7 +710,8 @@ test('micro muet : repéré avant l\'appel sans rien dépenser, bilan envoyé au
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await signUp(page, 'Marc Muet', `marc.${Date.now()}@example.com`);
-    await onboard(page);
+    // Appels sortants et entrants : le micro muet est aussi repéré quand le prospect appelle (le conseiller parle le premier).
+    await onboard(page, 'Les deux');
     await page.goto(`${BASE}/scenarios?language=fr`);
     await page.getByRole('link', { name: /plombier/ }).click();
     await page.getByRole('link', { name: "Démarrer l'appel" }).click();
@@ -685,6 +747,18 @@ test('micro muet : repéré avant l\'appel sans rien dépenser, bilan envoyé au
       mockCalls.slice(before).some((c) => c.url.startsWith('/v1/convai/conversation/token')),
       "l'appel est lancé quand le vendeur appelle quand même",
     );
+
+    // Appel entrant, même micro muet : repéré avant de décrocher, et le bouton parle de décrocher, pas d'appeler.
+    await page.goto(`${BASE}/dashboard`);
+    await page.locator('section[aria-labelledby="personal-title"] a[href^="/scenarios/"]').filter({ hasText: 'Appel entrant' }).first().click();
+    await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}$/);
+    await page.goto(`${page.url()}/call`);
+    const inboundBefore = mockCalls.length;
+    await page.getByRole('button', { name: 'Décrocher' }).click();
+    await assert.doesNotReject(page.getByText("Votre micro n'envoie aucun son", { exact: false }).waitFor());
+    assert.equal(mockCalls.length, inboundBefore, 'appel entrant : rien demandé à ElevenLabs avec un micro muet');
+    assert.equal(await page.getByRole('button', { name: 'Décrocher quand même' }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'Appeler quand même' }).count(), 0);
     assert.deepEqual(errors, [], 'aucune erreur JavaScript');
     await context.close();
   } finally {

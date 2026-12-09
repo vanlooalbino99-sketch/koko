@@ -34,6 +34,7 @@ import { getDb } from '@/lib/server/db';
 import { can, SKILLS, type Difficulty, type Family, type Skill } from '@/lib/domain';
 import { format, formatDate, timeAgo } from '@/lib/i18n';
 import { cardProspects, recommendScenarios } from '@/lib/scenarios/service';
+import { listPersonalScenarios } from '@/lib/scenarios/personalized';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { syncPendingSimulations } from '@/lib/simulations/service';
 import { listMyMissions } from '@/lib/team/service';
@@ -75,19 +76,20 @@ export default async function DashboardPage({ searchParams }: Props) {
   // Appels restés sans transcription (onglet fermé pendant l'appel) : rattrapés avant d'afficher les chiffres.
   if (provider) await syncPendingSimulations(db, provider, auth).catch(() => undefined);
   const now = new Date();
-  const [data, pulse, credits, picks, missions, intel] = await Promise.all([
+  const [data, pulse, credits, picks, missions, intel, personal] = await Promise.all([
     getDashboard(db, auth),
     trainingPulse(db, auth, { days, now }),
     creditStatus(db, auth.organization, now),
     recommendScenarios(db, auth, profile, locale),
     listMyMissions(db, auth),
     aiIntelligence(db, auth, { locale, experience: profile.experience as Difficulty, now }),
+    listPersonalScenarios(db, auth),
   ]);
   // Exercice pour la compétence la plus faible : le scénario du catalogue qui la travaille le plus, à son niveau.
   const [practice] = pulse.weakest
     ? await recommendScenarios(db, auth, { goals: [pulse.weakest.skill], experience: profile.experience }, locale, 1)
     : [];
-  const prospects = await cardProspects(db, picks.map((p) => p.scenario));
+  const prospects = await cardProspects(db, [...picks.map((p) => p.scenario), ...personal]);
   // Missions à faire d'abord, puis les dernières remplies.
   const shownMissions = [...missions.filter((m) => m.status !== 'done'), ...missions.filter((m) => m.status === 'done').slice(0, 3)];
 
@@ -132,6 +134,29 @@ export default async function DashboardPage({ searchParams }: Props) {
       `${d.funnelSteps[key]}\n${tip.calls(funnelValues[i])}${i > 0 && funnelValues[i - 1] ? `\n${format(t.charts.fromPrevious, { n: pct((funnelValues[i] / funnelValues[i - 1]) * 100) })}` : ''}`,
   );
 
+  // Scénarios écrits pour la personne à l'inscription : en tête tant qu'elle n'a passé aucun appel, puis avant les recommandations.
+  const personalSection = personal.length > 0 && (
+    <section id="pour-vous" aria-labelledby="personal-title" className="grid scroll-mt-24 gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="personal-title" className="flex items-center gap-2 font-display text-[22px] font-bold tracking-[-0.02em] text-bs-ink">
+            <Sparkles className="size-5 text-bs-violet" aria-hidden="true" /> {d.personalTitle}
+          </h2>
+          <p className="mt-0.5 text-[14px] text-bs-ink-2">{d.personalSubtitle}</p>
+        </div>
+        <Link href="/onboarding" className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-bs-blue hover:underline">
+          {d.personalEdit} <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        {personal.map((scenario) => (
+          <ScenarioCard key={scenario.id} scenario={scenario} t={t} prospect={prospects.get(scenario.id)} />
+        ))}
+      </div>
+    </section>
+  );
+  const personalFirst = data.completedSimulations === 0;
+
   return (
     <div className="grid gap-5 lg:gap-6">
       {/* Accueil : bonjour, résumé et action principale, comme l'en-tête de l'aperçu de l'accueil. */}
@@ -150,6 +175,8 @@ export default async function DashboardPage({ searchParams }: Props) {
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {d.voiceOff}
         </p>
       )}
+
+      {personalFirst && personalSection}
 
       {/* Indicateurs : cartes blanches, pastille d'icône teintée, mini-graphique de la couleur de la carte. */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
@@ -562,6 +589,8 @@ export default async function DashboardPage({ searchParams }: Props) {
           </ul>
         </section>
       )}
+
+      {!personalFirst && personalSection}
 
       <section aria-labelledby="reco" className="mt-2 grid gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">

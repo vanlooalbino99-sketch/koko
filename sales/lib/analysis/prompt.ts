@@ -73,6 +73,21 @@ Start the summary by saying whether the seller now handles this moment better (c
 `;
 }
 
+// Appel entrant : c'est le client qui a appelé ; l'apprenant est le conseiller qui décroche.
+function inboundBlock(meta: ScenarioMeta, content: ScenarioContent): string {
+  if (meta.direction !== 'inbound') return '';
+  return `<call_direction>
+This is an INBOUND call: the customer called the company, and the trainee (SELLER in the transcript) is the advisor who answered. Judge the skills from an advisor's point of view:
+- opening: picks up professionally (company, own name, offer of help), sets a warm, confident tone and takes charge of the call. Never expect the trainee to explain why they are calling or to ask permission to talk.
+- needs_discovery and questioning: understands the real reason for the call behind the first words, before answering or selling.
+- value_proposition, objection_handling, closing: answers precisely, proposes the solution or offer that fits, and ends with a clear outcome (a sale, an appointment, a solution with a date) instead of letting the caller go with nothing.
+- Customer service skills count: reassurance, patience with a confused or upset caller, no blind transfer or empty promise.
+The trainee did not know why the customer was calling before the call.
+${content.callReason ? `Why the customer called: ${content.callReason}\n` : ''}</call_direction>
+
+`;
+}
+
 // Le prospect se souvenait d'appels précédents du même vendeur : c'est un rappel, pas un premier contact.
 function memoryBlock(recalledCalls?: number): string {
   if (!recalledCalls) return '';
@@ -108,7 +123,7 @@ export function analysisPrompt(input: {
 
 <scenario>
 Title: ${meta.title}
-Call type: ${meta.family.replace(/_/g, ' ')} · difficulty ${meta.difficulty} · language ${meta.language}
+Call type: ${meta.direction === 'inbound' ? 'inbound (the customer called the trainee) · ' : ''}${meta.family.replace(/_/g, ' ')} · difficulty ${meta.difficulty} · language ${meta.language}
 Seller's goal: ${content.objective}
 Context: ${content.context || '(none)'}
 Offer: ${content.offer.name}${content.offer.price ? ` (${content.offer.price})` : ''}. ${content.offer.description}
@@ -130,7 +145,7 @@ ${list(content.endConditions)}
 ${skills}
 </skills_to_score>
 
-${drillBlock(input.drill)}${memoryBlock(input.recalledCalls)}<transcript>
+${inboundBlock(meta, content)}${drillBlock(input.drill)}${memoryBlock(input.recalledCalls)}<transcript>
 ${lines}
 </transcript>
 

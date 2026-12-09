@@ -4,7 +4,7 @@ import { audit } from '../audit.ts';
 import type { AuthContext } from '../auth/service.ts';
 import type { Db } from '../db/client.ts';
 import { organizations, userProfiles, type UserProfile } from '../db/schema.ts';
-import { EXPERIENCES, PERSONAS, SKILLS } from '../domain.ts';
+import { EXPERIENCES, PERSONAS, SKILLS, TRAINING_DIRECTIONS } from '../domain.ts';
 
 const optional = (max: number) =>
   z
@@ -24,6 +24,9 @@ export const OnboardingSchema = z.object({
   offerDescription: optional(600),
   idealCustomer: optional(300),
   averageDeal: optional(80),
+  // Description libre de la personne (métier, entreprise, clients, situation) : base des scénarios générés.
+  about: optional(1000),
+  callDirection: z.enum(TRAINING_DIRECTIONS).default('outbound'),
   organizationName: optional(80),
 });
 export type OnboardingInput = z.infer<typeof OnboardingSchema>;
@@ -51,7 +54,7 @@ export async function saveProfile(db: Db, auth: AuthContext, input: OnboardingIn
       action: 'profile.saved',
       organizationId: auth.organization.id,
       actorUserId: auth.user.id,
-      metadata: { persona: profile.persona, experience: profile.experience },
+      metadata: { persona: profile.persona, experience: profile.experience, callDirection: profile.callDirection },
     });
   });
 }

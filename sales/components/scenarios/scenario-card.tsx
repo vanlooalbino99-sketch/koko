@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Clock, Lock, Phone, Video } from 'lucide-react';
+import { Clock, Lock, Phone, PhoneIncoming, PhoneOutgoing, Sparkles, Video } from 'lucide-react';
 import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { Badge } from '@/components/ui/badge';
 import type { Scenario } from '@/lib/db/schema';
@@ -35,12 +35,24 @@ export function ScenarioCard({ scenario, t, footer, prospect }: { scenario: Scen
           {t.enums.family[scenario.family as Family]}
         </Badge>
         <DifficultyBadge difficulty={scenario.difficulty} t={t} />
-        {scenario.organizationId && (
+        {scenario.generatedFor ? (
+          <Badge variant="outline" className="border-[#f3d5ec] bg-[#fdf0f9] font-semibold text-[#b03a98]">
+            <Sparkles aria-hidden="true" /> {t.scenarios.badgeForYou}
+          </Badge>
+        ) : scenario.organizationId && (
           <Badge variant="outline" className="border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet">
             <Lock aria-hidden="true" /> {t.scenarios.badgePrivate}
           </Badge>
         )}
       </div>
+      <p className="-mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-bs-ink-2">
+        {scenario.direction === 'inbound' ? (
+          <PhoneIncoming className="size-3.5 text-[#b03a98]" aria-hidden="true" />
+        ) : (
+          <PhoneOutgoing className="size-3.5 text-bs-blue" aria-hidden="true" />
+        )}
+        {t.enums.direction[scenario.direction === 'inbound' ? 'inbound' : 'outbound']}
+      </p>
       <h3 className="text-[16px] leading-snug font-semibold text-bs-ink group-hover:text-bs-violet">{scenario.title}</h3>
       <p className="line-clamp-2 text-[14px] leading-relaxed text-bs-ink-2">{scenario.summary}</p>
       {prospect && (

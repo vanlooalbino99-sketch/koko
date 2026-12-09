@@ -117,12 +117,17 @@ export const userProfiles = pgTable(
     offerDescription: text('offer_description'),
     idealCustomer: text('ideal_customer'),
     averageDeal: text('average_deal'),
+    // Qui est l'apprenant, en ses mots (métier, entreprise, clients, situation) : sert à générer ses scénarios.
+    about: text('about'),
+    // Sens des appels qu'il veut travailler : outbound (il appelle), inbound (on l'appelle : conseiller), both.
+    callDirection: text('call_direction').notNull().default('outbound'),
     onboardedAt: timestamp('onboarded_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: updatedAt(),
   },
   (t) => [
     check('user_profiles_persona_check', sql`${t.persona} in ('freelance', 'closer', 'team', 'agency')`),
     check('user_profiles_experience_check', sql`${t.experience} in ('beginner', 'intermediate', 'expert')`),
+    check('user_profiles_direction_check', sql`${t.callDirection} in ('outbound', 'inbound', 'both')`),
   ],
 );
 
@@ -142,6 +147,10 @@ export const scenarios = pgTable(
     summary: text('summary').notNull(),
     industry: text('industry').notNull(),
     channel: text('channel').notNull().default('phone'),
+    // outbound : l'apprenant appelle ; inbound : le client IA appelle l'apprenant (conseiller).
+    direction: text('direction').notNull().default('outbound'),
+    // Scénario généré pour cet utilisateur d'après son profil (inscription) ; null pour un scénario écrit à la main.
+    generatedFor: uuid('generated_for').references(() => users.id, { onDelete: 'set null' }),
     estimatedMinutes: integer('estimated_minutes').notNull(),
     status: text('status').notNull().default('active'),
     currentVersion: integer('current_version').notNull().default(1),
@@ -151,10 +160,12 @@ export const scenarios = pgTable(
   (t) => [
     uniqueIndex('scenarios_slug_key').on(t.slug),
     index('scenarios_org_idx').on(t.organizationId),
+    index('scenarios_generated_for_idx').on(t.generatedFor),
     index('scenarios_catalog_idx').on(t.status, t.language),
     check('scenarios_difficulty_check', sql`${t.difficulty} in ('beginner', 'intermediate', 'expert')`),
     check('scenarios_language_check', sql`${t.language} in ('fr', 'en')`),
     check('scenarios_channel_check', sql`${t.channel} in ('phone', 'video')`),
+    check('scenarios_direction_check', sql`${t.direction} in ('outbound', 'inbound')`),
     check('scenarios_status_check', sql`${t.status} in ('active', 'archived')`),
     check('scenarios_minutes_check', sql`${t.estimatedMinutes} between 2 and 30`),
     // Un scénario du catalogue n'appartient à personne ; un scénario privé n'a pas de slug.

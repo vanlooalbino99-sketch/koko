@@ -322,6 +322,7 @@ export async function aiIntelligence(db: Db, auth: AuthContext, opts: { locale: 
     .where(
       and(
         or(isNull(scenarios.organizationId), eq(scenarios.organizationId, auth.organization.id)),
+        or(isNull(scenarios.generatedFor), eq(scenarios.generatedFor, auth.user.id)),
         eq(scenarios.status, 'active'),
         eq(scenarios.language, opts.locale),
       ),

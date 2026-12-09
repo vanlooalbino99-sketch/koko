@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CreditCard, Gauge, History, LayoutDashboard, Library, PlusCircle, Settings, Users } from 'lucide-react';
+import { CreditCard, Gauge, History, LayoutDashboard, Library, PlusCircle, Settings, Sparkles, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const ICONS = {
   dashboard: LayoutDashboard,
   scenarios: Library,
+  generate: Sparkles,
   history: History,
   new: PlusCircle,
   settings: Settings,

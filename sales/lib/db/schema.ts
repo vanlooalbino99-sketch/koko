@@ -13,6 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { ScenarioContent } from '../scenarios/content.ts';
+import type { GenerationRecord } from '../scenarios/frames.ts';
 import type { Tone } from '../voice/emotion.ts';
 
 // Toutes les dates sont stockées en UTC (timestamptz).
@@ -151,6 +152,12 @@ export const scenarios = pgTable(
     direction: text('direction').notNull().default('outbound'),
     // Scénario généré pour cet utilisateur d'après son profil (inscription) ; null pour un scénario écrit à la main.
     generatedFor: uuid('generated_for').references(() => users.id, { onDelete: 'set null' }),
+    // Comment il a été généré : profile (à l'inscription, réécrit quand le profil change) ou generator (bouton
+    // « Générer », gardé quand le profil change).
+    generatedVia: text('generated_via'),
+    // Tirage utilisé pour l'écrire (sens, niveau, type d'appel, caractère, rebondissement) et demande de la personne :
+    // les générations suivantes s'en écartent.
+    generation: jsonb('generation').$type<GenerationRecord>(),
     estimatedMinutes: integer('estimated_minutes').notNull(),
     status: text('status').notNull().default('active'),
     currentVersion: integer('current_version').notNull().default(1),
@@ -166,6 +173,7 @@ export const scenarios = pgTable(
     check('scenarios_language_check', sql`${t.language} in ('fr', 'en')`),
     check('scenarios_channel_check', sql`${t.channel} in ('phone', 'video')`),
     check('scenarios_direction_check', sql`${t.direction} in ('outbound', 'inbound')`),
+    check('scenarios_generated_via_check', sql`${t.generatedVia} is null or ${t.generatedVia} in ('profile', 'generator')`),
     check('scenarios_status_check', sql`${t.status} in ('active', 'archived')`),
     check('scenarios_minutes_check', sql`${t.estimatedMinutes} between 2 and 30`),
     // Un scénario du catalogue n'appartient à personne ; un scénario privé n'a pas de slug.

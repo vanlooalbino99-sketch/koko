@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Archive, ArrowLeft, EyeOff, Lock, Mic, Pencil, Phone, PhoneIncoming, PhoneOutgoing } from 'lucide-react';
+import { Archive, ArrowLeft, EyeOff, Lock, Mic, Pencil, Phone, PhoneIncoming, PhoneOutgoing, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import { archivePersonalScenarioAction } from '@/app/actions/generate';
 import { archiveScenarioAction } from '@/app/actions/scenarios';
 import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
+import { GenerateButton } from '@/components/scenarios/generate-button';
 import { DifficultyBadge } from '@/components/scenarios/scenario-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +20,12 @@ import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
 import { ConfirmButton } from './confirm-button';
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; generated?: string }> };
+
+// Choix d'un scénario généré, repris par « Générer un autre » (mêmes choix, nouveau tirage) et « Changer les choix ».
+function requestFields(request: Record<string, string | undefined> | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(request ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length > 0));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { auth } = await requireOnboarded();
@@ -56,7 +63,10 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
   if (!detail) notFound();
   const { scenario, content } = detail;
   const look = lookFromStored(scenario.language, content.prospect, scenario.industry);
-  const saved = (await searchParams).saved;
+  const { saved, generated } = await searchParams;
+  // Écrit pour la personne (inscription ou bouton « Générer ») : elle peut le retirer, pas le modifier.
+  const mine = scenario.generatedFor === auth.user.id;
+  const fields = requestFields(scenario.generation?.request);
   const weights = content.skillWeights as Record<string, number | undefined>;
   const voiceReady = voiceProviderFromEnv() !== null;
 
@@ -67,6 +77,27 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
       </Link>
       {saved === 'created' && <FormAlert tone="success" message={s.created} />}
       {saved === 'updated' && <FormAlert tone="success" message={s.updated} />}
+      {generated === '1' && mine && (
+        <div className="bs-enter flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e4dafc] bg-[linear-gradient(120deg,#f3f0ff,#fbf2fb)] p-4 sm:p-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8_60%,#d64dbb)] text-white" aria-hidden="true">
+              <Sparkles className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <p role="status" className="text-[15px] font-semibold text-bs-ink">
+                {t.generate.newTitle}
+              </p>
+              <p className="mt-0.5 text-[13.5px] text-bs-ink-2">{t.generate.newText}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-start gap-2">
+            <GenerateButton label={t.generate.another} pendingLabel={t.generate.generating} fields={fields} tone="secondary" />
+            <Link href={`/scenarios/generate${Object.keys(fields).length ? `?${new URLSearchParams(fields)}` : ''}`} className="bs-btn bs-btn-secondary">
+              <SlidersHorizontal className="size-4" aria-hidden="true" /> {t.generate.changeChoices}
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
@@ -79,9 +110,15 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
               {scenario.direction === 'inbound' ? <PhoneIncoming aria-hidden="true" /> : <PhoneOutgoing aria-hidden="true" />}{' '}
               {t.enums.direction[scenario.direction === 'inbound' ? 'inbound' : 'outbound']}
             </Badge>
-            <Badge variant="outline" className={detail.isPrivate ? 'border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet' : 'border-bs-line bg-white text-bs-ink-2'}>
-              {detail.isPrivate && <Lock aria-hidden="true" />} {detail.isPrivate ? s.badgePrivate : s.badgeCatalog}
-            </Badge>
+            {mine ? (
+              <Badge variant="outline" className="border-[#f3d5ec] bg-[#fdf0f9] font-semibold text-[#b03a98]">
+                <Sparkles aria-hidden="true" /> {s.badgeForYou}
+              </Badge>
+            ) : (
+              <Badge variant="outline" className={detail.isPrivate ? 'border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet' : 'border-bs-line bg-white text-bs-ink-2'}>
+                {detail.isPrivate && <Lock aria-hidden="true" />} {detail.isPrivate ? s.badgePrivate : s.badgeCatalog}
+              </Badge>
+            )}
             <span className="text-xs text-muted-foreground">
               {format(s.version, { n: detail.version })} · {t.enums.language[scenario.language as 'fr' | 'en']} ·{' '}
               {format(s.estimated, { n: scenario.estimatedMinutes })}
@@ -104,6 +141,14 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
               </ConfirmButton>
             </form>
           </div>
+        )}
+        {mine && scenario.status === 'active' && (
+          <form action={archivePersonalScenarioAction}>
+            <input type="hidden" name="id" value={scenario.id} />
+            <ConfirmButton message={t.generate.removeConfirm} variant="outline">
+              <Trash2 /> {t.generate.remove}
+            </ConfirmButton>
+          </form>
         )}
       </div>
 

@@ -14,7 +14,8 @@ export type ScenarioFilters = {
   family?: Family;
   difficulty?: Difficulty;
   language?: Locale;
-  scope?: 'all' | 'catalog' | 'private';
+  // private : écrits dans l'organisation ; mine : écrits par Claude pour la personne (inscription, bouton « Générer »).
+  scope?: 'all' | 'catalog' | 'private' | 'mine';
 };
 
 export class ForbiddenError extends Error {
@@ -48,7 +49,8 @@ function escapeLike(value: string) {
 export async function listScenarios(db: Db, auth: AuthContext, filters: ScenarioFilters = {}): Promise<Scenario[]> {
   const conditions: SQL[] = [visibleTo(auth), eq(scenarios.status, 'active')];
   if (filters.scope === 'catalog') conditions.push(isNull(scenarios.organizationId));
-  if (filters.scope === 'private') conditions.push(eq(scenarios.organizationId, auth.organization.id));
+  if (filters.scope === 'private') conditions.push(eq(scenarios.organizationId, auth.organization.id), isNull(scenarios.generatedFor));
+  if (filters.scope === 'mine') conditions.push(eq(scenarios.generatedFor, auth.user.id));
   if (filters.family) conditions.push(eq(scenarios.family, filters.family));
   if (filters.difficulty) conditions.push(eq(scenarios.difficulty, filters.difficulty));
   if (filters.language) conditions.push(eq(scenarios.language, filters.language));

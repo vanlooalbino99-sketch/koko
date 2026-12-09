@@ -3,11 +3,19 @@
 import { Button } from '@/components/ui/button';
 
 // Bouton d'envoi qui demande confirmation avant une action destructive.
-export function ConfirmButton({ message, children }: { message: string; children: React.ReactNode }) {
+export function ConfirmButton({
+  message,
+  children,
+  variant = 'destructive',
+}: {
+  message: string;
+  children: React.ReactNode;
+  variant?: 'destructive' | 'outline';
+}) {
   return (
     <Button
       type="submit"
-      variant="destructive"
+      variant={variant}
       onClick={(e) => {
         if (!window.confirm(message)) e.preventDefault();
       }}

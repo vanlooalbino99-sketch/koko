@@ -31,6 +31,8 @@ let server: ChildProcess;
 // La connexion audio du navigateur, elle, part vers ElevenLabs avec un faux jeton et échoue : on teste ce cas.
 const MOCK_PORT = PORT + 1;
 const mockCalls: { method: string; url: string; key?: string; body: string }[] = [];
+// Scénarios écrits par le faux Claude : chacun porte un numéro, comme deux scénarios réels n'ont jamais le même titre.
+let scenarioWrites = 0;
 let mock: Server;
 let browser: Browser;
 // Dernière page ouverte : capturée à la fin pour comprendre un échec.
@@ -268,7 +270,7 @@ before(async () => {
           const inbound = asked.messages?.[0]?.content.includes('Direction: INBOUND') ?? false;
           const level = /Level: (\w+)/.exec(asked.messages?.[0]?.content ?? '')?.[1] ?? 'beginner';
           const written = {
-            title: `Écrit par Claude : ${inbound ? 'appel entrant' : 'appel sortant'} ${level}`,
+            title: `Écrit par Claude : ${inbound ? 'appel entrant' : 'appel sortant'} ${level} n° ${++scenarioWrites}`,
             summary: 'Un artisan pressé, un standard IA à présenter.',
             industry: 'Artisanat',
             objective: 'Obtenir une démonstration datée.',
@@ -428,7 +430,7 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
 
   await assert.doesNotReject(page.getByRole('heading', { name: 'Bonjour Albino' }).waitFor());
   // Scénarios écrits d'après le profil (demande d'albino, 8 décembre) : trois appels sortants et trois entrants.
-  const personal = page.locator('section[aria-labelledby="personal-title"] a[href^="/scenarios/"]');
+  const personal = page.locator('section[aria-labelledby="personal-title"] a[href^="/scenarios/"]:not([href^="/scenarios/generate"])');
   assert.equal(await personal.count(), 6);
   assert.equal(await personal.filter({ hasText: 'Appel entrant' }).count(), 3);
   assert.equal(await personal.filter({ hasText: 'Appel sortant' }).count(), 3);
@@ -551,8 +553,8 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await onboard(otherPage);
   const res = await otherPage.goto(privateUrl);
   assert.equal(res?.status(), 404);
-  await otherPage.goto(`${BASE}/scenarios?scope=private`);
-  // Bob ne voit que ses propres scénarios, écrits pour lui à l'inscription.
+  await otherPage.goto(`${BASE}/scenarios?scope=mine`);
+  // Bob ne voit que ses propres scénarios, écrits pour lui à l'inscription (onglet « Créés pour vous »).
   await assert.doesNotReject(otherPage.getByText(/Écrit par Claude/).first().waitFor());
   assert.equal(await otherPage.getByText("Relance d'un garage automobile").count(), 0);
   await other.close();
@@ -565,6 +567,107 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   assert.ok(overflow <= 1, `débordement horizontal de ${overflow}px`);
   await shot(m, '08-mobile-dashboard');
   await mobile.close();
+
+  assert.deepEqual(errors, [], 'aucune erreur JavaScript');
+  await context.close();
+});
+
+test('générer : en un clic ou guidé, toujours un scénario nouveau, que la personne peut retirer', async () => {
+  const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } });
+  context.setDefaultTimeout(15_000);
+  const page = await context.newPage();
+  lastPage = page;
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const email = `generer.${Date.now()}@example.com`;
+  await signUp(page, 'Inès Générée', email);
+  await onboard(page);
+  const writes = () => mockCalls.filter((c) => c.url.startsWith('/v1/messages') && c.body.includes('training scenarios'));
+  const section = page.locator('section[aria-labelledby="personal-title"]');
+  const cards = section.locator('a[href^="/scenarios/"]:not([href^="/scenarios/generate"])');
+  assert.equal(await cards.count(), 3);
+  const seriesTitles = await cards.locator('h3').allTextContents();
+
+  // Un clic (demande d'albino, 9 décembre) : tout au hasard d'après le profil, et rien de déjà écrit.
+  const before = writes().length;
+  await section.getByRole('button', { name: 'Générer', exact: true }).click();
+  await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}\?generated=1$/);
+  await assert.doesNotReject(page.getByText('Nouveau scénario, écrit pour vous').waitFor());
+  assert.equal(writes().length, before + 1);
+  const quick = writes().at(-1)!.body;
+  assert.match(quick, /<already_written>/);
+  assert.ok(seriesTitles.every((title) => quick.includes(title)), 'les scénarios de la série sont à éviter');
+  assert.ok(!quick.includes(email) && !quick.includes('Inès') && !quick.includes('Générée'), 'ni nom ni e-mail envoyés à Claude');
+  assert.equal(await page.getByText('Informations cachées', { exact: true }).count(), 0, 'les surprises restent cachées');
+  await assert.doesNotReject(page.getByText('Pour vous', { exact: true }).first().waitFor());
+  const quickTitle = (await page.locator('h1').textContent())!.trim();
+  assert.ok(!seriesTitles.includes(quickTitle));
+  await shot(page, '03c-scenario-genere');
+
+  // Générateur guidé : le client appelle, niveau Expert, négociation, avec une situation à travailler.
+  await page.getByRole('link', { name: 'Générer un scénario' }).first().click();
+  await page.waitForURL(`${BASE}/scenarios/generate`);
+  await assert.doesNotReject(page.getByRole('heading', { name: 'Générer un scénario' }).waitFor());
+  await assert.doesNotReject(page.getByText('Générations restantes', { exact: true }).waitFor());
+  const kinds = page.getByRole('group', { name: 'Objectif de l’appel' });
+  assert.equal(await kinds.getByText('Appel à froid', { exact: true }).count(), 1);
+  await page.getByText('Le client vous appelle').click();
+  assert.equal(await kinds.getByText('Appel à froid', { exact: true }).count(), 0, 'pas d’appel à froid quand le client appelle');
+  await page.getByRole('group', { name: 'Niveau' }).getByText('Expert', { exact: true }).click();
+  await kinds.getByText('Négociation', { exact: true }).click();
+  const situation = 'Un client fidèle veut renégocier son abonnement avant l’été.';
+  await page.getByLabel('Situation à travailler').fill(situation);
+  await shot(page, '03d-generateur');
+  await page.getByRole('button', { name: 'Générer le scénario' }).click();
+  await page.waitForURL(/\/scenarios\/[0-9a-f-]{36}\?generated=1$/);
+  const guided = writes().at(-1)!.body;
+  assert.match(guided, /Direction: INBOUND/);
+  assert.match(guided, /Level: expert/);
+  assert.match(guided, /Call type: negotiation/);
+  assert.ok(guided.includes(`Situation they want to practise: ${situation}`), 'la situation demandée part chez Claude');
+  assert.ok(guided.includes(quickTitle), 'le scénario généré juste avant est à éviter');
+  const badges = page.getByRole('main').locator('h1').locator('..');
+  await assert.doesNotReject(badges.getByText('Appel entrant', { exact: true }).waitFor());
+  await assert.doesNotReject(badges.getByText('Expert', { exact: true }).waitFor());
+  await assert.doesNotReject(badges.getByText('Négociation', { exact: true }).waitFor());
+
+  // « Générer un autre » : mêmes choix, nouveau tirage, nouvelle page.
+  const guidedUrl = page.url();
+  await page.getByRole('button', { name: 'Générer un autre' }).click();
+  await page.waitForURL((url) => url.href !== guidedUrl && url.search === '?generated=1');
+  const again = writes().at(-1)!.body;
+  assert.match(again, /Call type: negotiation/);
+  assert.ok(again.includes(situation));
+
+  // « Changer les choix » : le générateur s'ouvre avec les mêmes réglages.
+  await page.getByRole('link', { name: 'Changer les choix' }).click();
+  await page.waitForURL(/\/scenarios\/generate\?/);
+  assert.equal(await page.getByLabel('Situation à travailler').inputValue(), situation);
+  assert.equal(await page.getByRole('radio', { name: /Le client vous appelle/ }).isChecked(), true);
+  assert.equal(await page.getByRole('group', { name: 'Niveau' }).getByRole('radio', { name: 'Expert' }).isChecked(), true);
+  await page.goBack();
+
+  // Retirer : seulement ce scénario, l'historique reste.
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Retirer' }).click();
+  await page.waitForURL(`${BASE}/scenarios?scope=mine&saved=removed`);
+  await assert.doesNotReject(page.getByText('Scénario retiré.').waitFor());
+  await assert.doesNotReject(page.getByText('5 scénarios').waitFor());
+  assert.equal(await page.getByRole('link', { name: 'Créés pour vous' }).getAttribute('aria-current'), 'page');
+
+  // Tableau de bord : les scénarios générés passent en tête de « Créés pour vous ».
+  await page.goto(`${BASE}/dashboard`);
+  await assert.doesNotReject(section.getByRole('heading', { name: 'Créés pour vous' }).waitFor());
+  assert.equal(await cards.count(), 5);
+  assert.deepEqual((await cards.locator('h3').allTextContents()).slice(2), seriesTitles);
+  await shot(page, '03e-crees-pour-vous-generes');
+
+  // Mobile : le générateur se lit sans défilement horizontal.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/scenarios/generate`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 1, `débordement horizontal de ${overflow}px`);
+  await shot(page, '03f-generateur-mobile');
 
   assert.deepEqual(errors, [], 'aucune erreur JavaScript');
   await context.close();

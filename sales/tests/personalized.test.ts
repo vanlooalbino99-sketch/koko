@@ -75,10 +75,15 @@ test('la consigne d’écriture garde le profil entre balises et donne le cadre 
   assert.match(prompt, /French/);
 });
 
+// Case d'une consigne d'écriture (« out-beginner »…), lue dans son cadre : sens et niveau.
+function keyOf(prompt: string) {
+  return `${prompt.includes('Direction: INBOUND') ? 'in' : 'out'}-${/Level: (\w+)/.exec(prompt)?.[1]}`;
+}
+
 // Faux Claude : écrit d'après le modèle de secours, avec un titre reconnaissable ; échoue sur une case.
 function fakeWriter(failOn: string | null): ScenarioWriter {
   return async (prompt) => {
-    const slot = slotsFor({ callDirection: 'both', goals: [] }).find((s) => prompt.includes(s.angle))!;
+    const slot = slotsFor({ callDirection: 'both', goals: [] }).find((s) => s.key === keyOf(prompt))!;
     if (slot.key === failOn) throw new Error('délai dépassé');
     const written = templateScenario(profile(), slot, 'fr');
     return { ...written, title: `Claude ${slot.key}` };

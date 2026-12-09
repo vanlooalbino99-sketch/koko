@@ -129,6 +129,21 @@ test('prospect vocal : voix expressive et humeur changeante ; voix rapide sans b
   assert.match(prompt, /You remember the whole call/);
   assert.match(prompt, /\[thoughtful\]/);
   assert.match(plain.conversation_config.agent.prompt.prompt, /# Think before you answer/, 'la voix rapide réfléchit aussi');
+
+  // Les bruits d'une vraie personne : rires, souffles, gorge, voix basse, à leur moment et sans tic.
+  assert.match(prompt, /# The sounds of a real person/);
+  for (const tag of ['laughs', 'starts laughing', 'exhales', 'inhales deeply', 'clears throat', 'gasps', 'whispers', 'snorts']) {
+    assert.ok(prompt.includes(`[${tag}]`), `balise [${tag}] proposée`);
+  }
+  assert.match(prompt, /never write a laugh as letters/);
+  assert.match(prompt, /pfff/);
+  // Sans voix expressive, les bruits passent par des mots que la voix dit bien.
+  assert.match(plain.conversation_config.agent.prompt.prompt, /pfff/);
+  // Moins de « Euh… » d'attente : pas avant 2 s de calcul, un seul par réplique, des mots variés.
+  const soft = expressive.conversation_config.turn.soft_timeout_config!;
+  assert.ok(soft.timeout_seconds >= 2);
+  assert.equal(soft.max_soft_timeouts_per_generation, 1);
+  assert.ok((soft.additional_soft_timeout_messages ?? []).length >= 5);
   // Un « Euh… » quand le modèle tarde (jamais avant que le vendeur parle), les « d'accord » du vendeur ne coupent pas
   // la parole, et pas de personnalité d'assistant ajoutée par ElevenLabs.
   const turn = expressive.conversation_config.turn;

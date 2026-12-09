@@ -74,13 +74,28 @@ const VoicesSchema = z.object({
 
 export const VOICE_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const TTL_MS = 10 * 60 * 1000;
-const cache = globalThis as { __bsVoices?: { at: number; voices: Voice[] } };
+const cache = globalThis as { __bsVoices?: { at: number; voices: Voice[] }; __bsVoicesRefresh?: Promise<Voice[]> };
 
 export async function listVoices(): Promise<Voice[]> {
   const key = process.env.ELEVENLABS_API_KEY?.trim();
   if (!key) return [];
   const cached = cache.__bsVoices;
   if (cached && Date.now() - cached.at < TTL_MS) return cached.voices;
+  // Liste lue il y a plus de 10 minutes : servie tout de suite et relue en arrière-plan, une seule fois à la fois.
+  // Ouvrir l'écran d'appel ou lancer l'appel n'attend donc jamais ElevenLabs ; une voix ajoutée au compte est prise
+  // dès la relecture suivante.
+  if (cached) {
+    cache.__bsVoicesRefresh ??= fetchVoices(key).finally(() => {
+      cache.__bsVoicesRefresh = undefined;
+    });
+    return cached.voices;
+  }
+  return fetchVoices(key);
+}
+
+// Lecture de la liste chez ElevenLabs ; en cas d'échec, la dernière liste connue (ou aucune) est gardée.
+async function fetchVoices(key: string): Promise<Voice[]> {
+  const cached = cache.__bsVoices;
   const base = process.env.ELEVENLABS_API_BASE?.trim() || 'https://api.elevenlabs.io';
   try {
     const res = await fetch(`${base}/v1/voices`, { headers: { 'xi-api-key': key }, signal: AbortSignal.timeout(8_000) });

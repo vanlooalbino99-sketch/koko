@@ -17,11 +17,40 @@ import {
 } from '@/components/vox/vox-screen';
 import { addSellerLine, countFillers, countWords, lineSignals, pace, PACE_TARGET, type LiveState } from '@/lib/live/speech';
 import { splitTones } from '@/lib/voice/emotion';
+import { browserOf, createCallHealth, micKindOf, platformOf, type NetStats } from '@/lib/voice/call-health';
+import {
+  checkMicrophone,
+  inputAnalyserOf,
+  isMobile,
+  listMicrophones,
+  livePeak,
+  loadMicChoice,
+  micTrackOf,
+  netStatsOf,
+  newAudioContext,
+  qualityOf,
+  roomOf,
+  saveMicChoice,
+  sendHealth,
+  type MicCheck,
+  type MicOption,
+} from '@/lib/voice/mic';
 
 // Volume du micro au-delà duquel on considère que le vendeur parle (le micro capte aussi la pièce).
 const VOICE_THRESHOLD = 0.06;
 // Débit moyen d'une phrase parlée, pour situer le début d'une réplique transcrite à sa fin.
 const WORDS_PER_SECOND = 2.5;
+// Relevé des statistiques réseau du micro (paquets envoyés, perdus, chemin) : toutes les 5 s.
+const NET_EVERY = Math.round(5 / SAMPLE_SECONDS);
+
+type LiveAlert = 'dead_mic' | 'poor_network' | 'audio_blocked';
+type MicIssue = 'silent' | 'muted' | 'ended';
+
+// Ce que le serveur écrit dans son journal pour comprendre un appel raté : jamais le nom du micro ni le texte.
+function clientInfo(label: string, chosen: boolean) {
+  const ua = navigator.userAgent;
+  return { platform: platformOf(ua, navigator.maxTouchPoints > 1), browser: browserOf(ua), mic: micKindOf(label, chosen) };
+}
 
 function Room({ data }: { data: VoxStatic }) {
   const router = useRouter();
@@ -49,6 +78,11 @@ function Room({ data }: { data: VoxStatic }) {
   const [interrupted, setInterrupted] = useState(false);
   const [dropped, setDropped] = useState<{ resumeHref: string; reportHref: string }>();
   const [memoryOn, setMemoryOn] = useState(true);
+  const [mics, setMics] = useState<MicOption[]>([]);
+  const [micId, setMicId] = useState('');
+  const [checkingMic, setCheckingMic] = useState(false);
+  const [micIssue, setMicIssue] = useState<MicIssue | null>(null);
+  const [callAlert, setCallAlert] = useState<LiveAlert | null>(null);
 
   const simulationId = useRef<string | null>(null);
   const maxSeconds = useRef(Infinity);
@@ -62,8 +96,39 @@ function Room({ data }: { data: VoxStatic }) {
   const lineId = useRef(0);
   const speaking = useRef(false);
   const muted = useRef(false);
+  // Santé du micro et de la ligne : conversation du SDK (pour lire le micro publié), mesures et bilan de l'appel.
+  const rawConversation = useRef<unknown>(null);
+  const health = useRef(createCallHealth());
+  const lastCheck = useRef<MicCheck | null>(null);
+  const forced = useRef(false);
+  const net = useRef<NetStats | null>(null);
+  const micLabel = useRef('');
+  const switches = useRef(0);
+  const blockedSeen = useRef(false);
+  const ticks = useRef(0);
+  const peakBuffer = useRef<Float32Array<ArrayBuffer> | null>(null);
+  const hasDefaultMic = useRef(false);
+  const chosenMic = useRef('');
+  const reported = useRef<string | null>(null);
 
   const now = () => (startedAt.current ? (performance.now() - startedAt.current) / 1000 : 0);
+
+  // Bilan technique de l'appel, une fois par appel : micro, réseau, alertes vues (journal du serveur).
+  function report(id: string) {
+    if (reported.current === id) return;
+    reported.current = id;
+    const check = lastCheck.current;
+    const summary = health.current.summary();
+    const alerts = [...summary.alerts, ...(blockedSeen.current ? (['audio_blocked'] as const) : [])];
+    sendHealth({
+      stage: 'call',
+      simulationId: id,
+      ...clientInfo(micLabel.current || check?.label || '', Boolean(chosenMic.current)),
+      check: check && { verdict: check.verdict, ms: check.ms, peakDb: check.peakDb, ...(forced.current ? { forced: true } : {}) },
+      call: { ...summary, alerts, switches: switches.current },
+      net: net.current,
+    });
+  }
 
   // Fin d'appel, quelle qu'en soit la cause : le serveur récupère la transcription, puis on ouvre le rapport.
   // Un appel jamais connecté est simplement clos côté serveur et l'écran revient au départ, avec l'erreur.
@@ -72,6 +137,7 @@ function Room({ data }: { data: VoxStatic }) {
       const id = simulationId.current;
       if (!id || finished.current) return;
       finished.current = true;
+      if (connected.current) report(id);
       if (!connected.current) {
         await finishSimulationAction(id, reason === 'user' ? 'user' : 'error', message).catch(() => null);
         simulationId.current = null;
@@ -130,6 +196,7 @@ function Room({ data }: { data: VoxStatic }) {
       const { text, tones } = seller ? { text: message.trim(), tones: [] } : splitTones(message);
       if (!text) return;
       const arrival = now();
+      health.current.line(seller ? 'seller' : 'prospect', arrival);
       // La réplique du prospect arrive quand il commence à parler ; celle du vendeur, quand il a fini.
       const at = seller ? sellerLine(text, arrival) : Math.max(lastAt.current, arrival);
       lastAt.current = at;
@@ -143,12 +210,13 @@ function Room({ data }: { data: VoxStatic }) {
       window.setTimeout(() => setInterrupted(false), 2500);
     },
   });
-  const { isSpeaking, isMuted, setMuted, setVolume, endSession, startSession } = conversation;
+  const { isSpeaking, isMuted, setMuted, setVolume, endSession, startSession, changeInputDevice } = conversation;
   const controls = useRef(conversation);
   useEffect(() => {
     controls.current = conversation;
     speaking.current = isSpeaking;
     muted.current = isMuted;
+    chosenMic.current = micId;
   });
 
   // Mesure continue : temps de parole de chacun, niveau du micro et forme d'onde de l'appel.
@@ -165,6 +233,31 @@ function Room({ data }: { data: VoxStatic }) {
       else if (seller) s.sellerSeconds += SAMPLE_SECONDS;
       s.elapsed = (performance.now() - startedAt.current) / 1000;
       history.current.push({ v: Math.max(input, output), who: prospect ? 'p' : seller ? 's' : '-' });
+      // Le prospect vous entend-il ? Son du micro publié (un micro coupé donne un son parfaitement nul), état de la
+      // piste, qualité de la connexion, son de l'appel autorisé par le navigateur.
+      const raw = rawConversation.current;
+      const room = roomOf(raw);
+      const track = micTrackOf(room);
+      const media = track?.mediaStreamTrack;
+      if (media?.label) micLabel.current = media.label;
+      health.current.sample({
+        t: s.elapsed,
+        peak: livePeak(inputAnalyserOf(raw), peakBuffer),
+        muted: muted.current,
+        trackLive: media ? media.readyState === 'live' && !media.muted : undefined,
+        quality: qualityOf(room),
+        prospectSpeaking: prospect,
+      });
+      const blocked = room?.canPlaybackAudio === false;
+      if (blocked) blockedSeen.current = true;
+      const next: LiveAlert | null = blocked ? 'audio_blocked' : health.current.alert;
+      setCallAlert((prev) => (prev === next ? prev : next));
+      // Premier relevé réseau au bout de 2 s, puis toutes les 5 s.
+      if (++ticks.current === 8 || ticks.current % NET_EVERY === 0) {
+        void netStatsOf(track).then((stats) => {
+          if (stats) net.current = stats;
+        });
+      }
       setElapsed(s.elapsed);
       // Durée maximale de l'offre (5 minutes pendant l'essai) : l'appel raccroche tout seul.
       if (s.elapsed >= maxSeconds.current) conv.endSession();
@@ -195,21 +288,89 @@ function Room({ data }: { data: VoxStatic }) {
   // Quitter la page raccroche : le serveur rattrapera la transcription plus tard.
   useEffect(() => () => endSession(), [endSession]);
 
-  async function start() {
+  // Onglet fermé pendant l'appel : le bilan part quand même (sendBeacon survit à la page).
+  useEffect(() => {
+    const leave = () => {
+      if (simulationId.current && connected.current && !finished.current) report(simulationId.current);
+    };
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  });
+
+  // Micros du poste : le choix précédent est repris ; la liste suit les branchements (casque, micro USB).
+  const refreshMics = useCallback(async () => {
+    const found = await listMicrophones();
+    hasDefaultMic.current = found.hasDefault;
+    setMics(found.mics);
+    if (found.mics.length > 0) setMicId((id) => (id && !found.mics.some((m) => m.id === id) ? '' : id));
+  }, []);
+  useEffect(() => {
+    setMicId(loadMicChoice());
+    void refreshMics();
+    const devices = navigator.mediaDevices;
+    devices?.addEventListener?.('devicechange', refreshMics);
+    return () => devices?.removeEventListener?.('devicechange', refreshMics);
+  }, [refreshMics]);
+
+  async function pickMic(id: string) {
+    setMicId(id);
+    saveMicChoice(id);
+    setMicIssue(null);
+    if (phase !== 'live') return;
+    switches.current++;
+    // « Micro du système » pendant l'appel : l'alias « default » de Chrome, sinon le premier micro de la liste.
+    const target = id || (hasDefaultMic.current ? 'default' : mics[0]?.id);
+    if (!target) return;
+    try {
+      await changeInputDevice({ inputDeviceId: target });
+    } catch {
+      setError(c.micSwitchFailed);
+    }
+  }
+
+  async function start(force = false) {
     setError(undefined);
     setDropped(undefined);
+    setMicIssue(null);
     setPhase('starting');
+    setCheckingMic(true);
+    // Test du micro avant d'ouvrir l'appel (rien n'est encore dépensé) : un refus d'accès est expliqué clairement, et
+    // un micro muet (coupé, Bluetooth mal relié, pris par une autre application) est signalé avant que le prospect
+    // ne décroche dans le vide. Le contexte audio est créé pendant le clic, sinon le navigateur peut le bloquer.
+    const ctx = newAudioContext();
+    let check: MicCheck;
     try {
-      // Demande explicite du micro avant d'ouvrir l'appel, pour expliquer un refus clairement.
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rate = stream.getAudioTracks()[0]?.getSettings().sampleRate;
-      setKhz(rate ? Math.round(rate / 100) / 10 : null);
-      stream.getTracks().forEach((track) => track.stop());
+      check = await checkMicrophone(ctx, micId, { raw: !isMobile() });
     } catch {
+      setCheckingMic(false);
       setError(c.micDenied);
       setPhase('idle');
+      sendHealth({ stage: 'check', ...clientInfo('', Boolean(micId)), check: { verdict: 'denied', ms: 0, peakDb: -140 } });
+      return;
+    } finally {
+      void ctx?.close().catch(() => {});
+    }
+    setCheckingMic(false);
+    lastCheck.current = check;
+    forced.current = force;
+    setKhz(check.sampleRate ? Math.round(check.sampleRate / 100) / 10 : null);
+    if (check.fellBack) {
+      setMicId('');
+      saveMicChoice('');
+    }
+    // Le micro est autorisé : les noms des micros sont maintenant lisibles.
+    void refreshMics();
+    if (!force && (check.verdict === 'silent' || check.verdict === 'muted' || check.verdict === 'ended')) {
+      setMicIssue(check.verdict);
+      setPhase('idle');
+      sendHealth({
+        stage: 'check',
+        ...clientInfo(check.label, Boolean(micId)),
+        check: { verdict: check.verdict, ms: check.ms, peakDb: check.peakDb },
+      });
       return;
     }
+    const device = check.fellBack ? '' : micId;
     const res = await startSimulationAction(data.scenario.id, data.drill?.ref ?? undefined, memoryOn).catch(() => ({
       ok: false as const,
       error: 'provider_error' as const,
@@ -223,6 +384,14 @@ function Room({ data }: { data: VoxStatic }) {
     maxSeconds.current = res.maxSeconds;
     finished.current = false;
     connected.current = false;
+    rawConversation.current = null;
+    health.current = createCallHealth();
+    net.current = null;
+    micLabel.current = '';
+    switches.current = 0;
+    blockedSeen.current = false;
+    ticks.current = 0;
+    setCallAlert(null);
     startedAt.current = 0;
     live.current = { ...EMPTY_STATS };
     history.current = [];
@@ -237,12 +406,23 @@ function Room({ data }: { data: VoxStatic }) {
     setVolumeOn(true);
     // Souvenirs du prospect et moment où son téléphone sonne (variables de sa consigne) ; il décroche sur la phrase
     // tirée par le serveur pour cet appel, ou sur la réplique d'un exercice ciblé.
+    // Micro choisi par le vendeur (sinon celui du système), vérifié juste avant par le test.
     startSession({
       conversationToken: res.token,
       connectionType: 'webrtc',
       dynamicVariables: res.dynamicVariables,
+      ...(device ? { inputDeviceId: device } : {}),
       ...(res.firstMessage ? { overrides: { agent: { firstMessage: res.firstMessage } } } : {}),
+      onConversationCreated: (conv: unknown) => {
+        rawConversation.current = conv;
+      },
     });
+  }
+
+  function enableAudio() {
+    void roomOf(rawConversation.current)
+      ?.startAudio?.()
+      .catch(() => {});
   }
 
   function mark() {
@@ -274,6 +454,11 @@ function Room({ data }: { data: VoxStatic }) {
         error,
         dropped,
         memoryOn,
+        checkingMic,
+        mics,
+        micId,
+        micIssue,
+        alert: phase === 'live' ? callAlert : null,
       }}
       on={{
         start: () => void start(),
@@ -289,6 +474,9 @@ function Room({ data }: { data: VoxStatic }) {
         },
         mark,
         toggleMemory: () => setMemoryOn((on) => !on),
+        pickMic: (id) => void pickMic(id),
+        forceStart: () => void start(true),
+        enableAudio,
       }}
     />
   );

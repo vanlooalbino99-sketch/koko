@@ -9,8 +9,10 @@ export const dynamic = 'force-dynamic';
 
 // Aperçu de l'écran d'appel en pleine conversation, pour les captures des tests de bout en bout : le bac à
 // sable des tests ne peut pas ouvrir de vraie liaison audio. Introuvable (404) hors de BS_PREVIEW=1.
-export default async function VoxPreviewPage() {
+// ?alerte=micro|reseau|son : bandeau d'alerte pendant l'appel ; ?alerte=test : micro muet trouvé par le test d'avant l'appel.
+export default async function VoxPreviewPage({ searchParams }: { searchParams: Promise<{ alerte?: string }> }) {
   if (process.env.BS_PREVIEW !== '1') notFound();
+  const { alerte } = await searchParams;
   const { auth } = await requireOnboarded();
   const { t, locale } = await getI18n();
   const db = await getDb();
@@ -18,5 +20,6 @@ export default async function VoxPreviewPage() {
   const scenario = catalog.find((s) => /plombier/i.test(s.title)) ?? catalog[0];
   const detail = scenario && (await getScenario(db, auth, scenario.id));
   if (!detail) notFound();
-  return <VoxPreview data={await voxData(db, auth, t, locale, detail, 'Thomas')} />;
+  const alert = alerte === 'micro' ? 'dead_mic' : alerte === 'reseau' ? 'poor_network' : alerte === 'son' ? 'audio_blocked' : alerte === 'test' ? 'check' : null;
+  return <VoxPreview data={await voxData(db, auth, t, locale, detail, 'Thomas')} alert={alert} />;
 }

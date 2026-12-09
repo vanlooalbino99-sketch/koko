@@ -19,7 +19,13 @@ const TURNS: { role: 'seller' | 'prospect'; text: string; at: number }[] = [
 
 const noop = () => {};
 
-export function VoxPreview({ data }: { data: VoxStatic }) {
+// Micros d'exemple pour le choix du micro dans les alertes.
+const MICS = [
+  { id: 'casque', label: 'Casque (Jabra Evolve2 65)' },
+  { id: 'integre', label: 'Micro MacBook Pro (intégré)' },
+];
+
+export function VoxPreview({ data, alert }: { data: VoxStatic; alert?: 'dead_mic' | 'poor_network' | 'audio_blocked' | 'check' | null }) {
   const language = data.scenario.language;
   const state = useMemo(() => {
     const stats: LiveState = { ...EMPTY_STATS, elapsed: ELAPSED };
@@ -63,7 +69,11 @@ export function VoxPreview({ data }: { data: VoxStatic }) {
       data={data}
       meter={meter}
       live={{
-        phase: 'live',
+        phase: alert === 'check' ? 'idle' : 'live',
+        mics: MICS,
+        micId: '',
+        micIssue: alert === 'check' ? 'silent' : null,
+        alert: alert === 'check' ? null : (alert ?? null),
         elapsed: ELAPSED,
         lines: state.lines,
         signals: state.signals,
@@ -80,7 +90,7 @@ export function VoxPreview({ data }: { data: VoxStatic }) {
         volumeOn: true,
         interrupted: false,
       }}
-      on={{ start: noop, hangUp: noop, toggleMute: noop, toggleVolume: noop, mark: noop }}
+      on={{ start: noop, hangUp: noop, toggleMute: noop, toggleVolume: noop, mark: noop, pickMic: noop, forceStart: noop, enableAudio: noop }}
     />
   );
 }

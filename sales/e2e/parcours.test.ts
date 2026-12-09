@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { levelOf } from '../lib/analysis/levels.ts';
 import { createServer, type Server } from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -583,6 +583,11 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   await assert.doesNotReject(page.getByText('Concession', { exact: true }).waitFor());
   await page.waitForTimeout(400);
   await shot(page, '09b-appel-en-direct');
+  // Micro muet pendant l'appel : le vendeur est prévenu que le prospect ne l'entend pas, avec le choix du micro.
+  await page.goto(`${BASE}/preview/vox?alerte=micro`);
+  await assert.doesNotReject(page.getByText("ne vous entend pas : votre micro n'envoie aucun son", { exact: false }).waitFor());
+  await assert.doesNotReject(page.getByRole('combobox', { name: 'Micro' }).waitFor());
+  await shot(page, '09e-appel-alerte-micro');
 
   // Mobile : l'écran d'appel tient dans la largeur.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -595,6 +600,96 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   await shot(page, '09c-appel-mobile');
   assert.deepEqual(errors, [], 'aucune erreur JavaScript');
   await context.close();
+});
+
+// WAV mono 16 bits à 48 kHz ne contenant que des zéros : le son d'un micro coupé.
+function silentWav(seconds: number): Buffer {
+  const rate = 48_000;
+  const bytes = rate * seconds * 2;
+  const b = Buffer.alloc(44 + bytes);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + bytes, 4);
+  b.write('WAVE', 8);
+  b.write('fmt ', 12);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(bytes, 40);
+  return b;
+}
+
+test('micro muet : repéré avant l\'appel sans rien dépenser, bilan envoyé au serveur, « Appeler quand même » possible', async () => {
+  // Le faux micro de Chromium lit un fichier de zéros : exactement ce que renvoie un micro coupé.
+  const wav = join(dataDir, 'silence.wav');
+  writeFileSync(wav, silentWav(2));
+  const muted = await chromium.launch({
+    executablePath: process.env.BS_CHROMIUM || undefined,
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}`],
+  });
+  try {
+    const context = await muted.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 860 }, permissions: ['microphone'] });
+    context.setDefaultTimeout(20_000);
+    // Copie de chaque bilan envoyé par sendBeacon (Playwright ne lit pas le corps d'une balise).
+    await context.addInitScript(() => {
+      const sent: string[] = [];
+      (window as unknown as { __beacons: string[] }).__beacons = sent;
+      const original = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, data) => {
+        if (data instanceof Blob) void data.text().then((text) => sent.push(text));
+        return original(url, data);
+      };
+    });
+    const page = await context.newPage();
+    lastPage = page;
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await signUp(page, 'Marc Muet', `marc.${Date.now()}@example.com`);
+    await onboard(page);
+    await page.goto(`${BASE}/scenarios?language=fr`);
+    await page.getByRole('link', { name: /plombier/ }).click();
+    await page.getByRole('link', { name: "Démarrer l'appel" }).click();
+    await page.waitForURL(/\/call$/);
+
+    const before = mockCalls.length;
+    await page.getByRole('button', { name: "Démarrer l'appel" }).click();
+    await assert.doesNotReject(page.getByText("Votre micro n'envoie aucun son", { exact: false }).waitFor());
+    assert.equal(mockCalls.length, before, "rien n'est demandé à ElevenLabs : le micro muet est repéré avant l'appel, rien n'est dépensé");
+    await assert.doesNotReject(page.getByRole('button', { name: "Démarrer l'appel" }).waitFor());
+
+    // Bilan du test du micro : sans le nom du micro, accepté tel quel par le serveur (journal voice_call_health).
+    await page.waitForFunction(() => (window as unknown as { __beacons: string[] }).__beacons.length > 0);
+    const sent = JSON.parse(await page.evaluate(() => (window as unknown as { __beacons: string[] }).__beacons[0]));
+    assert.equal(sent.stage, 'check');
+    assert.equal(sent.check.verdict, 'silent');
+    assert.equal(sent.check.peakDb, -140);
+    assert.equal(/fake/i.test(JSON.stringify(sent)), false, 'le nom du micro ne quitte pas le navigateur');
+    const accepted = await page.request.post(`${BASE}/api/voice/health`, { data: sent });
+    assert.equal(accepted.status(), 204);
+    const refused = await page.request.post(`${BASE}/api/voice/health`, { data: { ...sent, label: 'AirPods de Marc' } });
+    assert.equal(refused.status(), 400, 'champ inconnu refusé');
+
+    // Les micros du poste sont proposés pour en choisir un autre.
+    await assert.doesNotReject(page.getByRole('combobox', { name: 'Micro' }).waitFor());
+    assert.ok((await page.getByRole('combobox', { name: 'Micro' }).locator('option').count()) >= 2);
+    await shot(page, '10b-appel-micro-muet');
+
+    // Le vendeur insiste : l'appel part (et échoue ici, faute de vraie liaison audio).
+    await page.getByRole('button', { name: 'Appeler quand même' }).click();
+    await assert.doesNotReject(page.getByText('La connexion audio a été coupée.').waitFor({ timeout: 60_000 }));
+    assert.ok(
+      mockCalls.slice(before).some((c) => c.url.startsWith('/v1/convai/conversation/token')),
+      "l'appel est lancé quand le vendeur appelle quand même",
+    );
+    assert.deepEqual(errors, [], 'aucune erreur JavaScript');
+    await context.close();
+  } finally {
+    await muted.close();
+  }
 });
 
 test('rapport : Claude analyse l\'appel, scores justifiés par des citations vérifiées, exercices ciblés', async () => {

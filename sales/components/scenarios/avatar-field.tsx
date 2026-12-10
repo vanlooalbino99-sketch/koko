@@ -4,56 +4,59 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Shuffle, UserRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
-import { findAvatars, type AvatarAge, type AvatarFilter, type AvatarGender } from '@/lib/avatars/catalog';
-import { prospectLook } from '@/lib/avatars/prospect';
-import { avatarUrl } from '@/lib/avatars/render';
-import { outfitFor } from '@/lib/avatars/situation';
-import { isOneOf, LOCALES, MANNERS, PERSONALITIES } from '@/lib/domain';
+import { FACE_COUNT, faceUrl, findFaces, isFaceId, type FaceAge, type FaceFilter, type FaceGender, type FaceSkin } from '@/lib/avatars/faces';
+import { isOneOf, LOCALES } from '@/lib/domain';
 import { format } from '@/lib/i18n/format';
 import { cn } from '@/lib/utils';
+import { prospectKey } from '@/lib/voice/prospect-key';
 
 const PAGE = 24;
 
-// Champs du formulaire dont dépend le visage (tenue d'après le poste et le secteur, humeur d'après la personnalité).
-export type AvatarContext = {
-  name: string;
-  role: string;
-  company: string;
-  industry: string;
-  language: string;
-  personality: string;
-  manners: string;
-};
+// Champs du formulaire dont dépend la photo automatique : la clé du prospect (langue, nom et société), la même que
+// celle de sa voix et de sa mémoire des appels.
+export type AvatarContext = { name: string; company: string; language: string };
 export const AVATAR_CONTEXT_FIELDS: Record<string, keyof AvatarContext> = {
   'prospect.name': 'name',
-  'prospect.role': 'role',
   'prospect.company': 'company',
-  industry: 'industry',
   language: 'language',
-  'prospect.personality': 'personality',
-  'prospect.manners': 'manners',
 };
 
-// Visage du prospect : automatique (d'après son prénom et son poste) ou choisi parmi les 2000 du catalogue, avec un
-// aperçu dans la tenue de son métier et l'humeur de sa personnalité.
-export function AvatarField({ initial, context, labels, error }: { initial: string; context: AvatarContext; labels: Record<string, string>; error?: string }) {
-  const [selected, setSelected] = useState<number | null>(() => (/^\d{1,4}$/.test(initial) ? Number(initial) : null));
+// Photo du prospect : la sienne, attribuée automatiquement (un visage différent de celui des autres prospects), ou
+// une photo choisie dans le catalogue. Un nouveau prospect (nom ou société changés) reçoit la sienne à
+// l'enregistrement : l'aperçu ne montre pas une photo qui ne serait pas la bonne.
+export function AvatarField({
+  initial,
+  legacy,
+  auto,
+  context,
+  labels,
+  error,
+}: {
+  // Photo choisie (numéro) ; vide : automatique.
+  initial: string;
+  // Ancien visage dessiné d'une version précédente, gardé tel quel tant qu'aucune photo n'est choisie.
+  legacy: string;
+  // Photo automatique du prospect enregistré, avec sa clé.
+  auto: { key: string; face: number } | null;
+  context: AvatarContext;
+  labels: Record<string, string>;
+  error?: string;
+}) {
+  const [selected, setSelected] = useState<number | null>(() => {
+    const n = /^\d{1,4}$/.test(initial) ? Number(initial) : NaN;
+    return isFaceId(n) ? n : null;
+  });
   const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<AvatarFilter>({});
+  const [filter, setFilter] = useState<FaceFilter>({});
   const [page, setPage] = useState(0);
 
   const language = isOneOf(LOCALES, context.language) ? context.language : 'fr';
-  const personality = isOneOf(PERSONALITIES, context.personality) ? context.personality : 'skeptical';
-  const manners = isOneOf(MANNERS, context.manners) ? context.manners : undefined;
-  const look = prospectLook(
-    language,
-    { name: context.name.trim() || '—', role: context.role, company: context.company, personality, manners, avatarId: selected ?? undefined },
-    context.industry,
-  );
-  const pool = useMemo(() => (open ? findAvatars(filter) : []), [open, filter]);
+  const autoFace = auto && auto.key === prospectKey(language, { name: context.name, company: context.company }) ? auto.face : null;
+  const shown = selected ?? autoFace;
+  const pool = useMemo(() => (open ? findFaces(filter) : []), [open, filter]);
   const pages = Math.max(1, Math.ceil(pool.length / PAGE));
-  const shown = pool.slice(page * PAGE, page * PAGE + PAGE);
-  const filterBy = (patch: AvatarFilter) => {
+  const visible = pool.slice(page * PAGE, page * PAGE + PAGE);
+  const filterBy = (patch: FaceFilter) => {
     setFilter((f) => ({ ...f, ...patch }));
     setPage(0);
   };
@@ -64,20 +67,27 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
       <p id="avatar-label" className="text-sm font-medium">
         {labels.avatar}
       </p>
-      <input type="hidden" name="prospect.avatarId" value={selected ?? ''} />
+      <input type="hidden" name="prospect.faceId" value={selected ?? ''} />
+      {legacy && <input type="hidden" name="prospect.avatarId" value={legacy} />}
       <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-bs-line bg-white p-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={avatarUrl(look.avatar.id, look.outfit, look.mood)}
-          alt=""
-          width={72}
-          height={72}
-          className="size-[72px] shrink-0 rounded-full bg-bs-soft ring-1 ring-bs-line"
-        />
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={faceUrl(shown)}
+            alt=""
+            width={72}
+            height={72}
+            className="size-[72px] shrink-0 rounded-full bg-bs-soft object-cover ring-1 ring-bs-line"
+          />
+        ) : (
+          <span aria-hidden="true" className="grid size-[72px] shrink-0 place-items-center rounded-full bg-bs-soft ring-1 ring-bs-line">
+            <UserRound className="size-8 text-bs-ink-2" />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-bs-ink">{selected ? format(labels.avatarChosen, { n: selected }) : labels.avatarAuto}</p>
-          <p id="avatar-hint" className="mt-0.5 text-xs text-muted-foreground">
-            {labels.avatarHint}
+          <p id="avatar-hint" className="mt-0.5 text-xs text-bs-ink-2">
+            {shown ? labels.avatarHint : labels.avatarPending}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -87,7 +97,7 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
             </Button>
           )}
           <Button type="button" variant="outline" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="avatar-picker">
-            {open ? <X /> : <UserRound />} {open ? labels.avatarClose : labels.avatarChoose}
+            {open ? <X /> : <UserRound />} {open ? labels.avatarClose : format(labels.avatarChoose, { n: FACE_COUNT })}
           </Button>
         </div>
       </div>
@@ -98,7 +108,7 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
           <div className="flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-xs font-medium text-bs-ink-2">
               {labels.avatarGender}
-              <Select value={filter.gender ?? ''} onChange={(e) => filterBy({ gender: pick(e.target.value) as AvatarGender | undefined })} className="h-9 w-32">
+              <Select value={filter.gender ?? ''} onChange={(e) => filterBy({ gender: pick(e.target.value) as FaceGender | undefined })} className="h-9 w-32">
                 <option value="">{labels.avatarAll}</option>
                 <option value="female">{labels.avatarFemale}</option>
                 <option value="male">{labels.avatarMale}</option>
@@ -106,7 +116,7 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
             </label>
             <label className="grid gap-1 text-xs font-medium text-bs-ink-2">
               {labels.avatarAge}
-              <Select value={filter.age ?? ''} onChange={(e) => filterBy({ age: pick(e.target.value) as AvatarAge | undefined })} className="h-9 w-32">
+              <Select value={filter.age ?? ''} onChange={(e) => filterBy({ age: pick(e.target.value) as FaceAge | undefined })} className="h-9 w-32">
                 <option value="">{labels.avatarAll}</option>
                 <option value="young">{labels.avatarYoung}</option>
                 <option value="adult">{labels.avatarAdult}</option>
@@ -115,7 +125,7 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
             </label>
             <label className="grid gap-1 text-xs font-medium text-bs-ink-2">
               {labels.avatarSkin}
-              <Select value={filter.skin ?? ''} onChange={(e) => filterBy({ skin: pick(e.target.value) as AvatarFilter['skin'] })} className="h-9 w-32">
+              <Select value={filter.skin ?? ''} onChange={(e) => filterBy({ skin: pick(e.target.value) as FaceSkin | undefined })} className="h-9 w-32">
                 <option value="">{labels.avatarAll}</option>
                 <option value="light">{labels.avatarLight}</option>
                 <option value="medium">{labels.avatarMedium}</option>
@@ -137,16 +147,16 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
             </p>
           </div>
           <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-            {shown.map((a) => {
-              const on = a.id === selected;
+            {visible.map((f) => {
+              const on = f.id === selected;
               return (
-                <li key={a.id}>
+                <li key={f.id}>
                   <button
                     type="button"
-                    onClick={() => setSelected(a.id)}
+                    onClick={() => setSelected(f.id)}
                     aria-pressed={on}
-                    aria-label={format(labels.avatarPick, { n: a.id })}
-                    title={`#${a.id}`}
+                    aria-label={format(labels.avatarPick, { n: f.id })}
+                    title={`#${f.id}`}
                     className={cn(
                       'block w-full rounded-full p-0.5 ring-2 transition-shadow focus-visible:ring-bs-violet focus-visible:outline-none',
                       on ? 'ring-bs-violet' : 'ring-transparent hover:ring-bs-line',
@@ -154,13 +164,13 @@ export function AvatarField({ initial, context, labels, error }: { initial: stri
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={avatarUrl(a.id, outfitFor(a, context.role, context.industry, context.company), look.mood)}
+                      src={faceUrl(f.id)}
                       alt=""
                       width={80}
                       height={80}
                       loading="lazy"
                       decoding="async"
-                      className="aspect-square w-full rounded-full bg-white"
+                      className="aspect-square w-full rounded-full bg-white object-cover"
                     />
                   </button>
                 </li>

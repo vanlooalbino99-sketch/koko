@@ -6,8 +6,9 @@ import type { Db } from '../db/client.ts';
 import { scenarioVersions, scenarios, type Scenario, type UserProfile } from '../db/schema.ts';
 import { can, DIFFICULTIES, type Difficulty, type Family, type Locale } from '../domain.ts';
 import { publicContent, ScenarioInputSchema, type ScenarioContent, type ScenarioInput } from './content.ts';
-import { lookFromStored } from '../avatars/stored.ts';
-import type { AvatarLook } from '../avatars/situation.ts';
+import { resolveFaceIds } from '../avatars/assign.ts';
+import { storedFaceRequest } from '../avatars/stored.ts';
+import type { FaceRequest } from '../avatars/prospect.ts';
 
 export type ScenarioFilters = {
   q?: string;
@@ -67,30 +68,38 @@ export async function listScenarios(db: Db, auth: AuthContext, filters: Scenario
     .limit(200);
 }
 
-// Prospect de chaque scénario d'une liste (nom, poste, société et visage), lu dans sa version courante. Rien de
-// caché n'en sort : seuls ces champs publics et le visage calculé.
-export type CardProspect = { name: string; role: string; company: string; look: AvatarLook | null };
+// Prospect de chaque scénario d'une liste (nom, poste, société et photo), lu dans sa version courante. Rien de
+// caché n'en sort : seuls ces champs publics et le numéro de sa photo, un visage différent par prospect.
+export type CardProspect = { name: string; role: string; company: string; face: number | null };
 
 export async function cardProspects(db: Db, rows: Scenario[]): Promise<Map<string, CardProspect>> {
   const ids = rows.map((r) => r.id);
   const out = new Map<string, CardProspect>();
   if (!ids.length) return out;
   const found = await db
-    .select({ id: scenarioVersions.scenarioId, prospect: sql<unknown>`${scenarioVersions.content} -> 'prospect'` })
+    .select({
+      id: scenarioVersions.scenarioId,
+      prospect: sql<unknown>`${scenarioVersions.content} -> 'prospect'`,
+      context: sql<string | null>`${scenarioVersions.content} ->> 'context'`,
+    })
     .from(scenarioVersions)
     .innerJoin(scenarios, and(eq(scenarios.id, scenarioVersions.scenarioId), eq(scenarioVersions.version, scenarios.currentVersion)))
     .where(inArray(scenarioVersions.scenarioId, ids));
-  for (const { id, prospect } of found) {
-    const row = rows.find((r) => r.id === id);
-    const p = prospect as { name?: unknown; role?: unknown; company?: unknown } | null;
-    if (!row || !p || typeof p.name !== 'string') continue;
-    out.set(id, {
-      name: p.name,
-      role: typeof p.role === 'string' ? p.role : '',
-      company: typeof p.company === 'string' ? p.company : '',
-      look: lookFromStored(row.language, prospect, row.industry),
-    });
+  const requests: { id: string; request: FaceRequest }[] = [];
+  // Dans l'ordre de la liste : les premiers affichés reçoivent les photos les plus différentes les unes des autres.
+  const versions = new Map(found.map((f) => [f.id, f]));
+  for (const row of rows) {
+    const id = row.id;
+    const prospect = versions.get(id)?.prospect;
+    const p = prospect as { name?: unknown; role?: unknown; company?: unknown } | null | undefined;
+    if (!p || typeof p.name !== 'string') continue;
+    out.set(id, { name: p.name, role: typeof p.role === 'string' ? p.role : '', company: typeof p.company === 'string' ? p.company : '', face: null });
+    const request = storedFaceRequest(row.language, prospect, versions.get(id)?.context, row.organizationId);
+    if (request) requests.push({ id, request });
   }
+  // Toutes les photos de la liste en une fois : les prospects qui n'en ont pas encore reçoivent chacun la leur.
+  const faces = await resolveFaceIds(db, requests.map((r) => r.request));
+  requests.forEach((r, i) => (out.get(r.id)!.face = faces[i] ?? null));
   return out;
 }
 

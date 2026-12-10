@@ -49,8 +49,12 @@ function readScenario(formData: FormData) {
         manners: text(formData, 'prospect.manners') || undefined,
         traits: traitsFrom(formData),
         publicProfile: text(formData, 'prospect.publicProfile'),
-        // Vide : visage automatique ; sinon un numéro du catalogue (vérifié par le schéma).
-        avatarId: text(formData, 'prospect.avatarId').trim() ? Number(text(formData, 'prospect.avatarId')) : undefined,
+        // Vide : visage automatique ; sinon un numéro du catalogue de photos (vérifié par le schéma).
+        faceId: text(formData, 'prospect.faceId').trim() ? Number(text(formData, 'prospect.faceId')) : undefined,
+        // Ancien visage dessiné d'une version précédente : gardé tant qu'aucune photo n'est choisie (il garde le genre
+        // qui avait été choisi).
+        avatarId:
+          !text(formData, 'prospect.faceId').trim() && text(formData, 'prospect.avatarId').trim() ? Number(text(formData, 'prospect.avatarId')) : undefined,
       },
       voiceId: text(formData, 'voiceId').trim() || undefined,
       need: text(formData, 'need'),

@@ -51,8 +51,7 @@ import {
   type Signal,
 } from '@/lib/live/speech';
 import { Wordmark } from '@/components/shell/wordmark';
-import { LiveAvatar } from '@/components/avatars/live-avatar';
-import { toneMood, type ProspectLook } from '@/lib/avatars/situation';
+import { LiveFace } from '@/components/avatars/live-face';
 import { cn } from '@/lib/utils';
 import type { Tone } from '@/lib/voice/emotion';
 
@@ -92,8 +91,8 @@ export type VoxStatic = {
     chips: string[];
     // Prospect qui jure ou insulte : prévenu avant l'appel.
     warning?: string | null;
-    // look : visage du prospect (absent pour les écrans qui ne le fournissent pas, comme la démo publique).
-    prospect: { name: string; role: string; company: string; publicProfile: string; look?: ProspectLook | null };
+    // face : photo du prospect (absente pour les écrans qui ne la fournissent pas, comme la démo publique).
+    prospect: { name: string; role: string; company: string; publicProfile: string; face?: number | null };
     offer: { name: string; price: string };
     memo: { steps: string[]; criteria: string[] };
     // Appel entrant : le client appelle, l'apprenant décroche (libellés de l'écran d'attente).
@@ -657,20 +656,23 @@ function Waveform({ meter, signals, markers, elapsed }: { meter?: VoxMeter; sign
   return <canvas ref={canvas} aria-hidden="true" className="block h-16 w-full" />;
 }
 
-// Visage du prospect au centre de l'appel : son humeur suit le ton de sa dernière réplique (soupir, rire, colère…),
-// sa bouche suit sa voix. Avant et après l'appel, son visage au repos.
-function ProspectFace({ look, live, meter }: { look: ProspectLook; live: VoxLive; meter?: VoxMeter }) {
+// Photo du prospect au centre de l'appel : un halo suit sa voix, teinté par le ton de sa dernière réplique (rire,
+// colère, soupir…). Avant et après l'appel, sa photo seule.
+function ProspectFace({ face, live, meter }: { face: number; live: VoxLive; meter?: VoxMeter }) {
   const on = live.phase === 'live';
   const tone = on ? live.lines.findLast((l) => l.role === 'prospect')?.tones?.[0] : undefined;
   return (
-    <LiveAvatar
-      avatar={look.avatar}
-      outfit={look.outfit}
-      mood={toneMood(tone, look.mood)}
+    <LiveFace
+      face={face}
+      tone={tone}
       active={on}
       speaking={live.isSpeaking}
       level={meter?.level}
-      className="size-[clamp(104px,19vh,168px)] shadow-[0_24px_48px_-22px_rgb(52_87_245/0.55)] ring-4 ring-white"
+      className={cn(
+        'size-[clamp(104px,19vh,168px)] shadow-[0_24px_48px_-22px_rgb(52_87_245/0.55)] ring-4 ring-white',
+        // Avant l'appel sur téléphone, une photo plus petite laisse la place au message.
+        (live.phase === 'idle' || live.phase === 'loading') && 'max-sm:size-[clamp(88px,13vh,120px)]',
+      )}
     />
   );
 }
@@ -716,7 +718,10 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
   const c = data.labels;
   const on = live.phase === 'live';
   const last = live.lines.at(-1);
-  const look = data.scenario.prospect.look;
+  const face = data.scenario.prospect.face;
+  // Avant l'appel, avec une photo : sur téléphone, le message passe sous la photo au lieu de la recouvrir
+  // et le cadre grandit pour tout montrer (piste son comprise).
+  const stacked = Boolean(face) && (live.phase === 'idle' || live.phase === 'loading');
   const firstName = data.scenario.prospect.name.split(' ')[0];
   const mics = handlers.pickMic && live.mics ? live.mics : [];
   const picker = (id: string) =>
@@ -734,7 +739,13 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
             : c.listening
           : null;
   return (
-    <section aria-label={c.live} className="vox-frame relative mt-5 flex h-[clamp(320px,52vh,540px)] shrink-0 flex-col overflow-hidden rounded-xl">
+    <section
+      aria-label={c.live}
+      className={cn(
+        'vox-frame relative mt-5 flex h-[clamp(320px,52vh,540px)] shrink-0 flex-col overflow-hidden rounded-xl',
+        stacked && 'max-sm:h-auto max-sm:min-h-[clamp(320px,52vh,540px)]',
+      )}
+    >
       <div aria-hidden="true" className="vox-dots pointer-events-none absolute inset-0" />
       <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 size-[300px] -translate-x-1/2 -translate-y-[56%] rounded-full border border-bs-violet/[0.12]" />
       <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 size-[460px] -translate-x-1/2 -translate-y-[56%] rounded-full border border-bs-violet/[0.08]" />
@@ -777,12 +788,16 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
       <div
         className={cn(
           'relative grid flex-1 place-items-center',
-          look && !on && live.phase !== 'starting' && live.phase !== 'ending' && (live.micIssue ? 'pb-[clamp(112px,19vh,140px)]' : 'pb-[clamp(64px,11vh,96px)]'),
+          stacked &&
+            cn(
+              'max-sm:flex max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-4 max-sm:py-3',
+              live.micIssue ? 'sm:pb-[clamp(112px,19vh,140px)]' : 'sm:pb-[clamp(64px,11vh,96px)]',
+            ),
         )}
       >
-        <Glyph meter={meter} active={on} face={look && <ProspectFace look={look} live={live} meter={meter} />} />
+        <Glyph meter={meter} active={on} face={face ? <ProspectFace face={face} live={live} meter={meter} /> : undefined} />
         {!on && live.phase !== 'starting' && live.phase !== 'ending' && (
-          <div className="absolute inset-x-4 bottom-4 grid justify-items-center gap-2 text-center">
+          <div className={cn('absolute inset-x-4 bottom-4 grid justify-items-center gap-2 text-center', stacked && 'max-sm:static')}>
             {data.blocked ? (
               <p role="alert" className="max-w-md rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
                 {data.blocked.message}

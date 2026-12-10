@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/field';
-import { lookFromStored } from '@/lib/avatars/stored';
+import { storedFaceId } from '@/lib/avatars/assign';
 import { getDb } from '@/lib/server/db';
 import { SKILLS, type DecisionPower, type Family, type Personality } from '@/lib/domain';
 import { format } from '@/lib/i18n';
@@ -59,10 +59,11 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
   const { auth } = await requireOnboarded();
   const { t } = await getI18n();
   const s = t.scenarios;
-  const detail = await getScenario(await getDb(), auth, (await params).id);
+  const db = await getDb();
+  const detail = await getScenario(db, auth, (await params).id);
   if (!detail) notFound();
   const { scenario, content } = detail;
-  const look = lookFromStored(scenario.language, content.prospect, scenario.industry);
+  const face = await storedFaceId(db, scenario.language, content.prospect, content.context, scenario.organizationId);
   const { saved, generated } = await searchParams;
   // Écrit pour la personne (inscription ou bouton « Générer ») : elle peut le retirer, pas le modifier.
   const mine = scenario.generatedFor === auth.user.id;
@@ -222,7 +223,7 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
           <Card className="grid gap-4">
             <CardTitle>{s.prospect}</CardTitle>
             <div className="flex items-center gap-4">
-              {look && <ProspectAvatar look={look} size={72} />}
+              {face ? <ProspectAvatar face={face} size={72} /> : null}
               <div className="min-w-0">
                 <p className="font-medium">{content.prospect.name}</p>
                 <p className="text-sm text-muted-foreground">

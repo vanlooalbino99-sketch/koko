@@ -25,8 +25,7 @@ import { prospectVoiceId, usableVoices, type VoiceDefaults } from '../voice/voic
 import { isRefusedVoice, refuseVoice, voiceRejected } from '../voice/refused.ts';
 import { recallProspect, type ProspectRecall } from './memory.ts';
 import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
-import { lookFromStored } from '../avatars/stored.ts';
-import type { AvatarLook } from '../avatars/situation.ts';
+import { storedFaceId } from '../avatars/assign.ts';
 
 const ACTIVE = ['connecting', 'in_progress', 'processing'] as const;
 // Au-delà, une simulation jamais connectée ou jamais transcrite est considérée comme perdue.
@@ -460,8 +459,8 @@ export type SimulationView = Simulation & {
   scenarioFamily: string;
   version: number;
   prospectName: string;
-  // Visage du prospect (image /api/avatars), au repos.
-  prospectLook: AvatarLook | null;
+  // Photo du prospect (la même que dans les listes et pendant l'appel).
+  prospectFace: number | null;
 };
 
 export async function getSimulation(db: Db, auth: AuthContext, id: string): Promise<SimulationView | null> {
@@ -473,10 +472,11 @@ export async function getSimulation(db: Db, auth: AuthContext, id: string): Prom
       scenarioTitle: scenarios.title,
       scenarioLanguage: scenarios.language,
       scenarioFamily: scenarios.family,
+      scenarioOrganizationId: scenarios.organizationId,
       version: scenarioVersions.version,
       prospectName: sql<string>`${scenarioVersions.content} -> 'prospect' ->> 'name'`,
       prospect: sql<unknown>`${scenarioVersions.content} -> 'prospect'`,
-      industry: scenarios.industry,
+      context: sql<string | null>`${scenarioVersions.content} ->> 'context'`,
     })
     .from(simulations)
     .innerJoin(scenarioVersions, eq(scenarioVersions.id, simulations.scenarioVersionId))
@@ -492,7 +492,7 @@ export async function getSimulation(db: Db, auth: AuthContext, id: string): Prom
     scenarioFamily: row.scenarioFamily,
     version: row.version,
     prospectName: row.prospectName,
-    prospectLook: lookFromStored(row.scenarioLanguage, row.prospect, row.industry),
+    prospectFace: await storedFaceId(db, row.scenarioLanguage, row.prospect, row.context, row.scenarioOrganizationId),
   };
 }
 

@@ -482,6 +482,21 @@ export const prospectVoices = pgTable(
   (t) => [index('prospect_voices_voice_idx').on(t.voiceId)],
 );
 
+// Visage photo propre à chaque prospect (même clé que sa voix), attribué à sa première apparition parmi les moins
+// utilisés : d'abord chez ceux qui voient ce prospect (le catalogue public et l'organisation du scénario), puis sur
+// toute la plateforme. Une personne ne voit donc pas deux prospects avec le même visage tant qu'il en reste un libre.
+export const prospectFaces = pgTable(
+  'prospect_faces',
+  {
+    prospectKey: text('prospect_key').primaryKey(),
+    faceId: integer('face_id').notNull(),
+    // Organisation du scénario où le prospect est apparu ; null : scénario du catalogue public, vu de tous.
+    organizationId: uuid('organization_id').references(() => organizations.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('prospect_faces_face_idx').on(t.faceId), index('prospect_faces_org_idx').on(t.organizationId)],
+);
+
 // Répliques de la démo déjà synthétisées : la clé résume la voix, le modèle, les réglages et le texte, si bien
 // qu'un changement de voix ou de texte produit un nouvel enregistrement au lieu de servir l'ancien.
 export const demoAudio = pgTable('demo_audio', {

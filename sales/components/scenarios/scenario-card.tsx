@@ -57,7 +57,7 @@ export function ScenarioCard({ scenario, t, footer, prospect }: { scenario: Scen
       <p className="line-clamp-2 text-[14px] leading-relaxed text-bs-ink-2">{scenario.summary}</p>
       {prospect && (
         <div className="flex min-w-0 items-center gap-3">
-          {prospect.look && <ProspectAvatar look={prospect.look} size={40} />}
+          {prospect.face ? <ProspectAvatar face={prospect.face} size={40} /> : null}
           <p className="min-w-0 text-[13px] leading-snug">
             <span className="block truncate font-semibold text-bs-ink">{prospect.name}</span>
             <span className="block truncate text-bs-ink-2">{[prospect.role, prospect.company].filter(Boolean).join(' · ')}</span>

@@ -27,6 +27,8 @@ const config: NextConfig = {
       // Images et vidéo de la démo (fichiers de public/demo seulement, pas la page /demo) : servies depuis
       // le cache du navigateur et du CDN pendant un jour, puis revalidées en arrière-plan.
       { source: '/demo/:file(.+\\.(?:webp|jpg|png|mp4))', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
+      // Photos des prospects : la version est dans le chemin (public/faces/v1), un fichier ne change jamais. Gardées un an.
+      { source: '/faces/:version/:file(\\d+\\.webp)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
 };

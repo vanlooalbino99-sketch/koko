@@ -23,6 +23,7 @@ export function ScenarioForm({
   skills,
   traits,
   voices = [],
+  face = null,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   id?: string;
@@ -32,6 +33,8 @@ export function ScenarioForm({
   skills: Option[];
   traits: TraitOption[];
   voices?: VoiceOption[];
+  // Photo automatique du prospect enregistré (page de modification), avec sa clé.
+  face?: { key: string; face: number } | null;
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
   const errors = state.fieldErrors ?? {};
@@ -39,9 +42,9 @@ export function ScenarioForm({
     const echoed = state.values?.[name];
     return typeof echoed === 'string' ? echoed : (initial[name] ?? '');
   };
-  // Ce que le visage du prospect suit pendant la saisie : prénom, poste, secteur, langue, personnalité, langage.
+  // Ce que la photo automatique du prospect suit pendant la saisie : son nom, sa société et la langue.
   const [avatarContext, setAvatarContext] = useState<AvatarContext>(() => {
-    const ctx = { name: '', role: '', company: '', industry: '', language: '', personality: '', manners: '' };
+    const ctx = { name: '', company: '', language: '' };
     for (const [field, key] of Object.entries(AVATAR_CONTEXT_FIELDS)) ctx[key] = value(field);
     return ctx;
   });
@@ -126,7 +129,14 @@ export function ScenarioForm({
             {select('personality', labels.personality, 'prospect.personality')}
             {select('decisionPower', labels.decisionPower, 'prospect.decisionPower')}
           </div>
-          <AvatarField initial={value('prospect.avatarId')} context={avatarContext} labels={labels} error={errors['prospect.avatarId']} />
+          <AvatarField
+            initial={value('prospect.faceId')}
+            legacy={value('prospect.avatarId')}
+            auto={face}
+            context={avatarContext}
+            labels={labels}
+            error={errors['prospect.faceId']}
+          />
           {select('manners', labels.manners, 'prospect.manners', labels.mannersHint)}
           <TraitsField traits={traits} checked={(t) => value(`trait.${t}`) === 'on'} error={errors['prospect.traits']} labels={labels} />
           {text('prospect.publicProfile', labels.publicProfile, { area: true, rows: 2, max: 800 })}

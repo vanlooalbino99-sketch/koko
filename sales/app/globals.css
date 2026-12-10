@@ -93,6 +93,22 @@
   transition: transform 120ms linear;
 }
 
+/* Halo de la photo du prospect pendant l'appel : l'anneau blanc reste, la couleur s'élargit avec sa voix (--speak,
+   piloté par LiveFace). Au repos, rien de plus que l'anneau. */
+.live-face-ring {
+  box-shadow:
+    0 0 0 4px #fff,
+    0 0 0 calc(4px + var(--speak, 0) * 12px) rgb(var(--ring) / calc(var(--speak, 0) * 0.5));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-face-ring[data-speaking] {
+    box-shadow:
+      0 0 0 4px #fff,
+      0 0 0 9px rgb(var(--ring) / 0.35);
+  }
+}
+
 .vox-talk-card {
   background:
     radial-gradient(120% 90% at 0% 0%, rgb(113 56 232 / 0.12), transparent 60%),

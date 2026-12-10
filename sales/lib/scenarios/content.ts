@@ -12,7 +12,8 @@ import {
   SKILLS,
   TRAITS,
 } from '../domain.ts';
-import { AVATAR_COUNT } from '../avatars/catalog.ts';
+import { FACE_COUNT } from '../avatars/faces.ts';
+import { LEGACY_AVATAR_COUNT } from '../avatars/legacy.ts';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 const list = (max: number, min = 0) => z.array(line(300)).min(min).max(max);
@@ -38,8 +39,11 @@ export const ScenarioContentSchema = z.object({
     traits: z.array(z.enum(TRAITS)).max(MAX_TRAITS, 'traits_too_many').optional(),
     // Ce que le vendeur sait avant l'appel (visible par l'apprenant).
     publicProfile: z.string().trim().max(800),
-    // Visage du prospect parmi les 2000 du catalogue ; sans lui, un visage attribué d'après le prénom et le poste.
-    avatarId: z.number().int().min(1).max(AVATAR_COUNT).optional(),
+    // Visage photo choisi parmi ceux du catalogue ; sans lui, le visage propre au prospect, attribué d'après son
+    // prénom et son poste.
+    faceId: z.number().int().min(1).max(FACE_COUNT).optional(),
+    // Ancien visage dessiné (avant les photos) : lu dans les anciennes versions pour garder le genre choisi.
+    avatarId: z.number().int().min(1).max(LEGACY_AVATAR_COUNT).optional(),
   }),
   // Voix ElevenLabs du prospect ; sans elle, la voix par défaut de la langue du scénario.
   voiceId: z

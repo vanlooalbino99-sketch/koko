@@ -1,7 +1,7 @@
 import 'server-only';
 import type { VoxNavItem, VoxStatic } from '@/components/vox/vox-screen';
 import type { AuthContext } from '@/lib/auth/service';
-import { prospectLook } from '@/lib/avatars/prospect';
+import { prospectFaceId } from '@/lib/avatars/assign';
 import { creditStatus } from '@/lib/billing/credits';
 import type { Db } from '@/lib/db/client';
 import { can, type Difficulty, type Family, type Locale } from '@/lib/domain';
@@ -40,10 +40,11 @@ export async function voxData(
   const configured = voiceProviderFromEnv() !== null;
   // Souvenirs du prospect (appel normal seulement : un exercice ciblé n'en a pas, une reprise garde l'appel coupé).
   const language = scenario.language as Locale;
-  const [credits, recents, remembered] = await Promise.all([
+  const [credits, recents, remembered, face] = await Promise.all([
     creditStatus(db, auth.organization),
     listSimulations(db, auth, 5),
     drill || auth.demo ? null : recalledCalls(db, auth, language, content.prospect).catch(() => null),
+    prospectFaceId(db, language, content.prospect, content.context, scenario.organizationId),
   ]);
   const now = new Date();
   const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
@@ -100,8 +101,8 @@ export async function voxData(
         role: content.prospect.role,
         company: content.prospect.company,
         publicProfile: content.prospect.publicProfile,
-        // Son visage : tenue de son métier, humeur de sa personnalité (jamais de ses comportements cachés).
-        look: prospectLook(language, content.prospect, scenario.industry),
+        // Sa photo, la même dans les listes et d'un appel à l'autre (jamais rien de ses comportements cachés).
+        face,
       },
       offer: { name: content.offer.name, price: content.offer.price },
       // Fiche mémo consultable pendant l'appel : trame du type d'appel et critères de réussite.

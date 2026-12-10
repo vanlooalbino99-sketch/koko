@@ -402,7 +402,7 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   const page = await context.newPage();
   lastPage = page;
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(`${e.message} (${page.url()})`));
 
   await page.goto(BASE);
   await assert.doesNotReject(page.getByRole('heading', { level: 1 }).waitFor());
@@ -464,6 +464,25 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.getByLabel("Langue de l'appel").selectOption('fr');
   await page.getByRole('button', { name: 'Filtrer' }).click();
   await assert.doesNotReject(page.getByText('19 scénarios').waitFor());
+  // Une vraie photo par prospect (public/faces), des visages différents d'une carte à l'autre, gardés un an en cache.
+  const photos = page.locator('img[src^="/faces/v1/"]');
+  await photos.first().waitFor();
+  const cards = await photos.evaluateAll((imgs) =>
+    imgs.map((img) => ({ src: img.getAttribute('src') ?? '', name: img.nextElementSibling?.querySelector('span')?.textContent ?? '' })),
+  );
+  assert.equal(cards.length, 19, 'une photo par carte');
+  // Une même photo, c'est le même prospect (même nom) ; deux prospects différents n'ont jamais la même photo.
+  for (const card of cards) assert.ok(cards.every((c) => c.src !== card.src || c.name === card.name), `photo ${card.src} partagée`);
+  assert.ok(new Set(cards.map((c) => c.src)).size >= new Set(cards.map((c) => c.name)).size, 'un visage par prospect');
+  const srcs = cards.map((c) => c.src);
+  await page.waitForFunction(() => {
+    const first = [...document.querySelectorAll<HTMLImageElement>('img[src^="/faces/v1/"]')].slice(0, 4);
+    return first.length === 4 && first.every((img) => img.complete && img.naturalWidth === 160);
+  });
+  const photo = await page.request.get(`${BASE}${srcs[0]}`);
+  assert.equal(photo.status(), 200);
+  assert.equal(photo.headers()['content-type'], 'image/webp');
+  assert.match(photo.headers()['cache-control'] ?? '', /max-age=31536000, immutable/);
   await shot(page, '04-scenarios');
 
   // Un scénario du catalogue ne montre jamais ses informations cachées.
@@ -478,6 +497,12 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   assert.equal(await page.getByLabel('Nom de l\'offre').inputValue(), 'Assistant téléphonique IA', 'offre reprise du profil');
   await page.getByRole('button', { name: 'Créer le scénario' }).click();
   await assert.doesNotReject(page.getByText('Vérifiez les champs signalés.').waitFor());
+  // Photo choisie dans le catalogue, filtrée par genre.
+  await page.getByRole('button', { name: 'Choisir parmi 540 visages' }).click();
+  await page.getByLabel('Genre').selectOption('male');
+  await page.getByRole('button', { name: 'Prendre la photo n° 3', exact: true }).click();
+  await assert.doesNotReject(page.getByText('Photo n° 3', { exact: true }).waitFor());
+  await page.getByRole('button', { name: 'Fermer le choix' }).click();
   await page.getByLabel('Titre').fill('Relance d\'un garage automobile');
   await page.getByLabel('Résumé en une phrase').fill('Relancer un garagiste après une démo.');
   await page.getByLabel('Secteur').fill('Automobile');
@@ -502,6 +527,7 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.getByRole('button', { name: 'Créer le scénario' }).click();
   await assert.doesNotReject(page.getByText('Scénario créé.').waitFor());
   assert.equal(await page.getByText('Son associé veut un essai gratuit').count(), 1, 'l\'auteur voit ses infos cachées');
+  assert.equal(await page.locator('img[src="/faces/v1/3.webp"]').count(), 1, 'la photo choisie');
   await assert.doesNotReject(page.getByText('Grossier, peut vous insulter').waitFor());
   await assert.doesNotReject(page.getByText('Bavard, raconte sa vie').waitFor());
   assert.equal(await page.getByText(/^poids \d$/).count(), 6, 'pondération par défaut des compétences');
@@ -578,7 +604,7 @@ test('générer : en un clic ou guidé, toujours un scénario nouveau, que la pe
   const page = await context.newPage();
   lastPage = page;
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(`${e.message} (${page.url()})`));
   const email = `generer.${Date.now()}@example.com`;
   await signUp(page, 'Inès Générée', email);
   await onboard(page);
@@ -679,7 +705,7 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   const page = await context.newPage();
   lastPage = page;
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(`${e.message} (${page.url()})`));
   await signUp(page, 'Claire Appel', `claire.${Date.now()}@example.com`);
   await onboard(page);
 
@@ -745,6 +771,11 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   await assert.doesNotReject(page.getByText('Vous avez évoqué une remise.', { exact: false }).waitFor());
   await assert.doesNotReject(page.getByText('Question ouverte').first().waitFor());
   await assert.doesNotReject(page.getByText('Concession', { exact: true }).waitFor());
+  // La photo du prospect au centre de l'appel.
+  await page.waitForFunction(() => {
+    const img = document.querySelector<HTMLImageElement>('img[src^="/faces/v1/"]');
+    return !!img && img.complete && img.naturalWidth === 160 && img.getBoundingClientRect().width >= 100;
+  });
   await page.waitForTimeout(400);
   await shot(page, '09b-appel-en-direct');
   // Micro muet pendant l'appel : le vendeur est prévenu que le prospect ne l'entend pas, avec le choix du micro.
@@ -762,6 +793,16 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 1, `débordement horizontal de ${overflow}px`);
   await shot(page, '09c-appel-mobile');
+  // Petit téléphone, avant l'appel : la photo, le message et la piste son tiennent dans le cadre, sans se chevaucher.
+  await page.setViewportSize({ width: 375, height: 667 });
+  const stage = await page.locator('section.vox-frame').evaluate((el) => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const photo = box(el.querySelector('img[src^="/faces/"]')!);
+    const message = box([...el.querySelectorAll('p')].find((p) => p.textContent?.startsWith('Prêt à appeler'))!);
+    const track = box(el.lastElementChild!);
+    return { overlap: message.top < photo.bottom, clipped: track.bottom > box(el).bottom + 1 };
+  });
+  assert.deepEqual(stage, { overlap: false, clipped: false }, 'écran d\'appel sur petit téléphone');
   assert.deepEqual(errors, [], 'aucune erreur JavaScript');
   await context.close();
 });
@@ -811,7 +852,7 @@ test('micro muet : repéré avant l\'appel sans rien dépenser, bilan envoyé au
     const page = await context.newPage();
     lastPage = page;
     const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(`${e.message} (${page.url()})`));
     await signUp(page, 'Marc Muet', `marc.${Date.now()}@example.com`);
     // Appels sortants et entrants : le micro muet est aussi repéré quand le prospect appelle (le conseiller parle le premier).
     await onboard(page, 'Les deux');
@@ -875,7 +916,7 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   const page = await context.newPage();
   lastPage = page;
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(`${e.message} (${page.url()})`));
 
   await page.goto(`${BASE}/login`);
   await page.getByLabel('E-mail').fill(report.email);
@@ -1077,7 +1118,7 @@ test('espace équipe : invitation par lien, inscription, mission attribuée, rô
   const owner = await ownerContext.newPage();
   lastPage = owner;
   const errors: string[] = [];
-  owner.on('pageerror', (e) => errors.push(e.message));
+  owner.on('pageerror', (e) => errors.push(`${e.message} (${owner.url()})`));
 
   await owner.goto(`${BASE}/login`);
   await owner.getByLabel('E-mail').fill(team.email);
@@ -1110,7 +1151,7 @@ test('espace équipe : invitation par lien, inscription, mission attribuée, rô
   const guestContext = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 860 } });
   guestContext.setDefaultTimeout(20_000);
   const guest = await guestContext.newPage();
-  guest.on('pageerror', (e) => errors.push(e.message));
+  guest.on('pageerror', (e) => errors.push(`${e.message} (${guest.url()})`));
   await guest.goto(link);
   await assert.doesNotReject(guest.getByRole('heading', { name: 'Rejoindre Équipe Tania' }).waitFor());
   await assert.doesNotReject(guest.getByText('jamais vos transcriptions', { exact: false }).waitFor());
@@ -1219,7 +1260,7 @@ test('cockpit de l\'éditeur : chiffres réels de la plateforme, comptes à surv
   const page = await context.newPage();
   lastPage = page;
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(`${e.message} (${page.url()})`));
   await page.goto(`${BASE}/login`);
   await page.getByLabel('E-mail').fill(admin.email);
   await page.getByLabel('Mot de passe').fill('motdepasse-solide');

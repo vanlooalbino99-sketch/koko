@@ -248,8 +248,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
 
         <header className="flex flex-wrap items-start justify-between gap-4 px-5 pt-6 sm:px-7 sm:pt-7 lg:flex-nowrap">
           <div className="flex min-w-0 flex-1 gap-3">
-            {sim.prospectLook ? (
-              <ProspectAvatar look={sim.prospectLook} size={52} alt={sim.prospectName} className="mt-0.5" />
+            {sim.prospectFace ? (
+              <ProspectAvatar face={sim.prospectFace} size={52} alt={sim.prospectName} className="mt-0.5" />
             ) : (
               <FileText className="mt-1 size-6 shrink-0 text-foreground" aria-hidden="true" />
             )}
@@ -659,8 +659,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
 
         {res.prospectMemory?.trim() && (
           <section aria-labelledby="prospect-memory" className="flex gap-3 rounded-2xl border border-bs-line bg-white p-5">
-            {current.prospectLook ? (
-              <ProspectAvatar look={current.prospectLook} size={44} />
+            {current.prospectFace ? (
+              <ProspectAvatar face={current.prospectFace} size={44} />
             ) : (
               <span aria-hidden="true" className="vox-gradient grid size-9 shrink-0 place-items-center rounded-xl text-white">
                 <BrainCircuit className="size-[18px]" />

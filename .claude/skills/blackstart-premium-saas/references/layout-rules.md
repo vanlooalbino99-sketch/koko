@@ -1,0 +1,53 @@
+# Layout rules (measured from the reference, 1440px canvas)
+
+## Page frame
+
+- Content container: `max-width: 1280px`, side padding 24px (mobile 16px). Header uses the same container.
+- The whole landing sits on white with pastel light; no visible frame border.
+
+## Header (≈ 88px tall)
+
+- Left: BlackStart mark (28px) + wordmark "BlackStart" 22px/700.
+- Centre: Product · Features · Pricing · Resources (chevron) · Company, 15px/500 `--bs-ink`, gap 40px,
+  truly centred on the page (grid `1fr auto 1fr`).
+- Right: "Log in" text link, then primary gradient button 44px tall, radius 12, padding 0 20px.
+- Below 1024px: links collapse into a menu button opening a sheet (`<details>` works without JS).
+
+## Hero (centred column, max 880px for text)
+
+Vertical rhythm from the header bottom: 72px → badge → 28px → h1 (2 lines) → 24px → lead (2 lines, max
+600px) → 40px → buttons → 40px → trust row → 64px → dashboard preview.
+
+- Badge: pill, 36px tall, `--bs-blue` 8 % tint, 1px blue 18 % border, sparkle icon + text 14px/600 violet + chevron.
+- H1: two lines that each carry the full navy → orange gradient. Line break chosen by hand, never by width.
+- Buttons: 56px tall, 12px radius. Primary = gradient + arrow, ~216px wide. Secondary = white, 1px
+  `--bs-line` border, ink text + arrow. 20px gap.
+- Trust row: three items with a filled blue check circle (18px), 15px/500 ink-2, separated by 1px × 20px
+  vertical rules, gap 36px.
+
+## Floating decorative tiles
+
+Four glass tiles, ~84px, radius 22, slightly rotated (-8° to +8°), placed outside the text column:
+top-left of the buttons (bar chart icon, violet), right of the lead (trend arrow, blue), right edge beside
+the preview (pie / conversion, orange+violet), left edge near the preview (AI sparkle). Hidden below 1024px.
+They are static (no float loop); they only take part in the one-time entrance.
+
+## Dashboard preview
+
+- Width ≈ 1060px (≈ 74 % of canvas), centred, radius 28, white, `--bs-shadow-lg`, 1px white/80 border
+  plus an 8px soft outer ring (`rgb(255 255 255 / .6)`), cropped by the section bottom with a fade to white.
+- Inside: sidebar 208px (`--bs-bg-soft` not needed, white with right border), nav items 40px, active item
+  violet 10 % tint with violet text; main area padding 28px.
+- Welcome row: "Welcome back, Alex 👋"-style title 18px/700 + subtitle 13px ink-2; date range pill at right.
+- KPI row: 4 equal cards, gap 16, radius 14, 1px line border. Inside: label 12px, figure 22px/700, icon
+  chip top-right (32px, tinted), delta "↑ 12.5 % vs last week" (green), sparkline 40px tall with gradient fill.
+- Second row: 2fr / 1fr. Left "Sales performance overview" line chart with y-axis ticks, hover-like tooltip
+  pinned on one point; right donut/radar "Sales skills analysis" with legend + percentages.
+- Third row (visible on larger screens): "Recent simulations" table and "AI coaching insights" list.
+
+## Sections after the hero
+
+Same container. Each section: eyebrow (12px/700 uppercase violet), H2, 1-line lead, content. Alternate
+white and `--bs-bg-soft` bands. Order: logos/proof strip → features (3 × 2 grid of cards with icon chips) →
+how it works (3 numbered steps) → product deep-dive (call room preview) → pricing → final CTA band
+(gradient panel, white text) → footer (4 columns + legal row).

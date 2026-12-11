@@ -20,6 +20,9 @@ export const MAX_FILE = 10 * 1024 * 1024;
 const INLINE = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf',
   'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime', 'audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/webm', 'audio/ogg', 'audio/wav', 'audio/x-wav']);
 const PAGE = 50;
+const MAX_REACTIONS = 12;
+const MAX_PHOTO = 400 * 1024;
+const PHOTOS = { 'image/jpeg': [0xff, 0xd8, 0xff], 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/webp': [0x52, 0x49, 0x46, 0x46] };
 const HEARTBEAT_MS = 20000;
 const GRACE_MS = 15000;
 const now = () => new Date().toISOString();
@@ -85,7 +88,21 @@ export function chatRoutes({ db, hub = chatHub() }) {
   const canSee = async (c, userId) => !!c && peut(await accesDe(userId), CLE[c.kind]) && (c.kind === 'equipe' || !!(await db.get('SELECT 1 AS ok FROM chat_members WHERE conversation_id = ? AND user_id = ?', c.id, userId)));
   const lastRead = async (cid, uid) => (await db.get('SELECT last_read FROM chat_reads WHERE conversation_id = ? AND user_id = ?', cid, uid))?.last_read || 0;
   const fileOf = (id) => (id ? db.get('SELECT id, name, mime, size FROM chat_files WHERE id = ?', id) : null);
-  const toMsg = async (m) => m && { id: Number(m.id), conversationId: m.conversation_id, userId: m.user_id, author: m.author, kind: m.kind, body: m.body, at: m.created_at, file: (await fileOf(m.file_id)) || null };
+  // Réactions d'un ou plusieurs messages : [{ emoji, userIds }] dans l'ordre où chaque emoji est apparu.
+  async function reactionsOf(ids) {
+    const out = new Map(ids.map((id) => [Number(id), []]));
+    if (!ids.length) return out;
+    const rows = await db.all(`SELECT message_id, user_id, emoji FROM chat_reactions WHERE message_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at, user_id`, ...ids);
+    for (const x of rows) {
+      const list = out.get(Number(x.message_id));
+      let g = list.find((r) => r.emoji === x.emoji);
+      if (!g) list.push(g = { emoji: x.emoji, userIds: [] });
+      g.userIds.push(x.user_id);
+    }
+    return out;
+  }
+  const toMsg = async (m, reactions) => m && { id: Number(m.id), conversationId: m.conversation_id, userId: m.user_id, author: m.author, kind: m.kind, body: m.body, at: m.created_at, file: (await fileOf(m.file_id)) || null,
+    reactions: reactions ? reactions.get(Number(m.id)) || [] : (await reactionsOf([Number(m.id)])).get(Number(m.id)) };
   const callOf = (cid) => [...(hub.calls.get(cid)?.people || [])];
   const readUpTo = (cid, uid, upTo) => db.run(`INSERT INTO chat_reads (conversation_id, user_id, last_read) VALUES (?, ?, ?)
     ON CONFLICT(conversation_id, user_id) DO UPDATE SET last_read = CASE WHEN excluded.last_read > chat_reads.last_read THEN excluded.last_read ELSE chat_reads.last_read END`, cid, uid, upTo);
@@ -95,8 +112,9 @@ export function chatRoutes({ db, hub = chatHub() }) {
     const read = await lastRead(c.id, userId);
     const unread = (await db.get('SELECT COUNT(*) AS n FROM chat_messages WHERE conversation_id = ? AND id > ? AND kind = ? AND (user_id IS NULL OR user_id != ?)',
       c.id, read, 'texte', userId)).n;
+    const photo = c.kind === 'groupe' ? (await db.get('SELECT updated_at FROM chat_photos WHERE conversation_id = ?', c.id))?.updated_at || null : null;
     return {
-      id: c.id, kind: c.kind, name: c.name, createdBy: c.created_by, createdAt: c.created_at,
+      id: c.id, kind: c.kind, name: c.name, createdBy: c.created_by, createdAt: c.created_at, photo,
       members: c.kind === 'equipe' ? null : await memberIds(c),
       last: await toMsg(last), unread, lastRead: Number(read), call: callOf(c.id),
     };
@@ -163,7 +181,8 @@ export function chatRoutes({ db, hub = chatHub() }) {
     if (!(await canSee(c, req.user.id))) return res.status(404).json({ error: 'Conversation introuvable.' });
     const before = Number(req.query.before) || Number.MAX_SAFE_INTEGER;
     const rows = await db.all('SELECT * FROM chat_messages WHERE conversation_id = ? AND id < ? ORDER BY id DESC LIMIT ?', c.id, before, PAGE);
-    res.json({ messages: await Promise.all(rows.reverse().map(toMsg)), more: rows.length === PAGE });
+    const reactions = await reactionsOf(rows.map((m) => Number(m.id)));
+    res.json({ messages: await Promise.all(rows.reverse().map((m) => toMsg(m, reactions))), more: rows.length === PAGE });
   });
 
   // ---------------------------------------------------------------- écriture
@@ -214,6 +233,46 @@ export function chatRoutes({ db, hub = chatHub() }) {
       return res.status(206).set('Content-Range', `bytes ${a}-${b}/${n}`).send(data.subarray(a, b + 1));
     }
     res.send(data);
+  });
+
+  // Supprimer un message : son auteur, ou un administrateur (y compris les lignes d'information).
+  // Le message et sa pièce jointe disparaissent pour tout le monde.
+  r.delete('/conversations/:id/messages/:mid', async (req, res) => {
+    const c = await conv(req.params.id);
+    if (!(await canSee(c, req.user.id))) return res.status(404).json({ error: 'Conversation introuvable.' });
+    const m = await db.get('SELECT * FROM chat_messages WHERE id = ? AND conversation_id = ?', Number(req.params.mid) || 0, c.id);
+    if (!m) return res.status(404).json({ error: 'Message introuvable.' });
+    if (m.user_id !== req.user.id && req.user.role !== 'admin') return res.status(403).json({ error: 'Vous ne pouvez supprimer que vos propres messages.' });
+    await db.tx(async () => {
+      await db.run('DELETE FROM chat_messages WHERE id = ?', m.id);
+      if (m.file_id) await db.run('DELETE FROM chat_files WHERE id = ?', m.file_id);
+    });
+    const ids = await destinataires(c);
+    hub.send(ids, 'supprime', { conversationId: c.id, id: Number(m.id) });
+    for (const id of ids) hub.send([id], 'conversation', await view(c, id));
+    res.json({ ok: true });
+  });
+
+  // Réagir à un message (envoyé ou reçu) : le même emoji une seconde fois retire la réaction.
+  r.post('/conversations/:id/messages/:mid/reactions', async (req, res) => {
+    const c = await conv(req.params.id);
+    if (!(await canSee(c, req.user.id))) return res.status(404).json({ error: 'Conversation introuvable.' });
+    const m = await db.get('SELECT id FROM chat_messages WHERE id = ? AND conversation_id = ?', Number(req.params.mid) || 0, c.id);
+    if (!m) return res.status(404).json({ error: 'Message introuvable.' });
+    const emoji = String(req.body?.emoji ?? '').trim();
+    if (!emoji || emoji.length > 16 || !/\p{Extended_Pictographic}/u.test(emoji) || /[\p{L}\p{N}<>]/u.test(emoji.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '')))
+      return res.status(400).json({ error: 'Réaction invalide.' });
+    const mid = Number(m.id);
+    if (await db.get('SELECT 1 AS ok FROM chat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?', mid, req.user.id, emoji)) {
+      await db.run('DELETE FROM chat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?', mid, req.user.id, emoji);
+    } else {
+      const n = Number((await db.get('SELECT COUNT(*) AS n FROM chat_reactions WHERE message_id = ? AND user_id = ?', mid, req.user.id)).n);
+      if (n >= MAX_REACTIONS) return res.status(400).json({ error: `${MAX_REACTIONS} réactions au plus par message.` });
+      await db.run('INSERT INTO chat_reactions (message_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)', mid, req.user.id, emoji, now());
+    }
+    const reactions = (await reactionsOf([mid])).get(mid);
+    hub.send(await destinataires(c), 'reaction', { conversationId: c.id, id: mid, reactions });
+    res.json({ reactions });
   });
 
   // « En train d'écrire » : rien en base, juste un signal aux autres membres (le navigateur le renvoie toutes les 2–3 s).
@@ -309,6 +368,33 @@ export function chatRoutes({ db, hub = chatHub() }) {
     before.filter((id) => !now_.includes(id)).forEach((id) => hub.send([id], 'retire', { conversationId: c.id }));
     res.json({ conversation: now_.includes(req.user.id) ? await view(fresh, req.user.id) : null });
   });
+
+  // Image du groupe : une petite image carrée recadrée par le navigateur. Tout membre du groupe peut la changer.
+  r.get('/groupes/:id/photo', async (req, res) => {
+    const c = await conv(req.params.id);
+    if (!(await canSee(c, req.user.id))) return res.status(404).json({ error: 'Groupe introuvable.' });
+    const p = await db.get('SELECT mime, data FROM chat_photos WHERE conversation_id = ?', c.id);
+    if (!p) return res.status(404).json({ error: 'Pas d’image.' });
+    res.set({ 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }).type(p.mime).send(Buffer.from(p.data));
+  });
+  async function photoGroupe(req, res, image) {
+    const c = await conv(req.params.id);
+    if (!(await canSee(c, req.user.id)) || c.kind !== 'groupe') return res.status(404).json({ error: 'Groupe introuvable.' });
+    if (image) {
+      const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(image));
+      if (!m) return res.status(400).json({ error: 'Choisissez une image JPEG, PNG ou WebP.' });
+      const data = Buffer.from(m[2], 'base64');
+      if (!data.length || data.length > MAX_PHOTO) return res.status(400).json({ error: 'Image trop lourde (400 Ko au plus).' });
+      if (!PHOTOS[m[1]].every((b, i) => data[i] === b)) return res.status(400).json({ error: 'Ce fichier n’est pas une image valide.' });
+      await db.run(`INSERT INTO chat_photos (conversation_id, mime, data, updated_at) VALUES (?, ?, ?, ?)
+                  ON CONFLICT(conversation_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = excluded.updated_at`, c.id, m[1], data, now());
+    } else await db.run('DELETE FROM chat_photos WHERE conversation_id = ?', c.id);
+    await post(c, null, image ? `${req.user.name} a changé l’image du groupe` : `${req.user.name} a retiré l’image du groupe`, 'info');
+    await announce(c);
+    res.json({ conversation: await view(c, req.user.id) });
+  }
+  r.put('/groupes/:id/photo', (req, res, next) => photoGroupe(req, res, req.body?.image || '').catch(next));
+  r.delete('/groupes/:id/photo', (req, res, next) => photoGroupe(req, res, null).catch(next));
 
   // ---------------------------------------------------------------- visio
   r.post('/conversations/:id/visio', async (req, res) => {

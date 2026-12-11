@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "langue": "node scripts/langue.mjs",
     "start": "node --experimental-sqlite --disable-warning=ExperimentalWarning server/src/index.js",
     "dev": "node --experimental-sqlite --disable-warning=ExperimentalWarning --watch-path=server/src server/src/index.js --dev",
     "test": "node --experimental-sqlite --disable-warning=ExperimentalWarning --test \"server/test/*.test.js\"",
@@ -18,7 +19,11 @@
     "build:verre": "node scripts/build-verre.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.135.0",
     "express": "^5.2.1",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "nodemailer": "^10.1.1",
     "pg": "^8.13.1"
   },
   "devDependencies": {

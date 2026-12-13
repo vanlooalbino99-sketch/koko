@@ -258,6 +258,48 @@
       radial-gradient(60% 40% at 50% 0%, rgb(243 241 255 / 0.9), transparent 75%),
       #fbfbfe;
   }
+  /* Photos d'équipes de l'accroche : images de fond (téléchargées seulement là où elles s'affichent), fondues
+     dans le fond clair vers le centre et vers le bas. Fichiers versionnés dans public/hero/v1. */
+  .bs-hero-team {
+    background-repeat: no-repeat;
+    background-size: cover;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+  .bs-hero-team-left {
+    background-position: 0% 10%;
+    background-image: url('/hero/v1/equipe-gauche-640.webp');
+    background-image: image-set(url('/hero/v1/equipe-gauche-640.webp') 1x, url('/hero/v1/equipe-gauche-1000.webp') 2x);
+    -webkit-mask-image: linear-gradient(to right, #000 40%, transparent 97%), linear-gradient(to bottom, #000 50%, transparent 97%);
+    mask-image: linear-gradient(to right, #000 40%, transparent 97%), linear-gradient(to bottom, #000 50%, transparent 97%);
+  }
+  .bs-hero-team-right {
+    background-position: 100% 10%;
+    background-image: url('/hero/v1/equipe-droite-640.webp');
+    background-image: image-set(url('/hero/v1/equipe-droite-640.webp') 1x, url('/hero/v1/equipe-droite-1000.webp') 2x);
+    -webkit-mask-image: linear-gradient(to left, #000 40%, transparent 97%), linear-gradient(to bottom, #000 50%, transparent 97%);
+    mask-image: linear-gradient(to left, #000 40%, transparent 97%), linear-gradient(to bottom, #000 50%, transparent 97%);
+  }
+  /* Bande du téléphone et de la tablette : les deux photos se chevauchent au centre, sans couture visible. */
+  .bs-hero-band-left {
+    -webkit-mask-image: linear-gradient(to right, #000 74%, transparent 100%), linear-gradient(to bottom, #000 42%, transparent 96%);
+    mask-image: linear-gradient(to right, #000 74%, transparent 100%), linear-gradient(to bottom, #000 42%, transparent 96%);
+  }
+  .bs-hero-band-right {
+    -webkit-mask-image: linear-gradient(to left, #000 74%, transparent 100%), linear-gradient(to bottom, #000 42%, transparent 96%);
+    mask-image: linear-gradient(to left, #000 74%, transparent 100%), linear-gradient(to bottom, #000 42%, transparent 96%);
+  }
+  @media (min-width: 640px) {
+    .bs-hero-team-left {
+      background-image: image-set(url('/hero/v1/equipe-gauche-1000.webp') 1x, url('/hero/v1/equipe-gauche-1400.webp') 2x);
+    }
+    .bs-hero-team-right {
+      background-image: image-set(url('/hero/v1/equipe-droite-1000.webp') 1x, url('/hero/v1/equipe-droite-1400.webp') 2x);
+    }
+  }
+  .bs-hero-veil {
+    background: radial-gradient(36% 40% at 50% 46%, rgb(251 251 254 / 0.9), rgb(251 251 254 / 0.55) 60%, transparent 100%);
+  }
   .bs-arc {
     position: absolute;
     left: 50%;

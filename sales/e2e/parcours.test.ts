@@ -23,6 +23,7 @@ import { getPlayableVersion, listScenarios } from '../lib/scenarios/service.ts';
 
 const PORT = 3000 + Math.floor(Math.random() * 1000) + 400;
 const BASE = `http://127.0.0.1:${PORT}`;
+const ANALYTICS_KEY = 'cle-crm-de-test-' + 'x'.repeat(24);
 const SHOTS = process.env.BS_SHOTS;
 const dataDir = mkdtempSync(join(tmpdir(), 'bs-sales-e2e-'));
 let server: ChildProcess;
@@ -354,6 +355,9 @@ before(async () => {
       ANTHROPIC_BASE_URL: `http://127.0.0.1:${MOCK_PORT}`,
       ANALYSIS_MODEL: '',
       BS_PREVIEW: '1',
+      // Suivi des visites : clé de lecture du CRM, et Chromium sans écran compté comme un visiteur.
+      ANALYTICS_API_KEY: ANALYTICS_KEY,
+      ANALYTICS_TRACK_HEADLESS: '1',
     },
     stdio: ['ignore', 'ignore', 'pipe'],
     detached: true,
@@ -1369,4 +1373,54 @@ test('pages légales : liens du pied de page et de l\'inscription, texte anglais
   }
   assert.deepEqual(errors, [], 'aucune erreur JavaScript');
   await context.close();
+});
+
+test('visites suivies pour le CRM : visiteur en direct, compte reconnu après inscription, historique, clé exigée', async () => {
+  const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 860 } });
+  context.setDefaultTimeout(20_000);
+  const page = await context.newPage();
+  lastPage = page;
+  const read = async (query: string, key: string | null = ANALYTICS_KEY) => {
+    const res = await page.request.get(`${BASE}/api/analytics?${query}`, { headers: key ? { authorization: `Bearer ${key}` } : {} });
+    return { status: res.status(), body: res.status() === 200 ? await res.json() : null };
+  };
+  assert.equal((await read('view=live', null)).status, 401);
+  assert.equal((await read('view=live', 'mauvaise-cle-' + 'y'.repeat(24))).status, 401);
+
+  const email = `visites.${Date.now()}@example.com`;
+  await page.goto(`${BASE}/?utm_source=linkedin&utm_campaign=lancement`);
+  await page.getByRole('link', { name: 'Explorer la plateforme' }).waitFor();
+  await page.waitForTimeout(1200);
+  await signUp(page, 'Inès Visiteuse', email);
+  await page.waitForTimeout(1200);
+
+  const live = await read('view=live');
+  assert.equal(live.status, 200);
+  const me = live.body.visitors.find((v: { user: { email: string } | null }) => v.user?.email === email);
+  assert.ok(me, 'la personne inscrite apparaît en direct avec son compte');
+  assert.equal(me.user.name, 'Inès Visiteuse');
+  assert.equal(me.path, '/onboarding');
+  assert.equal(me.source, 'Linkedin');
+  assert.ok(me.sessionPages >= 3);
+
+  const hist = await read(`view=person&key=${me.user.id}`);
+  assert.equal(hist.status, 200);
+  const paths = hist.body.views.map((v: { path: string }) => v.path);
+  assert.ok(paths.includes('/') && paths.includes('/signup') && paths.includes('/onboarding'), paths.join(', '));
+  // Pages vues avant l'inscription : rattachées au compte, marquées anonymes.
+  assert.ok(hist.body.views.some((v: { path: string; anonymous: boolean }) => v.path === '/' && v.anonymous));
+  assert.ok(!JSON.stringify(hist.body).includes('127.0.0.1'), 'aucune adresse IP renvoyée');
+
+  const o = await read('view=overview&days=1&tz=Europe/Paris');
+  assert.ok(o.body.totals.visitors >= 1 && o.body.totals.signups >= 1);
+  assert.ok(o.body.sources.some((s: { source: string }) => s.source === 'Linkedin'));
+  const ppl = await read(`view=people&q=${encodeURIComponent('Inès')}`);
+  assert.equal(ppl.body.people[0].key, me.user.id);
+
+  // Onglet fermé : la personne quitte la liste « en ce moment ».
+  await context.close();
+  await new Promise((r) => setTimeout(r, 800));
+  const res = await fetch(`${BASE}/api/analytics?view=live`, { headers: { authorization: `Bearer ${ANALYTICS_KEY}` } });
+  const after = await res.json();
+  assert.ok(!after.visitors.some((v: { user: { email: string } | null }) => v.user?.email === email));
 });

@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -505,6 +506,69 @@ export const demoAudio = pgTable('demo_audio', {
   audio: bytes('audio').notNull(),
   createdAt: createdAt(),
 });
+
+// Visites du site (suivi « en direct » consulté depuis le CRM, lib/analytics). Un visiteur = un navigateur, repéré par
+// un identifiant aléatoire gardé dans son stockage local (13 mois au plus). Aucune adresse IP n'est enregistrée :
+// seulement le pays, la région et la ville qu'elle indique, et le centre approximatif de cette ville.
+export const siteVisitors = pgTable(
+  'site_visitors',
+  {
+    id: text('id').primaryKey(),
+    // Compte connecté lors de la dernière visite (null : visiteur anonyme). Gardé si le compte se déconnecte.
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    // Onglet fermé ou caché : le visiteur sort aussitôt de la liste « en ce moment ».
+    away: boolean('away').notNull().default(false),
+    currentPath: text('current_path').notNull().default('/'),
+    currentTitle: text('current_title'),
+    currentSession: text('current_session'),
+    sessionStartedAt: timestamp('session_started_at', { withTimezone: true }),
+    country: text('country'),
+    region: text('region'),
+    city: text('city'),
+    lat: doublePrecision('lat'),
+    lon: doublePrecision('lon'),
+    device: text('device'),
+    browser: text('browser'),
+    os: text('os'),
+    language: text('language'),
+    // Source de la toute première visite (moteur de recherche, réseau social, site, campagne…) et page d'arrivée.
+    firstSource: text('first_source'),
+    firstPath: text('first_path'),
+    sessions: integer('sessions').notNull().default(0),
+    pageviews: integer('pageviews').notNull().default(0),
+    demo: boolean('demo').notNull().default(false),
+  },
+  (t) => [index('site_visitors_last_seen_idx').on(t.lastSeenAt), index('site_visitors_user_idx').on(t.userId)],
+);
+
+export const sitePageviews = pgTable(
+  'site_pageviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    visitorId: text('visitor_id')
+      .notNull()
+      .references(() => siteVisitors.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id').notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    path: text('path').notNull(),
+    title: text('title'),
+    // Source de la visite : renseignée sur la première page de chaque visite seulement.
+    source: text('source'),
+    campaign: text('campaign'),
+    country: text('country'),
+    city: text('city'),
+    // Temps passé sur la page, mis à jour par les signaux de présence.
+    durationS: integer('duration_s').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('site_pageviews_created_idx').on(t.createdAt),
+    index('site_pageviews_visitor_idx').on(t.visitorId, t.createdAt),
+    index('site_pageviews_user_idx').on(t.userId),
+  ],
+);
 
 export type User = typeof users.$inferSelect;
 export type Organization = typeof organizations.$inferSelect;

@@ -273,10 +273,10 @@
       // Rappel : un client n'apparaît sous son nom que s'il a accepté le suivi dans l'application.
       var note = '<p class="bsv-nownote">' + ic('user-check', 13) + '<span>Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application.</span></p>';
       if (!L) { el.innerHTML = head + '<div class="bsv-skel"></div><div class="bsv-skel"></div><div class="bsv-skel"></div>'; return; }
-      if (!L.visitors.length) { el.innerHTML = head + '<div class="bsv-empty">' + ic('moon', 22) + '<p>Personne sur le SaaS pour l’instant.</p><small>Chaque visiteur apparaît ici quelques secondes après son arrivée.</small></div>' + note; return; }
+      if (!L.visitors.length) { el.innerHTML = head + note + '<div class="bsv-empty">' + ic('moon', 22) + '<p>Personne sur le SaaS pour l’instant.</p><small>Chaque visiteur apparaît ici quelques secondes après son arrivée.</small></div>'; return; }
       var now = Date.parse(L.at);
       var list = L.visitors.slice().sort(function (a, b) { return (b.user ? 1 : 0) - (a.user ? 1 : 0) || Date.parse(b.sessionStartedAt) - Date.parse(a.sessionStartedAt); });
-      el.innerHTML = head + '<div class="bsv-nowlist">' + list.slice(0, 60).map(function (v) {
+      el.innerHTML = head + note + '<div class="bsv-nowlist">' + list.slice(0, 60).map(function (v) {
         var key = v.user ? v.user.id : v.id;
         return '<button type="button" class="bsv-nowit" data-key="' + esc(key) + '">' + avatar(v.user, v.id, 38) +
           '<span class="bsv-nowtx"><b>' + esc(v.user ? v.user.name : anonNom(v.id)) + (v.demo ? ' <em class="bsv-tag">démo</em>' : '') + (v.user && v.user.plan && v.user.plan !== 'free' ? ' <em class="bsv-tag plan">' + esc(PLANS[v.user.plan] || v.user.plan) + '</em>' : '') + '</b>' +
@@ -284,7 +284,7 @@
           '<small>' + (v.country ? drapeau(v.country) + ' ' : '') + esc(lieu(v)) + ' · ' + ic(DEVICE_IC[v.device] || 'monitor', 11) + ' ' + esc(DEVICES[v.device] || '') + '</small>' +
           '<small>depuis ' + depuis(v.sessionStartedAt, now) + ' · ' + v.sessionPages + ' page' + (v.sessionPages > 1 ? 's' : '') + (v.source ? ' · ' + esc(v.source) : '') + (v.sessions > 1 ? ' · ' + v.sessions + 'ᵉ visite' : ' · 1ʳᵉ visite') + '</small></span>' +
           '<span class="bsv-dot" style="background:' + (v.user ? COL.membre : COL.anonyme) + '"></span></button>';
-      }).join('') + '</div>' + note;
+      }).join('') + '</div>';
     }
     function barres(titre, icone, items, label, val, sub) {
       var max = Math.max(1, items.reduce(function (m, x) { return Math.max(m, val(x)); }, 0));
@@ -580,7 +580,7 @@
     '.bsv-livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgb(16 185 129/.2);vertical-align:1px}',
     '.bsv-moreb{display:flex;justify-content:center;padding:10px 0 4px}',
     '.bsv-foot{margin:0;font-size:11.5px;color:var(--text-2)}',
-    '.bsv-nownote{display:flex;gap:7px;align-items:flex-start;margin:12px 0 0;padding-top:11px;border-top:1px solid var(--border);font-size:12px;line-height:1.45;color:var(--text-2)}',
+    '.bsv-nownote{display:flex;gap:7px;align-items:flex-start;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.45;color:var(--text-2)}',
     '.bsv-nownote svg{flex:none;margin-top:1px;color:' + COL.membre + '}',
     '.bsv-foot a{color:inherit}',
     'html.bsv-noscroll{overflow:hidden}',

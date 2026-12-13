@@ -29,6 +29,7 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      # Voix off de la Formation par ElevenLabs (facultatif ; la clé peut aussi être collée dans Formations).
+      # ElevenLabs : voix off de la Formation et voix réalistes des Simulations IA (facultatif ; la clé peut aussi
+      # être collée dans Formations ou dans Simulations IA, et celle collée dans le CRM passe avant celle-ci).
       - key: ELEVENLABS_API_KEY
         sync: false

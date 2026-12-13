@@ -107,7 +107,7 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   await page.waitForFunction(() => /42/.test(document.querySelector('.bsv-kpis').textContent));
   const kpis = await page.textContent('.bsv-kpis');
   assert.match(kpis, /3\s*en ligne maintenant/);
-  assert.match(kpis, /1\s*comptes connectés/);
+  assert.match(kpis, /1\s*clients identifiés/);
   assert.match(kpis, /133\s*pages vues/);
   assert.match(kpis, /4\s*inscriptions/);
   // Liste « En ce moment » : le compte connecté d'abord, avec sa page, son lieu et sa source.
@@ -118,6 +118,8 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   assert.match(first, /LinkedIn/);
   assert.equal(await page.locator('.bsv-nowit').count(), 3);
   assert.match(await page.textContent('.bsv-now'), /Visiteur anonyme/);
+  // Rappel : le nom n'apparaît qu'avec l'accord du client, donné dans l'application.
+  assert.match(await page.textContent('.bsv-now'), /Nom affiché seulement pour les clients qui ont accepté le suivi/);
   assert.match(await page.textContent('.bsv-status'), /En direct/);
   assert.match(await page.textContent('.bsv-tops'), /Google/);
   assert.match(await page.textContent('.bsv-tops'), /France/);

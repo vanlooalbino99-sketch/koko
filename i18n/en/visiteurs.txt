@@ -7,11 +7,11 @@ Aujourd’hui ⇒ Today
 30 jours ⇒ 30 days
 En ce moment ⇒ Right now
 Sur la période ⇒ Over the period
-Comptes connectés ⇒ Signed-in accounts
+Clients identifiés ⇒ Identified customers
 Visiteurs anonymes ⇒ Anonymous visitors
 Visiteur anonyme ⇒ Anonymous visitor
 en ligne maintenant ⇒ online now
-comptes connectés ⇒ signed-in accounts
+clients identifiés ⇒ identified customers
 pages vues ⇒ page views
 inscriptions ⇒ sign-ups
 visiteurs revenus ⇒ returning visitors
@@ -56,3 +56,5 @@ Les chiffres arrivent tout seuls dès qu’il répond. ⇒ Figures will appear a
 Personne sur le site en ce moment : la carte s’allume dès qu’un visiteur arrive. ⇒ Nobody on the site right now: the map lights up as soon as a visitor arrives.
 Aucune visite localisée sur la période. ⇒ No located visits in this period.
 Disponible dans la version équipe (serveur Blackstart) : qui visite votre SaaS en ce moment, d’où, et tout son parcours. ⇒ Available in the team version (Blackstart server): who is visiting your SaaS right now, from where, and their whole journey.
+Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application. ⇒ Names are shown only for customers who accepted tracking in the application.
+Les navigateurs qui refusent le suivi (Global Privacy Control) ne sont pas comptés, sauf ceux des clients qui l’ont accepté dans l’application. ⇒ Browsers that refuse tracking (Global Privacy Control) are not counted, except those of customers who accepted it in the application.

@@ -22,12 +22,18 @@ before(async () => {
 after(async () => { await browser?.close(); hub?.close(); server?.close(); await db?.close(); rmSync(dir, { recursive: true, force: true }); });
 
 // La page se redessine quand le serveur renvoie sa copie fusionnée des données de démo (quelques secondes après
-// « Charger la démo », plus tard sur une machine lente) : une info-bulle ou un menu ouvert juste avant disparaît.
-// On refait alors le geste (trois fois au plus).
+// « Charger la démo », plus tard sur une machine lente) : une info-bulle ou un menu ouvert juste avant disparaît,
+// et un élément visé pendant le geste peut être remplacé (« not attached to the DOM »). On refait alors le geste
+// (trois fois au plus).
 async function jusqua(page, geste, selecteur) {
   for (let essai = 1; ; essai++) {
-    await geste();
-    try { await page.waitForSelector(selecteur, { timeout: 5000 }); return; } catch (e) { if (essai === 3) throw e; }
+    try {
+      await geste();
+      await page.waitForSelector(selecteur, { timeout: 5000 });
+      return;
+    } catch (e) {
+      if (essai === 3) throw e;
+    }
   }
 }
 

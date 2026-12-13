@@ -1,13 +1,14 @@
 /* Blackstart CRM : rubrique « Visiteurs en direct » (menu › Analyse).
  *
  * Les visites du SaaS (AI Closer Pro, service blackstart-sales), à la manière de la vue « en direct » de Shopify :
- * - combien de personnes sont sur le site en ce moment, qui (compte connecté : nom, e-mail, espace, forfait ;
- *   sinon visiteur anonyme), où (pays, ville, sur la carte), sur quelle page, depuis quand et d'où elles viennent ;
+ * - combien de personnes sont sur le site en ce moment, qui (client identifié : nom, e-mail, espace, forfait, s'il a
+ *   accepté le suivi dans l'application ; sinon visiteur anonyme), où (pays, ville, sur la carte), sur quelle page,
+ *   depuis quand et d'où elles viennent ;
  * - les chiffres de la période (aujourd'hui, 7 ou 30 jours) : visiteurs, pages vues, inscriptions, pages, sources,
  *   pays, appareils ;
- * - la traçabilité de chaque personne : ses visites page par page (un compte : ses pages connecté ; les pages vues
- *   avant la connexion restent anonymes, règle de la CNIL pour la mesure d'audience), et l'ajout en un clic aux
- *   prospects du CRM.
+ * - la traçabilité de chaque personne : ses visites page par page (un client : ses pages vues connecté depuis son
+ *   accord ; les pages d'avant restent anonymes, règle de la CNIL pour la mesure d'audience ; s'il retire son accord,
+ *   le SaaS efface cet historique), et l'ajout en un clic aux prospects du CRM.
  * Les données restent dans le SaaS : le serveur du CRM les lit à la demande (server/src/routes/visiteurs.js), avec
  * la clé SAAS_ANALYTICS_KEY. Mise à jour toutes les 10 secondes, sans animation en boucle.
  */
@@ -161,7 +162,7 @@
       '<div class="card bsv-mapcard"><canvas class="bsv-canvas" aria-label="Carte des visiteurs : glissez pour déplacer, molette pour zoomer"></canvas><div class="bsv-tip" hidden></div>' +
       '<div class="bsv-maptop"><div class="bsv-mapmode" role="group" aria-label="Visiteurs affichés"><button type="button" data-carte="live">En ce moment</button><button type="button" data-carte="periode">Sur la période</button></div>' +
       '<div class="bsv-maptools"><button type="button" data-z="1.6" title="Zoomer" aria-label="Zoomer">+</button><button type="button" data-z="0.62" title="Dézoomer" aria-label="Dézoomer">−</button><button type="button" data-act="cadrer" title="Cadrer sur les visiteurs" aria-label="Cadrer sur les visiteurs">' + ic('target', 15) + '</button><button type="button" data-act="monde" title="Monde entier" aria-label="Monde entier">' + ic('globe', 15) + '</button></div></div>' +
-      '<div class="bsv-legend"><span><i style="background:' + COL.membre + '"></i>Comptes connectés</span><span><i style="background:' + COL.anonyme + '"></i>Visiteurs anonymes</span></div><div class="bsv-mapempty" hidden></div></div>' +
+      '<div class="bsv-legend"><span><i style="background:' + COL.membre + '"></i>Clients identifiés</span><span><i style="background:' + COL.anonyme + '"></i>Visiteurs anonymes</span></div><div class="bsv-mapempty" hidden></div></div>' +
       '<section class="card bsv-card bsv-chart"></section>' +
       '<div class="bsv-tops"></div>' +
       '</div><aside class="bsv-side"><section class="card bsv-card bsv-now"></section></aside></div>' +
@@ -170,7 +171,7 @@
       '<div role="tablist" class="segmented bsv-kind">' + [['all', 'Tous'], ['members', 'Comptes'], ['anonymous', 'Anonymes']].map(function (k) {
         return '<button type="button" role="tab" class="seg" data-kind="' + k[0] + '"><span>' + k[1] + '</span></button>';
       }).join('') + '</div></div></div><div class="bsv-plist"></div></section>' +
-      '<p class="bsv-foot">Localisation à la ville près d’après l’adresse IP (base <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>), jamais l’adresse elle-même. Les visiteurs qui refusent le suivi (Global Privacy Control) ne sont pas comptés tant qu’ils ne sont pas connectés.</p>';
+      '<p class="bsv-foot">Localisation à la ville près d’après l’adresse IP (base <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>), jamais l’adresse elle-même. <span>Les navigateurs qui refusent le suivi (Global Privacy Control) ne sont pas comptés, sauf ceux des clients qui l’ont accepté dans l’application.</span></p>';
     // Tiroir du parcours : posé sur la page entière (hors du contenu, qui peut être transformé ou flouté).
     var drawer = document.createElement('div');
     drawer.className = 'bsv-drawer'; drawer.hidden = true;
@@ -195,7 +196,7 @@
         var g = by[k] || (by[k] = { key: 'l:' + k, lon: v.lon, lat: v.lat, n: 0, clients: 0, name: v.city || pays(v.country), items: [] });
         g.n++; if (v.user) g.clients++; g.items.push(v);
       });
-      return Object.keys(by).map(function (k) { var g = by[k]; g.sub = g.n + ' en ce moment' + (g.clients ? ' · ' + g.clients + ' connecté' + (g.clients > 1 ? 's' : '') : ''); return g; });
+      return Object.keys(by).map(function (k) { var g = by[k]; g.sub = g.n + ' en ce moment' + (g.clients ? ' · ' + g.clients + ' identifié' + (g.clients > 1 ? 's' : '') : ''); return g; });
     }
     function showTip(c, mx, my) {
       if (!c) { tip.hidden = true; return; }
@@ -256,7 +257,7 @@
       var L = ui.live, T = ui.ov && ui.ov.totals, per = ui.periode === 1 ? 'aujourd’hui' : 'sur ' + ui.periode + ' jours';
       var k = [
         ['radar', L ? L.total : '–', 'en ligne maintenant', 'live'],
-        ['user-check', L ? L.loggedIn : '–', 'comptes connectés', 'green'],
+        ['user-check', L ? L.loggedIn : '–', 'clients identifiés', 'green'],
         ['users', T ? n(T.visitors) : '–', 'visiteurs ' + per, ''],
         ['file-text', T ? n(T.pageviews) : '–', 'pages vues', ''],
         ['user-plus', T ? n(T.signups) : '–', 'inscriptions', 'amber'],
@@ -269,8 +270,10 @@
     function rendreMaintenant() {
       var L = ui.live, el = $('.bsv-now');
       var head = '<h3>' + ic('radio', 15) + ' En ce moment<span class="bsv-h3s">' + (L ? L.total + ' personne' + (L.total > 1 ? 's' : '') : '') + '</span></h3>';
+      // Rappel : un client n'apparaît sous son nom que s'il a accepté le suivi dans l'application.
+      var note = '<p class="bsv-nownote">' + ic('user-check', 13) + '<span>Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application.</span></p>';
       if (!L) { el.innerHTML = head + '<div class="bsv-skel"></div><div class="bsv-skel"></div><div class="bsv-skel"></div>'; return; }
-      if (!L.visitors.length) { el.innerHTML = head + '<div class="bsv-empty">' + ic('moon', 22) + '<p>Personne sur le SaaS pour l’instant.</p><small>Chaque visiteur apparaît ici quelques secondes après son arrivée.</small></div>'; return; }
+      if (!L.visitors.length) { el.innerHTML = head + '<div class="bsv-empty">' + ic('moon', 22) + '<p>Personne sur le SaaS pour l’instant.</p><small>Chaque visiteur apparaît ici quelques secondes après son arrivée.</small></div>' + note; return; }
       var now = Date.parse(L.at);
       var list = L.visitors.slice().sort(function (a, b) { return (b.user ? 1 : 0) - (a.user ? 1 : 0) || Date.parse(b.sessionStartedAt) - Date.parse(a.sessionStartedAt); });
       el.innerHTML = head + '<div class="bsv-nowlist">' + list.slice(0, 60).map(function (v) {
@@ -281,7 +284,7 @@
           '<small>' + (v.country ? drapeau(v.country) + ' ' : '') + esc(lieu(v)) + ' · ' + ic(DEVICE_IC[v.device] || 'monitor', 11) + ' ' + esc(DEVICES[v.device] || '') + '</small>' +
           '<small>depuis ' + depuis(v.sessionStartedAt, now) + ' · ' + v.sessionPages + ' page' + (v.sessionPages > 1 ? 's' : '') + (v.source ? ' · ' + esc(v.source) : '') + (v.sessions > 1 ? ' · ' + v.sessions + 'ᵉ visite' : ' · 1ʳᵉ visite') + '</small></span>' +
           '<span class="bsv-dot" style="background:' + (v.user ? COL.membre : COL.anonyme) + '"></span></button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' + note;
     }
     function barres(titre, icone, items, label, val, sub) {
       var max = Math.max(1, items.reduce(function (m, x) { return Math.max(m, val(x)); }, 0));
@@ -538,7 +541,7 @@
     '.bsv-chart{padding-bottom:30px}',
     '.bsv-cols.in .bsv-col i{animation:bsvGrow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*18ms);transform-origin:bottom}',
     '.bsv-now{padding-bottom:8px}',
-    '.bsv-nowlist{display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 170px);overflow:auto;margin:0 -8px;padding:0 4px}',
+    '.bsv-nowlist{display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 230px);overflow:auto;margin:0 -8px;padding:0 4px}',
     '.bsv-nowit{display:flex;align-items:flex-start;gap:11px;width:100%;padding:10px 8px;border:0;border-radius:12px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}',
     '.bsv-nowit:hover{background:rgb(37 99 235/.06)}',
     '.bsv-nowtx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}',
@@ -577,6 +580,8 @@
     '.bsv-livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgb(16 185 129/.2);vertical-align:1px}',
     '.bsv-moreb{display:flex;justify-content:center;padding:10px 0 4px}',
     '.bsv-foot{margin:0;font-size:11.5px;color:var(--text-2)}',
+    '.bsv-nownote{display:flex;gap:7px;align-items:flex-start;margin:12px 0 0;padding-top:11px;border-top:1px solid var(--border);font-size:12px;line-height:1.45;color:var(--text-2)}',
+    '.bsv-nownote svg{flex:none;margin-top:1px;color:' + COL.membre + '}',
     '.bsv-foot a{color:inherit}',
     'html.bsv-noscroll{overflow:hidden}',
     '.bsv-drawer{position:fixed;inset:0;z-index:2000}',

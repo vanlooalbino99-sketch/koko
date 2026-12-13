@@ -41,7 +41,7 @@ CREATE TABLE "site_visitors" (
 --> statement-breakpoint
 ALTER TABLE "site_pageviews" ADD CONSTRAINT "site_pageviews_visitor_id_site_visitors_id_fk" FOREIGN KEY ("visitor_id") REFERENCES "public"."site_visitors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "site_pageviews" ADD CONSTRAINT "site_pageviews_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "site_visitors" ADD CONSTRAINT "site_visitors_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "site_visitors" ADD CONSTRAINT "site_visitors_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "site_pageviews_created_idx" ON "site_pageviews" USING btree ("created_at");--> statement-breakpoint
 CREATE INDEX "site_pageviews_visitor_idx" ON "site_pageviews" USING btree ("visitor_id","created_at");--> statement-breakpoint
 CREATE INDEX "site_pageviews_user_idx" ON "site_pageviews" USING btree ("user_id");--> statement-breakpoint

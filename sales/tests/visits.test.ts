@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import type { Db } from '../lib/db/client.ts';
-import { recordSignal, purgeOldVisits, type Signal, type SignalContext } from '../lib/analytics/collect.ts';
+import { accountVisitorId, recordSignal, purgeOldVisits, type Signal, type SignalContext } from '../lib/analytics/collect.ts';
 import { isPublicIp, locateIp } from '../lib/analytics/geo.ts';
 import { checkAnalyticsKey, analyticsKeyStatus } from '../lib/analytics/key.ts';
 import { ipBytes, Mmdb } from '../lib/analytics/mmdb.ts';
 import { liveVisitors, overview, people, person, validTimeZone } from '../lib/analytics/report.ts';
 import { cleanPath, cleanTitle, isBot, parseUserAgent, sourceOf } from '../lib/analytics/ua.ts';
+import { eq } from 'drizzle-orm';
+import { users } from '../lib/db/schema.ts';
 import { newUser, testDb } from './helpers.ts';
 
 let db: Db;
@@ -100,13 +102,16 @@ test('visites : présence en direct, compte connecté, historique et chiffres', 
   const { auth } = await newUser(db, 'Nadia');
 
   // Un visiteur anonyme arrive de Google à Paris, puis lit les offres.
-  assert.equal(await recordSignal(db, sig({ e: 'view', v: anon, s: 'sessionA1', p: '/', t: 'AI Closer Pro', r: 'https://www.google.com/' }), ctx({ now: t0 })), 'recorded');
+  assert.equal(await recordSignal(db, sig({ e: 'view', v: anon, s: 'sessionA1', p: '/', t: 'AI Closer Pro', r: 'https://www.google.com/', f: true }), ctx({ now: t0 })), 'recorded');
   await recordSignal(db, sig({ e: 'view', v: anon, s: 'sessionA1', p: '/pricing', t: 'Offres · AI Closer Pro' }), ctx({ now: new Date(t0.getTime() + 20_000) }));
   // Une cliente, sur iPhone à Nairobi : anonyme d'abord (LinkedIn), puis connectée.
-  await recordSignal(db, sig({ e: 'view', v: vid, s: 'sessionB1', p: '/', r: 'https://lnkd.in/x' }), ctx({ now: t0, userAgent: IPHONE, geo: NAIROBI }));
+  await recordSignal(db, sig({ e: 'view', v: vid, s: 'sessionB1', p: '/', r: 'https://lnkd.in/x', f: true }), ctx({ now: t0, userAgent: IPHONE, geo: NAIROBI }));
   await recordSignal(db, sig({ e: 'view', v: vid, s: 'sessionB1', p: '/dashboard', t: 'Tableau de bord · AI Closer Pro' }), ctx({ now: new Date(t0.getTime() + 30_000), userAgent: IPHONE, geo: NAIROBI, userId: auth.user.id }));
-  await recordSignal(db, sig({ e: 'ping', v: vid, s: 'sessionB1', p: '/dashboard' }), ctx({ now: new Date(t0.getTime() + 55_000), userId: auth.user.id, userAgent: IPHONE, geo: NAIROBI }));
+  await recordSignal(db, sig({ e: 'view', v: vid, s: 'sessionB1', p: '/scenarios', t: 'Scénarios · AI Closer Pro' }), ctx({ now: new Date(t0.getTime() + 40_000), userAgent: IPHONE, geo: NAIROBI, userId: auth.user.id }));
+  await recordSignal(db, sig({ e: 'ping', v: vid, s: 'sessionB1', p: '/scenarios' }), ctx({ now: new Date(t0.getTime() + 55_000), userId: auth.user.id, userAgent: IPHONE, geo: NAIROBI }));
 
+  // En direct : l'anonyme de Paris et la cliente connectée. Le même iPhone, encore anonyme juste avant la connexion,
+  // n'est pas compté deux fois.
   const live = await liveVisitors(db, new Date(t0.getTime() + 60_000));
   assert.equal(live.total, 2);
   assert.equal(live.loggedIn, 1);
@@ -115,9 +120,10 @@ test('visites : présence en direct, compte connecté, historique et chiffres', 
   assert.equal(nadia.user!.email, auth.user.email);
   assert.equal(nadia.city, 'Nairobi');
   assert.equal(nadia.device, 'mobile');
-  assert.equal(nadia.path, '/dashboard');
-  assert.equal(nadia.title, 'Tableau de bord');
-  assert.equal(nadia.source, 'LinkedIn');
+  assert.equal(nadia.path, '/scenarios');
+  assert.equal(nadia.title, 'Scénarios');
+  // Visite du compte commencée par une navigation interne : provenance inconnue, pas « accès direct ».
+  assert.equal(nadia.source, null);
   assert.equal(nadia.sessionPages, 2);
   const anonLive = live.visitors.find((v) => !v.user)!;
   assert.equal(anonLive.source, 'Google');
@@ -128,43 +134,54 @@ test('visites : présence en direct, compte connecté, historique et chiffres', 
   assert.equal((await liveVisitors(db, new Date(t0.getTime() + 62_000))).total, 1);
   assert.equal((await liveVisitors(db, new Date(t0.getTime() + 200_000))).total, 0);
 
-  // Historique de la cliente : la page vue avant la connexion est rattachée à son compte.
+  // Historique de la cliente : seulement ses pages connectée ; la page vue avant la connexion reste anonyme
+  // (mesure d'audience jamais recoupée avec un compte).
   const hist = await person(db, auth.user.id);
   assert.ok(hist);
   assert.equal(hist.user!.name, 'Nadia');
   assert.equal(hist.devices.length, 1);
-  assert.equal(hist.devices[0].firstSource, 'LinkedIn');
-  assert.equal(hist.views.length, 2);
-  assert.equal(hist.views[0].path, '/dashboard');
-  assert.equal(hist.views[1].anonymous, true);
-  // Durée de la page d'accueil : jusqu'à la page suivante (30 s) ; du tableau de bord : jusqu'au dernier signal.
-  assert.equal(hist.views[1].seconds, 30);
-  assert.equal(hist.views[0].seconds, 25);
-  // L'anonyme, par l'identifiant de son navigateur.
+  assert.equal(hist.devices[0].id, accountVisitorId(auth.user.id, IPHONE));
+  assert.ok(!hist.devices.some((d) => d.id === vid));
+  assert.equal(hist.devices[0].firstSource, null);
+  assert.deepEqual(hist.views.map((v) => v.path), ['/scenarios', '/dashboard']);
+  assert.ok(hist.views.every((v) => !v.anonymous));
+  // Durée du tableau de bord : jusqu'à la page suivante (10 s) ; des scénarios : jusqu'au dernier signal.
+  assert.equal(hist.views[1].seconds, 10);
+  assert.equal(hist.views[0].seconds, 15);
+  // Les anonymes, par l'identifiant de leur navigateur : l'iPhone garde sa page d'accueil et sa source LinkedIn.
   const anonHist = await person(db, anon);
   assert.equal(anonHist!.user, null);
   assert.equal(anonHist!.views.length, 2);
+  const iphone = await person(db, vid);
+  assert.equal(iphone!.user, null);
+  assert.deepEqual(iphone!.views.map((v) => v.path), ['/']);
+  assert.equal(iphone!.devices[0].firstSource, 'LinkedIn');
   assert.equal(await person(db, 'inconnu-mais-valide-123'), null);
   assert.equal(await person(db, "x' or 1=1 --"), null);
 
   // Liste des personnes : recherche par nom, filtre comptes / anonymes.
   assert.equal((await people(db, { q: 'nadia' })).people.length, 1);
   assert.equal((await people(db, { kind: 'members' })).people[0].key, auth.user.id);
-  assert.equal((await people(db, { kind: 'anonymous' })).people[0].key, anon);
+  assert.deepEqual((await people(db, { kind: 'anonymous' })).people.map((p) => p.key).sort(), [vid, anon].sort());
   assert.equal((await people(db, { q: '100%_' })).people.length, 0);
 
-  // Chiffres du jour.
+  // Chiffres du jour : l'iPhone anonyme et le compte comptent pour deux visiteurs.
   const o = await overview(db, 1, 'UTC', new Date(t0.getTime() + 120_000));
-  assert.equal(o.totals.visitors, 2);
-  assert.equal(o.totals.pageviews, 4);
-  assert.equal(o.totals.sessions, 2);
+  assert.equal(o.totals.visitors, 3);
+  assert.equal(o.totals.pageviews, 5);
+  assert.equal(o.totals.sessions, 3);
   assert.equal(o.totals.members, 1);
   assert.ok(o.totals.signups >= 1);
   assert.deepEqual(o.sources.map((s) => s.source).sort(), ['Google', 'LinkedIn']);
   assert.deepEqual(o.countries.map((c) => c.country).sort(), ['FR', 'KE']);
   assert.equal(o.cities.length, 2);
-  assert.equal(o.series.reduce((a, d) => a + d.pageviews, 0), 4);
+  assert.equal(o.series.reduce((a, d) => a + d.pageviews, 0), 5);
   assert.ok(o.pages.some((p) => p.path === '/pricing' && p.title === 'Offres'));
+
+  // Compte supprimé : ses visites partent avec lui ; les visites anonymes restent.
+  await db.delete(users).where(eq(users.id, auth.user.id));
+  assert.equal(await person(db, auth.user.id), null);
+  assert.ok(await person(db, vid));
 });
 
 test('refus de suivi, nouvelle visite après 30 minutes, démo et effacement après 13 mois', async () => {
@@ -174,6 +191,14 @@ test('refus de suivi, nouvelle visite après 30 minutes, démo et effacement apr
   assert.equal((await person(db, 'refusDeSuivi000000001')), null);
   const { auth } = await newUser(db, 'Omar');
   assert.equal(await recordSignal(db, sig({ e: 'view', v: 'refusDeSuivi000000002', s: 'sessionG2', g: true }), ctx({ now: t0, userId: auth.user.id })), 'recorded');
+  assert.equal(await person(db, 'refusDeSuivi000000002'), null);
+  // Le compte : une nouvelle visite après 30 minutes sans activité, même onglet.
+  await recordSignal(db, sig({ e: 'view', v: 'refusDeSuivi000000002', s: 'sessionG2', p: '/dashboard', g: true }), ctx({ now: new Date(t0.getTime() + 10 * 60_000), userId: auth.user.id }));
+  await recordSignal(db, sig({ e: 'view', v: 'refusDeSuivi000000002', s: 'sessionG2', p: '/scenarios', g: true }), ctx({ now: new Date(t0.getTime() + 50 * 60_000), userId: auth.user.id }));
+  const omar = await person(db, auth.user.id);
+  assert.equal(omar!.devices[0].sessions, 2);
+  assert.equal(omar!.devices[0].pageviews, 3);
+  assert.equal(new Set(omar!.views.map((x) => x.session)).size, 2);
   // Un signal de présence pour un visiteur inconnu est ignoré.
   assert.equal(await recordSignal(db, sig({ e: 'ping', v: 'jamaisVu0000000000001', s: 'sessionX1' }), ctx({ now: t0 })), 'ignored');
 

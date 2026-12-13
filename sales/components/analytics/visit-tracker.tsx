@@ -2,15 +2,15 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { browserAsksNotToTrack, measurementOff, SESSION_KEY, VISITOR_KEY } from '@/lib/analytics/measurement';
 
 // Traceur des visites (mesure d'audience maison, sans service extérieur ni cookie) : envoie à /api/t la page
 // affichée, puis un signal de présence toutes les 25 secondes tant que l'onglet est visible. L'identifiant du
-// navigateur est un nombre aléatoire gardé 13 mois dans le stockage local ; la visite, dans le stockage de session.
-// Les navigateurs qui demandent à ne pas être suivis (Global Privacy Control, Do Not Track) ne sont pas comptés
-// tant qu'ils ne sont pas connectés à un compte (voir lib/analytics/collect.ts).
+// navigateur est un nombre aléatoire gardé 13 mois dans le stockage local (jamais prolongé) ; la visite, dans le
+// stockage de session. Rien n'est envoyé si la personne a coupé la mesure (politique de cookies). Les navigateurs qui
+// demandent à ne pas être suivis (Global Privacy Control, Do Not Track) n'ont rien dans leur stockage et ne sont pas
+// comptés tant qu'ils ne sont pas connectés à un compte (voir lib/analytics/collect.ts).
 
-const VISITOR_KEY = 'bs_vid';
-const SESSION_KEY = 'bs_sid';
 const VISITOR_DAYS = 395;
 const SESSION_GAP_MS = 30 * 60_000;
 const PING_MS = 25_000;
@@ -54,15 +54,16 @@ function sessionId(): string {
   return s.id;
 }
 
-function optOut(): boolean {
-  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
-  return nav.globalPrivacyControl === true || navigator.doNotTrack === '1';
-}
+// Identifiants de la page seulement (rien dans le stockage) pour un navigateur qui demande à ne pas être suivi.
+let ephemeral: { v: string; s: string } | null = null;
 
 type Event = 'view' | 'ping' | 'leave';
 
 function send(e: Event, extra: Record<string, unknown> = {}) {
-  const body = JSON.stringify({ e, v: visitorId(), s: sessionId(), p: location.pathname, g: optOut() || undefined, ...extra });
+  if (measurementOff()) return;
+  const dnt = browserAsksNotToTrack();
+  const ids = dnt ? (ephemeral ??= { v: randomId(22), s: randomId(16) }) : { v: visitorId(), s: sessionId() };
+  const body = JSON.stringify({ e, ...ids, p: location.pathname, g: dnt || undefined, ...extra });
   const blob = new Blob([body], { type: 'text/plain' });
   if (e === 'leave' && navigator.sendBeacon?.('/api/t', blob)) return;
   fetch('/api/t', { method: 'POST', body: blob, keepalive: true, credentials: 'same-origin' }).catch(() => {});
@@ -79,6 +80,7 @@ export function VisitTracker() {
     const timer = window.setTimeout(() => {
       const extra: Record<string, unknown> = { t: document.title, l: navigator.language };
       if (isFirst) {
+        extra.f = true;
         const q = new URLSearchParams(location.search);
         if (document.referrer) extra.r = document.referrer;
         if (q.get('utm_source')) extra.us = q.get('utm_source');

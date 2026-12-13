@@ -1334,7 +1334,8 @@ test('pages légales : liens du pied de page et de l\'inscription, texte anglais
   for (const name of ['Render Services, Inc.', 'Supabase, Inc.', 'Anthropic, PBC', 'Stripe, Inc. and its affiliates']) {
     await assert.doesNotReject(page.getByRole('cell', { name, exact: true }).waitFor(), name);
   }
-  await assert.doesNotReject(page.getByRole('heading', { name: '10. Your rights (California and other U.S. states)' }).waitFor());
+  await assert.doesNotReject(page.getByRole('heading', { name: '11. Your rights (California and other U.S. states)' }).waitFor());
+  await assert.doesNotReject(page.getByRole('heading', { name: '4. Visit measurement' }).waitFor());
   // Les informations de la société encore inconnues restent visibles comme champs à compléter.
   assert.ok((await page.locator('mark[data-legal-todo="email"]').count()) > 0);
   await shot(page, '19-legal-privacy');
@@ -1342,7 +1343,8 @@ test('pages légales : liens du pied de page et de l\'inscription, texte anglais
   // Onglets entre les documents et sommaire.
   await page.getByRole('navigation', { name: 'Autres documents' }).getByRole('link', { name: 'Politique de cookies' }).click();
   await page.waitForURL(`${BASE}/legal/cookies`);
-  for (const cookie of ['bs_session', 'bs_locale', 'bs_demo']) await assert.doesNotReject(page.getByRole('cell', { name: cookie, exact: true }).waitFor());
+  for (const cookie of ['bs_session', 'bs_locale', 'bs_demo', 'bs_vid', 'bs_sid', 'bs_vm']) await assert.doesNotReject(page.getByRole('cell', { name: cookie, exact: true }).waitFor());
+  await assert.doesNotReject(page.getByRole('switch', { name: 'Visit measurement in this browser' }).waitFor());
 
   // Le choix de langue passe l'interface en anglais ; le texte reste le même.
   await page.locator('header').getByRole('button', { name: 'en', exact: true }).click();
@@ -1391,6 +1393,9 @@ test('visites suivies pour le CRM : visiteur en direct, compte reconnu après in
   await page.goto(`${BASE}/?utm_source=linkedin&utm_campaign=lancement`);
   await page.getByRole('link', { name: 'Explorer la plateforme' }).waitFor();
   await page.waitForTimeout(1200);
+  // Identifiant de mesure d'audience de ce navigateur (visiteur anonyme).
+  const anonKey = await page.evaluate(() => (localStorage.getItem('bs_vid') ?? '').split('.')[0]);
+  assert.match(anonKey, /^[A-Za-z0-9_-]{22}$/);
   await signUp(page, 'Inès Visiteuse', email);
   await page.waitForTimeout(1200);
 
@@ -1400,22 +1405,51 @@ test('visites suivies pour le CRM : visiteur en direct, compte reconnu après in
   assert.ok(me, 'la personne inscrite apparaît en direct avec son compte');
   assert.equal(me.user.name, 'Inès Visiteuse');
   assert.equal(me.path, '/onboarding');
-  assert.equal(me.source, 'Linkedin');
-  assert.ok(me.sessionPages >= 3);
+  // Le même navigateur, anonyme avant l'inscription, n'est plus compté en direct.
+  assert.ok(!live.body.visitors.some((v: { id: string }) => v.id === anonKey));
 
+  // Historique du compte : ses pages connectée seulement. Les pages vues avant l'inscription restent anonymes
+  // (mesure d'audience jamais recoupée avec un compte), avec leur source LinkedIn.
   const hist = await read(`view=person&key=${me.user.id}`);
   assert.equal(hist.status, 200);
   const paths = hist.body.views.map((v: { path: string }) => v.path);
-  assert.ok(paths.includes('/') && paths.includes('/signup') && paths.includes('/onboarding'), paths.join(', '));
-  // Pages vues avant l'inscription : rattachées au compte, marquées anonymes.
-  assert.ok(hist.body.views.some((v: { path: string; anonymous: boolean }) => v.path === '/' && v.anonymous));
+  assert.ok(paths.includes('/onboarding') && !paths.includes('/') && !paths.includes('/signup'), paths.join(', '));
+  assert.ok(!JSON.stringify(hist.body).includes(anonKey), 'aucun lien avec l\'identifiant anonyme');
   assert.ok(!JSON.stringify(hist.body).includes('127.0.0.1'), 'aucune adresse IP renvoyée');
+  const anon = await read(`view=person&key=${anonKey}`);
+  assert.equal(anon.body.user, null);
+  const anonPaths = anon.body.views.map((v: { path: string }) => v.path);
+  assert.ok(anonPaths.includes('/') && anonPaths.includes('/signup'), anonPaths.join(', '));
+  assert.ok(anon.body.views.some((v: { path: string; source: string | null; campaign: string | null }) => v.path === '/' && v.source === 'Linkedin' && v.campaign === 'lancement'));
 
   const o = await read('view=overview&days=1&tz=Europe/Paris');
-  assert.ok(o.body.totals.visitors >= 1 && o.body.totals.signups >= 1);
+  assert.ok(o.body.totals.visitors >= 2 && o.body.totals.signups >= 1);
   assert.ok(o.body.sources.some((s: { source: string }) => s.source === 'Linkedin'));
   const ppl = await read(`view=people&q=${encodeURIComponent('Inès')}`);
   assert.equal(ppl.body.people[0].key, me.user.id);
+
+  // Mesure coupée depuis la politique de cookies : plus aucun signal, identifiant effacé ; rallumée, elle reprend.
+  const signals: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/t')) signals.push(r.url());
+  });
+  await page.goto(`${BASE}/legal/cookies`);
+  const toggle = page.getByRole('switch', { name: 'Visit measurement in this browser' });
+  await page.waitForFunction(() => document.querySelector('[role=switch]')?.getAttribute('aria-checked') === 'true');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+  assert.equal(await page.evaluate(() => [localStorage.getItem('bs_vm'), localStorage.getItem('bs_vid')].join('|')), 'off|');
+  signals.length = 0;
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1500);
+  assert.deepEqual(signals, [], 'aucun signal une fois la mesure coupée');
+  await page.goto(`${BASE}/legal/cookies`);
+  await page.waitForFunction(() => document.querySelector('[role=switch]')?.getAttribute('aria-checked') === 'false');
+  await toggle.click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('bs_vm')), null);
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForTimeout(1500);
+  assert.ok(signals.length > 0, 'signaux repris une fois la mesure rallumée');
 
   // Onglet fermé : la personne quitte la liste « en ce moment ».
   await context.close();

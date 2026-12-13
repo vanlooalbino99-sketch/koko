@@ -7,6 +7,7 @@ import { LEGAL_DOCUMENTS, LEGAL_SLUGS, isLegalSlug, tokenize, type LegalBlock } 
 function texts(block: LegalBlock): string[] {
   if (typeof block === 'string') return [block];
   if ('ul' in block) return block.ul;
+  if ('control' in block) return [];
   return [...block.table.head, ...block.table.rows.flat()];
 }
 
@@ -46,5 +47,8 @@ test('pages légales : le découpage garde le texte autour des jetons', () => {
 test('pages légales : les cookies listés correspondent à ceux posés par le code', async () => {
   const { LOCALE_COOKIE } = await import('../lib/i18n/index.ts');
   const cookieRows = LEGAL_DOCUMENTS.cookies.sections.flatMap((s) => s.blocks).flatMap((b) => (typeof b === 'object' && 'table' in b ? b.table.rows.map((r) => r[0]) : []));
-  for (const name of ['bs_session', LOCALE_COOKIE, 'bs_demo']) assert.ok(cookieRows.includes(name), name);
+  const { VISITOR_KEY, SESSION_KEY, OFF_KEY } = await import('../lib/analytics/measurement.ts');
+  for (const name of ['bs_session', LOCALE_COOKIE, 'bs_demo', VISITOR_KEY, SESSION_KEY, OFF_KEY]) assert.ok(cookieRows.includes(name), name);
+  // L'interrupteur de la mesure des visites est dans la politique de cookies.
+  assert.ok(LEGAL_DOCUMENTS.cookies.sections.some((s) => s.blocks.some((b) => typeof b === 'object' && 'control' in b)));
 });

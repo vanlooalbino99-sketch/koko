@@ -507,15 +507,19 @@ export const demoAudio = pgTable('demo_audio', {
   createdAt: createdAt(),
 });
 
-// Visites du site (suivi « en direct » consulté depuis le CRM, lib/analytics). Un visiteur = un navigateur, repéré par
-// un identifiant aléatoire gardé dans son stockage local (13 mois au plus). Aucune adresse IP n'est enregistrée :
-// seulement le pays, la région et la ville qu'elle indique, et le centre approximatif de cette ville.
+// Visites du site (suivi « en direct » consulté depuis le CRM, lib/analytics). Deux sortes de lignes, jamais reliées :
+// - visiteur anonyme : un navigateur, repéré par un identifiant aléatoire gardé dans son stockage local (13 mois au
+//   plus), pour la mesure d'audience seulement ;
+// - compte connecté : id « u:<compte>:<appareil>:<navigateur>:<système> », reconnu par sa session (cookie de
+//   connexion), effacé avec le compte.
+// Aucune adresse IP n'est enregistrée : seulement le pays, la région et la ville qu'elle indique, et le centre
+// approximatif de cette ville.
 export const siteVisitors = pgTable(
   'site_visitors',
   {
     id: text('id').primaryKey(),
-    // Compte connecté lors de la dernière visite (null : visiteur anonyme). Gardé si le compte se déconnecte.
-    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    // Compte connecté (null : visiteur anonyme).
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
     firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
     // Onglet fermé ou caché : le visiteur sort aussitôt de la liste « en ce moment ».

@@ -29,6 +29,8 @@ const config: NextConfig = {
       { source: '/demo/:file(.+\\.(?:webp|jpg|png|mp4))', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
       // Photos des prospects : la version est dans le chemin (public/faces/v1), un fichier ne change jamais. Gardées un an.
       { source: '/faces/:version/:file(\\d+\\.webp)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      // Photos d'équipes de l'accueil (public/hero/v1) : même règle, nouvelle série = nouveau dossier.
+      { source: '/hero/:version/:file([a-z0-9-]+\\.webp)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
 };

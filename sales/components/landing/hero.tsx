@@ -21,12 +21,13 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
         <span className="bs-arc" style={{ top: 420, width: 2160, height: 2160 }} />
       </div>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-white" />
+      <HeroTeams />
 
-      <div className="relative mx-auto max-w-[1280px] px-4 pt-14 sm:px-6 sm:pt-20 lg:pt-[76px]">
-        <TileBars className="absolute top-[392px] left-[5%] hidden lg:block" style={delay(620)} label={l.floating.analytics} />
-        <TileTrend className="absolute top-[352px] right-[5%] hidden lg:block" style={delay(700)} label={l.floating.performance} />
-        <Twinkle className="absolute top-[350px] left-[13%] hidden lg:block" />
-        <Twinkle className="absolute top-[296px] right-[12%] hidden scale-75 lg:block" />
+      <div className="relative mx-auto -mt-8 max-w-[1280px] px-4 sm:-mt-10 sm:px-6 xl:mt-0 xl:pt-[76px]">
+        <TileBars className="absolute top-[322px] left-[5%] hidden lg:block xl:top-[392px]" style={delay(620)} label={l.floating.analytics} />
+        <TileTrend className="absolute top-[282px] right-[5%] hidden lg:block xl:top-[352px]" style={delay(700)} label={l.floating.performance} />
+        <Twinkle className="absolute top-[280px] left-[13%] hidden lg:block xl:top-[350px]" />
+        <Twinkle className="absolute top-[398px] right-[15%] hidden scale-75 lg:block xl:top-[468px]" />
 
         <div className="mx-auto max-w-[1120px] text-center">
           <a href="#fonctionnalites" className="bs-pill bs-enter" style={delay(0)}>
@@ -49,9 +50,9 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
               {l.ctaSecondary} <ArrowRight className="size-[18px]" aria-hidden="true" />
             </Link>
           </div>
-          <ul className="bs-enter mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 sm:gap-x-0" style={delay(320)}>
+          <ul className="bs-enter mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 lg:gap-x-0" style={delay(320)}>
             {l.benefits.map((b) => (
-              <li key={b} className="flex items-center gap-2.5 text-[15px] font-medium text-bs-ink-2 sm:px-7 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-[#dcdce8]">
+              <li key={b} className="flex items-center gap-2.5 text-[15px] font-medium text-bs-ink-2 lg:px-7 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:border-[#dcdce8]">
                 <span className="grid size-[19px] shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#3457f5,#7138e8)] shadow-[0_3px_8px_-3px_#3457f5]">
                   <Check className="size-3 text-white" strokeWidth={3} aria-hidden="true" />
                 </span>
@@ -197,6 +198,31 @@ function TileConversion({ className, style, l }: { className?: string; style?: C
         </div>
       </div>
     </div>
+  );
+}
+
+// Photos d'équipes commerciales (générées pour Blackstart, aucune marque visible) fondues dans le fond clair.
+// Grand écran : un groupe en haut à gauche et un en haut à droite, visages au-dessus et autour du titre comme sur
+// la référence. Téléphone et tablette : une bande de photos au-dessus du badge. Images de fond CSS, chargées
+// seulement par la mise en page affichée. Décor seulement (aria-hidden) : le texte porte tout le sens.
+function HeroTeams() {
+  return (
+    <>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 hidden h-[460px] xl:block">
+        <div className="bs-enter absolute inset-y-0 left-0 w-[min(35vw,560px)]" style={delay(60)}>
+          <div className="bs-hero-team bs-hero-team-left size-full" />
+        </div>
+        <div className="bs-enter absolute inset-y-0 right-0 w-[min(35vw,560px)]" style={delay(120)}>
+          <div className="bs-hero-team bs-hero-team-right size-full" />
+        </div>
+      </div>
+      {/* Voile clair derrière le texte : titre et sous-titre restent parfaitement lisibles au-dessus des photos. */}
+      <div aria-hidden="true" className="bs-hero-veil pointer-events-none absolute inset-x-0 top-0 hidden h-[720px] xl:block" />
+      <div aria-hidden="true" className="bs-enter pointer-events-none relative h-[210px] sm:h-[270px] xl:hidden">
+        <div className="bs-hero-team bs-hero-team-left bs-hero-band-left absolute inset-y-0 left-0 w-[56%]" />
+        <div className="bs-hero-team bs-hero-team-right bs-hero-band-right absolute inset-y-0 right-0 w-[56%]" />
+      </div>
+    </>
   );
 }
 

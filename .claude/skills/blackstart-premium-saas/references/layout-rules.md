@@ -25,6 +25,17 @@ Vertical rhythm from the header bottom: 72px → badge → 28px → h1 (2 lines)
 - Trust row: three items with a filled blue check circle (18px), 15px/500 ink-2, separated by 1px × 20px
   vertical rules, gap 36px.
 
+## Team photos (asked by the owner, 2026-12-13)
+
+- Two generated photos of smiling sales teams (no brand anywhere), files `public/hero/v1/equipe-{gauche,droite}-{640,1000,1400}.webp`
+  (a new set goes in `v2`: the folder is cached one year, immutable). Component `HeroTeams` in `components/landing/hero.tsx`,
+  classes `.bs-hero-team*` / `.bs-hero-veil` in `app/bs-light.css`. They are CSS backgrounds so only the visible layout downloads.
+- From 1280px: one group top-left and one top-right, boxes `min(35vw, 560px)` × 460px, faces above and around the title,
+  masked to fade toward the centre and the bottom; a soft light veil keeps the title and lead readable.
+- Below 1280px: a 210/270px photo band above the badge (the two photos overlap in the middle with masks, no seam),
+  the badge sits on its faded bottom edge.
+- Static: they only take part in the one-time entrance. Decorative: `aria-hidden`, no text inside.
+
 ## Floating decorative tiles
 
 Four glass tiles, ~84px, radius 22, slightly rotated (-8° to +8°), placed outside the text column:

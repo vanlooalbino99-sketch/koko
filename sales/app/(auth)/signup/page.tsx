@@ -27,6 +27,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           submit: t.auth.signup,
           switchText: t.auth.toLogin,
           terms: t.auth.terms,
+          legal: { prefix: t.legal.signupPrefix, terms: t.legal.terms, and: t.legal.and, privacy: t.legal.privacy },
         }}
       />
     </>

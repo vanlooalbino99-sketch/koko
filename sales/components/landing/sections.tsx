@@ -19,6 +19,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import { LegalLinks } from '@/components/legal/legal-page';
 import type { Locale } from '@/lib/domain';
 import { planLimits } from '@/lib/billing/plans';
 import type { Dictionary } from '@/lib/i18n';
@@ -324,7 +325,10 @@ export function SiteFooter({ t, locale, signedIn }: { t: Dictionary; locale: Loc
         </div>
       </div>
       <div className="border-t border-bs-line">
-        <p className="mx-auto max-w-[1280px] px-4 py-6 text-[13px] text-bs-ink-2 sm:px-6">{f.rights}</p>
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between">
+          <p className="text-[13px] text-bs-ink-2">{f.rights}</p>
+          <LegalLinks t={t} />
+        </div>
       </div>
     </footer>
   );

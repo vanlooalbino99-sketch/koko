@@ -214,7 +214,7 @@ export const fr = {
     invalid: 'E-mail ou mot de passe incorrect.',
     emailTaken: 'Un compte existe déjà avec cet e-mail.',
     rateLimited: "Trop d'essais. Réessayez dans un quart d'heure.",
-    terms: 'En créant un compte, vous acceptez que vos données servent uniquement à votre entraînement.',
+    terms: 'Vos données servent uniquement à votre entraînement.',
   },
   onboarding: {
     title: 'Faisons connaissance',
@@ -1251,6 +1251,20 @@ export const fr = {
     analysesTitle: 'Analyses aujourd’hui',
     elevenCost: 'Coût des voix (crédits)',
     tokens: 'Jetons Claude (entrée / sortie)',
+  },
+  legal: {
+    label: 'Informations légales',
+    eyebrow: 'Informations légales',
+    notice: 'Mentions légales',
+    terms: 'Conditions d’utilisation',
+    privacy: 'Politique de confidentialité',
+    cookies: 'Politique de cookies',
+    updated: 'Dernière mise à jour :',
+    onThisPage: 'Sur cette page',
+    otherDocs: 'Autres documents',
+    englishOnly: 'Ces documents sont pour l’instant rédigés en anglais. Le texte affiché ci-dessous est la version de référence.',
+    signupPrefix: 'En créant un compte, vous acceptez nos',
+    and: 'et notre',
   },
   enums: {
     family: {

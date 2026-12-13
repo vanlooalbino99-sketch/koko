@@ -215,7 +215,7 @@ export const en: Dictionary = {
     invalid: 'Incorrect email or password.',
     emailTaken: 'An account already exists with this email.',
     rateLimited: 'Too many attempts. Try again in 15 minutes.',
-    terms: 'By creating an account, you agree that your data is used only for your training.',
+    terms: 'Your data is used only for your training.',
   },
   onboarding: {
     title: "Let's get to know you",
@@ -1241,6 +1241,20 @@ export const en: Dictionary = {
     analysesTitle: 'Analyses today',
     elevenCost: 'Voice cost (credits)',
     tokens: 'Claude tokens (input / output)',
+  },
+  legal: {
+    label: 'Legal',
+    eyebrow: 'Legal',
+    notice: 'Legal Notice',
+    terms: 'Terms of Service',
+    privacy: 'Privacy Policy',
+    cookies: 'Cookie Policy',
+    updated: 'Last updated:',
+    onThisPage: 'On this page',
+    otherDocs: 'Other documents',
+    englishOnly: '',
+    signupPrefix: 'By creating an account, you agree to our',
+    and: 'and our',
   },
   enums: {
     family: {

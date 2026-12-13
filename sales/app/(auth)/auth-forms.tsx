@@ -17,6 +17,7 @@ type Labels = {
   submit: string;
   switchText: string;
   terms?: string;
+  legal?: { prefix: string; terms: string; and: string; privacy: string };
 };
 
 const value = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
@@ -62,7 +63,24 @@ export function SignupForm({ labels, next, email }: { labels: Labels; next?: str
       <Button type="submit" size="lg" disabled={pending} className="mt-2">
         {pending && <Loader2 className="animate-spin" />} {labels.submit}
       </Button>
-      {labels.terms && <p className="text-xs text-muted-foreground">{labels.terms}</p>}
+      {(labels.legal || labels.terms) && (
+        <p className="text-xs text-muted-foreground">
+          {labels.legal && (
+            <>
+              {labels.legal.prefix}{' '}
+              <Link href="/legal/terms" className="font-medium text-foreground underline underline-offset-2 hover:text-primary">
+                {labels.legal.terms}
+              </Link>{' '}
+              {labels.legal.and}{' '}
+              <Link href="/legal/privacy" className="font-medium text-foreground underline underline-offset-2 hover:text-primary">
+                {labels.legal.privacy}
+              </Link>
+              .{' '}
+            </>
+          )}
+          {labels.terms}
+        </p>
+      )}
       <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-center text-sm text-muted-foreground hover:text-foreground">
         {labels.switchText}
       </Link>

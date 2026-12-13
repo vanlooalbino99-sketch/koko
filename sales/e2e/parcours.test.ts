@@ -1309,3 +1309,64 @@ test('cockpit de l\'éditeur : chiffres réels de la plateforme, comptes à surv
   assert.deepEqual(errors, [], 'aucune erreur JavaScript');
   await context.close();
 });
+
+test('pages légales : liens du pied de page et de l\'inscription, texte anglais, langue de l\'interface, champs à compléter', async () => {
+  const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } });
+  context.setDefaultTimeout(15_000);
+  const page = await context.newPage();
+  lastPage = page;
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`${e.message} (${page.url()})`));
+
+  // Depuis le pied de page de l'accueil, en français.
+  await page.goto(BASE);
+  const legalNav = page.locator('footer').getByRole('navigation', { name: 'Informations légales' });
+  await legalNav.getByRole('link', { name: 'Politique de confidentialité' }).click();
+  await page.waitForURL(`${BASE}/legal/privacy`);
+  await assert.doesNotReject(page.getByRole('heading', { level: 1, name: 'Privacy Policy' }).waitFor());
+  assert.equal(await page.locator('article').getAttribute('lang'), 'en');
+  await assert.doesNotReject(page.getByText('Ces documents sont pour l’instant rédigés en anglais.', { exact: false }).waitFor());
+  // Sous-traitants réels du code, droits RGPD et CCPA.
+  for (const name of ['Render Services, Inc.', 'Supabase, Inc.', 'Anthropic, PBC', 'Stripe, Inc. and its affiliates']) {
+    await assert.doesNotReject(page.getByRole('cell', { name, exact: true }).waitFor(), name);
+  }
+  await assert.doesNotReject(page.getByRole('heading', { name: '10. Your rights (California and other U.S. states)' }).waitFor());
+  // Les informations de la société encore inconnues restent visibles comme champs à compléter.
+  assert.ok((await page.locator('mark[data-legal-todo="email"]').count()) > 0);
+  await shot(page, '19-legal-privacy');
+
+  // Onglets entre les documents et sommaire.
+  await page.getByRole('navigation', { name: 'Autres documents' }).getByRole('link', { name: 'Politique de cookies' }).click();
+  await page.waitForURL(`${BASE}/legal/cookies`);
+  for (const cookie of ['bs_session', 'bs_locale', 'bs_demo']) await assert.doesNotReject(page.getByRole('cell', { name: cookie, exact: true }).waitFor());
+
+  // Le choix de langue passe l'interface en anglais ; le texte reste le même.
+  await page.locator('header').getByRole('button', { name: 'en', exact: true }).click();
+  await page.waitForURL(`${BASE}/legal/cookies`);
+  await assert.doesNotReject(page.getByRole('navigation', { name: 'Other documents' }).waitFor());
+  assert.equal(await page.getByText('Ces documents sont pour l’instant', { exact: false }).count(), 0);
+  await page.getByRole('navigation', { name: 'Other documents' }).getByRole('link', { name: 'Legal Notice' }).click();
+  await page.waitForURL(`${BASE}/legal/notice`);
+  await assert.doesNotReject(page.getByRole('heading', { level: 2, name: 'Hosting' }).waitFor());
+
+  // /legal mène aux mentions légales ; un document inconnu est une 404.
+  await page.goto(`${BASE}/legal`);
+  await page.waitForURL(`${BASE}/legal/notice`);
+  assert.equal((await page.request.get(`${BASE}/legal/inconnu`)).status(), 404);
+
+  // L'inscription renvoie vers les conditions et la confidentialité.
+  await page.goto(`${BASE}/signup`);
+  await page.getByRole('link', { name: 'Terms of Service' }).click();
+  await page.waitForURL(`${BASE}/legal/terms`);
+  await assert.doesNotReject(page.getByRole('heading', { level: 1, name: 'Terms of Service' }).waitFor());
+
+  // Sur téléphone, aucune page légale ne déborde (les tableaux défilent dans leur cadre).
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const slug of ['notice', 'terms', 'privacy', 'cookies']) {
+    await page.goto(`${BASE}/legal/${slug}`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(overflow <= 0, `débordement horizontal de ${overflow}px sur /legal/${slug}`);
+  }
+  assert.deepEqual(errors, [], 'aucune erreur JavaScript');
+  await context.close();
+});

@@ -18,11 +18,12 @@ const asks = [];
 const now = () => new Date().toISOString();
 const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
 const NADIA = { id: '6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f', name: 'Nadia Kamau', email: 'nadia@kamau-telecom.co.ke', org: 'Kamau Telecom', plan: 'advanced', createdAt: ago(86400 * 3) };
+const NADIA_NAV = 'u:' + NADIA.id + ':desktop:Chrome:macOS';
 function live() {
   return {
     at: now(), total: 3, loggedIn: 1,
     visitors: [
-      { id: 'navNadia0000000000001', user: NADIA, path: '/dashboard', title: 'Tableau de bord', country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', source: 'LinkedIn', sessionStartedAt: ago(260), lastSeenAt: ago(5), sessionPages: 4, sessions: 3, firstSeenAt: ago(86400 * 4), demo: false },
+      { id: NADIA_NAV, user: NADIA, path: '/dashboard', title: 'Tableau de bord', country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', source: 'LinkedIn', sessionStartedAt: ago(260), lastSeenAt: ago(5), sessionPages: 4, sessions: 3, firstSeenAt: ago(86400 * 4), demo: false },
       { id: 'navAnonParis000000001', user: null, path: '/pricing', title: 'Offres', country: 'FR', region: 'Ile-de-France', city: 'Paris', lat: 48.86, lon: 2.35, device: 'mobile', browser: 'Safari', os: 'iOS', source: 'Google', sessionStartedAt: ago(90), lastSeenAt: ago(8), sessionPages: 2, sessions: 1, firstSeenAt: ago(90), demo: false },
       { id: 'navAnonDakar000000001', user: null, path: '/', title: 'AI Closer Pro', country: 'SN', region: 'Dakar', city: 'Dakar', lat: 14.69, lon: -17.44, device: 'mobile', browser: 'Chrome', os: 'Android', source: 'Facebook', sessionStartedAt: ago(30), lastSeenAt: ago(2), sessionPages: 1, sessions: 1, firstSeenAt: ago(30), demo: false },
     ],
@@ -46,12 +47,12 @@ const PEOPLE = { more: false, people: [
 const PERSON = {
   key: NADIA.id, live: true,
   user: { ...NADIA, lastLoginAt: ago(300), simulations: 5, completedCalls: 3 },
-  devices: [{ id: 'navNadia0000000000001', country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', language: 'fr-FR', firstSeenAt: ago(86400 * 4), lastSeenAt: ago(5), firstSource: 'LinkedIn', firstPath: '/', sessions: 3, pageviews: 14, currentPath: '/dashboard' }],
+  devices: [{ id: NADIA_NAV, country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', language: 'fr-FR', firstSeenAt: ago(86400 * 4), lastSeenAt: ago(5), firstSource: 'LinkedIn', firstPath: '/', sessions: 3, pageviews: 14, currentPath: '/dashboard' }],
   views: [
-    { device: 'navNadia0000000000001', session: 's3', path: '/dashboard', title: 'Tableau de bord', source: null, campaign: null, country: 'KE', city: 'Nairobi', seconds: 40, at: ago(60), anonymous: false },
-    { device: 'navNadia0000000000001', session: 's3', path: '/scenarios', title: 'Scénarios', source: 'Accès direct', campaign: null, country: 'KE', city: 'Nairobi', seconds: 200, at: ago(260), anonymous: false },
-    { device: 'navNadia0000000000001', session: 's1', path: '/signup', title: 'Créer un compte', source: null, campaign: null, country: 'KE', city: 'Nairobi', seconds: 75, at: ago(86400 * 4 - 120), anonymous: true },
-    { device: 'navNadia0000000000001', session: 's1', path: '/', title: 'AI Closer Pro', source: 'LinkedIn', campaign: 'lancement', country: 'KE', city: 'Nairobi', seconds: 120, at: ago(86400 * 4), anonymous: true },
+    { device: NADIA_NAV, session: 's3', path: '/dashboard', title: 'Tableau de bord', source: null, campaign: null, country: 'KE', city: 'Nairobi', seconds: 40, at: ago(60), anonymous: false },
+    { device: NADIA_NAV, session: 's3', path: '/scenarios', title: 'Scénarios', source: 'Accès direct', campaign: null, country: 'KE', city: 'Nairobi', seconds: 200, at: ago(260), anonymous: false },
+    { device: NADIA_NAV, session: 's1', path: '/scenarios', title: 'Scénarios', source: null, campaign: null, country: 'KE', city: 'Nairobi', seconds: 75, at: ago(86400 * 4 - 120), anonymous: false },
+    { device: NADIA_NAV, session: 's1', path: '/dashboard', title: 'Tableau de bord', source: 'LinkedIn', campaign: 'lancement', country: 'KE', city: 'Nairobi', seconds: 120, at: ago(86400 * 4), anonymous: false },
   ],
 };
 
@@ -136,7 +137,7 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   await page.fill('.bsv-search input', 'paris');
   await page.waitForFunction(() => document.querySelectorAll('.bsv-tr[data-key]').length === 1 && /Visiteur anonyme/.test(document.querySelector('.bsv-tr[data-key]').textContent));
 
-  // Parcours de Nadia : pages vues avant l'inscription comprises, puis ajout aux prospects.
+  // Parcours de Nadia (ses pages connectée, visite par visite), puis ajout aux prospects.
   await page.click('.bsv-nowit:first-child');
   await page.waitForSelector('.bsv-tl');
   const panel = await page.textContent('.bsv-dpanel');
@@ -146,7 +147,7 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   assert.match(panel, /5 simulations/);
   assert.match(panel, /LinkedIn \(lancement\)/);
   assert.equal(await page.locator('.bsv-sess').count(), 2);
-  assert.equal(await page.locator('.bsv-sess ul>li.avant').count(), 2);
+  assert.equal(await page.locator('.bsv-sess ul>li').count(), 4);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'visiteurs-parcours.png') });
   await page.click('[data-act=ajouter]');
   await page.waitForSelector('.bsv-dcrm a[href="#/prospects"]');

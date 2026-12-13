@@ -5,8 +5,9 @@
  *   sinon visiteur anonyme), où (pays, ville, sur la carte), sur quelle page, depuis quand et d'où elles viennent ;
  * - les chiffres de la période (aujourd'hui, 7 ou 30 jours) : visiteurs, pages vues, inscriptions, pages, sources,
  *   pays, appareils ;
- * - la traçabilité de chaque personne : ses visites page par page, y compris avant son inscription, et l'ajout
- *   en un clic aux prospects du CRM.
+ * - la traçabilité de chaque personne : ses visites page par page (un compte : ses pages connecté ; les pages vues
+ *   avant la connexion restent anonymes, règle de la CNIL pour la mesure d'audience), et l'ajout en un clic aux
+ *   prospects du CRM.
  * Les données restent dans le SaaS : le serveur du CRM les lit à la demande (server/src/routes/visiteurs.js), avec
  * la clé SAAS_ANALYTICS_KEY. Mise à jour toutes les 10 secondes, sans animation en boucle.
  */
@@ -382,8 +383,7 @@
         (sessions.length ? '<ol class="bsv-tl">' + sessions.map(function (s) {
           var a = s.views[0], tot = s.views.reduce(function (t, v) { return t + v.seconds; }, 0), d = devById[s.device] || {};
           return '<li class="bsv-sess"><div class="bsv-sh"><b>' + esc(jour(a.at)) + ', ' + heure(a.at) + '</b><span>' + s.views.length + ' page' + (s.views.length > 1 ? 's' : '') + (tot ? ' · ' + duree(tot) : '') + (a.source ? ' · ' + esc(a.source) + (a.campaign ? ' (' + esc(a.campaign) + ')' : '') : '') + ' · ' + ic(DEVICE_IC[d.device] || 'monitor', 11) + (a.city ? ' ' + esc(a.city) : '') + '</span></div><ul>' +
-            s.views.map(function (v) { return '<li' + (v.anonymous && u ? ' class="avant"' : '') + '><time>' + heure(v.at) + '</time><span><b>' + esc(page(v)) + '</b>' + (v.title ? '<em>' + esc(v.path) + '</em>' : '') + '</span><small>' + (v.seconds ? duree(v.seconds) : '') + '</small></li>'; }).join('') + '</ul>' +
-            (u && s.views.some(function (v) { return v.anonymous; }) ? '<p class="bsv-avant">' + ic('info', 12) + ' Pages en gris : vues avant la connexion au compte.</p>' : '') + '</li>';
+            s.views.map(function (v) { return '<li><time>' + heure(v.at) + '</time><span><b>' + esc(page(v)) + '</b>' + (v.title ? '<em>' + esc(v.path) + '</em>' : '') + '</span><small>' + (v.seconds ? duree(v.seconds) : '') + '</small></li>'; }).join('') + '</ul></li>';
         }).join('') + '</ol>' : '<p class="bsv-none">Aucune page vue enregistrée.</p>') +
         (h.views.length >= 400 ? '<p class="bsv-mini">Les 400 dernières pages vues sont affichées.</p>' : '');
     }
@@ -609,14 +609,11 @@
     '.bsv-sess ul{list-style:none;margin:10px 0 0;padding:0 0 0 14px;border-left:2px solid rgb(37 99 235/.25)}',
     '.bsv-sess ul>li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 0}',
     '.bsv-sess ul>li:before{content:"";position:absolute;left:-19px;top:11px;width:8px;height:8px;border-radius:50%;background:#2563eb;box-shadow:0 0 0 3px var(--surface)}',
-    '.bsv-sess ul>li.avant:before{background:#94a3b8}',
-    '.bsv-sess ul>li.avant b{color:var(--text-2)}',
     '.bsv-sess time{font-size:11.5px;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}',
     '.bsv-sess ul>li span{min-width:0;display:flex;flex-direction:column}',
     '.bsv-sess ul>li b{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.bsv-sess ul>li em{font-style:normal;font-size:11px;color:var(--text-2)}',
     '.bsv-sess ul>li small{font-size:11.5px;color:var(--text-2)}',
-    '.bsv-avant{display:flex;align-items:center;gap:5px;margin:6px 0 2px;font-size:11.5px;color:var(--text-2)}',
     '.bsv-kpi.in{animation:bsvIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*50ms)}',
     '@keyframes bsvIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
     '@keyframes bsvGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}',

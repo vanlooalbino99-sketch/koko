@@ -48,7 +48,6 @@ Voir les prospects ⇒ See prospects
 Parcours, visite par visite ⇒ Journey, visit by visit
 première source ⇒ first source
 première visite ⇒ first visit
-Pages en gris : vues avant la connexion au compte. ⇒ Grey pages: viewed before signing in.
 Connexion au SaaS… ⇒ Connecting to the SaaS…
 Le SaaS se réveille… ⇒ The SaaS is waking up…
 Hors ligne ⇒ Offline

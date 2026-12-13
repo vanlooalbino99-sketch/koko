@@ -1,5 +1,5 @@
 {
-  "id": "658c2ee0-f9c9-4d3f-8146-e56e210daee8",
+  "id": "05cba82c-7233-4919-bfac-651981dddf73",
   "prevId": "f76e3766-9f37-4cd3-82bb-18ae52bc0e32",
   "version": "7",
   "dialect": "postgresql",
@@ -2623,6 +2623,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "visit_consent": {
+          "name": "visit_consent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_consent_at": {
+          "name": "visit_consent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "last_login_at": {
           "name": "last_login_at",

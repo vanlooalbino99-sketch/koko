@@ -47,18 +47,19 @@ export const RETENTION_DAYS = 395;
 // Deux sortes de visiteurs, jamais reliées entre elles (conditions de la CNIL pour une mesure d'audience sans
 // consentement : pas de recoupement avec le fichier clients) :
 // - anonyme : l'identifiant aléatoire du navigateur (v) et sa visite (s), pour les statistiques seulement ;
-// - compte connecté : reconnu par sa session (cookie de connexion), rangé sous le compte et le type d'appareil ;
-//   l'identifiant de mesure d'audience du navigateur n'y est pas utilisé, et les pages vues avant la connexion
-//   restent anonymes.
+// - compte connecté qui l'a accepté (question posée une fois dans l'application, lib/analytics/consent.ts ; la route
+//   de collecte ne donne userId qu'avec cet accord) : reconnu par sa session (cookie de connexion), rangé sous le
+//   compte et le type d'appareil ; l'identifiant de mesure d'audience du navigateur n'y est pas utilisé, et les pages
+//   vues avant la connexion restent anonymes. Sans accord, un compte connecté est un visiteur anonyme comme un autre.
 export function accountVisitorId(userId: string, userAgent: string): string {
   const ua = parseUserAgent(userAgent);
   return ['u', userId, ua.device, ua.browser ?? '-', ua.os ?? '-'].join(':').replace(/\s+/g, '-').slice(0, 120);
 }
 
 export async function recordSignal(db: Db, signal: Signal, ctx: SignalContext): Promise<'recorded' | 'ignored'> {
-  // Refus de suivi : respecté pour les visiteurs anonymes. Un compte connecté reste visible de l'éditeur, comme
-  // l'indique la politique de confidentialité (utilisation du service) ; le bouton de la politique de cookies coupe
-  // tout, côté navigateur.
+  // Refus de suivi (Global Privacy Control, Do Not Track) : respecté pour les visiteurs anonymes. Un compte qui a
+  // accepté d'être suivi dans l'application reste suivi (son choix, propre à ce service, prime sur le signal général,
+  // comme l'annonce la politique de confidentialité) ; l'interrupteur de la politique de cookies coupe tout.
   if (signal.g && !ctx.userId) return 'ignored';
   const now = ctx.now ?? new Date();
   const path = cleanPath(signal.p);

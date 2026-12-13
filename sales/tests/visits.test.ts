@@ -3,13 +3,15 @@ import { existsSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import type { Db } from '../lib/db/client.ts';
 import { accountVisitorId, recordSignal, purgeOldVisits, type Signal, type SignalContext } from '../lib/analytics/collect.ts';
+import { setVisitConsent, trackedUserId } from '../lib/analytics/consent.ts';
 import { isPublicIp, locateIp } from '../lib/analytics/geo.ts';
 import { checkAnalyticsKey, analyticsKeyStatus } from '../lib/analytics/key.ts';
 import { ipBytes, Mmdb } from '../lib/analytics/mmdb.ts';
 import { liveVisitors, overview, people, person, validTimeZone } from '../lib/analytics/report.ts';
 import { cleanPath, cleanTitle, isBot, parseUserAgent, sourceOf } from '../lib/analytics/ua.ts';
-import { eq } from 'drizzle-orm';
-import { users } from '../lib/db/schema.ts';
+import { and, eq } from 'drizzle-orm';
+import { getAuthContext } from '../lib/auth/service.ts';
+import { auditLog, sitePageviews, siteVisitors, users } from '../lib/db/schema.ts';
 import { newUser, testDb } from './helpers.ts';
 
 let db: Db;
@@ -215,4 +217,56 @@ test('refus de suivi, nouvelle visite après 30 minutes, démo et effacement apr
 
   await purgeOldVisits(db, new Date(t0.getTime() + 400 * 86_400_000));
   assert.equal(await person(db, v), null);
+});
+
+test('accord du client : compte relié à ses visites seulement avec son accord, historique effacé au retrait', async () => {
+  const { auth, token } = await newUser(db, 'Lina');
+  // Nouveau compte : la question n'a pas encore été posée, et la collecte ne le relie à rien.
+  assert.equal(auth.user.visitConsent, null);
+  assert.equal(trackedUserId(auth), null);
+  assert.equal(trackedUserId({ ...auth, user: { ...auth.user, visitConsent: false } }), null);
+  assert.equal(trackedUserId({ ...auth, demo: true, user: { ...auth.user, visitConsent: true } }), null);
+  assert.equal(trackedUserId(null), null);
+
+  const t0 = new Date();
+  await setVisitConsent(db, { userId: auth.user.id, organizationId: auth.organization.id, accept: true, now: t0 });
+  const accepted = (await getAuthContext(db, token))!;
+  assert.equal(accepted.user.visitConsent, true);
+  assert.equal(trackedUserId(accepted), auth.user.id);
+  const [row] = await db.select({ at: users.visitConsentAt }).from(users).where(eq(users.id, auth.user.id));
+  assert.equal(row.at?.getTime(), t0.getTime());
+
+  // Accord donné : les pages sont rangées sous le compte. Un autre visiteur anonyme passe en même temps.
+  const browser = 'accordClient000000001';
+  await recordSignal(db, sig({ e: 'view', v: browser, s: 'sessionL1', p: '/dashboard', f: true }), ctx({ now: t0, userId: trackedUserId(accepted) }));
+  await recordSignal(db, sig({ e: 'view', v: browser, s: 'sessionL1', p: '/scenarios' }), ctx({ now: new Date(t0.getTime() + 10_000), userId: trackedUserId(accepted) }));
+  await recordSignal(db, sig({ e: 'view', v: 'autreAnonyme000000001', s: 'sessionL2' }), ctx({ now: t0 }));
+  assert.equal((await person(db, auth.user.id))!.views.length, 2);
+
+  // Retrait : plus aucun lien, et l'historique déjà relié au compte est effacé, pages vues comprises.
+  await setVisitConsent(db, { userId: auth.user.id, organizationId: auth.organization.id, accept: false, now: new Date(t0.getTime() + 20_000) });
+  const withdrawn = (await getAuthContext(db, token))!;
+  assert.equal(withdrawn.user.visitConsent, false);
+  assert.equal(trackedUserId(withdrawn), null);
+  assert.equal((await db.select().from(siteVisitors).where(eq(siteVisitors.userId, auth.user.id))).length, 0);
+  assert.equal((await db.select().from(sitePageviews).where(eq(sitePageviews.userId, auth.user.id))).length, 0);
+  assert.equal((await person(db, auth.user.id))!.views.length, 0);
+  // Les statistiques anonymes ne bougent pas, et la suite de la visite y est comptée, sans lien avec le compte.
+  assert.ok(await person(db, 'autreAnonyme000000001'));
+  await recordSignal(db, sig({ e: 'view', v: browser, s: 'sessionL1', p: '/simulations' }), ctx({ now: new Date(t0.getTime() + 30_000), userId: trackedUserId(withdrawn) }));
+  const anonymous = (await person(db, browser))!;
+  assert.equal(anonymous.user, null);
+  assert.deepEqual(anonymous.views.map((x) => x.path), ['/simulations']);
+
+  // Chaque réponse est tracée, pour pouvoir démontrer l'accord.
+  const trail = await db
+    .select({ metadata: auditLog.metadata, organizationId: auditLog.organizationId })
+    .from(auditLog)
+    .where(and(eq(auditLog.action, 'user.visit_consent'), eq(auditLog.actorUserId, auth.user.id)))
+    .orderBy(auditLog.createdAt);
+  assert.deepEqual(
+    trail.map((r) => r.metadata.accepted),
+    [true, false],
+  );
+  assert.ok(trail.every((r) => r.organizationId === auth.organization.id));
 });

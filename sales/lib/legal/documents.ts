@@ -6,8 +6,12 @@
 export const LEGAL_SLUGS = ['notice', 'terms', 'privacy', 'cookies'] as const;
 export type LegalSlug = (typeof LEGAL_SLUGS)[number];
 
-// { control } : réglage interactif placé dans le texte (interrupteur de la mesure des visites).
-export type LegalBlock = string | { ul: string[] } | { table: { head: string[]; rows: string[][] } } | { control: 'visit-measurement' };
+// { control } : réglage interactif placé dans le texte (mesure des visites du navigateur, accord du compte connecté).
+export type LegalBlock =
+  | string
+  | { ul: string[] }
+  | { table: { head: string[]; rows: string[][] } }
+  | { control: 'visit-measurement' | 'visit-consent' };
 export type LegalSection = { id: string; heading: string; blocks: LegalBlock[] };
 export type LegalDocument = { slug: LegalSlug; title: string; summary: string; sections: LegalSection[] };
 
@@ -236,7 +240,7 @@ const privacy: LegalDocument = {
               ['Answer your messages and send service emails (account, billing, changes to our terms)', 'Contract and legitimate interests (Art. 6(1)(b) and (f))'],
               ['Remember your language and keep you signed in', 'Strictly necessary for the service you request'],
               ['Measure the audience of our website and application with anonymous statistics', 'Our legitimate interests (Art. 6(1)(f)); audience measurement exempt from consent (section 4)'],
-              ['Record what signed-in users do in the Service, to support them, improve the Service and follow up with them about their account and our offers', 'Our legitimate interests (Art. 6(1)(f))'],
+              ['If you agree to it: record your activity in the Service with your account, to support you, improve the Service and follow up with you about your account and our offers', 'Your consent (Art. 6(1)(a)), asked once in the application and withdrawable at any time (section 4)'],
             ],
           },
         },
@@ -251,11 +255,11 @@ const privacy: LegalDocument = {
         {
           ul: [
             'If you are not signed in: a random identifier kept in your browser’s local storage (bs_vid, for 13 months from its creation, not extended by later visits) lets us count visitors and visits, see which pages are viewed, how people arrive and from which city or country. These statistics are used only to measure and improve our audience. They are never linked to an account, a customer file or any other data, even if you create an account later. This audience measurement meets the conditions under which the French data protection authority (CNIL) exempts it from consent.',
-            'If you are signed in: the pages you view in the Service, when and for how long, your approximate location and your device are recorded with your account. Your account is recognised by its session cookie, not by the visitor identifier above, and pages you viewed before signing in are not added to your account. Our team sees this activity, including whether you are online, in our internal customer relationship tool, to support you, understand how the Service is used, improve it and follow up with you about your account and our offers.',
+            'If you are signed in: the application asks you once whether our team may see your activity with your account. Only if you accept, the pages you view in the Service, when and for how long, your approximate location and your device are recorded with your account, and our team sees this activity, including whether you are online, in our internal customer relationship tool, to support you, understand how the Service is used, improve it and follow up with you about your account and our offers. Your account is then recognised by its session cookie, not by the visitor identifier above, and pages you viewed before signing in are not added to your account. If you decline, or until you answer, your visits are counted only in the anonymous statistics above.',
             'Your approximate location is looked up from your IP address in a database installed on our own servers (IP Geolocation by DB-IP, db-ip.com). Your IP address is not kept with your visit data and is not sent to anyone for this purpose.',
           ],
         },
-        'You can turn visit measurement off for your browser at any time in our {{doc:cookies}}: we then stop recording your visits, signed in or not, and remove the visitor identifier from your browser. If your browser sends a Global Privacy Control or Do Not Track signal, we do not measure your visits while you are not signed in. You can also object to this processing, or ask us to delete your visit data, by writing to {{email}}.',
+        'You can withdraw or give your consent at any time in our {{doc:cookies}}; when you withdraw it, the visit history linked to your account is deleted. On the same page, you can turn visit measurement off for your browser: we then stop recording your visits, signed in or not, and remove the visitor identifier from your browser. If your browser sends a Global Privacy Control or Do Not Track signal, we do not measure your visits, except, if you agreed to it, those linked to your account. You can also object to this processing, or ask us to delete your visit data, by writing to {{email}}.',
       ],
     },
     {
@@ -303,7 +307,7 @@ const privacy: LegalDocument = {
             'Call recordings held by our voice provider: as long as needed to let you replay your calls, and deleted with your account.',
             'Billing records: for the period required by tax and accounting law (generally up to 10 years).',
             'Security logs: up to 12 months.',
-            'Visit data: 13 months, then deleted automatically; deleted with your account if you close it.',
+            'Visit data: 13 months, then deleted automatically; the history linked to your account is deleted as soon as you withdraw your consent, and with your account if you close it.',
             'Session cookie: 30 days; language cookie: 12 months; demo cookie: 6 hours; visitor identifier: 13 months from its creation; visit identifier: until the tab is closed or after 30 minutes without activity.',
           ],
         },
@@ -349,7 +353,7 @@ const privacy: LegalDocument = {
 const cookies: LegalDocument = {
   slug: 'cookies',
   title: 'Cookie Policy',
-  summary: 'The few cookies and browser storage items the Service uses. No advertising cookies; our own visit measurement can be turned off on this page.',
+  summary: 'The few cookies and browser storage items the Service uses. No advertising cookies; our own visit measurement, and your consent to link your visits to your account, can be changed on this page.',
   sections: [
     {
       id: 'what',
@@ -362,12 +366,12 @@ const cookies: LegalDocument = {
       id: 'list',
       heading: '2. Cookies we use',
       blocks: [
-        'We only use cookies and storage that are strictly necessary for the Service, that remember a choice you made, or that measure our audience ourselves. We do not use advertising cookies or third-party analytics. Our audience measurement meets the conditions under which the French data protection authority (CNIL) exempts it from consent, so no cookie banner is shown; you can still turn it off below.',
+        'We only use cookies and storage that are strictly necessary for the Service, that remember a choice you made, or that measure our audience ourselves. We do not use advertising cookies or third-party analytics. Our audience measurement meets the conditions under which the French data protection authority (CNIL) exempts it from consent, so no cookie banner is shown; you can still turn it off below. Linking your visits to your account is different: the application asks for your consent once, and you can change your answer below.',
         {
           table: {
             head: ['Name', 'Purpose', 'Type', 'Duration'],
             rows: [
-              ['bs_session', 'Keeps you signed in securely', 'Strictly necessary, first-party, HTTP-only', '30 days'],
+              ['bs_session', 'Keeps you signed in securely; if you agreed to it, also links your visits to your account', 'Strictly necessary, first-party, HTTP-only', '30 days'],
               ['bs_locale', 'Remembers the language you chose (English or French)', 'Preference, first-party', '12 months'],
               ['bs_demo', 'Opens the read-only demo workspace during a demo visit', 'Strictly necessary, first-party, HTTP-only', '6 hours'],
               ['Microphone choice (local storage)', 'Remembers which microphone you selected for calls', 'Preference, stays in your browser', 'Until you clear it'],
@@ -383,8 +387,10 @@ const cookies: LegalDocument = {
       id: 'measurement',
       heading: '3. Visit measurement',
       blocks: [
-        'Turn visit measurement off for this browser: we stop recording your visits, whether you are signed in or not, and remove the visitor identifier. If your browser sends a Global Privacy Control or Do Not Track signal, your visits are not measured while you are not signed in. Our {{doc:privacy}} explains what is recorded and why.',
+        'Turn visit measurement off for this browser: we stop recording your visits, whether you are signed in or not, and remove the visitor identifier. If your browser sends a Global Privacy Control or Do Not Track signal, your visits are not measured, except, if you agreed to it, those linked to your account. Our {{doc:privacy}} explains what is recorded and why.',
         { control: 'visit-measurement' },
+        'When you are signed in, a second switch gives or withdraws your consent to have your visits linked to your account. Withdrawing it deletes the history already linked; your visits are then counted only in the anonymous statistics.',
+        { control: 'visit-consent' },
       ],
     },
     {

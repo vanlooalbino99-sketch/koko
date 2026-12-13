@@ -31,6 +31,10 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     locale: text('locale').notNull().default('fr'),
     isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
+    // Suivi des visites relié au compte (onglet « Visiteurs en direct » du CRM) : null tant que la question n'a pas
+    // été posée dans l'application, true si le client a accepté, false s'il a refusé ou retiré son accord.
+    visitConsent: boolean('visit_consent'),
+    visitConsentAt: timestamp('visit_consent_at', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

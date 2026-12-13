@@ -25,7 +25,8 @@ export const LogInSchema = z.object({
 
 export type AuthContext = {
   sessionId: string;
-  user: { id: string; name: string; email: string; locale: Locale; isPlatformAdmin: boolean };
+  // visitConsent : accord pour le suivi des visites relié au compte (null tant que la question n'a pas été posée).
+  user: { id: string; name: string; email: string; locale: Locale; isPlatformAdmin: boolean; visitConsent: boolean | null };
   organization: { id: string; name: string; kind: string; plan: string };
   role: Role;
   // Visite de démo : équipe fictive, en lecture seule.
@@ -117,7 +118,14 @@ export async function getAuthContext(db: Db, token: string | undefined): Promise
   const [row] = await db
     .select({
       sessionId: sessions.id,
-      user: { id: users.id, name: users.name, email: users.email, locale: users.locale, isPlatformAdmin: users.isPlatformAdmin },
+      user: {
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        locale: users.locale,
+        isPlatformAdmin: users.isPlatformAdmin,
+        visitConsent: users.visitConsent,
+      },
       organization: { id: organizations.id, name: organizations.name, kind: organizations.kind, plan: organizations.plan },
       role: memberships.role,
     })

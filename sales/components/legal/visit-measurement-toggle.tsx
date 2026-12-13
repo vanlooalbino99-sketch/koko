@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { browserAsksNotToTrack, MEASUREMENT_EVENT, measurementOff, setMeasurement } from '@/lib/analytics/measurement';
-import { cn } from '@/lib/utils';
+import { Switch } from './switch';
 
 // Interrupteur de la politique de cookies : couper ou rallumer la mesure des visites pour ce navigateur. Texte anglais,
 // comme le document qui l'entoure.
@@ -34,28 +34,17 @@ export function VisitMeasurementToggle() {
             {state}
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on === true}
-          aria-labelledby="visit-measurement-label"
-          aria-describedby="visit-measurement-state"
+        <Switch
+          on={on === true}
           disabled={on === null}
-          onClick={() => setMeasurement(!on)}
-          className={cn(
-            'relative mt-0.5 inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bs-blue disabled:opacity-50',
-            on ? 'border-bs-blue bg-bs-blue' : 'border-bs-line bg-bs-soft',
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className={cn('inline-block size-5 rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform', on ? 'translate-x-6' : 'translate-x-1')}
-          />
-        </button>
+          labelledBy="visit-measurement-label"
+          describedBy="visit-measurement-state"
+          onToggle={() => setMeasurement(!on)}
+        />
       </div>
       {dnt && (
         <p className="mt-4 border-t border-bs-line pt-4 text-[14px] leading-relaxed text-bs-ink-2">
-          Your browser sends a Global Privacy Control or Do Not Track signal: we do not measure your visits while you are not signed in, and nothing is stored in your browser for it.
+          Your browser sends a Global Privacy Control or Do Not Track signal: we do not measure your visits, and nothing is stored in your browser for it, except, if you agreed to it, the visits linked to your account.
         </p>
       )}
     </div>

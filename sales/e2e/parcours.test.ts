@@ -1058,9 +1058,13 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   assert.equal(await waveFrame(), waveStill, 'vague immobile quand les animations sont réduites');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
-  // Graphiques : au survol, une bulle donne la tranche et sa valeur.
+  // Graphiques : au survol, une bulle donne la tranche et sa valeur. La bulle se cache au défilement : le graphique
+  // est amené à l'écran avant le survol (la question d'accord des visites, en haut de page, le pousse plus bas).
   const bubble = page.locator('[data-chart-tip]');
-  await page.locator('rect.bs-tip-col[data-tip$=" 1 appel"], rect.bs-tip-col[data-tip$="1 appel"]').first().hover();
+  const oneCall = page.locator('rect.bs-tip-col[data-tip$=" 1 appel"], rect.bs-tip-col[data-tip$="1 appel"]').first();
+  await oneCall.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await oneCall.hover();
   await assert.doesNotReject(bubble.getByText('1 appel', { exact: true }).waitFor());
   await page.locator('rect[data-tip^="Score moyen"]').first().hover();
   await assert.doesNotReject(bubble.getByText('Score moyen').waitFor());
@@ -1377,7 +1381,7 @@ test('pages légales : liens du pied de page et de l\'inscription, texte anglais
   await context.close();
 });
 
-test('visites suivies pour le CRM : visiteur en direct, compte reconnu après inscription, historique, clé exigée', async () => {
+test('visites suivies pour le CRM : visiteur en direct, compte suivi seulement avec son accord, historique, clé exigée', async () => {
   const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 860 } });
   context.setDefaultTimeout(20_000);
   const page = await context.newPage();
@@ -1399,27 +1403,50 @@ test('visites suivies pour le CRM : visiteur en direct, compte reconnu après in
   await signUp(page, 'Inès Visiteuse', email);
   await page.waitForTimeout(1200);
 
-  const live = await read('view=live');
+  type LiveVisitor = { id: string; path: string; user: { id: string; name: string; email: string } | null };
+  // Pas encore d'accord : le compte n'est relié à rien, ses pages comptent comme celles du visiteur anonyme.
+  let live = await read('view=live');
   assert.equal(live.status, 200);
-  const me = live.body.visitors.find((v: { user: { email: string } | null }) => v.user?.email === email);
-  assert.ok(me, 'la personne inscrite apparaît en direct avec son compte');
-  assert.equal(me.user.name, 'Inès Visiteuse');
-  assert.equal(me.path, '/onboarding');
-  // Le même navigateur, anonyme avant l'inscription, n'est plus compté en direct.
-  assert.ok(!live.body.visitors.some((v: { id: string }) => v.id === anonKey));
+  assert.ok(!live.body.visitors.some((v: LiveVisitor) => v.user?.email === email), 'aucun suivi nominatif sans accord');
+  assert.ok(live.body.visitors.some((v: LiveVisitor) => v.id === anonKey && v.path === '/onboarding'));
 
-  // Historique du compte : ses pages connectée seulement. Les pages vues avant l'inscription restent anonymes
-  // (mesure d'audience jamais recoupée avec un compte), avec leur source LinkedIn.
+  // La question est posée une fois, en haut de l'espace, avec deux boutons de même poids.
+  await onboard(page);
+  const question = page.getByRole('region', { name: 'Un accompagnement sur mesure ?' });
+  await question.waitFor();
+  const refuse = question.getByRole('button', { name: 'Refuser', exact: true });
+  const accept = question.getByRole('button', { name: 'Accepter', exact: true });
+  assert.equal(await refuse.getAttribute('class'), await accept.getAttribute('class'), 'refuser aussi visible qu\'accepter');
+  await shot(page, '22-accord-visites');
+  await accept.click();
+  await assert.doesNotReject(page.getByText('Merci, c’est noté.', { exact: false }).waitFor());
+  await shot(page, '22b-accord-merci');
+  // Réponse enregistrée : la question ne revient pas.
+  await page.goto(`${BASE}/scenarios`);
+  await page.getByRole('heading', { level: 1 }).first().waitFor();
+  assert.equal(await page.getByRole('region', { name: 'Un accompagnement sur mesure ?' }).count(), 0);
+  await page.waitForTimeout(1200);
+
+  live = await read('view=live');
+  const me = live.body.visitors.find((v: LiveVisitor) => v.user?.email === email);
+  assert.ok(me, 'avec son accord, la personne apparaît en direct avec son compte');
+  assert.equal(me.user.name, 'Inès Visiteuse');
+  assert.equal(me.path, '/scenarios');
+  // Le même navigateur, compté anonyme jusque-là, n'est plus compté en direct.
+  assert.ok(!live.body.visitors.some((v: LiveVisitor) => v.id === anonKey));
+
+  // Historique du compte : seulement les pages vues après l'accord. Celles d'avant restent anonymes (mesure
+  // d'audience jamais recoupée avec un compte), avec leur source LinkedIn.
   const hist = await read(`view=person&key=${me.user.id}`);
   assert.equal(hist.status, 200);
   const paths = hist.body.views.map((v: { path: string }) => v.path);
-  assert.ok(paths.includes('/onboarding') && !paths.includes('/') && !paths.includes('/signup'), paths.join(', '));
+  assert.deepEqual(paths, ['/scenarios']);
   assert.ok(!JSON.stringify(hist.body).includes(anonKey), 'aucun lien avec l\'identifiant anonyme');
   assert.ok(!JSON.stringify(hist.body).includes('127.0.0.1'), 'aucune adresse IP renvoyée');
   const anon = await read(`view=person&key=${anonKey}`);
   assert.equal(anon.body.user, null);
   const anonPaths = anon.body.views.map((v: { path: string }) => v.path);
-  assert.ok(anonPaths.includes('/') && anonPaths.includes('/signup'), anonPaths.join(', '));
+  for (const path of ['/', '/signup', '/onboarding', '/dashboard']) assert.ok(anonPaths.includes(path), anonPaths.join(', '));
   assert.ok(anon.body.views.some((v: { path: string; source: string | null; campaign: string | null }) => v.path === '/' && v.source === 'Linkedin' && v.campaign === 'lancement'));
 
   const o = await read('view=overview&days=1&tz=Europe/Paris');
@@ -1427,6 +1454,20 @@ test('visites suivies pour le CRM : visiteur en direct, compte reconnu après in
   assert.ok(o.body.sources.some((s: { source: string }) => s.source === 'Linkedin'));
   const ppl = await read(`view=people&q=${encodeURIComponent('Inès')}`);
   assert.equal(ppl.body.people[0].key, me.user.id);
+
+  // Politique de cookies : l'accord se retire d'un clic, et l'historique relié au compte est effacé.
+  await page.goto(`${BASE}/legal/cookies`);
+  const consent = page.getByRole('switch', { name: 'Visits linked to your account' });
+  await consent.waitFor();
+  assert.equal(await consent.getAttribute('aria-checked'), 'true');
+  await consent.click();
+  await assert.doesNotReject(page.getByText('the history linked to your account has been deleted', { exact: false }).waitFor());
+  assert.equal(await consent.getAttribute('aria-checked'), 'false');
+  assert.deepEqual((await read(`view=person&key=${me.user.id}`)).body.views, []);
+  assert.ok(!(await read('view=live')).body.visitors.some((v: LiveVisitor) => v.user?.email === email));
+  // Redonné : le compte est de nouveau suivi à la page suivante.
+  await consent.click();
+  await page.waitForFunction(() => document.querySelectorAll('[role=switch]')[1]?.getAttribute('aria-checked') === 'true');
 
   // Mesure coupée depuis la politique de cookies : plus aucun signal, identifiant effacé ; rallumée, elle reprend.
   const signals: string[] = [];
@@ -1451,9 +1492,13 @@ test('visites suivies pour le CRM : visiteur en direct, compte reconnu après in
   await page.waitForTimeout(1500);
   assert.ok(signals.length > 0, 'signaux repris une fois la mesure rallumée');
 
-  // Onglet fermé : la personne quitte la liste « en ce moment ».
-  await context.close();
+  // Onglet fermé : la personne quitte la liste « en ce moment ». Fermeture comme dans un vrai navigateur (pagehide,
+  // donc signal de départ) ; fermer tout le contexte d'un coup ne laisse pas partir ce signal.
+  const closed = page.waitForEvent('close');
+  await page.close({ runBeforeUnload: true });
+  await closed;
   await new Promise((r) => setTimeout(r, 800));
+  await context.close();
   const res = await fetch(`${BASE}/api/analytics?view=live`, { headers: { authorization: `Bearer ${ANALYTICS_KEY}` } });
   const after = await res.json();
   assert.ok(!after.visitors.some((v: { user: { email: string } | null }) => v.user?.email === email));

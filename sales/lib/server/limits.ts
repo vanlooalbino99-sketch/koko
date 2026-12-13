@@ -19,6 +19,8 @@ export const LIMITS = {
   track: { limit: 600, windowMs: 10 * 60_000 },
   // Lecture des visites par le CRM (actualisation toutes les 10 secondes, plusieurs onglets).
   analyticsRead: { limit: 600, windowMs: 10 * 60_000 },
+  // Réponse à la question sur le suivi des visites relié au compte (application, politique de cookies).
+  visitConsent: { limit: 20, windowMs: 10 * 60_000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

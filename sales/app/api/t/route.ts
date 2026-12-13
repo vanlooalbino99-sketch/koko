@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { purgeOldVisits, recordSignal, SignalSchema } from '@/lib/analytics/collect';
+import { trackedUserId } from '@/lib/analytics/consent';
 import { locateIp } from '@/lib/analytics/geo';
 import { isBot } from '@/lib/analytics/ua';
 import { getDb as getMainDb } from '@/lib/db/client';
@@ -45,7 +46,9 @@ export async function POST(req: Request) {
     const db = await getMainDb();
     const geo = parsed.data.e === 'view' ? locateIp(ip, h.get('cf-ipcountry')) : { country: null, region: null, city: null, lat: null, lon: null };
     await recordSignal(db, parsed.data, {
-      userId: auth && !auth.demo ? auth.user.id : null,
+      // Un compte connecté n'est relié à ses visites que s'il l'a accepté dans l'application (question posée une fois,
+      // retirable dans la politique de cookies). Sans cet accord, il compte comme un visiteur anonyme.
+      userId: trackedUserId(auth),
       demo: Boolean(auth?.demo),
       userAgent: ua,
       geo,

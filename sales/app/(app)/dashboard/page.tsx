@@ -101,7 +101,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
   const n = (v: number) => new Intl.NumberFormat(tag).format(v);
   const pct = (v: number) => `${new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(v)} %`;
-  const short = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short' });
+  const short = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   // « vs 26 août – 24 sept. » : la période précédente, de même longueur.
   const vs = `vs ${short.format(new Date(pulse.since.getTime() - days * DAY))} – ${short.format(new Date(pulse.since.getTime() - DAY))}`;
   const goals = new Set(profile.goals);

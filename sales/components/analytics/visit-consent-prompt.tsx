@@ -71,21 +71,25 @@ export function VisitConsentPrompt({ labels }: { labels: Labels }) {
       >
         <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between xl:gap-10">
           <div className="flex min-w-0 gap-4">
-            <span className="bs-chip shrink-0" data-tone="violet">
+            {/* Sur téléphone, la pastille passe à côté du titre : le texte prend toute la largeur. */}
+            <span className="bs-chip shrink-0 max-sm:hidden" data-tone="violet">
               <HeartHandshake className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 id="visit-consent-title" className="text-[16.5px] leading-snug font-semibold text-bs-ink">
+              <h2 id="visit-consent-title" className="flex items-center gap-3 text-[16.5px] leading-snug font-semibold text-bs-ink">
+                <span className="bs-chip shrink-0 sm:hidden" data-tone="violet">
+                  <HeartHandshake className="size-4" aria-hidden="true" />
+                </span>
                 {labels.title}
               </h2>
-              <p className="mt-1.5 max-w-[80ch] text-[14.5px] leading-relaxed text-bs-ink-2">{labels.body}</p>
+              <p className="mt-1.5 max-w-[80ch] text-[14.5px] leading-relaxed text-bs-ink-2 max-sm:mt-3">{labels.body}</p>
               <p className="mt-2 text-[13.5px] leading-relaxed text-bs-ink-2">
                 {labels.notePrefix}{' '}
                 <Link href="/legal/cookies#measurement" className="font-semibold text-bs-blue underline-offset-2 hover:underline">
                   {labels.noteLink}
                 </Link>
                 .{' '}
-                <Link href="/legal/privacy#visits" className="font-semibold text-bs-blue underline-offset-2 hover:underline">
+                <Link href="/legal/privacy#visits" className="font-semibold whitespace-nowrap text-bs-blue underline-offset-2 hover:underline">
                   {labels.more}
                 </Link>
               </p>

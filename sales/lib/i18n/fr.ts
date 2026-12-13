@@ -1268,8 +1268,8 @@ export const fr = {
   },
   // Question posée une fois dans l'application : visites reliées au compte (vues par l'équipe dans le CRM).
   visitConsent: {
-    title: 'Un accompagnement sur mesure ?',
-    body: 'Acceptez-vous que l’équipe Blackstart voie votre activité dans l’application avec votre compte : pages consultées, quand et combien de temps, ville approximative et type d’appareil ? Elle s’en sert pour vous aider, améliorer le service et vous proposer des offres adaptées. Sans votre accord, vos visites restent anonymes.',
+    title: 'Un accompagnement sur mesure ?',
+    body: 'Acceptez-vous que l’équipe Blackstart voie votre activité dans l’application avec votre compte : pages consultées, quand et combien de temps, ville approximative et type d’appareil ? Elle s’en sert pour vous aider, améliorer le service et vous proposer des offres adaptées. Sans votre accord, vos visites restent anonymes.',
     notePrefix: 'Vous pourrez changer d’avis à tout moment dans la',
     noteLink: 'politique de cookies',
     more: 'En savoir plus',
@@ -1277,7 +1277,7 @@ export const fr = {
     refuse: 'Refuser',
     error: 'Votre réponse n’a pas pu être enregistrée. Réessayez dans un instant.',
     accepted: 'Merci, c’est noté. Vous pouvez changer d’avis à tout moment dans la politique de cookies.',
-    refused: 'C’est noté : vos visites restent anonymes.',
+    refused: 'C’est noté : vos visites restent anonymes.',
     close: 'Fermer',
   },
   enums: {

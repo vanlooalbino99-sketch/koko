@@ -6,6 +6,7 @@
 //   HERE_API_KEY, GOOGLE_PLACES_KEY, TOMTOM_KEY   facultatifs : plus de téléphones pour le générateur de leads (voir contacts.js)
 //   LEADS_BASE_LOCALE=0        ne pas télécharger la base des lieux OpenStreetMap (générateur de leads)
 //   CONTACTS_ESSAI=0           pas d'essai réel du générateur de leads au démarrage
+//   SAAS_URL + SAAS_ANALYTICS_KEY   rubrique « Visiteurs » : visites du SaaS en direct (clé = ANALYTICS_API_KEY du SaaS)
 import { resolve, join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { createApp } from './app.js';
@@ -33,6 +34,7 @@ const { app, db, hub, identity } = await createApp({
   siteTimeZone: env.SITE_TIMEZONE || 'Europe/Paris',
   googleMapsKey: env.GOOGLE_MAPS_KEY || null,
   contacts,
+  visiteurs: { saasUrl: env.SAAS_URL || 'https://blackstart-sales.onrender.com', saasKey: env.SAAS_ANALYTICS_KEY || null },
 });
 // Passage à Supabase : COPIER_SQLITE=1 recopie la base SQLite de DATA_DIR dans Supabase, une seule fois
 // (seulement si Supabase n'a encore aucun compte). Le fichier SQLite reste intact, en secours.

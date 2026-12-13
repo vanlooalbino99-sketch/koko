@@ -23,6 +23,7 @@ import { integrationsRoutes } from './routes/integrations.js';
 import { iaRoutes } from './routes/ia.js';
 import { equipeRoutes } from './routes/equipe.js';
 import { paiementsRoutes } from './routes/paiements.js';
+import { visiteursRoutes } from './routes/visiteurs.js';
 import { loginPage, safeReturn } from './pages.js';
 import { assemble } from '../../scripts/build.mjs';
 import { osmRoutes } from './osm.js';
@@ -34,7 +35,7 @@ const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).ver
 
 // Base : PostgreSQL (Supabase) si databaseUrl est donné, sinon SQLite dans dataDir.
 // Mots de passe : Supabase Auth si supabase = { url, serviceKey } est donné, sinon vérifiés par le serveur.
-export async function createApp({ dataDir, databaseUrl = null, supabase = null, dev = false, secureCookies = false, trustProxy = false, siteApiKey = null, siteTimeZone, googleMapsKey = null, contacts = {}, mail = {}, integrations = {}, ia = {}, paiements = {}, voix = {} } = {}) {
+export async function createApp({ dataDir, databaseUrl = null, supabase = null, dev = false, secureCookies = false, trustProxy = false, siteApiKey = null, siteTimeZone, googleMapsKey = null, contacts = {}, mail = {}, integrations = {}, ia = {}, paiements = {}, voix = {}, visiteurs = {} } = {}) {
   const db = await openStore({ dataDir, databaseUrl });
   const identity = supabase ? supabaseIdentity(supabase) : localIdentity();
   const app = express();
@@ -87,6 +88,7 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use('/api/ia', requireUser, iaRoutes({ db, dataDir, ...ia }));
   app.use('/api/equipe', requireUser, express.json({ limit: '20kb' }), equipeRoutes({ db }));
   app.use('/api/paiements', requireAcces('payments'), paiementsRoutes({ db, dataDir, ...paiements }));
+  app.use('/api/visiteurs', requireAcces('visiteurs'), visiteursRoutes(visiteurs));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Adresse inconnue.' }));
   app.use('/ambiance', ambianceFiles({ store }));
 

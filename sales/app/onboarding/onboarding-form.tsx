@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useLayoutEffect, useState } from 'react';
 import { Check, Loader2, PhoneIncoming, PhoneOutgoing, Repeat, Sparkles } from 'lucide-react';
 import { saveOnboardingAction } from '@/app/actions/onboarding';
 import { Button } from '@/components/ui/button';
@@ -64,6 +64,11 @@ export function OnboardingForm({
   canRenameOrganization: boolean;
 }) {
   const [state, action, pending] = useActionState(saveOnboardingAction, initialFormState);
+  // L'action serveur mène ensuite au tableau de bord, mais Next y garde la position de défilement du formulaire
+  // (le bas de la page) : la personne arrivait au milieu de son tableau de bord, sans voir son accueil, ses
+  // scénarios « Créés pour vous » ni la question d'accord des visites. On remonte quand le formulaire quitte l'écran,
+  // avant que le tableau de bord ne s'affiche.
+  useLayoutEffect(() => () => window.scrollTo(0, 0), []);
   const [persona, setPersona] = useState(initial.persona ?? '');
   const [goals, setGoals] = useState<string[]>(initial.goals);
   const [direction, setDirection] = useState(initial.callDirection ?? 'outbound');

@@ -7,6 +7,7 @@ import { LEGAL_DOCUMENTS, LEGAL_SLUGS, isLegalSlug, tokenize, type LegalBlock } 
 function texts(block: LegalBlock): string[] {
   if (typeof block === 'string') return [block];
   if ('ul' in block) return block.ul;
+  if ('control' in block) return [];
   return [...block.table.head, ...block.table.rows.flat()];
 }
 
@@ -46,5 +47,21 @@ test('pages légales : le découpage garde le texte autour des jetons', () => {
 test('pages légales : les cookies listés correspondent à ceux posés par le code', async () => {
   const { LOCALE_COOKIE } = await import('../lib/i18n/index.ts');
   const cookieRows = LEGAL_DOCUMENTS.cookies.sections.flatMap((s) => s.blocks).flatMap((b) => (typeof b === 'object' && 'table' in b ? b.table.rows.map((r) => r[0]) : []));
-  for (const name of ['bs_session', LOCALE_COOKIE, 'bs_demo']) assert.ok(cookieRows.includes(name), name);
+  const { VISITOR_KEY, SESSION_KEY, OFF_KEY } = await import('../lib/analytics/measurement.ts');
+  for (const name of ['bs_session', LOCALE_COOKIE, 'bs_demo', VISITOR_KEY, SESSION_KEY, OFF_KEY]) assert.ok(cookieRows.includes(name), name);
+  // Les deux interrupteurs sont dans la politique de cookies : mesure du navigateur, puis accord du compte connecté.
+  const controls = LEGAL_DOCUMENTS.cookies.sections
+    .flatMap((s) => s.blocks)
+    .flatMap((b) => (typeof b === 'object' && 'control' in b ? [b.control] : []));
+  assert.deepEqual(controls, ['visit-measurement', 'visit-consent']);
+});
+
+test('pages légales : le suivi des visites relié au compte repose sur le consentement', () => {
+  const purposes = LEGAL_DOCUMENTS.privacy.sections.find((s) => s.id === 'purposes')!;
+  const rows = purposes.blocks.flatMap((b) => (typeof b === 'object' && 'table' in b ? b.table.rows : []));
+  const account = rows.filter(([purpose]) => /with your account/.test(purpose));
+  assert.equal(account.length, 1);
+  assert.match(account[0][1], /consent \(Art\. 6\(1\)\(a\)\)/);
+  // Les statistiques anonymes restent exemptées, et rien d'autre ne s'appuie sur l'intérêt légitime pour les visites.
+  assert.ok(rows.some(([purpose, basis]) => /anonymous statistics/.test(purpose) && /exempt from consent/.test(basis)));
 });

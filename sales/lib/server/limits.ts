@@ -15,6 +15,12 @@ export const LIMITS = {
   voiceHealth: { limit: 60, windowMs: 10 * 60_000 },
   // Bouton « Générer » : en plus de la limite du jour, pas de rafale (chaque scénario est écrit par Claude).
   scenarioGenerate: { limit: 10, windowMs: 10 * 60_000 },
+  // Signaux du suivi des visites : un onglet en envoie environ 25 par 10 minutes ; large pour un bureau partagé.
+  track: { limit: 600, windowMs: 10 * 60_000 },
+  // Lecture des visites par le CRM (actualisation toutes les 10 secondes, plusieurs onglets).
+  analyticsRead: { limit: 600, windowMs: 10 * 60_000 },
+  // Réponse à la question sur le suivi des visites relié au compte (application, politique de cookies).
+  visitConsent: { limit: 20, windowMs: 10 * 60_000 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

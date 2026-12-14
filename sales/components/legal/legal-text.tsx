@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { COMPANY, FIELD_LABELS, TODO_LABEL, type CompanyField } from '@/lib/legal/company';
 import { LEGAL_DOCUMENTS, isLegalSlug, tokenize, type LegalBlock } from '@/lib/legal/documents';
+import { VisitConsentToggle } from './visit-consent-toggle';
+import { VisitMeasurementToggle } from './visit-measurement-toggle';
 
 const isField = (name: string): name is CompanyField => name in COMPANY;
 
@@ -50,6 +52,7 @@ export function LegalBlockView({ block }: { block: LegalBlock }) {
       </p>
     );
   }
+  if ('control' in block) return block.control === 'visit-consent' ? <VisitConsentToggle /> : <VisitMeasurementToggle />;
   if ('ul' in block) {
     return (
       <ul className="grid list-disc gap-2 pl-5 marker:text-bs-blue">

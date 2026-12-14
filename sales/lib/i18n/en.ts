@@ -1256,6 +1256,19 @@ export const en: Dictionary = {
     signupPrefix: 'By creating an account, you agree to our',
     and: 'and our',
   },
+  visitConsent: {
+    title: 'Tailored support?',
+    body: 'Do you agree that the Blackstart team sees your activity in the application with your account: pages viewed, when and for how long, approximate city and type of device? We use it to help you, improve the service and suggest offers that suit you. Without your consent, your visits stay anonymous.',
+    notePrefix: 'You can change your mind at any time in the',
+    noteLink: 'cookie policy',
+    more: 'Learn more',
+    accept: 'Accept',
+    refuse: 'Decline',
+    error: 'Your answer could not be saved. Please try again in a moment.',
+    accepted: 'Thank you, noted. You can change your mind at any time in the cookie policy.',
+    refused: 'Noted: your visits stay anonymous.',
+    close: 'Close',
+  },
   enums: {
     family: {
       cold_call: 'Cold call',

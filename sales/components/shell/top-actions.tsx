@@ -31,7 +31,9 @@ export function TopActions({
   const days = (PERIODS as readonly number[]).includes(requested) ? requested : 30;
   const now = new Date();
   const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (days - 1) * DAY);
-  const short = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short' });
+  // En UTC, comme les jours des chiffres (pulse.ts) : dans le fuseau du navigateur, le client affichait un autre jour
+  // que le serveur (Nairobi après minuit, l'Amérique pour la date de début) et React refaisait la page (erreur #418).
+  const short = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   return (
     <div className="flex items-center gap-2">
       <PeriodMenu path={pathname} range={`${short.format(since)} – ${short.format(now)}`} current={days} periods={PERIODS} labels={labels.periods} srLabel={labels.period} />

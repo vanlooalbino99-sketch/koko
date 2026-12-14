@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
+import { geoipReady } from '@/lib/analytics/geo';
 import { log } from '@/lib/log';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,8 @@ export async function GET() {
       voice: configured('ELEVENLABS_API_KEY'),
       analysis: configured('ANTHROPIC_API_KEY'),
       billing: configured('STRIPE_SECRET_KEY') && configured('STRIPE_WEBHOOK_SECRET'),
+      // Suivi des visites : clé de lecture du CRM et base de localisation des villes (IPv4, IPv6).
+      visits: { crmKey: configured('ANALYTICS_API_KEY'), geoip: geoipReady() },
     }, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     log('error', 'health_failed', { error: error as Error });

@@ -535,7 +535,7 @@
       list.slice(0, 10).forEach(function (c, i) {
         if (c.x < 0 || c.x > W || c.y < 0 || c.y > H) return;
         var group = c.items.length > 1, name = group ? c.m.name + ' +' + (c.items.length - 1) : c.m.name;
-        var sub = group ? c.items.length + ' villes · ' + c.n + ' fiches' : (i < 5 || /€/.test(c.m.sub || '') ? c.m.sub || '' : '');
+        var sub = group ? c.items.length + ' villes · ' + c.n + ' ' + (o.unit || 'fiches') : (i < 5 || /€/.test(c.m.sub || '') ? c.m.sub || '' : '');
         label(c, name, sub, c.x, c.y, rects, c.key);
       });
       if (hub && hx > 0 && hx < W && hy > 0 && hy < H) label({ r: 9 }, hub.name || 'Siège', 'siège', hx, hy, rects, '__hub');

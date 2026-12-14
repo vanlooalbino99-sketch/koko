@@ -58,13 +58,21 @@ test('Calendrier : semaine, planifier un créneau, fiche, mois, jour, fuseau hor
   await page.waitForFunction((i) => window.__bsY.get().overlays.some((o) => o.type === 'prospect' && o.id === i), id);
   await page.evaluate(() => window.__bsY.set({ overlays: [] }));
 
-  // Créneau libre (première heure de la grille, mercredi) : fenêtre « Planifier » à la bonne date et heure.
+  // Créneau libre (mercredi) : fenêtre « Planifier » à la bonne date et heure. La démo place des rendez-vous
+  // au hasard : on touche la première demi-heure de la colonne qu'aucun rendez-vous ne recouvre.
   const col = page.locator('.bscal-col').nth(2);
   await col.scrollIntoViewIfNeeded();
   const b = await col.boundingBox(), jourCol = await col.getAttribute('data-col'), h0 = Number(await col.getAttribute('data-h0'));
-  await page.mouse.click(b.x + 6, b.y + 8);
+  const libre = await col.evaluate((c) => {
+    const r = c.getBoundingClientRect(), rh = parseFloat(getComputedStyle(c).getPropertyValue('--rh'));
+    for (let k = 0; k * rh / 2 + 8 < r.height; k++) if (document.elementFromPoint(r.left + 6, r.top + k * rh / 2 + 8) === c) return { k, y: k * rh / 2 + 8 };
+    return null;
+  });
+  assert.ok(libre, 'aucune demi-heure libre dans la colonne du mercredi');
+  await page.mouse.click(b.x + 6, b.y + libre.y);
   const o = await page.evaluate(() => window.__bsY.get().overlays.find((x) => x.type === 'schedule'));
-  assert.deepEqual([o.date, o.heure], [jourCol, String(h0).padStart(2, '0') + ':00']);
+  const m = h0 * 60 + libre.k * 30;
+  assert.deepEqual([o.date, o.heure], [jourCol, String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')]);
   await page.evaluate(() => window.__bsY.set({ overlays: [] }));
 
   // Fuseau de Madagascar (UTC+3, Paris +1 ou +2) : le même rendez-vous s'affiche une ou deux heures plus tard.

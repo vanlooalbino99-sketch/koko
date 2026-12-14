@@ -21,6 +21,21 @@ before(async () => {
 });
 after(async () => { await browser?.close(); hub?.close(); server?.close(); await db?.close(); rmSync(dir, { recursive: true, force: true }); });
 
+// Les automatisations relisent les fiches 4 s après chaque changement et créent leurs tâches (relances, factures
+// en retard…) : la page Rapports se redessine alors, et une info-bulle ouverte disparaît jusqu'au prochain mouvement
+// de souris. Le test lance ce balayage dès la démo chargée ; par prudence, chaque geste (survol, ouverture du menu)
+// et la lecture de son résultat se font dans le même essai, refait si un redessin l'a effacé (trois fois au plus).
+async function jusqua(page, geste, selecteur) {
+  for (let essai = 1; ; essai++) {
+    try {
+      await geste();
+      return await page.locator(selecteur).innerText({ timeout: 5000 });
+    } catch (e) {
+      if (essai === 3) throw e;
+    }
+  }
+}
+
 test('Rapports : KPI, graphiques, info-bulle, période et export', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -35,6 +50,8 @@ test('Rapports : KPI, graphiques, info-bulle, période et export', async () => {
   await page.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded);
   await page.getByText('Charger la démo').first().click();
   await page.waitForFunction(() => window.__bsStore.get().prospects.length > 5);
+  // Balayage des automatisations tout de suite, plutôt que 4 s plus tard au milieu des survols.
+  await page.evaluate(() => window.bsAutomatisations.balayer());
   await page.evaluate(() => { location.hash = '#/reports'; });
   await page.waitForSelector('.bsr-kpi');
   assert.equal(await page.locator('.bsr-kpi').count(), 4);
@@ -55,24 +72,17 @@ test('Rapports : KPI, graphiques, info-bulle, période et export', async () => {
   // Survol du graphique de performance : info-bulle du mois.
   const g = page.locator('[data-g=perf]');
   const b = await g.boundingBox();
-  await page.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2);
-  await page.waitForSelector('[data-g=perf] .bsr-calque.on .bsr-bulle');
-  assert.match(await page.locator('[data-g=perf] .bsr-calque.on .bsr-bulle').innerText(), /Appels passés/);
+  assert.match(await jusqua(page, async () => { await page.mouse.move(5, 5); await page.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2); }, '[data-g=perf] .bsr-calque.on .bsr-bulle'), /Appels passés/);
 
   // Survol du chiffre d'affaires : montant du mois et cumul.
   const ca = await page.locator('[data-g=ca]').boundingBox();
-  await page.mouse.move(ca.x + ca.width * 0.6, ca.y + ca.height / 2);
-  await page.waitForSelector('[data-g=ca] .bsr-calque.on .bsr-bulle');
-  assert.match(await page.locator('[data-g=ca] .bsr-calque.on .bsr-bulle').innerText(), /Cumulé sur la période/);
+  assert.match(await jusqua(page, async () => { await page.mouse.move(5, 5); await page.mouse.move(ca.x + ca.width * 0.6, ca.y + ca.height / 2); }, '[data-g=ca] .bsr-calque.on .bsr-bulle'), /Cumulé sur la période/);
 
   // Régularité : une case par jour sur 12 semaines, avec une bulle au survol.
   const cells = page.locator('.bsr-reg-g .bsr-cell[data-j]');
   const nb = await cells.count();
   assert.ok(nb >= 78 && nb <= 84, 'cases ' + nb);
-  await cells.nth(nb - 2).scrollIntoViewIfNeeded();
-  await cells.nth(nb - 2).hover();
-  await page.waitForSelector('.bsr-reg-g .bsr-calque.on .bsr-bulle');
-  assert.match(await page.locator('.bsr-reg-g .bsr-calque.on .bsr-bulle').innerText(), /Appels/);
+  assert.match(await jusqua(page, async () => { await page.mouse.move(5, 5); await cells.nth(nb - 2).scrollIntoViewIfNeeded(); await cells.nth(nb - 2).hover(); }, '.bsr-reg-g .bsr-calque.on .bsr-bulle'), /Appels/);
   assert.equal(await page.locator('.bsr-reg-t').count(), 4);
 
   // Résultats des appels : chaque issue compte les appels de la période.
@@ -81,7 +91,7 @@ test('Rapports : KPI, graphiques, info-bulle, période et export', async () => {
   await page.mouse.move(5, 5);
 
   // Période : 12 derniers mois.
-  await page.locator('.bsr-per-b:not(.bsr-pres-b)').click();
+  await jusqua(page, () => page.locator('.bsr-per-b:not(.bsr-pres-b)[aria-expanded=false]').click(), '.bsr-menu [data-mois="12"]');
   await page.getByText('12 derniers mois').click();
   await page.waitForFunction(() => window.bsRapports.mensuel().length === 12);
 

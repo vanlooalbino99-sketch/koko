@@ -1,0 +1,60 @@
+# Visiteurs en direct (bs-visiteurs) : visites du SaaS lues par le CRM.
+Visiteurs en direct ⇒ Live visitors
+Visiteurs en direct du SaaS ⇒ Live SaaS visitors
+Qui visite votre SaaS en ce moment, d’où, sur quelle page, et tout son parcours ⇒ Who is on your SaaS right now, from where, on which page, and their whole journey
+Aujourd’hui ⇒ Today
+7 jours ⇒ 7 days
+30 jours ⇒ 30 days
+En ce moment ⇒ Right now
+Sur la période ⇒ Over the period
+Clients identifiés ⇒ Identified customers
+Visiteurs anonymes ⇒ Anonymous visitors
+Visiteur anonyme ⇒ Anonymous visitor
+en ligne maintenant ⇒ online now
+clients identifiés ⇒ identified customers
+pages vues ⇒ page views
+inscriptions ⇒ sign-ups
+visiteurs revenus ⇒ returning visitors
+visiteurs aujourd’hui ⇒ visitors today
+Visiteurs heure par heure ⇒ Visitors hour by hour
+Visiteurs jour par jour ⇒ Visitors day by day
+Pages les plus vues ⇒ Top pages
+D’où ils viennent ⇒ Where they come from
+Pays ⇒ Countries
+Appareils ⇒ Devices
+Ordinateur ⇒ Desktop
+Téléphone ⇒ Phone
+Tablette ⇒ Tablet
+Historique par personne ⇒ History by person
+Personne ⇒ Person
+Lieu ⇒ Location
+Dernière visite ⇒ Last visit
+Visites ⇒ Visits
+Pages ⇒ Pages
+Venu par ⇒ Came from
+Tous ⇒ All
+Comptes ⇒ Accounts
+Anonymes ⇒ Anonymous
+Afficher plus ⇒ Show more
+en ce moment ⇒ right now
+Accès direct ⇒ Direct
+Personne sur le SaaS pour l’instant. ⇒ Nobody on the SaaS right now.
+Chaque visiteur apparaît ici quelques secondes après son arrivée. ⇒ Each visitor shows up here a few seconds after arriving.
+Pas encore de données sur la période. ⇒ No data for this period yet.
+Aucune visite enregistrée pour l’instant. ⇒ No visits recorded yet.
+Pas encore dans le CRM ⇒ Not in the CRM yet
+Ajouter aux prospects ⇒ Add to prospects
+Voir les prospects ⇒ See prospects
+Parcours, visite par visite ⇒ Journey, visit by visit
+première source ⇒ first source
+première visite ⇒ first visit
+Connexion au SaaS… ⇒ Connecting to the SaaS…
+Le SaaS se réveille… ⇒ The SaaS is waking up…
+Hors ligne ⇒ Offline
+Lien avec le SaaS à brancher ⇒ SaaS link to set up
+Les chiffres arrivent tout seuls dès qu’il répond. ⇒ Figures will appear as soon as it answers.
+Personne sur le site en ce moment : la carte s’allume dès qu’un visiteur arrive. ⇒ Nobody on the site right now: the map lights up as soon as a visitor arrives.
+Aucune visite localisée sur la période. ⇒ No located visits in this period.
+Disponible dans la version équipe (serveur Blackstart) : qui visite votre SaaS en ce moment, d’où, et tout son parcours. ⇒ Available in the team version (Blackstart server): who is visiting your SaaS right now, from where, and their whole journey.
+Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application. ⇒ Names are shown only for customers who accepted tracking in the application.
+Les navigateurs qui refusent le suivi (Global Privacy Control) ne sont pas comptés, sauf ceux des clients qui l’ont accepté dans l’application. ⇒ Browsers that refuse tracking (Global Privacy Control) are not counted, except those of customers who accepted it in the application.

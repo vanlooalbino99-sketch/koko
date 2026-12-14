@@ -1,13 +1,13 @@
 // /api/formation/voix : voix off ElevenLabs de la formation.
 // Chaque phrase (sous-titre) est lue une fois par ElevenLabs puis gardée en base : les membres l'écoutent
-// ensuite sans rien recoûter. Clé ElevenLabs : variable ELEVENLABS_API_KEY, sinon collée par un administrateur
-// dans Formations (chiffrée dans settings `voix_eleven`). La génération tourne en tâche de fond, deux phrases à
-// la fois (limite du plan gratuit), et s'arrête proprement quand le crédit du mois est épuisé.
+// ensuite sans rien recoûter. Clé ElevenLabs : celle collée par un administrateur (dans Formations ou dans
+// Simulations IA, chiffrée dans settings `voix_eleven`), sinon la variable ELEVENLABS_API_KEY (voir eleven.js).
+// La génération tourne en tâche de fond, deux phrases à la fois (limite du plan gratuit), et s'arrête proprement
+// quand le crédit du mois est épuisé.
 import express, { Router } from 'express';
 import { getSetting, setSetting } from '../store.js';
-import { coffre } from '../coffre.js';
+import { elevenlabs, ID_VOIX, CLE_ELEVEN } from '../eleven.js';
 
-const API = 'https://api.elevenlabs.io';
 const MODELE = process.env.ELEVENLABS_FORMATION_MODEL || 'eleven_flash_v2_5';
 const MAX_PHRASE = 400, MAX_LOT = 800, EN_PARALLELE = 2;
 const ECHANTILLON = 'Bonjour ! Je suis la voix de votre formation Blackstart. On démarre ensemble ?';
@@ -18,52 +18,22 @@ export function empreinte(s) {
   return h.toString(16).padStart(8, '0');
 }
 const cleDe = (hash, voix) => hash + '-' + String(voix).replace(/[^A-Za-z0-9]/g, '').slice(0, 10);
-const ID_VOIX = /^[A-Za-z0-9]{8,40}$/;
 
 export function voixRoutes({ db, dataDir, appel = fetch }) {
   const r = Router();
-  const { chiffrer, dechiffrer } = coffre(dataDir);
+  const { cle, eleven, lisible, voixDuCompte, enregistrer, retirer, creditsDu, oublierCredits } = elevenlabs({ db, dataDir, appel });
   const travail = { file: [], enCours: 0, faites: 0, erreur: null, voix: null };
-  let credits = null; // { at, valeur } : abonnement ElevenLabs, relu au plus une fois par minute
-
-  async function cle() {
-    if (process.env.ELEVENLABS_API_KEY) return { cle: process.env.ELEVENLABS_API_KEY, source: 'env' };
-    const g = await getSetting(db, 'voix_eleven', null);
-    if (!g || !g.cle) return null;
-    try { return { cle: dechiffrer(g.cle), source: 'crm', at: g.at }; } catch { return null; }
-  }
-  async function eleven(k, chemin, opts = {}) {
-    const rep = await appel(API + chemin, { ...opts, headers: { 'xi-api-key': k, ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) }, signal: AbortSignal.timeout(90000) });
-    if (!rep.ok) {
-      let d = null; try { d = (await rep.json()).detail; } catch {}
-      const e = new Error((d && (d.message || d.status)) || 'HTTP ' + rep.status);
-      e.status = rep.status; e.code = d && d.status;
-      throw e;
-    }
-    return rep;
-  }
-  const lisible = (e) => {
-    if (e.code === 'quota_exceeded') return 'Crédit ElevenLabs du mois épuisé : la suite reprendra au renouvellement (ou avec un plan payant).';
-    if (e.status === 401) return 'Clé ElevenLabs refusée : vérifiez-la sur elevenlabs.io (Developers, API Keys).';
-    if (e.status === 402 || e.code === 'paid_plan_required') return 'Cette voix demande un plan ElevenLabs payant : choisissez une voix de votre compte.';
-    return 'ElevenLabs ne répond pas (' + (e.message || 'erreur') + ').';
-  };
   // Voix choisie par l'administrateur, sinon une voix française du compte, sinon une voix « premade » connue.
   async function voixChoisie(k) {
     const g = await getSetting(db, 'voix_eleven_reglage', null);
     if (g && g.voix) return g.voix;
     if (process.env.ELEVENLABS_FORMATION_VOICE) return process.env.ELEVENLABS_FORMATION_VOICE;
     const liste = await voixDuCompte(k);
-    const fr = liste.find((v) => /fr|french|fran/i.test([v.langue, v.accent].join(' ')));
+    const fr = liste.find((v) => v.francais === 'france' && !v.moderee) || liste.find((v) => /fr|french|fran/i.test([v.langue, v.accent].join(' ')));
     const v = fr || liste.find((x) => /^(sarah|charlotte|alice|laura)$/i.test(x.nom)) || liste[0];
     if (!v) throw Object.assign(new Error('aucune voix'), { status: 404 });
     await setSetting(db, 'voix_eleven_reglage', { voix: v.id, nom: v.nom });
     return v.id;
-  }
-  async function voixDuCompte(k) {
-    const b = await (await eleven(k, '/v1/voices')).json();
-    return (b.voices || []).map((v) => ({ id: v.voice_id, nom: v.name, categorie: v.category, genre: v.labels && v.labels.gender || '',
-      accent: v.labels && v.labels.accent || '', langue: v.labels && v.labels.language || '', apercu: v.preview_url || '' }));
   }
   async function lire(k, voix, texte) {
     const corps = { text: texte, model_id: MODELE, voice_settings: { stability: 0.42, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true } };
@@ -116,40 +86,33 @@ export function voixRoutes({ db, dataDir, appel = fetch }) {
       generees: g && g.voix ? (await db.get('SELECT COUNT(*) AS n FROM formation_voix WHERE voix = ?', g.voix)).n : 0,
       travail: { reste: travail.file.length + travail.enCours, faites: travail.faites, erreur: travail.erreur } };
     if (c && out.admin) {
-      try {
-        if (!credits || Date.now() - credits.at > 60000) {
-          const s = await (await eleven(c.cle, '/v1/user/subscription')).json();
-          credits = { at: Date.now(), valeur: { utilises: s.character_count, limite: s.character_limit, plan: s.tier, renouvellement: s.next_character_count_reset_unix } };
-        }
-        out.credits = credits.valeur;
-      } catch (e) { out.credits = null; out.creditsErreur = lisible(e); }
+      try { out.credits = await creditsDu(c.cle); } catch (e) { out.credits = null; out.creditsErreur = lisible(e); }
     }
     res.json(out);
   });
 
   r.put('/cle', express.json({ limit: '4kb' }), async (req, res) => {
     if (!admin(req, res)) return;
-    if (process.env.ELEVENLABS_API_KEY) return res.status(409).json({ error: 'La clé ElevenLabs est déjà réglée sur le serveur (variable ELEVENLABS_API_KEY).' });
     const k = String(req.body && req.body.cle || '').replace(/\s+/g, '').slice(0, 200);
-    if (!/^[A-Za-z0-9_-]{20,}$/.test(k)) return res.status(400).json({ error: 'Ce n’est pas une clé ElevenLabs (elevenlabs.io, Developers, API Keys).' });
-    try { await eleven(k, '/v1/voices'); } catch (e) { return res.status(400).json({ error: lisible(e) }); }
-    await setSetting(db, 'voix_eleven', { cle: chiffrer(k), at: new Date().toISOString(), par: req.user.id });
-    travail.erreur = null; credits = null;
+    if (!CLE_ELEVEN.test(k)) return res.status(400).json({ error: 'Ce n’est pas une clé ElevenLabs (elevenlabs.io, Developers, API Keys).' });
+    try { await enregistrer(k, req.user.id); } catch (e) { return res.status(400).json({ error: lisible(e) }); }
+    travail.file = []; travail.erreur = null; oublierCredits();
     res.json({ cle: true, source: 'crm' });
   });
 
   r.delete('/cle', async (req, res) => {
     if (!admin(req, res)) return;
-    await db.run('DELETE FROM settings WHERE key = ?', 'voix_eleven');
-    travail.file = []; credits = null;
-    res.json({ cle: !!process.env.ELEVENLABS_API_KEY });
+    await retirer();
+    travail.file = []; oublierCredits();
+    const c = await cle();
+    res.json({ cle: !!c, source: c ? c.source : null });
   });
 
   r.get('/voix', async (req, res) => {
     if (!admin(req, res)) return;
     const c = await cle();
     if (!c) return res.status(409).json({ error: 'Collez d’abord la clé ElevenLabs.' });
-    try { res.json({ voix: await voixDuCompte(c.cle), choisie: await voixChoisie(c.cle) }); } catch (e) { res.status(502).json({ error: lisible(e) }); }
+    try { res.json({ voix: await voixDuCompte(c.cle, { frais: true }), choisie: await voixChoisie(c.cle) }); } catch (e) { res.status(502).json({ error: lisible(e) }); }
   });
 
   r.put('/reglage', express.json({ limit: '4kb' }), async (req, res) => {

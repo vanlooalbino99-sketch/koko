@@ -164,3 +164,61 @@ Un CRM et six mois de génération de leads pour 15 000 € ⇒ A CRM and six mo
 « Le moment n'est pas idéal » ⇒ "The timing isn't right"
 « Garantissez-moi des résultats » ⇒ "Guarantee me results"
 « Je veux m'engager trois mois seulement » ⇒ "I only want to commit for three months"
+# Voix réalistes du prospect (ElevenLabs) : panneau des administrateurs, appel, messages du serveur.
+Voix réalistes du prospect ⇒ Realistic prospect voices
+Voix réalistes pour toute l'équipe ⇒ Realistic voices for the whole team
+Le prospect parle avec la voix du navigateur. Branchez ElevenLabs pour une voix humaine, propre à chaque prospect. ⇒ The prospect speaks with the browser voice. Connect ElevenLabs for a human voice, unique to each prospect.
+Désactivées : le prospect parle avec la voix du navigateur. ⇒ Off: the prospect speaks with the browser voice.
+Activées pour toute l'équipe ⇒ On for the whole team
+Régler ⇒ Settings
+Brancher ⇒ Connect
+Ouvrez la page des clés d'API sur ⇒ Open the API keys page on
+et créez une clé. ⇒ and create a key.
+Copiez-la tout de suite : elle commence par sk_ et ne s'affiche qu'une fois. ⇒ Copy it right away: it starts with sk_ and is only shown once.
+Collez-la ici. Elle est gardée chiffrée sur le serveur du CRM et sert aussi à la voix off de la formation. ⇒ Paste it here. It is kept encrypted on the CRM server and also powers the training voice-over.
+Clé ElevenLabs ⇒ ElevenLabs key
+Remplacer la clé ⇒ Replace the key
+Brancher ElevenLabs ⇒ Connect ElevenLabs
+Prospects femmes ⇒ Female prospects
+Prospects hommes ⇒ Male prospects
+Chargement des voix… ⇒ Loading voices…
+Automatique ⇒ Automatic
+Voix françaises ⇒ French voices
+Autres voix du compte ⇒ Other voices in the account
+Québec ⇒ Quebec
+femme ⇒ female
+homme ⇒ male
+voix clonée ⇒ cloned voice
+Lecture… ⇒ Playing…
+Lecture impossible. ⇒ Cannot play it.
+En automatique, chaque prospect garde sa voix, prise parmi les voix françaises de votre compte ElevenLabs. Si elle ne répond pas, la voix du navigateur prend le relais. ⇒ In automatic mode, each prospect keeps their own voice, taken from the French voices of your ElevenLabs account. If it doesn't answer, the browser voice takes over.
+Crédits ElevenLabs du mois ⇒ ElevenLabs credits this month
+Chaque réplique lue en utilise, comme la voix off de la formation. ⇒ Each line read out uses some, like the training voice-over.
+Clé du serveur (variable ELEVENLABS_API_KEY). ⇒ Server key (ELEVENLABS_API_KEY variable).
+ElevenLabs est branché : vos prospects parlent maintenant avec une voix réaliste. ⇒ ElevenLabs is connected: your prospects now speak with a realistic voice.
+Retirer la clé ElevenLabs collée dans le CRM ? Elle sert aussi à la voix off de la formation. ⇒ Remove the ElevenLabs key pasted in the CRM? It also powers the training voice-over.
+Clé retirée : le CRM reprend la clé du serveur. ⇒ Key removed: the CRM goes back to the server key.
+Clé ElevenLabs retirée : le prospect parle avec la voix du navigateur. ⇒ ElevenLabs key removed: the prospect speaks with the browser voice.
+Aucune voix à écouter : ajoutez des voix à votre compte ElevenLabs. ⇒ No voice to listen to: add voices to your ElevenLabs account.
+La voix réaliste ne répond pas. ⇒ The realistic voice isn't answering.
+Ce navigateur ne lit pas la voix réaliste. ⇒ This browser can't play the realistic voice.
+Son coupé ⇒ Sound off
+Crédit ElevenLabs du mois épuisé : il revient au renouvellement (ou avec un plan payant). ⇒ ElevenLabs credit for the month used up: it comes back at renewal (or with a paid plan).
+C'est l'identifiant de la clé, pas la clé : sur elevenlabs.io, créez une clé et copiez-la tout de suite (elle commence par sk_ et ne s'affiche qu'une fois). ⇒ That's the key's ID, not the key: on elevenlabs.io, create a key and copy it right away (it starts with sk_ and is only shown once).
+Clé ElevenLabs refusée : vérifiez-la sur elevenlabs.io (Developers, API Keys). ⇒ ElevenLabs key rejected: check it on elevenlabs.io (Developers, API Keys).
+Cette voix demande un plan ElevenLabs payant : choisissez une voix de votre compte. ⇒ This voice needs a paid ElevenLabs plan: pick a voice from your account.
+Cette voix n'est plus dans le compte ElevenLabs : choisissez-en une autre. ⇒ This voice is no longer in the ElevenLabs account: pick another one.
+ElevenLabs est saturé pour le moment : réessayez dans un instant. ⇒ ElevenLabs is overloaded right now: try again in a moment.
+Ce n'est pas une clé ElevenLabs : elle commence en général par sk_ (elevenlabs.io, Developers, API Keys). ⇒ That's not an ElevenLabs key: it usually starts with sk_ (elevenlabs.io, Developers, API Keys).
+Limite du jour atteinte pour les voix réalistes (garde-fou de crédit). ⇒ Daily limit reached for realistic voices (credit safeguard).
+Collez d'abord la clé ElevenLabs. ⇒ Paste the ElevenLabs key first.
+Cette voix n'est pas utilisable dans le compte ElevenLabs. ⇒ This voice can't be used in the ElevenLabs account.
+Aucune voix utilisable dans le compte ElevenLabs. ⇒ No usable voice in the ElevenLabs account.
+Les voix réalistes ne sont pas activées. ⇒ Realistic voices are not switched on.
+Voix inconnue. ⇒ Unknown voice.
+Rien à lire. ⇒ Nothing to read.
+Réservé aux administrateurs. ⇒ Admins only.
+Accès aux Simulations IA non autorisé. ⇒ No access to AI simulations.
+La voix du navigateur prend le relais. ⇒ The browser voice takes over.
+Langue ⇒ Language
+Français ⇒ French

@@ -13,6 +13,7 @@ import { dataRoutes } from './routes/data.js';
 import { ambianceStore, ambianceApi, ambianceFiles } from './routes/ambiance.js';
 import { formationRoutes } from './routes/formation.js';
 import { voixRoutes } from './routes/voix.js';
+import { voixSimulationRoutes } from './routes/voix-simulation.js';
 import { siteRoutes } from './routes/site.js';
 import { chatRoutes, chatHub } from './routes/chat.js';
 import { photosRoutes } from './routes/photos.js';
@@ -85,6 +86,7 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use('/api/enregistrements', requireUser, enregistrementsRoutes({ db }));
   app.use('/api/mail', requireAcces('mail'), mailRoutes({ db, dataDir, ...mail }));
   app.use('/api/integrations', requireAcces('entrainement'), integrationsRoutes(integrations));
+  app.use('/api/ia/voix', requireUser, voixSimulationRoutes({ db, dataDir, ...voix }));
   app.use('/api/ia', requireUser, iaRoutes({ db, dataDir, ...ia }));
   app.use('/api/equipe', requireUser, express.json({ limit: '20kb' }), equipeRoutes({ db }));
   app.use('/api/paiements', requireAcces('payments'), paiementsRoutes({ db, dataDir, ...paiements }));

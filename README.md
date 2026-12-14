@@ -110,9 +110,10 @@ Derrière un proxy HTTPS, mettre `TRUST_PROXY=1` et `COOKIE_SECURE=1`.
 disque de 1 Go sur `/data`, contrôle `/healthz`, HTTPS). Ouvrir
 <https://render.com/deploy?repo=https://github.com/vanlooalbino99-sketch/koko/tree/claude/crm-connexion-verre>,
 se connecter à Render avec GitHub, puis remplir les valeurs demandées : `ADMIN_EMAIL` et `ADMIN_PASSWORD` (premier
-administrateur) et, pour la voix off de la Formation, `ELEVENLABS_API_KEY`. Ces valeurs restent dans Render, jamais
-dans le dépôt. Le disque demande l'offre payante « Starter » : sans disque, les données seraient perdues à chaque
-redémarrage. Le script de démarrage de l'image rend le disque au compte `node`, sous lequel tourne le serveur.
+administrateur) et, pour la voix off de la Formation et les voix réalistes des Simulations IA, `ELEVENLABS_API_KEY`
+(une clé collée dans le CRM passe avant elle). Ces valeurs restent dans Render, jamais dans le dépôt. Le disque
+demande l'offre payante « Starter » : sans disque, les données seraient perdues à chaque redémarrage. Le script de
+démarrage de l'image rend le disque au compte `node`, sous lequel tourne le serveur.
 
 ### Supabase (base de données et comptes)
 

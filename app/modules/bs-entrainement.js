@@ -6,6 +6,9 @@
  * l'appel sur 10 avec six compétences sur 100. Sans clé Claude, un prospect « sans IA » enchaîne les objections du
  * script et l'appel reçoit une note estimée. La fiche envoyée à Claude ne contient ni nom de contact, ni e-mail,
  * ni téléphone.
+ * Voix réalistes : avec une clé ElevenLabs (collée ici par un administrateur, la même que pour la voix off de la
+ * formation), chaque réplique du prospect est lue par une voix ElevenLabs de son genre, toujours la même pour un même
+ * prospect ; au moindre souci, la voix du navigateur prend le relais.
  * Pitchbase (pitchbase.app) reste disponible dans une fenêtre à côté : il refuse d'être affiché dans un autre site.
  * Chaque entraînement est noté sur la fiche du prospect.
  */
@@ -34,7 +37,9 @@
   // sel : scénario choisi (modèle, prospect du CRM ou scénario personnalisé). filtre : famille affichée à gauche.
   var S = { prospectId: '', objectif: '', fiche: '', modifiee: false, integrable: null, ouvert: false, msg: null,
     ia: null, admin: false, source: null, cleMsg: null, cleEnvoi: false, voirCle: false, appel: null, rapport: null,
-    sel: { type: 'modele', id: 'ia-b2b' }, filtre: 'tout', onglet: 'transcription' };
+    sel: { type: 'modele', id: 'ia-b2b' }, filtre: 'tout', onglet: 'transcription',
+    // vx : voix réalistes ElevenLabs (état du serveur) ; vxOuvert : réglage déplié (administrateurs).
+    vx: null, vxOuvert: false, vxListe: null, vxAuto: null, vxEnvoi: false, vxMsg: null, vxCle: false, vxChoix: { f: '', h: '' } };
   var racine, fenetre;
 
   var NIVEAUX = {
@@ -218,6 +223,15 @@
     if (!window.BS_SERVER) { S.ia = false; return; }
     partagerHistorique();
     api('GET', '/api/ia/etat').then(function (b) { S.ia = !!b.ia; S.admin = !!b.admin; S.source = b.source; rendre(); }, function () { S.ia = false; rendre(); });
+    etatVoix();
+  }
+  function etatVoix() {
+    if (!window.BS_SERVER) return;
+    api('GET', '/api/ia/voix/etat').then(function (b) {
+      S.vx = b; S.vxChoix = { f: b.voix && b.voix.f ? b.voix.f.id : '', h: b.voix && b.voix.h ? b.voix.h.id : '' };
+      if (b.admin && b.cle && S.vxOuvert && !S.vxListe) listeVoix();
+      if (!S.appel) rendre();
+    }, function () { S.vx = null; });
   }
 
   // ---------------------------------------------------------------- voix
@@ -246,19 +260,78 @@
     var A = S.appel;
     var fini = false, garde;
     function fin() { if (fini) return; fini = true; clearTimeout(garde); if (S.appel === A && ensuite) ensuite(); }
-    if (!synth || P.son === false) { garde = setTimeout(fin, 250); return; }
-    try {
-      synth.cancel();
-      var u = new SpeechSynthesisUtterance(t);
-      u.lang = 'fr-FR'; u.rate = 1.04;
-      var f = A && femme(nomProspect(A)), choix = f ? voix.f || voix.defaut : voix.h;
-      if (choix) u.voice = choix;
-      if (f && !voix.f) u.pitch = 1.25; // aucune voix de femme installée : voix plus aiguë
-      u.onend = fin; u.onerror = fin;
-      synth.speak(u);
-      garde = setTimeout(fin, 2500 + t.length * 85); // filet si le navigateur ne signale pas la fin
-    } catch (e) { garde = setTimeout(fin, 250); }
+    if (P.son === false) { garde = setTimeout(fin, 250); return; }
+    if (vxActive(A)) { parlerEleven(A, t, fin, function () { if (!fini) navigateur(); }); return; }
+    navigateur();
+    function navigateur() {
+      if (!synth) { garde = setTimeout(fin, 250); return; }
+      try {
+        synth.cancel();
+        var u = new SpeechSynthesisUtterance(t);
+        u.lang = 'fr-FR'; u.rate = 1.04;
+        var f = A && femme(nomProspect(A)), choix = f ? voix.f || voix.defaut : voix.h;
+        if (choix) u.voice = choix;
+        if (f && !voix.f) u.pitch = 1.25; // aucune voix de femme installée : voix plus aiguë
+        u.onend = fin; u.onerror = fin;
+        synth.speak(u);
+        garde = setTimeout(fin, 2500 + t.length * 85); // filet si le navigateur ne signale pas la fin
+      } catch (e) { garde = setTimeout(fin, 250); }
+    }
   }
+
+  // ---------------------------------------------------------------- voix réalistes (ElevenLabs, lues par le serveur)
+  // Un seul lecteur audio pour tout l'appel : débloqué dans le clic « Démarrer l'appel » (Safari ne joue ensuite que
+  // sur un lecteur déjà autorisé), puis rechargé à chaque réplique.
+  var SILENCE = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'; // 50 ms de silence
+  var lecteur = null, lecteurUrl = null;
+  function vxActive(A) { return !!(S.vx && S.vx.actif && A && !A.vxCoupee && window.BS_SERVER && window.Audio && window.fetch); }
+  function lecteurAudio() { if (!lecteur) { lecteur = new Audio(); lecteur.preload = 'auto'; } return lecteur; }
+  function debloquerLecteur() {
+    if (!S.vx || !S.vx.actif || !window.Audio || P.son === false) return;
+    try { var l = lecteurAudio(); l.src = SILENCE; var p = l.play(); if (p && p.catch) p.catch(function () { /* bloqué : la réplique le redira */ }); } catch (e) { /* lecteur indisponible */ }
+  }
+  function arreterLecteur() {
+    if (lecteur) { lecteur.onended = null; lecteur.onerror = null; try { lecteur.pause(); } catch (e) { /* déjà arrêté */ } }
+    if (lecteurUrl) { try { URL.revokeObjectURL(lecteurUrl); } catch (e) { /* rien */ } lecteurUrl = null; }
+  }
+  function parlerEleven(A, t, fin, relais) {
+    var nom = nomProspect(A), fait = false, garde;
+    function sortie(ok) { if (fait) return; fait = true; clearTimeout(garde); if (ok) fin(); else relais(); }
+    function couper(message) {
+      A.vxCoupee = true; // le reste de l'appel se fait avec la voix du navigateur
+      if (message) { A.alerte = T(message) + ' ' + T('La voix du navigateur prend le relais.'); majAppel(); } // traduits à part (interface en anglais)
+      sortie(false);
+    }
+    // Filet : ni son ni réponse au bout de 15 s (réseau coupé) → voix du navigateur.
+    garde = setTimeout(function () { if (fait || S.appel !== A) return; arreterLecteur(); couper('La voix réaliste ne répond pas.'); }, 15000);
+    fetch('/api/ia/voix/dire', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' },
+      body: JSON.stringify({ texte: t, genre: femme(nom) ? 'f' : 'h', graine: nom }) })
+      .then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw Object.assign(new Error(b.error || 'Erreur ' + r.status), { code: b.code }); });
+        var v = r.headers.get('X-Voix'); if (v) { try { A.vxNom = decodeURIComponent(v); } catch (e) { A.vxNom = v; } }
+        return r.blob();
+      })
+      .then(function (b) {
+        if (fait || S.appel !== A) return;
+        arreterLecteur();
+        var l = lecteurAudio();
+        lecteurUrl = URL.createObjectURL(b);
+        l.onended = function () { sortie(true); };
+        l.onerror = function () { couper('Ce navigateur ne lit pas la voix réaliste.'); };
+        l.src = lecteurUrl;
+        var p = l.play();
+        if (p && p.catch) p.catch(function () { couper(''); });
+        // La lecture a commencé : le filet suit la durée réelle du son.
+        clearTimeout(garde); garde = setTimeout(function () { sortie(true); }, 8000 + t.length * 120);
+        majVoixNom();
+      })
+      .catch(function (e) {
+        if (fait || S.appel !== A) return;
+        couper(e.code === 'SANS_VOIX' ? '' : e.message);
+        if (e.code === 'SANS_VOIX' && S.vx) S.vx.actif = false;
+      });
+  }
+  function majVoixNom() { var el = racine && racine.querySelector('[data-z=voix-nom]'); if (el) el.textContent = nomVoix(); }
 
   var reco = null;
   function ecouter() {
@@ -358,6 +431,7 @@
     var premiere = decroche(p, m, niveau);
     A.messages.push({ de: 'prospect', texte: premiere, t: 0 });
     majAppel();
+    debloquerLecteur();
     parler(premiere, aMoi); // lancé dans le clic : le navigateur autorise alors la voix
     clearInterval(A.chrono); A.chrono = setInterval(majChrono, 1000);
   }
@@ -394,7 +468,7 @@
   }
   function terminer() {
     var A = S.appel; if (!A || A.etat === 'fini' || A.etat === 'notation') return;
-    arreterEcoute(); if (synth) try { synth.cancel(); } catch (e) { /* rien */ }
+    arreterEcoute(); arreterLecteur(); if (synth) try { synth.cancel(); } catch (e) { /* rien */ }
     clearInterval(A.chrono);
     A.duree = Math.round((Date.now() - A.debut) / 1000);
     if (!A.messages.some(function (m) { return m.de === 'vendeur'; })) { S.appel = null; rendre(); return; }
@@ -421,7 +495,7 @@
   }
   function abandonner() {
     var A = S.appel; if (!A) return;
-    arreterEcoute(); if (synth) try { synth.cancel(); } catch (e) { /* rien */ }
+    arreterEcoute(); arreterLecteur(); if (synth) try { synth.cancel(); } catch (e) { /* rien */ }
     clearInterval(A.chrono); S.appel = null; rendre();
   }
 
@@ -484,6 +558,54 @@
     api('DELETE', '/api/ia/cle').then(function (b) { S.ia = !!b.ia; S.source = b.ia ? 'env' : null; S.cleMsg = { k: 'ok', t: 'Clé Claude retirée.' }; rendre(); }, function (e) { S.cleMsg = { k: 'warn', t: e.message }; rendre(); });
   }
 
+  // ---------------------------------------------------------------- voix réalistes : réglage (administrateurs)
+  function listeVoix() {
+    api('GET', '/api/ia/voix/voix').then(function (b) { S.vxListe = b.voix || []; S.vxAuto = b.auto || null; if (!S.appel) rendre(); },
+      function (e) { S.vxListe = []; S.vxMsg = { k: 'warn', t: e.message }; if (!S.appel) rendre(); });
+  }
+  function brancherEleven(v) {
+    S.vxEnvoi = true; S.vxMsg = null; rendre();
+    api('PUT', '/api/ia/voix/cle', { cle: v }).then(function () {
+      S.vxEnvoi = false; S.vxCle = false; S.vxListe = null;
+      S.vxMsg = { k: 'ok', t: 'ElevenLabs est branché : vos prospects parlent maintenant avec une voix réaliste.' };
+      etatVoix(); listeVoix();
+    }, function (e) { S.vxEnvoi = false; S.vxMsg = { k: 'warn', t: e.message }; rendre(); });
+  }
+  function retirerEleven() {
+    if (!window.confirm('Retirer la clé ElevenLabs collée dans le CRM ? Elle sert aussi à la voix off de la formation.')) return;
+    api('DELETE', '/api/ia/voix/cle').then(function (b) {
+      S.vxListe = null; S.vxCle = false;
+      S.vxMsg = { k: 'ok', t: b.cle ? 'Clé retirée : le CRM reprend la clé du serveur.' : 'Clé ElevenLabs retirée : le prospect parle avec la voix du navigateur.' };
+      etatVoix();
+    }, function (e) { S.vxMsg = { k: 'warn', t: e.message }; rendre(); });
+  }
+  function reglerVoix(corps) {
+    api('PUT', '/api/ia/voix/reglage', corps).then(function (b) {
+      if (S.vx) { S.vx.voulu = b.actif; S.vx.actif = !!(S.vx.cle && b.actif); S.vx.voix = b.voix; }
+      S.vxChoix = { f: b.voix.f ? b.voix.f.id : '', h: b.voix.h ? b.voix.h.id : '' }; S.vxMsg = null;
+      if (!S.appel) rendre();
+    }, function (e) { S.vxMsg = { k: 'warn', t: e.message }; if (!S.appel) rendre(); });
+  }
+  // Court essai de la voix choisie (ou de la première voix automatique), sur un lecteur à part.
+  var essai = null;
+  function ecouterVoix(genre, bouton) {
+    var auto = S.vxAuto && S.vxAuto[genre] && S.vxAuto[genre][0], id = S.vxChoix[genre] || (auto && auto.id);
+    if (!id) { S.vxMsg = { k: 'warn', t: 'Aucune voix à écouter : ajoutez des voix à votre compte ElevenLabs.' }; rendre(); return; }
+    if (essai) { try { essai.pause(); } catch (e) { /* déjà arrêté */ } }
+    var avant = bouton.innerHTML; bouton.disabled = true; bouton.textContent = 'Lecture…';
+    function remettre() { bouton.disabled = false; bouton.innerHTML = avant; }
+    fetch('/api/ia/voix/echantillon', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' }, body: JSON.stringify({ voix: id }) })
+      .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || 'Erreur ' + r.status); }); return r.blob(); })
+      .then(function (b) {
+        var url = URL.createObjectURL(b);
+        essai = new Audio(url);
+        essai.onended = function () { URL.revokeObjectURL(url); remettre(); };
+        essai.onerror = function () { URL.revokeObjectURL(url); remettre(); };
+        return essai.play();
+      })
+      .catch(function (e) { remettre(); S.vxMsg = { k: 'warn', t: e.message || 'Lecture impossible.' }; rendre(); });
+  }
+
   // ---------------------------------------------------------------- Pitchbase (fenêtre à côté)
   function lancerPitchbase() {
     var m = modeleCourant(), p = m ? null : prospect(S.prospectId);
@@ -524,7 +646,8 @@
     couronne: svg('<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'),
     relance: svg('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>'),
     langue: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
-    voix: svg('<path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>')
+    voix: svg('<path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'),
+    lecture: svg('<path d="M8 5.5v13l10.5-6.5z"/>', true)
   };
   var TEINTE = { prospection: '#3b82f6', decouverte: '#06b6d4', objections: '#f97316', closing: '#eab308', relance: '#8b5cf6' };
   var ICF = { prospection: IC.tel, decouverte: IC.recherche, objections: IC.cible, closing: IC.couronne, relance: IC.relance };
@@ -574,6 +697,20 @@
     '.bsent-msg{border-radius:10px;padding:10px 14px;font-size:13.5px;margin-top:10px;background:var(--surface-2);border:1px solid var(--border);line-height:1.45}.bsent-msg.ok{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}.bsent-msg.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}' +
     '.bsent-cle{border:1px dashed var(--border);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5}.bsent-cle ol{margin:6px 0 10px;padding-left:20px}.bsent-cle form{display:flex;gap:8px;flex-wrap:wrap}.bsent-cle input{flex:1;min-width:0}' +
     '.bsent-lien{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}' +
+    '.bsent-vx{border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;background:linear-gradient(135deg,color-mix(in srgb,#8b5cf6 7%,var(--surface)),var(--surface) 70%)}' +
+    '.bsent-vx.on{border-color:color-mix(in srgb,#8b5cf6 40%,var(--border))}' +
+    '.bsent-vx-t{display:flex;align-items:center;gap:12px}.bsent-vx-t .toggle{flex:none}' +
+    '.bsent-vx-ic{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#6366f1,#8b5cf6);box-shadow:0 8px 18px -10px #6366f1}.bsent-vx-ic svg{width:19px;height:19px}' +
+    '.bsent-vx-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.bsent-vx-txt b{font-size:14px;color:var(--text)}.bsent-vx-txt small{font-size:12.5px;color:var(--text-2);line-height:1.4}' +
+    '.bsent-vx-corps{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px}' +
+    '.bsent-vx-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:12px}' +
+    '.bsent-vx-champ{display:flex;flex-direction:column;gap:6px;min-width:0}.bsent-vx-champ label{font-size:12.5px;font-weight:650;color:var(--text-2)}' +
+    '.bsent-vx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bsent-vx-row :is(select,input){flex:1;min-width:150px}' +
+    '.bsent-vx-ecoute svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}' +
+    '.bsent-vx-etapes{margin:0;padding-left:20px;color:var(--text)}' +
+    '.bsent-vx-info{margin:0;font-size:12.5px;color:var(--text-2);line-height:1.45}' +
+    '.bsent-vx-pied{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2)}.bsent-vx-actions{display:flex;gap:6px;flex-wrap:wrap}' +
+    '@media (max-width:560px){.bsent-vx-t{flex-wrap:wrap}.bsent-vx-txt{flex-basis:calc(100% - 50px)}.bsent-vx-t .toggle{margin-left:50px}}' +
     '.bsent-appel{display:flex;flex-direction:column;gap:12px;margin-top:14px}' +
     '.bsent-barre{display:flex;align-items:center;gap:12px;border:1px solid var(--neon-line-hi,var(--border));border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface-2))}' +
     '.bsent-orbe{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--neon,var(--accent)) 70%,#fff),var(--neon,var(--accent)) 60%,#0b1a3d);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent),0 0 22px -4px var(--neon,var(--accent))}.bsent-orbe svg{width:22px;height:22px}' +
@@ -639,7 +776,14 @@
   function li(x) { return '<li>' + esc(x) + '</li>'; }
   function classeNote(n) { return n >= 7 ? 'n-b' : n >= 5 ? 'n-m' : 'n-f'; }
   function quand(d) { try { return new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
-  function nomVoix() { if (!synth) return 'Sans voix'; var A = S.appel, v = A && femme(nomProspect(A)) ? voix.f || voix.defaut : voix.h; return v ? String(v.name).replace(/\s*\(.*\)\s*$/, '').replace(/^(Microsoft|Google)\s+/, '') : 'Voix du navigateur'; }
+  function nomVoix() {
+    var A = S.appel;
+    if (P.son === false) return 'Son coupé';
+    if (vxActive(A)) return (A.vxNom ? A.vxNom + ' · ' : '') + 'ElevenLabs';
+    if (!synth) return 'Sans voix';
+    var v = A && femme(nomProspect(A)) ? voix.f || voix.defaut : voix.h;
+    return v ? String(v.name).replace(/\s*\(.*\)\s*$/, '').replace(/^(Microsoft|Google)\s+/, '') : 'Voix du navigateur';
+  }
   function telDe(p) { return p && p.telephone ? '<a class="btn btn-secondary" href="tel:' + esc(String(p.telephone).replace(/[^\d+]/g, '')) + '">Appeler ' + esc(p.entreprise || p.contact) + ' pour de vrai</a>' : ''; }
 
   // ---------------------------------------------------------------- colonne de gauche : scénarios
@@ -713,7 +857,7 @@
     return '<div class="bsent-brief"><div class="bsent-objectif"><h4>Objectif</h4><p>' + esc(OBJECTIFS[m.objectif]) + '</p></div>' +
       '<div class="bsent-blocs"><div><h4>Contexte</h4><p>' + esc(m.contexte) + '</p></div><div><h4>Ce que vous vendez</h4><p>' + esc(m.offre.charAt(0).toUpperCase() + m.offre.slice(1)) + '</p></div></div>' +
       '<div><h4>Objections à prévoir</h4><ul class="bsent-objs">' + m.objections.map(li).join('') + '</ul></div>' +
-      zoneFiche() + vueCle() + boutonsDepart() + '</div>';
+      zoneFiche() + vueCle() + vueVoix() + boutonsDepart() + '</div>';
   }
   function vuePreparer() {
     var liste = prospects(), p = prospect(S.prospectId);
@@ -725,7 +869,7 @@
       '<label>Objectif de l’appel<select class="input" name="objectif">' + Object.keys(OBJECTIFS).map(function (k) { return '<option value="' + k + '"' + (S.objectif === k ? ' selected' : '') + '>' + OBJ_COURT[k] + '</option>'; }).join('') + '</select></label>' +
       '</div>' +
       '<div class="bsent-grid" style="grid-template-columns:1fr"><label>Ce que vous vendez<input class="input" name="offre" value="' + esc(P.offre) + '"></label></div>' +
-      zoneFiche() + vueCle() + boutonsDepart() +
+      zoneFiche() + vueCle() + vueVoix() + boutonsDepart() +
       (p && p.telephone ? '<p style="font-size:13px;color:var(--text-2)">Prêt ? Appelez ' + esc(p.entreprise) + ' au <a href="tel:' + esc(String(p.telephone).replace(/[^\d+]/g, '')) + '">' + esc(p.telephone) + '</a>.</p>' : '') + '</div>';
   }
   function barres(n) { var h = ''; for (var i = 0; i < n; i++) h += '<i></i>'; return h; }
@@ -741,7 +885,7 @@
       '<span class="bsent-onde" aria-hidden="true">' + barres(16) + '</span><button type="button" class="bsent-fin" data-act="raccrocher" aria-label="Raccrocher">' + IC.raccrocher + '</button></div>' +
       '<div class="bsent-voix" data-z="voix"><div class="bsent-dicte" data-z="dicte"></div><button type="button" class="btn btn-secondary btn-sm" data-act="envoyer-dicte" disabled>Envoyer</button></div>' +
       '<form class="bsent-clavier" data-z="clavier"><input class="input" name="reponse" autocomplete="off" placeholder="Votre réponse au prospect…" aria-label="Votre réponse"><button type="submit" class="btn btn-primary" data-act="envoyer">Envoyer</button></form>' +
-      '<div class="bsent-infos"><span><small>Microphone</small><b data-z="micro-etat"></b></span><span><small>Langue</small><b>Français</b></span><span><small>Voix du prospect</small><b>' + esc(nomVoix()) + '</b></span></div>' +
+      '<div class="bsent-infos"><span><small>Microphone</small><b data-z="micro-etat"></b></span><span><small>Langue</small><b>Français</b></span><span><small>Voix du prospect</small><b data-z="voix-nom">' + esc(nomVoix()) + '</b></span></div>' +
       '<div class="bsent-bas"><button type="button" class="btn btn-ghost btn-sm" data-act="bascule">Répondre au clavier</button><button type="button" class="btn btn-ghost btn-sm" data-act="abandonner">Annuler l’appel</button></div></div>' +
       '</div>';
   }
@@ -866,6 +1010,73 @@
       (S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '') + '</div>';
   }
 
+  // Voix réalistes du prospect : une ligne (état, interrupteur, « Régler ») ; dépliée, la clé, les voix et les crédits.
+  var EN = !!(window.bsLangue && window.bsLangue.langue === 'en');
+  function T(s) { return window.bsLangue ? window.bsLangue.t(s) : s; } // attributs que la traduction automatique ne lit pas (label)
+  function nombre(n) { return Number(n || 0).toLocaleString(EN ? 'en-GB' : 'fr-FR'); }
+  // Formes variables du panneau, pour l'interface en anglais (i18n/en/simulations.txt pour les textes fixes).
+  if (EN && window.bsLangue.motif) {
+    var motif = window.bsLangue.motif;
+    motif(/^([\d\s  .,]+) \/ ([\d\s  .,]+) crédits utilisés ce mois-ci(\.?)$/, function (_, a, b, p) { return a + ' / ' + b + ' credits used this month' + p; });
+    motif(/^plan ([A-Z][\w-]*)(\.?)$/, function (_, x, p) { return x + ' plan' + p; });
+    motif(/^renouvelés le (.+?)(\.?)$/, function (_, x, p) { return 'renewed on ' + x + p; });
+    motif(/^accent ([\w-]+(?: [\w-]+)?)$/, function (_, x) { return x + ' accent'; });
+    motif(/^Clé collée dans le CRM(?: le (.+?))?\.$/, function (_, x) { return 'Key pasted in the CRM' + (x ? ' on ' + x : '') + '.'; });
+    motif(/^ElevenLabs ne répond pas \((.*)\)\.$/, function (_, x) { return "ElevenLabs isn't answering (" + x + ').'; });
+  }
+  // « Camille · France » ; dans « Autres voix du compte », le genre aussi (« Hugo · homme · France »).
+  function detailVoix(v, avecGenre) {
+    var g = v.genre === 'female' ? 'femme' : v.genre === 'male' ? 'homme' : '';
+    var origine = v.francais === 'france' ? 'France' : v.francais === 'canada' ? 'Québec' : v.accent ? 'accent ' + v.accent : '';
+    return [avecGenre ? g : '', origine, v.clonee ? 'voix clonée' : ''].filter(Boolean).map(function (x) { return ' · ' + x; }).join('');
+  }
+  function choixVoix(genre, titre) {
+    var x = S.vx, liste = S.vxListe, auto = (S.vxAuto && S.vxAuto[genre]) || [], g = genre === 'f' ? 'female' : 'male', id = 'bsent-vx-' + genre;
+    function opt(v, avecGenre) { return '<option value="' + esc(v.id) + '"' + (S.vxChoix[genre] === v.id ? ' selected' : '') + '>' + esc(v.nom + detailVoix(v, avecGenre)) + '</option>'; }
+    var opts;
+    if (!liste) opts = '<option value="">' + esc(x.voix && x.voix[genre] ? x.voix[genre].nom : 'Chargement des voix…') + '</option>';
+    else {
+      var fr = liste.filter(function (v) { return v.genre === g && v.francais; }), autres = liste.filter(function (v) { return !(v.genre === g && v.francais); });
+      opts = '<option value="">' + esc('Automatique' + (auto.length ? ' : ' + auto.slice(0, 3).map(function (v) { return v.nom; }).join(', ') + (auto.length > 3 ? '…' : '') : '')) + '</option>' +
+        (fr.length ? '<optgroup label="' + esc(T('Voix françaises')) + '">' + fr.map(function (v) { return opt(v); }).join('') + '</optgroup>' : '') +
+        (autres.length ? '<optgroup label="' + esc(T('Autres voix du compte')) + '">' + autres.map(function (v) { return opt(v, true); }).join('') + '</optgroup>' : '');
+    }
+    return '<div class="bsent-vx-champ"><label for="' + id + '">' + titre + '</label><div class="bsent-vx-row"><select class="input" id="' + id + '" name="vx-' + genre + '">' + opts + '</select>' +
+      '<button type="button" class="btn btn-ghost btn-sm bsent-vx-ecoute" data-act="vx-ecouter" data-genre="' + genre + '">' + IC.lecture + 'Écouter</button></div></div>';
+  }
+  function vueVoix() {
+    var x = S.vx;
+    if (!x || !x.admin || !window.BS_SERVER) return '';
+    var cr = x.credits ? nombre(x.credits.utilises) + ' / ' + nombre(x.credits.limite) + ' crédits utilisés ce mois-ci' : '';
+    var etat = !x.cle ? 'Le prospect parle avec la voix du navigateur. Branchez ElevenLabs pour une voix humaine, propre à chaque prospect.'
+      : !x.voulu ? 'Désactivées : le prospect parle avec la voix du navigateur.'
+      : 'Activées pour toute l’équipe' + (cr ? ' · ' + cr : '') + '.';
+    var h = '<div class="bsent-vx-t"><span class="bsent-vx-ic">' + IC.voix + '</span><div class="bsent-vx-txt"><b>Voix réalistes du prospect</b><small>' + esc(etat) + '</small></div>' +
+      (x.cle ? '<button type="button" role="switch" aria-checked="' + !!x.voulu + '" aria-label="Voix réalistes pour toute l’équipe" class="toggle' + (x.voulu ? ' on' : '') + '" data-act="vx-interrupteur"><span></span></button>' : '') +
+      '<button type="button" class="btn ' + (x.cle ? 'btn-ghost' : 'btn-secondary') + ' btn-sm" data-act="vx-ouvrir" aria-expanded="' + !!S.vxOuvert + '">' + (S.vxOuvert ? 'Fermer' : x.cle ? 'Régler' : 'Brancher') + '</button></div>';
+    var corps = '';
+    if (S.vxOuvert && (!x.cle || S.vxCle)) {
+      corps = '<ol class="bsent-vx-etapes"><li>Ouvrez la page des clés d’API sur <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener">elevenlabs.io</a> et créez une clé.</li>' +
+        '<li>Copiez-la tout de suite : elle commence par sk_ et ne s’affiche qu’une fois.</li>' +
+        '<li>Collez-la ici. Elle est gardée chiffrée sur le serveur du CRM et sert aussi à la voix off de la formation.</li></ol>' +
+        '<form data-form="vx-cle" class="bsent-vx-row"><input class="input" type="password" name="vxcle" placeholder="sk_…" autocomplete="off" aria-label="Clé ElevenLabs">' +
+        '<button type="submit" class="btn btn-primary btn-sm"' + (S.vxEnvoi ? ' disabled' : '') + '>' + (S.vxEnvoi ? 'Vérification…' : x.cle ? 'Remplacer la clé' : 'Brancher ElevenLabs') + '</button>' +
+        (S.vxCle ? '<button type="button" class="btn btn-ghost btn-sm" data-act="vx-annuler">Annuler</button>' : '') + '</form>';
+    } else if (S.vxOuvert) {
+      var plan = x.credits && x.credits.plan ? String(x.credits.plan) : '';
+      var info = x.credits ? esc('Crédits ElevenLabs du mois : ' + nombre(x.credits.utilises) + ' / ' + nombre(x.credits.limite) + (plan ? ' · plan ' + plan.charAt(0).toUpperCase() + plan.slice(1) : '') +
+        (x.credits.renouvellement ? ' · renouvelés le ' + dateFr(x.credits.renouvellement * 1000) : '') + '.') + ' <span>Chaque réplique lue en utilise, comme la voix off de la formation.</span>' : esc(x.creditsErreur || '');
+      corps = '<div class="bsent-vx-grille">' + choixVoix('f', 'Prospects femmes') + choixVoix('h', 'Prospects hommes') + '</div>' +
+        '<p class="bsent-vx-info">En automatique, chaque prospect garde sa voix, prise parmi les voix françaises de votre compte ElevenLabs. Si elle ne répond pas, la voix du navigateur prend le relais.</p>' +
+        (info ? '<p class="bsent-vx-info">' + info + '</p>' : '') +
+        '<div class="bsent-vx-pied"><span>' + esc(x.source === 'crm' ? 'Clé collée dans le CRM' + (x.depuis ? ' le ' + dateFr(x.depuis) : '') + '.' : 'Clé du serveur (variable ELEVENLABS_API_KEY).') + '</span>' +
+        '<span class="bsent-vx-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="vx-remplacer">Remplacer la clé</button>' +
+        (x.source === 'crm' ? '<button type="button" class="btn btn-ghost btn-sm" data-act="vx-retirer">Retirer la clé</button>' : '') + '</span></div>';
+    }
+    return '<section class="bsent-vx' + (x.actif ? ' on' : '') + '" aria-label="Voix réalistes du prospect">' + h + (corps ? '<div class="bsent-vx-corps">' + corps + '</div>' : '') +
+      (S.vxMsg ? '<div class="bsent-msg ' + S.vxMsg.k + '">' + esc(S.vxMsg.t) + '</div>' : '') + '</section>';
+  }
+
   function page() {
     var rec = dernier(cleCourante());
     var cadre = S.integrable && S.ouvert
@@ -926,6 +1137,7 @@
       if (n === 'niveau') { P.niveau = ev.target.value; ecrire(); if (!S.modifiee) regenerer(); rendre(); }
       if (n === 'objectif') { S.objectif = ev.target.value; if (!S.modifiee) regenerer(); rendre(); }
       if (n === 'offre') { P.offre = ev.target.value.trim() || P.offre; ecrire(); if (!S.modifiee) regenerer(); rendre(); }
+      if (n === 'vx-f' || n === 'vx-h') { var g = n.slice(3), c = {}; S.vxChoix[g] = ev.target.value; c[g] = ev.target.value; reglerVoix(c); }
     });
     el.addEventListener('input', function (ev) {
       var n = ev.target.name;
@@ -937,6 +1149,7 @@
       ev.preventDefault();
       var f = ev.target;
       if (f.getAttribute('data-form') === 'cle') { var v = (f.querySelector('input[name=cle]') || {}).value || ''; if (v.trim()) enregistrerCle(v.trim()); return; }
+      if (f.getAttribute('data-form') === 'vx-cle') { var w = (f.querySelector('input[name=vxcle]') || {}).value || ''; if (w.trim()) brancherEleven(w.trim()); return; }
       if (f.getAttribute('data-z') === 'clavier') { var c = f.querySelector('input[name=reponse]'); envoyer(c && c.value); }
     });
     el.addEventListener('click', function (ev) {
@@ -964,6 +1177,12 @@
       if (a === 'refaire') { regenerer(); rendre(); }
       if (a === 'voir-cle') { S.voirCle = !S.voirCle; S.cleMsg = null; rendre(); }
       if (a === 'retirer-cle') retirerCle();
+      if (a === 'vx-ouvrir') { S.vxOuvert = !S.vxOuvert; S.vxMsg = null; S.vxCle = false; if (S.vxOuvert && S.vx && S.vx.cle && !S.vxListe) listeVoix(); rendre(); }
+      if (a === 'vx-interrupteur' && S.vx) reglerVoix({ actif: !S.vx.voulu });
+      if (a === 'vx-ecouter') ecouterVoix(t.getAttribute('data-genre'), t);
+      if (a === 'vx-remplacer') { S.vxCle = true; S.vxMsg = null; rendre(); }
+      if (a === 'vx-annuler') { S.vxCle = false; rendre(); }
+      if (a === 'vx-retirer') retirerEleven();
       if (a === 'fiche-prospect' && S.prospectId) { var Y = window.__bsY; if (Y && Y.set) Y.set(function (s) { return { overlays: (s.overlays || []).concat([{ key: 'bsent' + Date.now(), type: 'prospect', id: S.prospectId }]) }; }); }
       if (a === 'ouvrir' || a === 'fenetre') { fenetre = window.open(SITE, 'pitchbase', 'width=1180,height=860'); if (a === 'fenetre') { S.ouvert = false; rendre(); } }
     });

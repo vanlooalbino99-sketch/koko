@@ -20,7 +20,7 @@
   var LIVE_MS = 10000, OVERVIEW_MS = 60000, PEOPLE_MS = 30000;
   var COL = { membre: '#10b981', anonyme: '#3b82f6' };
   var PERIODES = [[1, 'Aujourd’hui'], [7, '7 jours'], [30, '30 jours']];
-  var PERIODE_KEY = 'bs-visiteurs-periode';
+  var PERIODE_KEY = 'bs-visiteurs-periode', STYLE_KEY = 'bs-visiteurs-fond';
   var DEVICES = { desktop: 'Ordinateur', mobile: 'Téléphone', tablet: 'Tablette' };
   var DEVICE_IC = { desktop: 'monitor', mobile: 'smartphone', tablet: 'tablet' };
   var PLANS = { free: 'Gratuit', standard: 'Standard', advanced: 'Avancé', premium: 'Premium' };
@@ -87,6 +87,8 @@
   function anonNom() { return 'Visiteur anonyme'; }
   function page(p) { return p.title || p.path || '/'; }
   function periodeLue() { try { var v = +localStorage.getItem(PERIODE_KEY); return v === 7 || v === 30 ? v : 1; } catch (e) { return 1; } }
+  // Fond de la carte : globe satellite (par défaut) ou plan.
+  function fondLu() { try { return localStorage.getItem(STYLE_KEY) === 'vecteur' ? 'vecteur' : 'satellite'; } catch (e) { return 'satellite'; } }
   function fuseau() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
 
   function lire(vue, params) {
@@ -138,7 +140,7 @@
       root.innerHTML = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Visiteurs en direct</h1><p class="page-sub">Disponible dans la version équipe (serveur Blackstart) : qui visite votre SaaS en ce moment, d’où, et tout son parcours.</p></div></div>';
       return;
     }
-    var ui = { periode: periodeLue(), carte: 'live', kind: 'all', q: '', sel: null, hist: null, histErr: '', live: null, ov: null, ppl: null, err: null, etat: null, majLive: 0, more: false, offset: 0 };
+    var ui = { periode: periodeLue(), fond: fondLu(), carte: 'live', kind: 'all', q: '', sel: null, hist: null, histErr: '', live: null, ov: null, ppl: null, err: null, etat: null, majLive: 0, more: false, offset: 0 };
     var map = null, timers = [], searchT = 0, premier = true;
 
     function vivant() { return root.isConnected; }
@@ -159,9 +161,10 @@
       '<div class="bsv-alert" hidden></div>' +
       '<div class="bsv-kpis"></div>' +
       '<div class="bsv-layout"><div class="bsv-main">' +
-      '<div class="card bsv-mapcard"><canvas class="bsv-canvas" aria-label="Carte des visiteurs : glissez pour déplacer, molette pour zoomer"></canvas><div class="bsv-tip" hidden></div>' +
+      '<div class="card bsv-mapcard' + (ui.fond === 'satellite' ? ' sat' : '') + '"><canvas class="bsv-canvas" aria-label="Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, molette pour zoomer"></canvas><div class="bsv-tip" hidden></div>' +
       '<div class="bsv-maptop"><div class="bsv-mapmode" role="group" aria-label="Visiteurs affichés"><button type="button" data-carte="live">En ce moment</button><button type="button" data-carte="periode">Sur la période</button></div>' +
-      '<div class="bsv-maptools"><button type="button" data-z="1.6" title="Zoomer" aria-label="Zoomer">+</button><button type="button" data-z="0.62" title="Dézoomer" aria-label="Dézoomer">−</button><button type="button" data-act="cadrer" title="Cadrer sur les visiteurs" aria-label="Cadrer sur les visiteurs">' + ic('target', 15) + '</button><button type="button" data-act="monde" title="Monde entier" aria-label="Monde entier">' + ic('globe', 15) + '</button></div></div>' +
+      '<div class="bsv-mapright"><div class="bsv-mapmode bsv-mapfond" role="group" aria-label="Fond de carte"><button type="button" data-fond="satellite" aria-pressed="' + (ui.fond === 'satellite') + '" title="Globe et imagerie satellite">' + ic('earth', 15) + '<span>Satellite</span></button><button type="button" data-fond="vecteur" aria-pressed="' + (ui.fond === 'vecteur') + '" title="Plan">' + ic('map', 15) + '<span>Plan</span></button></div>' +
+      '<div class="bsv-maptools"><button type="button" data-z="1.6" title="Zoomer" aria-label="Zoomer">+</button><button type="button" data-z="0.62" title="Dézoomer" aria-label="Dézoomer">−</button><button type="button" data-act="cadrer" title="Cadrer sur les visiteurs" aria-label="Cadrer sur les visiteurs">' + ic('target', 15) + '</button><button type="button" data-act="monde" title="Monde entier" aria-label="Monde entier">' + ic('globe', 15) + '</button></div></div></div>' +
       '<div class="bsv-legend"><span><i style="background:' + COL.membre + '"></i>Clients identifiés</span><span><i style="background:' + COL.anonyme + '"></i>Visiteurs anonymes</span></div><div class="bsv-mapempty" hidden></div></div>' +
       '<section class="card bsv-card bsv-chart"></section>' +
       '<div class="bsv-tops"></div>' +
@@ -213,7 +216,7 @@
     function creerCarte() {
       if (map || !window.bsCarteMap) return;
       map = window.bsCarteMap.create(canvas, {
-        markers: marqueurs(), padding: [70, 60, 60, 60], unit: 'visiteurs',
+        markers: marqueurs(), padding: [70, 60, 60, 60], unit: 'visiteurs', style: ui.fond, globe: true,
         onHover: function (c, mx, my) { showTip(c, mx, my); },
         onPick: function (m) {
           if (m.items && m.items.length === 1 && ui.carte === 'live') ouvrir(m.items[0].user ? m.items[0].user.id : m.items[0].id);
@@ -343,6 +346,8 @@
     function rendrePeriode() {
       Array.prototype.forEach.call(root.querySelectorAll('[data-per]'), function (b) { var on = +b.getAttribute('data-per') === ui.periode; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
       Array.prototype.forEach.call(root.querySelectorAll('[data-carte]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-carte') === ui.carte); });
+      Array.prototype.forEach.call(root.querySelectorAll('[data-fond]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-fond') === ui.fond); });
+      $('.bsv-mapcard').classList.toggle('sat', ui.fond === 'satellite');
     }
     function tout() { rendreStatut(); rendreAlerte(); rendreKpis(); rendreMaintenant(); rendreCourbe(); rendreTops(); rendrePersonnes(); rendrePeriode(); }
 
@@ -427,9 +432,10 @@
     function onClick(e) {
       var t = e.target.closest('button, a, [data-act]');
       if (!t || !(root.contains(t) || drawer.contains(t))) return;
-      var per = t.getAttribute('data-per'), carte = t.getAttribute('data-carte'), kind = t.getAttribute('data-kind'), key = t.getAttribute('data-key'), act = t.getAttribute('data-act'), z = t.getAttribute('data-z');
+      var per = t.getAttribute('data-per'), carte = t.getAttribute('data-carte'), fond = t.getAttribute('data-fond'), kind = t.getAttribute('data-kind'), key = t.getAttribute('data-key'), act = t.getAttribute('data-act'), z = t.getAttribute('data-z');
       if (per) { ui.periode = +per; try { localStorage.setItem(PERIODE_KEY, per); } catch (x) {} ui.ov = null; rendrePeriode(); rendreKpis(); rendreCourbe(); rendreTops(); majOverview(); }
       else if (carte) { ui.carte = carte; rendrePeriode(); majCarte(true); }
+      else if (fond) { ui.fond = fond; try { localStorage.setItem(STYLE_KEY, fond); } catch (x) {} rendrePeriode(); if (map) map.setStyle(fond); }
       else if (kind) { ui.kind = kind; ui.ppl = null; rendrePersonnes(); majPersonnes(true); }
       else if (key) ouvrir(key);
       else if (z && map) map.zoomBy(+z);
@@ -490,13 +496,17 @@
     '.bsv-side{position:sticky;top:76px;min-width:0}',
     '.bsv-mapcard{position:relative;height:440px;padding:0;overflow:hidden;border-radius:18px;background:#e3ecf7;box-shadow:0 24px 50px -30px rgb(30 58 138/.35)}',
     '[data-scheme=dark] .bsv-mapcard{background:#0b1220}',
-    '.bsv-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
+    '.bsv-mapcard.sat{background:#03060d}',
+    '.bsv-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}',
     '.bsv-maptop{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}',
     '.bsv-maptop>*{pointer-events:auto}',
+    '.bsv-mapright{display:flex;gap:8px}',
     '.bsv-mapmode,.bsv-maptools{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgb(255 255 255/.86);border:1px solid rgb(148 163 184/.45);box-shadow:0 6px 18px -10px rgb(15 23 42/.35);backdrop-filter:blur(10px)}',
     '[data-scheme=dark] .bsv-mapmode,[data-scheme=dark] .bsv-maptools{background:rgb(15 23 42/.8);border-color:rgb(148 163 184/.25)}',
     '.bsv-mapmode button,.bsv-maptools button{height:30px;min-width:30px;padding:0 10px;white-space:nowrap;border:0;border-radius:9px;background:transparent;color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:grid;place-items:center}',
     '.bsv-maptools button{padding:0;font-size:17px}',
+    '.bsv-mapmode.bsv-mapfond button{display:flex;align-items:center;gap:6px;padding:0 10px 0 8px}',
+    '.bsv-mapfond svg{flex:none}',
     '.bsv-mapmode button[aria-pressed=true]{background:#2563eb;color:#fff}',
     '.bsv-mapmode button:hover:not([aria-pressed=true]),.bsv-maptools button:hover{background:rgb(37 99 235/.1)}',
     '.bsv-legend{position:absolute;left:12px;bottom:12px;display:flex;gap:14px;padding:7px 12px;border-radius:10px;background:rgb(255 255 255/.86);border:1px solid rgb(148 163 184/.45);font-size:12px;font-weight:600;color:#0f172a}',
@@ -627,7 +637,7 @@
     '@media (prefers-reduced-motion:reduce){.bsv-root *,.bsv-drawer *{animation:none!important}}',
     '@media (max-width:1280px){.bsv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}',
     '@media (max-width:1100px){.bsv-layout{grid-template-columns:minmax(0,1fr)}.bsv-side{position:static}.bsv-nowlist{max-height:420px}}',
-    '@media (max-width:760px){.bsv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bsv-tops{grid-template-columns:minmax(0,1fr)}.bsv-mapcard{height:340px}.bsv-mapmode button{padding:0 8px;font-size:12px}.bsv-maptools [data-z]{display:none}.bsv-card h3{flex-wrap:wrap}' +
+    '@media (max-width:760px){.bsv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bsv-tops{grid-template-columns:minmax(0,1fr)}.bsv-mapcard{height:340px}.bsv-mapmode button{padding:0 8px;font-size:12px}.bsv-maptools [data-z]{display:none}.bsv-mapfond span,.bsv-mapfond button[aria-pressed=true]{display:none}.bsv-mapmode.bsv-mapfond button{padding:0;justify-content:center;min-width:30px}.bsv-mapright{gap:6px}.bsv-card h3{flex-wrap:wrap}' +
       '.bsv-tr{grid-template-columns:minmax(0,1fr) auto}.bsv-tr>span:nth-child(n+3){display:none}.bsv-tr.th{display:none}.bsv-search{min-width:0;flex:1}.bsv-ptools{width:100%}.bsv-dstats{grid-template-columns:repeat(2,1fr)}.bsv-dpanel{padding:20px 16px 36px}.bsv-dev{grid-template-columns:repeat(3,minmax(0,1fr))}}',
   ].join('\n');
   function ensureCss() {

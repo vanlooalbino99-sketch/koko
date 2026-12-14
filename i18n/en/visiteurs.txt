@@ -58,3 +58,11 @@ Aucune visite localisée sur la période. ⇒ No located visits in this period.
 Disponible dans la version équipe (serveur Blackstart) : qui visite votre SaaS en ce moment, d’où, et tout son parcours. ⇒ Available in the team version (Blackstart server): who is visiting your SaaS right now, from where, and their whole journey.
 Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application. ⇒ Names are shown only for customers who accepted tracking in the application.
 Les navigateurs qui refusent le suivi (Global Privacy Control) ne sont pas comptés, sauf ceux des clients qui l’ont accepté dans l’application. ⇒ Browsers that refuse tracking (Global Privacy Control) are not counted, except those of customers who accepted it in the application.
+Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, molette pour zoomer ⇒ Visitor map: drag to move or spin the globe, scroll to zoom
+Visiteurs affichés ⇒ Visitors shown
+Fond de carte ⇒ Map style
+Globe et imagerie satellite ⇒ Globe and satellite imagery
+Satellite ⇒ Satellite
+Plan ⇒ Map
+Cadrer sur les visiteurs ⇒ Fit to visitors
+Monde entier ⇒ Whole world

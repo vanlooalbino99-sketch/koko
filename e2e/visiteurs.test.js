@@ -128,6 +128,28 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   assert.ok(asks.every((a) => a.auth === `Bearer ${KEY}`));
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'visiteurs-en-direct.png') });
 
+  // Carte : globe satellite par défaut (si le navigateur a WebGL, sinon carte satellite plate), bascule Plan /
+  // Satellite mémorisée, et en zoomant le globe laisse la place à la carte détaillée.
+  const vue = () => page.evaluate(() => document.querySelector('.bsv-canvas').getAttribute('data-vue'));
+  const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl'));
+  assert.equal(await page.locator('.bsv-mapcard.sat').count(), 1, 'fond satellite par défaut');
+  assert.equal(await page.getAttribute('[data-fond=satellite]', 'aria-pressed'), 'true');
+  if (webgl) await page.waitForFunction(() => document.querySelector('.bsv-canvas').getAttribute('data-vue') === 'globe');
+  await page.click('[data-fond=vecteur]');
+  assert.equal(await page.evaluate(() => localStorage.getItem('bs-visiteurs-fond')), 'vecteur');
+  assert.equal(await page.locator('.bsv-mapcard.sat').count(), 0);
+  assert.equal(await page.getAttribute('[data-fond=vecteur]', 'aria-pressed'), 'true');
+  await page.waitForFunction(() => document.querySelector('.bsv-canvas').getAttribute('data-vue') === 'carte');
+  await page.click('[data-fond=satellite]');
+  assert.equal(await page.evaluate(() => localStorage.getItem('bs-visiteurs-fond')), 'satellite');
+  if (webgl) {
+    await page.waitForFunction(() => document.querySelector('.bsv-canvas').getAttribute('data-vue') === 'globe');
+    for (let i = 0; i < 8; i++) { await page.click('[data-z="1.6"]'); await page.waitForTimeout(120); }
+    await page.waitForFunction(() => document.querySelector('.bsv-canvas').getAttribute('data-vue') === 'carte');
+    await page.click('[data-act=monde]');
+    await page.waitForFunction(() => document.querySelector('.bsv-canvas').getAttribute('data-vue') === 'globe');
+  } else assert.equal(await vue(), 'carte');
+
   // Période : 7 jours.
   await page.click('[data-per="7"]');
   await page.waitForFunction(() => /Visiteurs jour par jour/.test(document.querySelector('.bsv-chart').textContent));

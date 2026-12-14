@@ -10,6 +10,8 @@
  * - Lisible sur le monde entier : noms des pays, des océans et des grandes villes (bs-carte-villes), placés sans chevauchement.
  * - « Mode réaliste » : imagerie satellite nette à tous les niveaux de zoom avec routes, frontières et noms (Esri World
  *   Imagery, sans clé), ou Google Maps (satellite + plan) si le serveur fournit une clé GOOGLE_MAPS_KEY.
+ * - Option globe (mode réaliste) : dézoomée, la carte devient un globe satellite vu de l'espace (bs-carte-globe, WebGL),
+ *   qu'on fait tourner au doigt ; en zoomant, le globe se déplie en carte plate détaillée, sans saut.
  * Rendu en canevas 2D, sans bibliothèque ; le fond est mis en cache et redessiné seulement quand la vue change.
  * « Réduire les animations » coupe les effets (la carte reste manipulable).
  */
@@ -17,7 +19,10 @@
   'use strict';
   if (window.bsCarteMap) return;
 
-  var DEG = Math.PI / 180, TAU = Math.PI * 2, YMAX = 3.1;
+  var DEG = Math.PI / 180, TAU = Math.PI * 2, YMAX = 3.1, LATMAX = 80 * DEG;
+  function wrapPi(a) { return a - TAU * Math.round(a / TAU); }
+  function mercY(la) { return Math.log(Math.tan(Math.PI / 4 + la / 2)); } // latitude en radians -> Y de Mercator
+  function latR(Y) { return 2 * Math.atan(Math.exp(Y)) - Math.PI / 2; } // Y de Mercator -> latitude en radians
   var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function reduced() { return document.documentElement.getAttribute('data-motion') === 'reduced' || !!(mqReduce && mqReduce.matches); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -157,7 +162,7 @@
 
   // ------------------------------------------------------------------ carte
   function create(canvas, o) {
-    o = Object.assign({ markers: [], hub: null, onHover: null, onPick: null, padding: [104, 84, 76, 64], minK: 0, maxK: 160000, style: 'vecteur', google: null }, o || {});
+    o = Object.assign({ markers: [], hub: null, onHover: null, onPick: null, padding: [104, 84, 76, 64], minK: 0, maxK: 160000, style: 'vecteur', google: null, globe: false }, o || {});
     var SAT_MAXK = 256 * Math.pow(2, 19.6) / TAU; // environ le niveau 19,5 de Google Maps (une rue, un bâtiment)
     var style = o.style === 'satellite' ? 'satellite' : 'vecteur', src = SOURCES.esri;
     function maxK() { return style === 'satellite' ? SAT_MAXK : o.maxK; }
@@ -180,10 +185,76 @@
       baseKey = '';
       if (pending && W > 10 && H > 10) { var p = pending; pending = null; p(); }
     }
-    function minK() { return Math.max(o.minK, W / TAU * 0.92); }
     function sx(X) { return W / 2 + (X - cX) * k; }
     function sy(Y) { return H / 2 - (Y - cY) * k; }
-    function bound() { k = clamp(k, minK(), maxK()); var half = H / 2 / k; cY = clamp(cY, -YMAX + half, YMAX - half); if (half > YMAX) cY = 0.75; }
+
+    // ---- globe (mode réaliste, option globe) : même état de vue (cX, cY, k) ; S = k / cos(latitude du centre) est
+    // l'échelle au sol au centre (px par radian), c'est-à-dire le rayon du globe. Morphose t : 0 = globe, 1 = carte plate.
+    var glob = null, globTried = false, globBusy = false, V = { t: 1 };
+    function globeWanted() { return !!o.globe && style === 'satellite'; }
+    function globeOn() {
+      if (!globeWanted()) return false;
+      if (!glob && !globTried) { globTried = true; glob = window.bsCarteGlobe ? window.bsCarteGlobe.create(function () { baseKey = ''; kick(); }) : null; }
+      return !!(glob && glob.ok());
+    }
+    function la0() { return latR(cY); }
+    function gS() { return k / Math.cos(la0()); }
+    function sWorld() { return Math.max(70, Math.min(W, H) / 2 * 0.84); } // globe entier, avec l'atmosphère autour
+    function sMin() { return sWorld() * 0.62; }
+    // Début et fin du dépliage : quand la diagonale de l'écran ne couvre plus que 32° puis 16° d'arc.
+    function sA() { return Math.hypot(W, H) / 2 / Math.sin(16 * DEG); }
+    function sB() { return Math.hypot(W, H) / 2 / Math.sin(8 * DEG); }
+    function view() {
+      if (!globeOn()) { V = { t: 1 }; return V; }
+      var la = la0(), S = k / Math.cos(la), a = Math.log(sA()), u = clamp((Math.log(S) - a) / (Math.log(sB()) - a), 0, 1);
+      V = { t: u * u * (3 - 2 * u), S: S, s0: Math.sin(la), c0: Math.cos(la) };
+      return V;
+    }
+    // Position à l'écran d'un point (Mercator X, Y) : [x, y, visibilité] ; visibilité <= 0 : face cachée du globe.
+    function pt(X, Y) {
+      if (V.t >= 1) return [o.globe ? W / 2 + wrapPi(X - cX) * k : sx(X), sy(Y), 1]; // carte plate : copie la plus proche
+      var dl = wrapPi(X - cX), la = latR(Y), cl = Math.cos(la), sl = Math.sin(la), cd = Math.cos(dl);
+      var ox = cl * Math.sin(dl), oy = V.c0 * sl - V.s0 * cl * cd, oz = V.s0 * sl + V.c0 * cl * cd;
+      var gx = ox * V.S, gy = oy * V.S, mx = dl * k, my = (Y - cY) * k;
+      return [W / 2 + gx + (mx - gx) * V.t, H / 2 - (gy + (my - gy) * V.t), oz];
+    }
+    // Point (Mercator X, Y) sous un pixel de l'écran, ou null hors du globe.
+    function inv(px, py) {
+      if (V.t >= 1) return [cX + (px - W / 2) / k, cY - (py - H / 2) / k];
+      if (V.t <= 0) {
+        var x0 = (px - W / 2) / V.S, y0 = -(py - H / 2) / V.S, r2 = x0 * x0 + y0 * y0;
+        if (r2 > 1) return null;
+        var cz = Math.sqrt(1 - r2), la = Math.asin(clamp(cz * V.s0 + y0 * V.c0, -1, 1));
+        return [cX + Math.atan2(x0, cz * V.c0 - y0 * V.s0), mercY(clamp(la, -1.48, 1.48))];
+      }
+      // Entre les deux (dépliage) : méthode de Newton sur la projection, en partant de la carte plate.
+      var X = cX + (px - W / 2) / k, Y = cY - (py - H / 2) / k, e = 1e-6;
+      for (var i = 0; i < 6; i++) {
+        var p = pt(X, Y), a = pt(X + e, Y), b = pt(X, Y + e);
+        var j11 = (a[0] - p[0]) / e, j21 = (a[1] - p[1]) / e, j12 = (b[0] - p[0]) / e, j22 = (b[1] - p[1]) / e, det = j11 * j22 - j12 * j21;
+        if (!det) break;
+        var rx = px - p[0], ry = py - p[1];
+        X += (j22 * rx - j12 * ry) / det; Y += (j11 * ry - j21 * rx) / det;
+      }
+      return [X, Y];
+    }
+    function vis(z) { return clamp(z / 0.16, 0, 1); } // fondu des bulles près du bord du globe
+
+    function minK(Y) {
+      if (globeOn()) return sMin() * Math.cos(latR(Y == null ? cY : Y));
+      return Math.max(o.minK, W / TAU * 0.92);
+    }
+    function bound() {
+      if (globeOn()) {
+        cX = wrapPi(cX);
+        var S = Math.max(k / Math.cos(la0()), sMin()), la = clamp(la0(), -LATMAX, LATMAX);
+        cY = mercY(la); k = Math.min(S * Math.cos(la), maxK());
+        view();
+        return;
+      }
+      k = clamp(k, minK(), maxK()); var half = H / 2 / k; cY = clamp(cY, -YMAX + half, YMAX - half); if (half > YMAX) cY = 0.75;
+      V = { t: 1 };
+    }
 
     // ---- données
     function setMarkers(list) {
@@ -204,13 +275,38 @@
 
     // ---- vues
     function flyTo(X, Y, kk, ms) {
-      kk = clamp(kk, minK(), maxK());
+      var g = globeOn();
+      if (g) { Y = mercY(clamp(latR(Y), -LATMAX, LATMAX)); X = cX + wrapPi(X - cX); } // le plus court chemin autour du globe
+      kk = clamp(kk, minK(Y), maxK());
       if (reduced() || !ms) { cX = X; cY = Y; k = kk; bound(); fly = null; return; }
-      fly = { x0: cX, y0: cY, k0: k, x1: X, y1: Y, k1: kk, t: 0, d: ms };
+      // Sur le globe, entre deux lieux éloignés : on prend de la hauteur à mi-parcours, puis on redescend.
+      var hop = 0;
+      if (g) {
+        var a1 = la0(), a2 = latR(Y), d = 2 * Math.asin(Math.min(1, Math.sqrt(Math.pow(Math.sin((a2 - a1) / 2), 2) + Math.cos(a1) * Math.cos(a2) * Math.pow(Math.sin((X - cX) / 2), 2))));
+        var sLo = Math.min(k / Math.cos(a1), kk / Math.cos(a2));
+        hop = clamp(Math.log(d * sLo / Math.min(W, H) * 0.9), 0, Math.max(0, Math.log(sLo / sWorld())));
+      }
+      fly = { x0: cX, y0: cY, k0: k, x1: X, y1: Y, k1: kk, t: 0, d: ms * (1 + 0.22 * hop), hop: hop };
+    }
+    // Globe : centre = barycentre des points sur la sphère, zoom pour que le plus éloigné tienne dans le cadre.
+    function fitGlobe(pts, ms, pad) {
+      var P = pad || o.padding, vx = 0, vy = 0, vz = 0, cmax = 0;
+      pts.forEach(function (p) { var la = p.lat * DEG, lo = p.lon * DEG; vx += Math.cos(la) * Math.cos(lo); vy += Math.cos(la) * Math.sin(lo); vz += Math.sin(la); });
+      var nn = Math.hypot(vx, vy, vz);
+      if (nn < 1e-9) return false;
+      var lo0 = Math.atan2(vy, vx), lc = Math.asin(clamp(vz / nn, -1, 1));
+      pts.forEach(function (p) { var la = p.lat * DEG, lo = p.lon * DEG; cmax = Math.max(cmax, Math.acos(clamp(Math.sin(lc) * Math.sin(la) + Math.cos(lc) * Math.cos(la) * Math.cos(lo - lo0), -1, 1))); });
+      var av = Math.max(40, Math.min((W - P[1] - P[3]) / 2, (H - P[0] - P[2]) / 2));
+      var S = cmax > 1.25 ? sWorld() : Math.max(sWorld(), av / Math.sin(Math.max(cmax, 0.004)));
+      if (S >= sB()) return false; // petite zone : cadrage précis sur la carte plate
+      lc = clamp(lc, -LATMAX, LATMAX);
+      flyTo(lo0, mercY(lc), S * Math.cos(lc), ms);
+      return true;
     }
     function fitPoints(pts, ms, pad) {
       var run = function () {
         if (!pts.length) { flyTo(merc(2.4, 46.6)[0], merc(2.4, 46.6)[1], H / 0.22, ms); return; }
+        if (globeOn() && fitGlobe(pts, ms, pad)) return;
         var a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
         pts.forEach(function (p) { var m = merc(p.lon, p.lat); a = Math.min(a, m[0]); b = Math.min(b, m[1]); c = Math.max(c, m[0]); d = Math.max(d, m[1]); });
         var P = pad || o.padding, w = Math.max(40, W - P[1] - P[3]), h = Math.max(40, H - P[0] - P[2]);
@@ -333,7 +429,12 @@
     function drawBase() {
       var c = bx;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (style === 'satellite') { drawTiles(c); attribution(c); return; }
+      if (style === 'satellite') {
+        var r = V.t < 1 && glob ? glob.render({ W: W, H: H, dpr: dpr, lon0: wrapPi(cX), lat0: la0(), S: V.S, K: k, Y0: cY, t: V.t, layers: src.layers, still: reduced() }) : null;
+        if (r && r.ok) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(glob.canvas, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0); globBusy = r.busy; }
+        else { globBusy = false; drawTiles(c); }
+        attribution(c); return;
+      }
       var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, pal.sea0); g.addColorStop(1, pal.sea1);
       c.fillStyle = g; c.fillRect(0, 0, W, H);
       // Graticule discret (pas adapté au zoom).
@@ -381,12 +482,14 @@
       var list = markers.filter(function (m) { return !m.hub; }).slice().sort(function (a, b) { return (b.n || 1) - (a.n || 1); });
       var out = [];
       list.forEach(function (m) {
-        var px = sx(m.X), py = sy(m.Y), r = radius(m.w);
+        var p = pt(m.X, m.Y);
+        if (p[2] <= 0.01) return; // face cachée du globe
+        var px = p[0], py = p[1], r = radius(m.w);
         for (var i = 0; i < out.length; i++) {
           var c = out[i];
           if (Math.hypot(c.x - px, c.y - py) < c.r + r + 8) { c.items.push(m); c.n += m.n || 1; c.clients += m.clients || 0; return; }
         }
-        out.push({ x: px, y: py, r: r, items: [m], n: m.n || 1, clients: m.clients || 0, m: m });
+        out.push({ x: px, y: py, r: r, items: [m], n: m.n || 1, clients: m.clients || 0, m: m, a: vis(p[2]) });
       });
       var maxN = out.reduce(function (s, c) { return Math.max(s, c.n); }, 1);
       out.forEach(function (c) { if (c.items.length > 1) c.r = Math.min(34, radius(Math.sqrt(c.n / maxN)) + 3); });
@@ -413,6 +516,11 @@
 
     // ---- dessin du premier plan
     function bubble(c, t) {
+      x.globalAlpha = c.a == null ? 1 : c.a;
+      bubbleIn(c, t);
+      x.globalAlpha = 1;
+    }
+    function bubbleIn(c, t) {
       var px = c.x, py = c.y, r = c.r * (hover === c.key ? 1.12 : 1), cl = pal.client, pr = pal.prospect;
       var share = c.n ? c.clients / c.n : 0, main = hexRgb(share >= 0.5 ? cl : pr);
       // Halo.
@@ -439,7 +547,8 @@
     }
     function arcs(list, t) {
       if (!hub) return;
-      var hx = sx(hub.X), hy = sy(hub.Y), still = reduced();
+      var hp = pt(hub.X, hub.Y), hx = hp[0], hy = hp[1], still = reduced();
+      if (hp[2] <= 0) return;
       list.forEach(function (c, i) {
         var dx = c.x - hx, dy = c.y - hy, d = Math.hypot(dx, dy);
         if (d < c.r + 8) return;
@@ -457,8 +566,8 @@
     }
     function drawHub() {
       if (!hub) return;
-      var px = sx(hub.X), py = sy(hub.Y), s = 8;
-      if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
+      var hp = pt(hub.X, hub.Y), px = hp[0], py = hp[1], s = 8;
+      if (hp[2] <= 0 || px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
       var c = hexRgb(pal.hub), g = x.createRadialGradient(px, py, 2, px, py, 26);
       g.addColorStop(0, rgba(c, 0.45)); g.addColorStop(1, rgba(c, 0));
       x.fillStyle = g; x.beginPath(); x.arc(px, py, 26, 0, TAU); x.fill();
@@ -470,8 +579,8 @@
     function drawPings(dt) {
       pings = pings.filter(function (p) {
         p.age += dt; if (p.age > p.life) return false;
-        var px = sx(p.X), py = sy(p.Y), t = p.age / p.life, c = hexRgb(p.color);
-        if (px < -60 || px > W + 60 || py < -60 || py > H + 60) return true;
+        var q = pt(p.X, p.Y), px = q[0], py = q[1], t = p.age / p.life, c = hexRgb(p.color);
+        if (q[2] <= 0 || px < -60 || px > W + 60 || py < -60 || py > H + 60) return true;
         for (var i = 0; i < 2; i++) {
           var tt = (t * 1.6 + i * 0.35) % 1;
           x.strokeStyle = rgba(c, (1 - tt) * 0.8); x.lineWidth = 2; x.beginPath(); x.arc(px, py, 6 + tt * 38, 0, TAU); x.stroke();
@@ -512,15 +621,19 @@
       size();
       if (fly) {
         fly.t += dt * 1000; var e = ease(Math.min(1, fly.t / fly.d));
-        cX = fly.x0 + (fly.x1 - fly.x0) * e; cY = fly.y0 + (fly.y1 - fly.y0) * e; k = Math.exp(Math.log(fly.k0) + (Math.log(fly.k1) - Math.log(fly.k0)) * e);
+        cX = fly.x0 + (fly.x1 - fly.x0) * e; cY = fly.y0 + (fly.y1 - fly.y0) * e;
+        k = Math.exp(Math.log(fly.k0) + (Math.log(fly.k1) - Math.log(fly.k0)) * e - (fly.hop || 0) * 4 * e * (1 - e));
         if (fly.t >= fly.d) fly = null;
-      } else if (!dragging && (Math.abs(vX) > 1e-6 || Math.abs(vY) > 1e-6)) {
-        cX -= vX * dt; cY -= vY * dt; vX *= Math.pow(0.04, dt); vY *= Math.pow(0.04, dt);
-        if (Math.abs(vX * k) < 4 && Math.abs(vY * k) < 4) { vX = vY = 0; }
+      } else if (!dragging && (vX || vY)) {
+        // Élan après un glisser : la carte (ou le globe) continue dans le sens du geste, en ralentissant.
+        pan(vX * dt, vY * dt); vX *= Math.pow(0.04, dt); vY *= Math.pow(0.04, dt);
+        if (Math.abs(vX) < 4 && Math.abs(vY) < 4) { vX = vY = 0; }
       }
       bound();
+      var vue = V.t < 1 ? 'globe' : 'carte';
+      if (canvas.getAttribute('data-vue') !== vue) canvas.setAttribute('data-vue', vue);
       var key = [W, H, dpr, cX.toFixed(9), cY.toFixed(9), k.toFixed(3), scheme(), style].join('|');
-      if (key !== baseKey) { drawBase(); baseKey = key; }
+      if (key !== baseKey) { drawBase(); baseKey = globBusy ? '' : key; }
       x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(base, 0, 0);
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       var list = clusters();
@@ -531,26 +644,47 @@
       list.slice().reverse().forEach(function (c) { if (c.x > -40 && c.x < W + 40 && c.y > -40 && c.y < H + 40) bubble(c, clock); drawn.push({ x: c.x, y: c.y, r: c.r + 4, c: c, key: c.key }); });
       // Étiquettes : les plus grosses villes d'abord, sans chevaucher une bulle ni une autre étiquette.
       var rects = list.map(function (c) { return { id: c.key, x: c.x - c.r - 2, y: c.y - c.r - 2, w: 2 * c.r + 4, h: 2 * c.r + 4 }; });
-      if (hub) { var hx = sx(hub.X), hy = sy(hub.Y); rects.push({ id: '__hub', x: hx - 10, y: hy - 10, w: 20, h: 20 }); }
+      if (hub) { var hp = pt(hub.X, hub.Y), hx = hp[0], hy = hp[1]; if (hp[2] > 0) rects.push({ id: '__hub', x: hx - 10, y: hy - 10, w: 20, h: 20 }); }
       list.slice(0, 10).forEach(function (c, i) {
-        if (c.x < 0 || c.x > W || c.y < 0 || c.y > H) return;
+        if (c.x < 0 || c.x > W || c.y < 0 || c.y > H || c.a < 0.5) return;
         var group = c.items.length > 1, name = group ? c.m.name + ' +' + (c.items.length - 1) : c.m.name;
         var sub = group ? c.items.length + ' villes · ' + c.n + ' ' + (o.unit || 'fiches') : (i < 5 || /€/.test(c.m.sub || '') ? c.m.sub || '' : '');
         label(c, name, sub, c.x, c.y, rects, c.key);
       });
-      if (hub && hx > 0 && hx < W && hy > 0 && hy < H) label({ r: 9 }, hub.name || 'Siège', 'siège', hx, hy, rects, '__hub');
+      if (hub && hp[2] > 0 && hx > 0 && hx < W && hy > 0 && hy < H) label({ r: 9 }, hub.name || 'Siège', 'siège', hx, hy, rects, '__hub');
       drawPings(dt);
       scaleBar();
-      if (!reduced() || fly || pings.length || vX || vY) raf = requestAnimationFrame(frame);
+      if (!reduced() || fly || pings.length || vX || vY || globBusy) raf = requestAnimationFrame(frame);
     }
     function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
 
     // ---- interactions
     var dragging = false, ptrs = {}, downAt = null, lastMove = null, pinch = null, moved = 0;
     function local(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    // Glisser de (dx, dy) pixels : la carte suit le doigt ; le globe tourne (même échelle au sol, nord en haut).
+    function pan(dx, dy) {
+      if (globeOn() && V.t < 1) {
+        var la = la0(), S = k / Math.cos(la);
+        cX -= dx / (S * Math.max(Math.cos(la), 0.55));
+        la = clamp(la + dy / S, -LATMAX, LATMAX);
+        cY = mercY(la); k = S * Math.cos(la);
+      } else { cX -= dx / k; cY += dy / k; }
+      bound();
+    }
     function zoomAt(f, px, py) {
+      fly = null;
+      if (globeOn() && V.t < 1) {
+        // Le lieu sous le curseur y reste (hors du globe : zoom autour du centre).
+        var P = inv(px, py), S = Math.max(gS() * f, sMin());
+        k = Math.min(S * Math.cos(la0()), maxK()); bound();
+        for (var i = 0; P && i < 3; i++) {
+          var Q = inv(px, py); if (!Q) break;
+          S = gS(); cX += wrapPi(P[0] - Q[0]); cY += P[1] - Q[1]; k = S * Math.cos(la0()); bound();
+        }
+        kick(); return;
+      }
       var X = cX + (px - W / 2) / k, Y = cY - (py - H / 2) / k, nk = clamp(k * f, minK(), maxK());
-      cX = X - (px - W / 2) / nk; cY = Y + (py - H / 2) / nk; k = nk; fly = null; bound(); kick();
+      cX = X - (px - W / 2) / nk; cY = Y + (py - H / 2) / nk; k = nk; bound(); kick();
     }
     function pick(px, py) {
       var best = null, bd = 1e9;
@@ -575,7 +709,7 @@
       if (dragging && lastMove) {
         var dx = p[0] - lastMove.p[0], dy = p[1] - lastMove.p[1], now = performance.now(), dt = Math.max(1, now - lastMove.t) / 1000;
         moved += Math.abs(dx) + Math.abs(dy);
-        cX -= dx / k; cY += dy / k; vX = -dx / k / dt * 0.6; vY = dy / k / dt * 0.6; bound();
+        pan(dx, dy); vX = dx / dt * 0.6; vY = dy / dt * 0.6; // élan en pixels par seconde
         lastMove = { p: p, t: now }; canvas.style.cursor = 'grabbing'; kick(); return;
       }
       var h = pick(p[0], p[1]), key = h ? h.key : null;
@@ -599,8 +733,18 @@
       }
       kick();
     }
-    function onWheel(e) { e.preventDefault(); var p = local(e); zoomAt(Math.exp(-clamp(e.deltaY, -120, 120) * 0.0022), p[0], p[1]); }
-    function onDbl(e) { var p = local(e); var f = e.shiftKey ? 0.5 : 2, X = cX + (p[0] - W / 2) / k, Y = cY - (p[1] - H / 2) / k; flyTo(X - (p[0] - W / 2) / (k * f), Y + (p[1] - H / 2) / (k * f), k * f, 450); kick(); }
+    // Molette : les crans arrivent parfois regroupés (page occupée) ; on garde leur somme, en lignes ou en pixels.
+    function onWheel(e) { e.preventDefault(); var p = local(e), d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1); zoomAt(Math.exp(-clamp(d, -600, 600) * 0.0022), p[0], p[1]); }
+    function onDbl(e) {
+      var p = local(e), f = e.shiftKey ? 0.5 : 2;
+      if (globeOn() && V.t < 1) {
+        // Globe : le lieu cliqué vient au centre et on s'en approche.
+        var P = inv(p[0], p[1]);
+        if (P) flyTo(P[0], P[1], gS() * f * Math.cos(latR(P[1])), 600); else flyTo(cX, cY, k * f, 450);
+        kick(); return;
+      }
+      var X = cX + (p[0] - W / 2) / k, Y = cY - (p[1] - H / 2) / k; flyTo(X - (p[0] - W / 2) / (k * f), Y + (p[1] - H / 2) / (k * f), k * f, 450); kick();
+    }
     function onLeave() { if (!dragging && hover) { hover = null; if (o.onHover) o.onHover(null); kick(); } }
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
@@ -620,14 +764,27 @@
 
     function destroy() {
       alive = false; if (raf) cancelAnimationFrame(raf); raf = 0;
+      if (glob) { glob.destroy(); glob = null; }
+      if (canvas.bsCarte === api) delete canvas.bsCarte;
       mo.disconnect(); if (ro) ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp); canvas.removeEventListener('pointerleave', onLeave); canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('dblclick', onDbl);
     }
 
-    setMarkers(o.markers); setHub(o.hub); size(); useGoogle(); kick();
-    return {
+    setMarkers(o.markers); setHub(o.hub); size(); useGoogle();
+    // Globe : on arrive de l'espace, un peu de côté ; world() le fait ensuite tourner jusqu'à la vue d'ensemble.
+    if (globeOn() && W > 10 && H > 10) { var la = 8 * DEG; cX = -48 * DEG; cY = mercY(la); k = sWorld() * 0.66 * Math.cos(la); }
+    bound(); kick();
+    function goWorld(ms) {
+      var run = function () {
+        if (globeOn()) { var la = 22 * DEG; flyTo(12 * DEG, mercY(la), sWorld() * Math.cos(la), ms); }
+        else flyTo(merc(10, 30)[0], merc(10, 30)[1], minK() * 1.05, ms);
+        kick();
+      };
+      if (W > 10 && H > 10) run(); else pending = run;
+    }
+    var api = {
       setStyle: function (st) { style = st === 'satellite' ? 'satellite' : 'vecteur'; pal = palette(); baseKey = ''; bound(); useGoogle(); kick(); },
       setMarkers: function (l) { setMarkers(l); kick(); },
       setHub: function (h) { setHub(h); kick(); },
@@ -636,7 +793,7 @@
         var run = function () { var m = merc(lon, lat), span = (spanKm || 40) / 6371 / Math.cos(lat * DEG); flyTo(m[0], m[1], Math.min(W, H) * 0.8 / span, ms == null ? 1000 : ms); kick(); };
         if (W > 10 && H > 10) run(); else pending = run;
       },
-      world: function () { flyTo(merc(10, 30)[0], merc(10, 30)[1], minK() * 1.05, 1200); kick(); },
+      world: function () { goWorld(globeOn() ? 1500 : 1200); },
       zoomBy: function (f) { var tk = (fly ? fly.k1 : k) * f; flyTo(fly ? fly.x1 : cX, fly ? fly.y1 : cY, tk, 380); kick(); },
       ping: function (lon, lat, color, text) {
         var m = merc(lon, lat);
@@ -645,6 +802,8 @@
       select: function (key) { sel = key || null; kick(); },
       destroy: destroy,
     };
+    canvas.bsCarte = api; // accès depuis la page (tests, captures)
+    return api;
   }
 
   window.bsCarteMap = { create: create };

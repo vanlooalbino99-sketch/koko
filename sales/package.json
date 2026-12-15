@@ -8,6 +8,7 @@
     "dev": "next dev",
     "build": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/geoip.ts && next build",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate.ts && next start",
+    "postinstall": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/patch-react-dom.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate.ts",
     "lint": "eslint .",

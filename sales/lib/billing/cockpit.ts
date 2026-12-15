@@ -15,7 +15,7 @@ import {
 } from '../db/schema.ts';
 import { toCsv } from '../csv.ts';
 import { monthStart, platformUsage } from './credits.ts';
-import { DEFAULT_PRICES, grantsAccess, isOneOfPaid, planLimits, unlimitedLimits, type Currency, type PaidPlan, type Plan } from './plans.ts';
+import { DEFAULT_PRICES, grantsAccess, isOneOfPaid, perSeat, planLimits, SALES_CURRENCY, unlimitedLimits, type Currency, type PaidPlan, type Plan } from './plans.ts';
 import type { PaidInvoice, PlanPrice } from './stripe.ts';
 
 // Cockpit de l'éditeur : chiffres de toute la plateforme sur une période (7, 30 ou 90 jours), comparés à la
@@ -72,11 +72,14 @@ const dayOf = (column: unknown) => sql<string>`to_char(date_trunc('day', ${colum
 // Prix des offres lus chez Stripe, par monnaie.
 export type CockpitPrices = Partial<Record<Currency, Record<PaidPlan, PlanPrice>>> | null;
 
-const currencyOf = (value: string | null): Currency => (value === 'usd' ? 'usd' : 'eur');
+// Monnaie d'un abonnement : l'euro seulement s'il est enregistré comme tel (souscrit avant le passage au dollar).
+const currencyOf = (value: string | null): Currency => (value === 'eur' ? 'eur' : SALES_CURRENCY);
 
-// Prix mensuel d'un abonnement (centimes, dans sa monnaie) : prix Stripe s'ils sont lus, sinon prix de lancement.
-function monthlyPrice(plan: PaidPlan, currency: Currency, prices: CockpitPrices) {
-  return prices?.[currency]?.[plan].amount ?? DEFAULT_PRICES[plan].amount;
+// Prix mensuel d'un abonnement (centimes, dans sa monnaie) : prix Stripe s'ils sont lus, sinon prix de lancement ;
+// multiplié par le nombre d'utilisateurs pour Team.
+function monthlyPrice(plan: PaidPlan, currency: Currency, prices: CockpitPrices, seats = 1) {
+  const unit = prices?.[currency]?.[plan].amount ?? DEFAULT_PRICES[plan].amount;
+  return perSeat(plan) ? unit * Math.max(1, seats) : unit;
 }
 
 export async function cockpit(
@@ -212,15 +215,15 @@ export async function cockpit(
       .groupBy(sql`1`),
   ]);
 
-  // Abonnements payants en cours : MRR par offre, en euros. Les abonnements en dollars ne sont pas convertis :
-  // leur total est donné à part.
+  // Abonnements payants en cours : MRR par offre, en dollars (monnaie de vente). Les anciens abonnements en euros
+  // ne sont pas convertis : leur total est donné à part.
   const subscribed = subscriptions.filter((s) => grantsAccess(s.status) && isOneOfPaid(s.plan));
-  const active = subscribed.filter((s) => currencyOf(s.currency) === 'eur');
-  const price = (s: (typeof subscribed)[number]) => monthlyPrice(s.plan as PaidPlan, currencyOf(s.currency), opts.prices);
+  const active = subscribed.filter((s) => currencyOf(s.currency) === SALES_CURRENCY);
+  const price = (s: (typeof subscribed)[number]) => monthlyPrice(s.plan as PaidPlan, currencyOf(s.currency), opts.prices, s.seats);
   const mrrByPlan: Record<PaidPlan, number> = { standard: 0, advanced: 0, premium: 0 };
   for (const s of active) mrrByPlan[s.plan as PaidPlan] += price(s);
   const mrr = mrrByPlan.standard + mrrByPlan.advanced + mrrByPlan.premium;
-  const mrrUsd = subscribed.filter((s) => currencyOf(s.currency) === 'usd').reduce((n, s) => n + price(s), 0);
+  const mrrOther = subscribed.filter((s) => currencyOf(s.currency) !== SALES_CURRENCY).reduce((n, s) => n + price(s), 0);
   const mrrPrevious = active.filter((s) => s.createdAt < since).reduce((n, s) => n + price(s), 0);
   // Base des abonnés actuels au fil de la période (date de souscription).
   const mrrSeries = keys.map((k) => active.filter((s) => dayKey(s.createdAt) <= k).reduce((n, s) => n + price(s), 0));
@@ -255,7 +258,7 @@ export async function cockpit(
     ? {
         total: paid.reduce((n, i) => n + i.amount, 0),
         previous: (opts.invoices ?? []).filter((i) => i.paidAt >= before && i.paidAt < since).reduce((n, i) => n + i.amount, 0),
-        currency: paid[0]?.currency ?? 'eur',
+        currency: paid[0]?.currency ?? SALES_CURRENCY,
         byDay: keys.map((k) => paid.filter((i) => dayKey(i.paidAt) === k).reduce((n, i) => n + i.amount, 0)),
       }
     : null;
@@ -283,7 +286,7 @@ export async function cockpit(
     callsByDay: series(keys, callsByDay),
     callsGrid: Array.from({ length: GRID }, (_, i) => grid.find((g) => g.cell === i)?.n ?? 0),
     subscribersBars,
-    mrr: { value: mrr, usd: mrrUsd, previous: mrrPrevious, byPlan: mrrByPlan, series: mrrSeries, subscribers: subscribed.length },
+    mrr: { value: mrr, currency: SALES_CURRENCY, other: mrrOther, otherCurrency: 'eur' as Currency, previous: mrrPrevious, byPlan: mrrByPlan, series: mrrSeries, subscribers: subscribed.length },
     conversion: { value: conversion(newOrgs), previous: conversion(prevOrgs), signupsByDay, signups: newOrgs.length },
     churn: { value: churn, canceled: canceled.n },
     score: { value: score.avg, previous: scorePrev.avg, n: score.n },
@@ -384,7 +387,7 @@ async function accountRows(
       daily: Array.from({ length: 42 }, (_, i) => daily.find((d) => d.organizationId === org.id && d.day === 41 - i)?.n ?? 0),
       lastActivity,
       usage: Math.round(usage * 100),
-      mrr: paying ? monthlyPrice(sub.plan as PaidPlan, currencyOf(sub.currency), prices) : 0,
+      mrr: paying ? monthlyPrice(sub.plan as PaidPlan, currencyOf(sub.currency), prices, sub.seats) : 0,
       currency: currencyOf(sub?.currency ?? null),
       callsInPeriod: periodBy.get(org.id) ?? 0,
       risk: pastDue ? 'past_due' : inactive ? 'inactive' : declining ? 'declining' : quota ? 'quota' : 'none',

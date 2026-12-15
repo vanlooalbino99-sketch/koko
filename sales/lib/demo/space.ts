@@ -358,7 +358,9 @@ export async function seedDemoSpace(db: Db, now = new Date()): Promise<{ token: 
     stripeSubscriptionId: 'sub_demo_horizon',
     plan: 'premium',
     status: 'active',
-    currency: 'eur',
+    currency: 'usd',
+    // Team se facture par utilisateur : les membres de l'équipe fictive, son invitation en attente et deux places libres.
+    seats: TEAM.length + 3,
     currentPeriodEnd: new Date(now.getTime() + 18 * DAY),
   });
 
@@ -442,7 +444,7 @@ export async function seedDemoSpace(db: Db, now = new Date()): Promise<{ token: 
 // Reconstruit chaque jour pour que les dates restent récentes.
 const REBUILD_MS = DAY;
 // À changer quand les données fictives changent : le schéma demo est alors reconstruit au démarrage suivant.
-const SEED_VERSION = 2;
+const SEED_VERSION = 3;
 
 type Rows = { rows: Record<string, unknown>[] };
 const rows = async (db: Db, query: SQL) => ((await db.execute(query)) as unknown as Rows).rows;

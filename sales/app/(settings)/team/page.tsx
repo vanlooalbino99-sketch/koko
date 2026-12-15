@@ -20,7 +20,7 @@ import { INVITATION_DAYS, listInvitations } from '@/lib/organization/invitations
 import { assignableRoles, canManageMember, type TeamErrorCode } from '@/lib/organization/service';
 import { listScenarios } from '@/lib/scenarios/service';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
-import { listTeamMissions, TEAM_PERIOD_DAYS, teamOverview, type MissionStatus } from '@/lib/team/service';
+import { leaderboard, listTeamMissions, TEAM_PERIOD_DAYS, teamOverview, type MissionStatus } from '@/lib/team/service';
 import { cn } from '@/lib/utils';
 import { InviteForm } from './invite-form';
 import { MissionForm } from './mission-form';
@@ -62,6 +62,7 @@ export default async function TeamPage({ searchParams }: Props) {
   const actor = { id: auth.user.id, role: auth.role };
   const roles = assignableRoles(auth.role);
   const { totals } = overview;
+  const ranking = leaderboard(overview.members);
 
   return (
     <SettingsPanel
@@ -102,6 +103,50 @@ export default async function TeamPage({ searchParams }: Props) {
           detail={format(tm.kpiActiveDetail, { n: overview.members.length })}
         />
       </div>
+
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>{tm.leaderboardTitle}</CardTitle>
+            <CardDescription className="mt-1">{format(tm.leaderboardText, { days: TEAM_PERIOD_DAYS })}</CardDescription>
+          </div>
+        </CardHeader>
+        {ranking.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-[#dcdce8] bg-bs-soft px-4 py-8 text-center text-sm text-bs-ink-2">{tm.leaderboardEmpty}</p>
+        ) : (
+          <ol className="divide-y divide-bs-line overflow-hidden rounded-2xl border border-bs-line bg-white" aria-label={tm.leaderboardTitle}>
+            {ranking.map(({ rank, member }) => (
+              <li key={member.id} className={cn('flex items-center gap-4 px-4 py-3 text-sm', member.id === auth.user.id && 'bg-[#f7f5ff]')}>
+                <span
+                  className={cn(
+                    'grid size-9 shrink-0 place-items-center rounded-full font-display text-[15px] font-bold tabular-nums',
+                    rank === 1
+                      ? 'bg-[linear-gradient(135deg,#f7c948,#e8a317)] text-white shadow-[0_6px_16px_-6px_rgb(232_163_23/0.7)]'
+                      : rank === 2
+                        ? 'bg-[linear-gradient(135deg,#d9dde6,#a9b0bf)] text-white'
+                        : rank === 3
+                          ? 'bg-[linear-gradient(135deg,#e7a977,#b9713f)] text-white'
+                          : 'bg-bs-soft text-bs-ink ring-1 ring-bs-line',
+                  )}
+                  aria-label={format(tm.leaderboardRank, { n: rank })}
+                >
+                  {rank}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-bs-ink">
+                    {member.name} {member.id === auth.user.id && <span className="text-xs font-normal text-bs-ink-2">({tm.you})</span>}
+                  </span>
+                  <span className="block text-xs text-bs-ink-2">{format(tm.leaderboardCalls, { n: member.calls })}</span>
+                </span>
+                <span className="text-right">
+                  <span className="block font-display text-[20px] leading-none font-bold text-bs-ink tabular-nums">{member.averageScore}</span>
+                  <span className="text-[11.5px] text-bs-ink-2">{tm.colScore}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>

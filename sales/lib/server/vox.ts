@@ -124,15 +124,15 @@ export async function voxData(
       ? null
       : credits.unlimited
         ? c.remainingUnlimited
-        : credits.trialCalls !== null
-          ? format(c.remainingTrial, { n: credits.trialCallsLeft ?? 0, total: credits.trialCalls, minutes: credits.maxCallMinutes })
-          : format(c.remaining, { n: credits.remaining }),
+        : credits.monthlyCalls !== null
+          ? format(c.remainingCalls, { n: credits.callsLeft ?? 0, total: credits.monthlyCalls, minutes: credits.maxCallMinutes })
+          : c.remainingFairUse,
     blocked: auth.demo
       ? { message: t.demo.callBlocked, link: { href: '/demo', label: t.demo.callBlockedLink } }
       : !configured
         ? { message: c.notConfigured }
         : credits.remaining < 1
-          ? { message: credits.trialCalls !== null ? c.quotaTrial : c.quotaExceeded, link: { href: '/billing', label: c.upgrade } }
+          ? { message: credits.monthlyCalls !== null ? c.quotaCalls : c.quotaExceeded, link: { href: '/billing', label: c.upgrade } }
           : null,
     locale,
     labels: c,

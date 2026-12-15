@@ -196,6 +196,19 @@ export type TeamOverview = {
   skills: { skill: Skill; score: number }[];
 };
 
+// Classement des commerciaux sur la période : score moyen d'abord, puis nombre d'appels terminés. Les membres
+// sans appel noté ne sont pas classés (rien d'inventé). Deux scores égaux partagent le même rang.
+export type LeaderboardRow = { rank: number; member: MemberStats };
+export function leaderboard(members: MemberStats[]): LeaderboardRow[] {
+  const ranked = members
+    .filter((m) => m.averageScore !== null)
+    .sort((a, b) => b.averageScore! - a.averageScore! || b.calls - a.calls || a.name.localeCompare(b.name));
+  return ranked.map((member, i) => {
+    const first = ranked.findIndex((m) => m.averageScore === member.averageScore && m.calls === member.calls);
+    return { rank: (first === -1 ? i : first) + 1, member };
+  });
+}
+
 // Chiffres agrégés seulement : un responsable ne lit jamais les transcriptions de ses membres.
 export async function teamOverview(db: Db, auth: AuthContext, now = new Date()): Promise<TeamOverview | null> {
   if (!can(auth.role, 'team:view')) return null;

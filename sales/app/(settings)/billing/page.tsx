@@ -4,12 +4,13 @@ import { changeSubscriptionAction, openPortalAction, startCheckoutAction } from 
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { Badge } from '@/components/ui/badge';
 import { FormAlert } from '@/components/ui/field';
-import { currencyFor, DEFAULT_PRICES, grantsAccess, PLANS, planLimits, RECOMMENDED_PLAN, type PaidPlan, type Plan } from '@/lib/billing/plans';
+import { planFeatureList } from '@/lib/billing/display';
+import { clampTeamSeats, currencyFor, DEFAULT_PRICES, grantsAccess, perSeat, PLANS, RECOMMENDED_PLAN, TEAM_MIN_SEATS, teamMaxSeats, type PaidPlan, type Plan } from '@/lib/billing/plans';
 import { billingOverview, confirmCheckout } from '@/lib/billing/service';
 import { billingProviderFromEnv, type PlanPrice } from '@/lib/billing/stripe';
 import { getDb } from '@/lib/server/db';
 import type { Locale } from '@/lib/domain';
-import { format, formatDate, type Dictionary } from '@/lib/i18n';
+import { format, formatDate } from '@/lib/i18n';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { cn } from '@/lib/utils';
 import { QuoteForm } from './quote-form';
@@ -23,29 +24,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.billing.heading };
 }
 
+// Les dollars s'écrivent à l'américaine ($19) dans les deux langues ; les anciens abonnements en euros, à la
+// manière de la langue de l'interface.
 function money(cents: number, currency: string, locale: Locale) {
-  return new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-US', {
+  return new Intl.NumberFormat(currency.toLowerCase() === 'usd' || locale === 'en' ? 'en-US' : 'fr-FR', {
     style: 'currency',
     currency: currency.toUpperCase(),
     maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
   }).format(cents / 100);
-}
-
-function features(plan: Plan, t: Dictionary): string[] {
-  const b = t.billing;
-  const limits = planLimits(plan);
-  const minutes =
-    limits.trialCalls !== null
-      ? format(b.featureTrial, { calls: limits.trialCalls, minutes: limits.maxCallMinutes })
-      : format(limits.teamSpace ? b.featureMinutesShared : b.featureMinutes, { n: limits.monthlyCredits });
-  return [
-    minutes,
-    b.featureAnalysis,
-    limits.privateScenarios === null ? b.featureScenariosUnlimited : format(b.featureScenarios, { n: limits.privateScenarios }),
-    ...(limits.teamSpace
-      ? [format(b.featureMembers, { n: limits.seats }), format(b.featureConcurrent, { n: limits.concurrentCalls })]
-      : [b.featureOneCall, b.featureCatalog]),
-  ];
 }
 
 export default async function BillingPage({ searchParams }: Props) {
@@ -77,7 +63,7 @@ export default async function BillingPage({ searchParams }: Props) {
           : b.pending;
   const error = typeof params.error === 'string' ? b.errors[params.error as keyof typeof b.errors] : undefined;
 
-  // Euros en français, dollars américains en anglais.
+  // Toujours en dollars américains (les anciens abonnements en euros gardent leur monnaie chez Stripe).
   const currency = currencyFor(locale);
   let prices: Record<PaidPlan, PlanPrice> | null = null;
   if (provider) {
@@ -89,9 +75,27 @@ export default async function BillingPage({ searchParams }: Props) {
 
   const { credits, account, canManage, seatsInUse } = overview;
   const subscribed = Boolean(account?.stripeSubscriptionId && grantsAccess(account.status));
-  const trial = credits.trialCallsLeft !== null;
-  // Essai : la jauge compte les appels passés ; offres payantes : les minutes du mois.
-  const [usedValue, usedMax] = trial ? [Math.min(credits.trialCallsUsed ?? 0, credits.trialCalls ?? 0), credits.trialCalls ?? 0] : [credits.used, credits.monthlyCredits];
+  // Free et Starter : la jauge compte les simulations du mois ; Pro et Team : les minutes de fair-use.
+  const counted = credits.callsLeft !== null;
+  const [usedValue, usedMax] = counted ? [Math.min(credits.callsUsed ?? 0, credits.monthlyCalls ?? 0), credits.monthlyCalls ?? 0] : [credits.used, credits.monthlyCredits];
+  // Team : utilisateurs proposés au passage en caisse (au moins les membres et invitations en cours).
+  const teamSubscribed = subscribed && credits.plan === 'premium';
+  const defaultSeats = clampTeamSeats(teamSubscribed ? (account?.seats ?? seatsInUse) : seatsInUse);
+  const seatsInput = (
+    <label className="grid gap-1.5 text-[12.5px] font-medium text-bs-ink-2">
+      {b.teamSeats}
+      <input
+        type="number"
+        name="seats"
+        min={Math.max(TEAM_MIN_SEATS, seatsInUse)}
+        max={teamMaxSeats()}
+        defaultValue={defaultSeats}
+        required
+        className="h-10 rounded-xl bg-white px-3 text-[14px] font-semibold text-bs-ink ring-1 ring-bs-line outline-none focus-visible:ring-2 focus-visible:ring-bs-violet"
+      />
+      <span className="text-[12px] font-normal">{format(b.teamSeatsHint, { min: Math.max(TEAM_MIN_SEATS, seatsInUse), max: teamMaxSeats() })}</span>
+    </label>
+  );
   const usedPct = usedMax ? Math.min(100, Math.round((usedValue / usedMax) * 100)) : 100;
 
   // Prix affiché : celui de Stripe ; sans Stripe, le prix que l'application créera à l'ouverture du paiement
@@ -107,9 +111,9 @@ export default async function BillingPage({ searchParams }: Props) {
     const price = plan === 'free' ? { amount: 0, currency } : priceOf(plan);
     if (!price) return <span className="text-[14px] font-medium text-bs-ink-2">{b.priceUnavailable}</span>;
     return (
-      <span className="flex items-baseline gap-1">
+      <span className="grid gap-1.5">
         <span className="font-display text-[34px] leading-none font-bold tracking-[-0.03em] text-bs-ink">{money(price.amount, price.currency, locale)}</span>
-        {plan !== 'free' && <span className="text-[13.5px] font-medium text-bs-ink-2">{b.perMonth}</span>}
+        <span className="text-[13px] font-medium text-bs-ink-2">{plan === 'free' ? b.priceUnitFree : perSeat(plan) ? b.priceUnitUser : b.priceUnitMonth}</span>
       </span>
     );
   };
@@ -119,11 +123,27 @@ export default async function BillingPage({ searchParams }: Props) {
 
   const action = (plan: Plan) => {
     if (plan === credits.plan) {
-      return (
+      const current = (
         <div className={cn(pill, 'bg-[#f1ecfe] text-bs-violet ring-1 ring-[#e4dafc]')}>
           <CreditCard className="size-4" aria-hidden="true" /> {b.current}
         </div>
       );
+      // Team en cours : changer le nombre d'utilisateurs, au prorata.
+      if (plan === 'premium' && teamSubscribed && provider && canManage && prices) {
+        return (
+          <div className="grid gap-3">
+            {current}
+            <form action={changeSubscriptionAction} className="grid gap-2">
+              <input type="hidden" name="plan" value={plan} />
+              {seatsInput}
+              <button type="submit" className="bs-btn bs-btn-secondary h-10 w-full text-[14px]">
+                {b.teamSeatsUpdate}
+              </button>
+            </form>
+          </div>
+        );
+      }
+      return current;
     }
     if (!provider) return <div className={muted}>{b.planSoon}</div>;
     if (!canManage) return <div className={muted}>{b.planOwnerOnly}</div>;
@@ -132,8 +152,9 @@ export default async function BillingPage({ searchParams }: Props) {
     const switching = subscribed;
     const primary = plan === RECOMMENDED_PLAN;
     return (
-      <form action={switching ? changeSubscriptionAction : startCheckoutAction}>
+      <form action={switching ? changeSubscriptionAction : startCheckoutAction} className="grid gap-2">
         <input type="hidden" name="plan" value={plan} />
+        {perSeat(plan) && seatsInput}
         <button type="submit" className={cn('bs-btn h-10 w-full text-[14px]', primary ? 'bs-btn-primary' : 'bs-btn-secondary')}>
           <Sparkles className="size-4" aria-hidden="true" />
           {switching ? b.switchTo : format(b.choose, { plan: t.enums.plan[plan] })}
@@ -195,7 +216,7 @@ export default async function BillingPage({ searchParams }: Props) {
                 <span className="mt-5">{priceLine(plan)}</span>
                 <div className="mt-5">{action(plan)}</div>
                 <ul className="mt-5 grid flex-1 content-start gap-3 border-t border-bs-line pt-5">
-                  {features(plan, t).map((f) => (
+                  {planFeatureList(plan, t).map((f) => (
                     <li key={f} className="flex gap-2.5 text-[14px] leading-snug text-bs-ink">
                       {check} {f}
                     </li>
@@ -206,7 +227,7 @@ export default async function BillingPage({ searchParams }: Props) {
           })}
         </div>
 
-        <article aria-label={b.enterprise.name} className="bs-card mt-4 grid gap-6 p-6 md:grid-cols-[1fr_minmax(0,24rem)]">
+        <article id="enterprise" aria-label={b.enterprise.name} className="bs-card mt-4 grid gap-6 p-6 md:grid-cols-[1fr_minmax(0,24rem)]">
           <div className="grid content-start gap-3">
             <span className="flex items-center gap-3">
               <span className="bs-chip" data-tone="blue">
@@ -241,14 +262,14 @@ export default async function BillingPage({ searchParams }: Props) {
               <span className="bs-chip" data-tone="violet">
                 <Gauge className="size-4" aria-hidden="true" />
               </span>
-              {trial ? b.trialTitle : b.creditsTitle}
+              {counted ? b.callsTitleMonth : b.creditsTitle}
             </p>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <span className="font-display text-[24px] font-bold tracking-[-0.02em] text-bs-ink tabular-nums">
-                {credits.unlimited ? b.unlimited : trial ? format(b.trialLeft, { n: credits.trialCallsLeft ?? 0 }) : format(b.creditsLeft, { n: credits.remaining })}
+                {credits.unlimited ? b.unlimited : counted ? format(b.callsLeft, { n: credits.callsLeft ?? 0 }) : format(b.creditsLeft, { n: credits.remaining })}
               </span>
               <span className="text-[12.5px] text-bs-ink-2 tabular-nums">
-                {credits.unlimited ? format(b.unlimitedUsed, { used: credits.used }) : format(trial ? b.trialUsed : b.creditsUsed, { used: usedValue, total: usedMax })}
+                {credits.unlimited ? format(b.unlimitedUsed, { used: credits.used }) : format(counted ? b.callsUsed : b.creditsUsed, { used: usedValue, total: usedMax })}
               </span>
             </div>
             {!credits.unlimited && (
@@ -258,7 +279,7 @@ export default async function BillingPage({ searchParams }: Props) {
                 aria-valuemin={0}
                 aria-valuemax={usedMax}
                 aria-valuenow={usedValue}
-                aria-label={trial ? b.trialTitle : b.creditsTitle}
+                aria-label={counted ? b.callsTitleMonth : b.creditsTitle}
               >
                 <div
                   className={cn(
@@ -272,9 +293,9 @@ export default async function BillingPage({ searchParams }: Props) {
             <p className="text-[12.5px] leading-relaxed text-bs-ink-2">
               {credits.unlimited
                 ? format(b.unlimitedHint, { minutes: credits.maxCallMinutes })
-                : trial
-                  ? format(b.trialHint, { calls: credits.trialCalls ?? 0, minutes: credits.maxCallMinutes })
-                  : b.creditsHint}
+                : counted
+                  ? format(b.callsHint, { calls: credits.monthlyCalls ?? 0, minutes: credits.maxCallMinutes })
+                  : format(b.fairUseHint, { n: credits.monthlyCredits, minutes: credits.maxCallMinutes })}
             </p>
           </div>
 

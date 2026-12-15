@@ -2,11 +2,11 @@ import type { Viewport } from 'next';
 import { SiteHeader } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
 import { Pricing } from '@/components/landing/pricing';
-import { Audience, CtaBand, Faq, Features, SiteFooter, Simulation, Steps } from '@/components/landing/sections';
+import { Audience, Capabilities, CtaBand, Faq, Features, SiteFooter, Simulation, Steps } from '@/components/landing/sections';
 import { getAuth, getI18n } from '@/lib/server/context';
 
 // Accueil public de Blackstart AI Closer Pro, design clair premium (skill .claude/skills/blackstart-premium-saas) :
-// en-tête, accroche centrée et aperçu du tableau de bord, public visé, simulation, fonctionnalités, étapes,
+// en-tête, accroche centrée et aperçu du tableau de bord, public visé, simulation, fonctionnalités, intérêt commercial de chaque fonctionnalité, étapes,
 // offres (montants de lib/billing/plans), FAQ, appel final et pied de page.
 
 export const viewport: Viewport = { themeColor: '#ffffff', colorScheme: 'light' };
@@ -23,6 +23,7 @@ export default async function LandingPage() {
         <Audience t={t} />
         <Simulation t={t} />
         <Features t={t} />
+        <Capabilities t={t} />
         <Steps t={t} />
         <Pricing t={t} locale={locale} href={signedIn ? '/billing' : '/signup'} />
         <Faq t={t} />

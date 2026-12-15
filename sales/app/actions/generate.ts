@@ -40,7 +40,9 @@ export async function generateScenarioAction(_prev: FormState, formData: FormDat
     ({ id } = await generateScenario(await getDb(), auth, profile, parsed.data, locale));
   } catch (err) {
     if (err instanceof GenerationLimitError) {
-      return { error: err.scope === 'user' ? format(g.limitReached, { n: err.limit }) : g.platformLimit, values: echo(formData) };
+      // Offre sans génération (Free, Starter) : on dit quelle offre l'inclut, pas « 0 scénarios en 24 heures ».
+      const message = err.scope === 'platform' ? g.platformLimit : err.limit === 0 ? g.planRequired : format(g.limitReached, { n: err.limit });
+      return { error: message, values: echo(formData) };
     }
     if (err instanceof GenerationBusyError) return { error: g.busy, values: echo(formData) };
     console.error('[scenarios] génération à la demande impossible', err instanceof Error ? err.message : String(err));

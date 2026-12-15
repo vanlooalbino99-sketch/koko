@@ -23,7 +23,7 @@ import {
   type ScenarioWriter,
 } from '../lib/scenarios/personalized.ts';
 import { getScenario, listScenarios } from '../lib/scenarios/service.ts';
-import { joinOrg, newUser, testDb } from './helpers.ts';
+import { joinOrg, newProUser, testDb } from './helpers.ts';
 
 let db: Db;
 let close: () => Promise<void>;
@@ -136,7 +136,7 @@ test('consigne : la demande et les scénarios déjà écrits partent entre balis
 });
 
 test('bouton Générer : un scénario de plus, à la personne, avec ses choix, sans nom ni e-mail envoyés à Claude', async () => {
-  const { auth, email } = await newUser(db, 'Inès Moreau');
+  const { auth, email } = await newProUser(db, 'Inès Moreau');
   await generatePersonalScenarios(db, auth, profile({ callDirection: 'outbound' }), 'fr', null, seededRng(1));
   const prompts: string[] = [];
   const writer = recordingWriter(prompts);
@@ -200,7 +200,7 @@ test('bouton Générer : un scénario de plus, à la personne, avec ses choix, s
 });
 
 test('langue de l’appel : celle choisie dans le générateur, sinon celle de l’interface', async () => {
-  const { auth } = await newUser(db, 'Lou');
+  const { auth } = await newProUser(db, 'Lou');
   const prompts: string[] = [];
   const writer = recordingWriter(prompts);
   const english = await generateScenario(db, auth, profile(), GeneratorRequestSchema.parse({ language: 'en', offer: '', customer: '', situation: '' }), 'fr', { writer, rng: seededRng(21) });
@@ -215,9 +215,9 @@ test('langue de l’appel : celle choisie dans le générateur, sinon celle de l
 });
 
 test('limites : par personne sur 24 heures (scénarios retirés compris), pour toute la plateforme, une génération à la fois', async () => {
-  process.env.TRIAL_DAILY_GENERATIONS = '2';
+  process.env.PLAN_DAILY_GENERATIONS = '2';
   try {
-    const { auth } = await newUser(db, 'Malik');
+    const { auth } = await newProUser(db, 'Malik');
     assert.deepEqual(await generationQuota(db, auth), { used: 0, limit: 2, remaining: 2 });
     const a = await generateScenario(db, auth, profile(), random, 'fr', { writer: null, rng: seededRng(1) });
     assert.equal(a.writer, 'template');
@@ -231,12 +231,12 @@ test('limites : par personne sur 24 heures (scénarios retirés compris), pour t
     // Un jour plus tard, c'est de nouveau possible.
     assert.equal((await generationQuota(db, auth, new Date(Date.now() + 86_400_000 + 60_000))).remaining, 2);
   } finally {
-    delete process.env.TRIAL_DAILY_GENERATIONS;
+    delete process.env.PLAN_DAILY_GENERATIONS;
   }
 
   process.env.PLATFORM_DAILY_GENERATIONS = '0';
   try {
-    const { auth } = await newUser(db, 'Nadia');
+    const { auth } = await newProUser(db, 'Nadia');
     await assert.rejects(
       generateScenario(db, auth, profile(), random, 'fr', { writer: null }),
       (e: unknown) => e instanceof GenerationLimitError && e.scope === 'platform',
@@ -246,7 +246,7 @@ test('limites : par personne sur 24 heures (scénarios retirés compris), pour t
   }
 
   // Double clic ou deuxième onglet : la deuxième demande attend la fin de la première.
-  const { auth } = await newUser(db, 'Zoé');
+  const { auth } = await newProUser(db, 'Zoé');
   let started!: () => void;
   let release!: () => void;
   const running = new Promise<void>((r) => (started = r));
@@ -262,7 +262,7 @@ test('limites : par personne sur 24 heures (scénarios retirés compris), pour t
 });
 
 test('retirer : seulement la personne pour qui le scénario a été écrit, jamais un scénario du catalogue', async () => {
-  const { auth: owner } = await newUser(db, 'Cheffe');
+  const { auth: owner } = await newProUser(db, 'Cheffe');
   const member = await joinOrg(db, owner.organization.id, 'member', 'Hugo');
   const { id } = await generateScenario(db, member, profile(), random, 'fr', { writer: null, rng: seededRng(4) });
   // Même la propriétaire de l'espace ne le voit pas et ne peut pas le retirer.
@@ -280,7 +280,7 @@ test('retirer : seulement la personne pour qui le scénario a été écrit, jama
 });
 
 test('modèle de secours : un prospect au nom neuf, un titre distinct et la situation demandée', async () => {
-  const { auth } = await newUser(db, 'Sacha');
+  const { auth } = await newProUser(db, 'Sacha');
   const input = GeneratorRequestSchema.parse({
     direction: 'outbound',
     difficulty: 'beginner',

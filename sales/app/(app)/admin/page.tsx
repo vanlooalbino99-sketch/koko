@@ -84,8 +84,9 @@ export default async function AdminPage({ searchParams }: Props) {
   const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
   const n = (v: number) => new Intl.NumberFormat(tag).format(v);
   const pct = (v: number) => `${new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(v)} %`;
-  const money = (cents: number, currency = 'eur') =>
-    new Intl.NumberFormat(tag, { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
+  // Dollars écrits à l'américaine ($99) dans les deux langues, comme sur les pages d'offres.
+  const money = (cents: number, currency: string = c.mrr.currency) =>
+    new Intl.NumberFormat(currency.toLowerCase() === 'usd' ? 'en-US' : tag, { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
   const short = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short' });
   const vs = `vs ${short.format(new Date(c.since.getTime() - days * DAY))} – ${short.format(new Date(c.since.getTime() - DAY))}`;
   const ago = (d: Date | null) => (d ? timeAgo(d, now, tag) : a.never);
@@ -242,7 +243,7 @@ export default async function AdminPage({ searchParams }: Props) {
               </ul>
             )}
           </div>
-          {c.mrr.usd > 0 && <p className="mt-3 text-[12.5px] text-bs-ink-2">{format(a.mrrUsd, { amount: money(c.mrr.usd, 'usd') })}</p>}
+          {c.mrr.other > 0 && <p className="mt-3 text-[12.5px] text-bs-ink-2">{format(a.mrrOther, { amount: money(c.mrr.other, c.mrr.otherCurrency) })}</p>}
         </section>
 
         <section className={cn(card, 'flex flex-col')} style={enter(7)}>

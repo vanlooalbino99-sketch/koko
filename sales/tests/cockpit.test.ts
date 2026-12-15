@@ -43,7 +43,7 @@ test('cockpit : comptes actifs, MRR, conversion, entonnoir et comptes à risque 
 
   const team = await newUser(db, 'Tom');
   await db.update(organizations).set({ plan: 'premium', kind: 'team' }).where(eq(organizations.id, team.auth.organization.id));
-  await db.insert(billingAccounts).values({ organizationId: team.auth.organization.id, stripeCustomerId: 'cus_team', stripeSubscriptionId: 'sub_team', plan: 'premium', status: 'past_due', seats: 1 });
+  await db.insert(billingAccounts).values({ organizationId: team.auth.organization.id, stripeCustomerId: 'cus_team', stripeSubscriptionId: 'sub_team', plan: 'premium', status: 'past_due', seats: 3 });
   await call(team.auth, 40, 30);
 
   await newUser(db, 'Fanny');
@@ -52,7 +52,8 @@ test('cockpit : comptes actifs, MRR, conversion, entonnoir et comptes à risque 
   assert.equal(c.revenue, null, 'sans Stripe, pas de chiffre d’affaires inventé');
   assert.equal(c.activeAccounts.value, 1);
   assert.equal(c.mrr.byPlan.standard, DEFAULT_PRICES.standard.amount);
-  assert.equal(c.mrr.byPlan.premium, DEFAULT_PRICES.premium.amount);
+  assert.equal(c.mrr.byPlan.premium, DEFAULT_PRICES.premium.amount * 3, 'Team : prix par utilisateur × 3 utilisateurs');
+  assert.equal(c.mrr.currency, 'usd');
   assert.equal(c.mrr.byPlan.advanced, 0);
   assert.equal(c.mrr.subscribers, 2);
   assert.equal(c.score.value, 60);

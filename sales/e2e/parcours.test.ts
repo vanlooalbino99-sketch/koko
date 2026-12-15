@@ -152,7 +152,7 @@ async function seedCompletedCall() {
   }
 }
 
-// Une équipe abonnée à l'offre Premium (espace équipe), comme après le webhook Stripe.
+// Une équipe abonnée à l'offre Team (espace équipe, 10 utilisateurs payés), comme après le webhook Stripe.
 const team = { email: `tania.${Date.now()}@example.com`, invited: `noah.${Date.now()}@example.com` };
 async function seedTeam() {
   const { db, close } = await connectPglite(dataDir);
@@ -168,7 +168,8 @@ async function seedTeam() {
       stripeSubscriptionId: 'sub_e2e',
       plan: 'premium',
       status: 'active',
-      currency: 'eur',
+      currency: 'usd',
+      seats: 10,
     });
   } finally {
     await close();
@@ -358,6 +359,10 @@ before(async () => {
       // Suivi des visites : clé de lecture du CRM, et Chromium sans écran compté comme un visiteur.
       ANALYTICS_API_KEY: ANALYTICS_KEY,
       ANALYTICS_TRACK_HEADLESS: '1',
+      // La création et la génération de scénarios sont réservées à Pro et Team (vérifié par tests/billing.test.ts) :
+      // ouvertes ici à l'offre Free pour parcourir l'éditeur et le générateur avec un compte tout neuf.
+      FREE_PRIVATE_SCENARIOS: '3',
+      FREE_DAILY_GENERATIONS: '5',
     },
     stdio: ['ignore', 'ignore', 'pipe'],
     detached: true,
@@ -717,7 +722,7 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   await page.getByRole('link', { name: /plombier/ }).click();
   await page.getByRole('link', { name: "Démarrer l'appel" }).click();
   await page.waitForURL(/\/call$/);
-  await assert.doesNotReject(page.getByText('Essai gratuit : 2 sur 2 appels restants, 5 min maximum chacun').waitFor());
+  await assert.doesNotReject(page.getByText('3 sur 3 simulations restantes ce mois-ci, 5 min maximum chacune').waitFor());
   await assert.doesNotReject(page.getByText('Voix : Thomas').waitFor());
   // La consigne du prospect (faits cachés) ne quitte jamais le serveur.
   assert.equal((await page.content()).includes("dizaine d'appels"), false);
@@ -756,7 +761,7 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   await page.goto(`${BASE}/scenarios?language=fr`);
   await page.getByRole('link', { name: /plombier/ }).click();
   await page.getByRole('link', { name: "Démarrer l'appel" }).click();
-  await assert.doesNotReject(page.getByText('Essai gratuit : 2 sur 2 appels restants, 5 min maximum chacun').waitFor());
+  await assert.doesNotReject(page.getByText('3 sur 3 simulations restantes ce mois-ci, 5 min maximum chacune').waitFor());
 
   // Prospect grossier : l'apprenant est prévenu avant de décrocher ; ses comportements restent une surprise.
   await page.goto(`${BASE}/scenarios?language=fr`);
@@ -1087,15 +1092,16 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   await shot(page, '29c-tableau-de-bord-mobile');
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // Abonnement : essai gratuit et appels réels ; sans clé Stripe, aucun bouton de paiement n'est affiché.
+  // Abonnement : offre Free (simulations du mois) ; sans clé Stripe, aucun bouton de paiement n'est affiché.
   await page.getByRole('link', { name: 'Abonnement' }).first().click();
   await page.waitForURL(`${BASE}/billing`);
-  await assert.doesNotReject(page.getByText(/appels? d’essai restants?/).first().waitFor());
+  await assert.doesNotReject(page.getByText(/^\d+ restantes?$/).first().waitFor());
   await assert.doesNotReject(page.getByText('Le paiement en ligne ouvre très bientôt.', { exact: false }).waitFor());
   assert.equal(await page.getByRole('button', { name: /Passer|Choisir/ }).count(), 0, 'pas de faux bouton de paiement');
-  // Les offres : Avancé mise en avant, Entreprise sur devis, prix en euros.
+  // Les offres : Pro mise en avant, Enterprise sur devis, prix en dollars même en français.
   await assert.doesNotReject(page.getByText('Recommandé', { exact: true }).waitFor());
-  await assert.doesNotReject(page.getByText('29,99 €').waitFor());
+  await assert.doesNotReject(page.getByText('$19', { exact: true }).waitFor());
+  await assert.doesNotReject(page.getByText('Par utilisateur et par mois', { exact: true }).waitFor());
   await assert.doesNotReject(page.getByText('Sur devis').waitFor());
   const freeCard = page.locator('section[aria-labelledby="plans-title"] > div > *').first();
   await assert.doesNotReject(freeCard.getByText('Votre offre').waitFor());
@@ -1109,11 +1115,11 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   // La page des coûts de la plateforme n'existe pas pour un client.
   const admin = await page.goto(`${BASE}/admin`);
   assert.equal(admin?.status(), 404);
-  // En anglais, les mêmes offres en dollars américains.
+  // En anglais, les mêmes offres, toujours en dollars américains.
   await page.goto(`${BASE}/billing`);
   await page.getByRole('button', { name: 'en', exact: true }).click();
-  await assert.doesNotReject(page.getByText('$29.99').waitFor());
-  await assert.doesNotReject(page.getByText('$59.99').waitFor());
+  await assert.doesNotReject(page.getByText('$19', { exact: true }).waitFor());
+  await assert.doesNotReject(page.getByText('$49', { exact: true }).waitFor());
   await assert.doesNotReject(page.getByText('Custom quote').waitFor());
   await shot(page, '13b-abonnement-anglais');
   assert.deepEqual(errors, [], 'aucune erreur JavaScript');
@@ -1278,9 +1284,9 @@ test('cockpit de l\'éditeur : chiffres réels de la plateforme, comptes à surv
   await page.waitForURL(`${BASE}/admin`);
   await assert.doesNotReject(page.getByRole('heading', { name: 'Cockpit', level: 1 }).waitFor());
 
-  // MRR : l'abonnement Premium de Tania au prix de lancement (79,99 €), sans Stripe pas d'encaissé inventé.
+  // MRR : l'abonnement Team de Tania, 10 utilisateurs à 99 $, sans Stripe pas d'encaissé inventé.
   const mrr = page.locator('section', { has: page.getByRole('heading', { name: 'MRR', exact: true }) });
-  await assert.doesNotReject(mrr.getByText(/^79,99\s€$/).first().waitFor());
+  await assert.doesNotReject(mrr.getByText(/^\$990$/).first().waitFor());
   await assert.doesNotReject(page.getByText('Stripe n’est pas encore connecté', { exact: false }).waitFor());
   // Comptes à surveiller : les espaces qui ont appelé ou payé, avec leur santé.
   const risk = page.locator('section[aria-labelledby="risk-title"]');

@@ -339,7 +339,9 @@ export function CtaBand({ t, signedIn }: { t: Dictionary; signedIn: boolean }) {
         <h2 id="cta-title" className="relative font-display text-[clamp(30px,4.4vw,54px)] leading-[1.06] font-bold tracking-[-0.03em] text-white text-balance">
           {l.ctaTitle}
         </h2>
-        <p className="relative mx-auto mt-4 max-w-[560px] text-[18px] text-white/90">{l.ctaText}</p>
+        <p className="relative mx-auto mt-4 max-w-[560px] text-[18px] text-white/90 text-balance">
+          {format(l.ctaText, { calls: planLimits('free').monthlyCalls ?? 0 })}
+        </p>
         <div className="relative mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4">
           <Link
             href={signedIn ? '/dashboard' : '/signup'}

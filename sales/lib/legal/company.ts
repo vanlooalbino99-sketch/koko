@@ -38,7 +38,7 @@ export const FIELD_LABELS: Record<CompanyField, string> = {
 // Mention affichée dans le texte anglais à la place d'une valeur manquante.
 export const TODO_LABEL = 'To complete';
 
-export const LEGAL_UPDATED = '2026-12-13';
+export const LEGAL_UPDATED = '2026-12-15';
 
 export function missingFields(): CompanyField[] {
   return (Object.keys(COMPANY) as CompanyField[]).filter((key) => !COMPANY[key]);

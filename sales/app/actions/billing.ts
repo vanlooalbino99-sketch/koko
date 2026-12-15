@@ -27,6 +27,12 @@ async function run(task: () => Promise<string>): Promise<never> {
   redirect(target);
 }
 
+// Utilisateurs demandés pour Team (champ « seats ») ; absent pour les autres offres.
+function seatsOf(formData: FormData): number | null {
+  const raw = Number(formData.get('seats'));
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : null;
+}
+
 export async function startCheckoutAction(formData: FormData) {
   await refuseInDemo();
   const auth = await requireAuth();
@@ -36,6 +42,7 @@ export async function startCheckoutAction(formData: FormData) {
   if (!isOneOf(PAID_PLANS, plan)) redirect('/billing');
   const { locale } = await getI18n();
   const base = await appUrl();
+  const seats = seatsOf(formData);
   await run(async () =>
     startCheckout(
       await getDb(),
@@ -47,6 +54,7 @@ export async function startCheckoutAction(formData: FormData) {
         cancel: `${base}/billing?canceled=1`,
       },
       locale,
+      seats,
     ),
   );
 }
@@ -60,7 +68,7 @@ export async function changeSubscriptionAction(formData: FormData) {
   if (!isOneOf(PAID_PLANS, plan)) redirect('/billing');
   const { locale } = await getI18n();
   await run(async () => {
-    await changeSubscription(await getDb(), provider, auth, plan, locale);
+    await changeSubscription(await getDb(), provider, auth, plan, locale, seatsOf(formData));
     return '/billing?updated=1';
   });
 }

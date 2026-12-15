@@ -16,8 +16,8 @@ import {
 } from '../lib/organization/service.ts';
 import { ScenarioInputSchema } from '../lib/scenarios/content.ts';
 import { createScenario, getPlayableVersion, listScenarios } from '../lib/scenarios/service.ts';
-import { createMissions, deleteMission, listMyMissions, listTeamMissions, teamOverview } from '../lib/team/service.ts';
-import { joinOrg, newUser, testDb } from './helpers.ts';
+import { createMissions, leaderboard, deleteMission, listMyMissions, listTeamMissions, teamOverview } from '../lib/team/service.ts';
+import { joinOrg, newProUser, newUser, testDb } from './helpers.ts';
 
 let db: Db;
 let close: () => Promise<void>;
@@ -26,12 +26,13 @@ after(() => close());
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// Une organisation abonnée à l'offre Premium (espace équipe), comme après le webhook Stripe.
+// Une organisation abonnée à l'offre Team (espace équipe), comme après le webhook Stripe : PLAN_PREMIUM_SEATS
+// utilisateurs payés (10 par défaut).
 async function teamOrg(name: string) {
   const owner = await newUser(db, name);
   const orgId = owner.auth.organization.id;
   await db.update(organizations).set({ plan: 'premium', kind: 'team', name: `Équipe ${name}` }).where(eq(organizations.id, orgId));
-  await db.insert(billingAccounts).values({ organizationId: orgId, stripeCustomerId: `cus_${orgId}`, stripeSubscriptionId: `sub_${orgId}`, plan: 'premium', status: 'active', seats: 1 });
+  await db.insert(billingAccounts).values({ organizationId: orgId, stripeCustomerId: `cus_${orgId}`, stripeSubscriptionId: `sub_${orgId}`, plan: 'premium', status: 'active', seats: Number(process.env.PLAN_PREMIUM_SEATS ?? 10) });
   return { ...owner, auth: (await getAuthContext(db, owner.token))!, orgId };
 }
 
@@ -155,7 +156,7 @@ test('missions : attribuées par un responsable, remplies par un appel terminé 
   const playable = (await getPlayableVersion(db, owner, scenario.id))!;
 
   await rejects(createMissions(db, member, { scenarioId: scenario.id, assignee: member2.user.id }), 'forbidden');
-  const outsider = await newUser(db, 'Vera');
+  const outsider = await newProUser(db, 'Vera');
   const foreign = await createScenario(db, outsider.auth, ScenarioInputSchema.parse(privateScenario()));
   await rejects(createMissions(db, manager, { scenarioId: foreign, assignee: member.user.id }), 'not_found');
   await rejects(createMissions(db, manager, { scenarioId: scenario.id, assignee: outsider.auth.user.id }), 'not_found');
@@ -281,3 +282,18 @@ function privateScenario() {
     },
   };
 }
+
+test('classement des commerciaux : score moyen puis appels, ex aequo au même rang, membres sans score non classés', () => {
+  const m = (name: string, averageScore: number | null, calls: number) =>
+    ({ id: name, name, email: `${name}@x.test`, role: 'member', joinedAt: new Date(), calls, minutes: 0, averageScore, lastActivity: null, weakestSkill: null }) as const;
+  const rows = leaderboard([m('Ana', 72, 4), m('Bob', 88, 2), m('Cid', null, 0), m('Dan', 72, 4), m('Eve', 72, 9)]);
+  assert.deepEqual(
+    rows.map((r) => [r.rank, r.member.name]),
+    [
+      [1, 'Bob'],
+      [2, 'Eve'],
+      [3, 'Ana'],
+      [3, 'Dan'],
+    ],
+  );
+});

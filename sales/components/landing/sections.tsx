@@ -1,6 +1,13 @@
 import Link from 'next/link';
 import {
   ArrowRight,
+  AudioLines,
+  Database,
+  Drama,
+  FileText,
+  PackageOpen,
+  ShieldCheck,
+  Trophy,
   Briefcase,
   Building2,
   ChartLine,
@@ -186,6 +193,79 @@ export function Features({ t }: { t: Dictionary }) {
   );
 }
 
+const CAPABILITY_ICONS: LucideIcon[] = [AudioLines, Drama, ShieldCheck, FileText, GraduationCap, Database, Trophy, Target];
+const CAPABILITY_TONES = ['violet', 'blue', 'pink', 'orange', 'green', 'blue', 'orange', 'violet'] as const;
+
+// Fonctionnalités et leur intérêt commercial (tableau demandé par albino le 15/12/2026), puis « Bring Your Own
+// Product ». Ce qui n'est pas encore dans l'application porte la mention « Bientôt ».
+export function Capabilities({ t }: { t: Dictionary }) {
+  const l = t.landing;
+  return (
+    <section id="avantages" aria-labelledby="capabilities-title" className="bg-bs-soft py-24 sm:py-32">
+      <div className="mx-auto max-w-[1280px] scroll-mt-24 px-4 sm:px-6">
+        <SectionHeading
+          id="capabilities-title"
+          eyebrow={l.capabilitiesEyebrow}
+          title={
+            <>
+              {l.capabilitiesTitleStart}
+              <span className="bs-accent-text">{l.capabilitiesTitleAccent}</span>
+            </>
+          }
+          subtitle={l.capabilitiesSubtitle}
+        />
+        <div className="bs-card mt-14 overflow-hidden p-0">
+          <div className="hidden grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-6 border-b border-bs-line bg-white px-7 py-4 text-[12.5px] font-semibold tracking-[0.08em] text-bs-ink-2 uppercase sm:grid">
+            <span>{l.capabilitiesFeature}</span>
+            <span>{l.capabilitiesBenefit}</span>
+          </div>
+          <ul className="divide-y divide-bs-line bg-white">
+            {l.capabilities.map((c, i) => {
+              const Icon = CAPABILITY_ICONS[i] ?? Sparkles;
+              return (
+                <li key={c.title} className="grid items-center gap-2 px-7 py-5 transition-colors hover:bg-[#fafaff] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-6">
+                  <span className="flex items-center gap-3.5">
+                    <span className="bs-chip size-10 shrink-0 rounded-[12px]" data-tone={CAPABILITY_TONES[i] ?? 'violet'}>
+                      <Icon className="size-[19px]" aria-hidden="true" />
+                    </span>
+                    <span className="text-[16.5px] font-semibold tracking-[-0.01em] text-bs-ink">{c.title}</span>
+                    {c.soon && (
+                      <span className="rounded-full bg-[#fff4e5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#a8481a] ring-1 ring-[#ffe1bf]">
+                        {l.capabilitiesSoon}
+                      </span>
+                    )}
+                  </span>
+                  <span className="pl-[54px] text-[15.5px] leading-relaxed text-bs-ink-2 sm:pl-0">{c.text}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="bs-gradient-border mt-6 grid gap-8 rounded-[24px] p-8 shadow-[0_30px_70px_-34px_rgb(113_56_232/0.45)] sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+          <div>
+            <span className="flex flex-wrap items-center gap-3">
+              <span className="grid size-12 place-items-center rounded-[14px] bg-[linear-gradient(135deg,#3457f5,#7138e8_60%,#d64dbb)] text-white shadow-[0_12px_24px_-12px_rgb(113_56_232/0.8)]">
+                <PackageOpen className="size-[22px]" aria-hidden="true" />
+              </span>
+              <span className="rounded-full bg-[#fff4e5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#a8481a] ring-1 ring-[#ffe1bf]">{l.capabilitiesSoon}</span>
+            </span>
+            <h3 className="mt-6 font-display text-[clamp(24px,3vw,34px)] leading-[1.1] font-bold tracking-[-0.03em] text-bs-ink">{l.byopTitle}</h3>
+            <p className="mt-3 text-[16px] leading-relaxed text-bs-ink-2">{l.byopText}</p>
+          </div>
+          <ol className="grid gap-3">
+            {l.byopSteps.map((step, i) => (
+              <li key={step} className="flex items-center gap-4 rounded-2xl bg-white px-5 py-4 ring-1 ring-bs-line">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#eef1ff] font-display text-[14px] font-bold text-bs-blue">{i + 1}</span>
+                <span className="text-[15px] font-medium text-bs-ink">{step}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Steps({ t }: { t: Dictionary }) {
   const l = t.landing;
   return (
@@ -239,7 +319,7 @@ export function Faq({ t }: { t: Dictionary }) {
                 </span>
               </summary>
               <p className="pb-5 text-[15.5px] leading-relaxed text-bs-ink-2">
-                {format(item.a, { calls: trial.trialCalls ?? 0, minutes: trial.maxCallMinutes, scenarios: trial.privateScenarios ?? 0 })}
+                {format(item.a, { calls: trial.monthlyCalls ?? 0, minutes: trial.maxCallMinutes, scenarios: trial.privateScenarios ?? 0 })}
               </p>
             </details>
           ))}

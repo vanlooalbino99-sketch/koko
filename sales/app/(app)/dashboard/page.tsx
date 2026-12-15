@@ -272,12 +272,18 @@ export default async function DashboardPage({ searchParams }: Props) {
           title={d.kpiCredits}
           icon={Coins}
           tone="pink"
-          value={credits.unlimited ? t.billing.unlimited : format(d.creditsValue, { n: n(credits.remaining) })}
+          value={
+            credits.unlimited || credits.callsLeft === null
+              ? t.billing.unlimited
+              : format(d.callsValue, { n: n(credits.callsLeft) })
+          }
           delta={
             <p className="text-[12px] text-bs-ink-2">
               {credits.unlimited
                 ? format(t.billing.unlimitedUsed, { used: n(credits.used) })
-                : format(d.creditsHint, { total: n(credits.monthlyCredits), plan: t.enums.plan[credits.plan] })}
+                : credits.callsLeft === null
+                  ? format(d.fairUseHint, { used: n(credits.used), plan: t.enums.plan[credits.plan] })
+                  : format(d.callsHint, { total: n(credits.monthlyCalls ?? 0), plan: t.enums.plan[credits.plan] })}
             </p>
           }
           index={4}

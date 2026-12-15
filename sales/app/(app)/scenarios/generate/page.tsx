@@ -67,7 +67,16 @@ export default async function GenerateScenarioPage({ searchParams }: { searchPar
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid min-w-0 gap-4">
-          {quota.remaining <= 0 && <FormAlert message={format(g.limitReached, { n: quota.limit })} />}
+          {quota.limit === 0 ? (
+            <p className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f4f0fe] px-4 py-3 text-[14px] text-bs-ink ring-1 ring-[#e4dafc]">
+              {g.planRequired}
+              <Link href="/billing" className="font-semibold text-bs-violet hover:underline">
+                {t.call.upgrade}
+              </Link>
+            </p>
+          ) : (
+            quota.remaining <= 0 && <FormAlert message={format(g.limitReached, { n: quota.limit })} />
+          )}
           <GeneratorForm
             labels={g}
             directions={CALL_DIRECTIONS.map((d) => ({ value: d, label: t.enums.direction[d] }))}

@@ -1,6 +1,6 @@
 import { and, count, eq, gte, inArray, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { creditDebits, organizations, simulationAnalyses, simulations, type Simulation } from '../db/schema.ts';
+import { billingAccounts, creditDebits, organizations, simulationAnalyses, simulations, type Simulation } from '../db/schema.ts';
 import { isOneOf } from '../domain.ts';
 import { PLANS, planLimits, platformLimits, unlimitedLimits, type Plan, type PlanLimits } from './plans.ts';
 
@@ -27,23 +27,29 @@ export type CreditStatus = PlanLimits & {
   activeCalls: number;
   // Accès illimité offert : pas de plafond de minutes affiché.
   unlimited: boolean;
-  // Essai : appels déjà passés et appels restants ; null pour les offres payantes.
-  trialCallsUsed: number | null;
-  trialCallsLeft: number | null;
+  // Offres comptées en simulations (Free, Starter) : appels du mois et appels restants ; null si illimitées.
+  callsUsed: number | null;
+  callsLeft: number | null;
 };
 
 export async function orgLimits(db: Db | Tx, org: { id: string; plan: string }): Promise<{ plan: Plan; limits: PlanLimits; unlimited: boolean }> {
   const plan: Plan = isOneOf(PLANS, org.plan) ? org.plan : 'free';
-  const [row] = await db.select({ unlimited: organizations.unlimited }).from(organizations).where(eq(organizations.id, org.id)).limit(1);
+  const [row] = await db
+    .select({ unlimited: organizations.unlimited, seats: billingAccounts.seats })
+    .from(organizations)
+    .leftJoin(billingAccounts, eq(billingAccounts.organizationId, organizations.id))
+    .where(eq(organizations.id, org.id))
+    .limit(1);
   const unlimited = row?.unlimited ?? false;
-  return { plan, limits: unlimited ? unlimitedLimits() : planLimits(plan), unlimited };
+  // Team : les droits suivent le nombre d'utilisateurs payés (quantité de l'abonnement).
+  return { plan, limits: unlimited ? unlimitedLimits() : planLimits(plan, row?.seats ?? null), unlimited };
 }
 
 export async function creditStatus(db: Db | Tx, org: { id: string; plan: string }, now = new Date()): Promise<CreditStatus> {
   const { plan, limits, unlimited } = await orgLimits(db, org);
-  const trial = limits.trialCalls !== null;
-  // Les minutes de l'essai ne se renouvellent pas ; celles des offres payantes, chaque mois.
-  const since = trial ? new Date(0) : monthStart(now);
+  const counted = limits.monthlyCalls !== null && !unlimited;
+  // Simulations et minutes se renouvellent le 1er de chaque mois, pour toutes les offres.
+  const since = monthStart(now);
   const [[used], [active], [calls]] = await Promise.all([
     db
       .select({
@@ -55,25 +61,27 @@ export async function creditStatus(db: Db | Tx, org: { id: string; plan: string 
       .select({ n: count() })
       .from(simulations)
       .where(and(eq(simulations.organizationId, org.id), inArray(simulations.status, ['connecting', 'in_progress']))),
-    // Un appel qui n'a jamais abouti (échec de connexion, annulé avant de sonner) ne compte pas dans l'essai.
-    trial
+    // Un appel qui n'a jamais abouti (échec de connexion, annulé avant de sonner) ne compte pas comme simulation.
+    counted
       ? db
           .select({ n: count() })
           .from(simulations)
-          .where(and(eq(simulations.organizationId, org.id), notInArray(simulations.status, ['failed', 'cancelled'])))
+          .where(
+            and(eq(simulations.organizationId, org.id), gte(simulations.createdAt, since), notInArray(simulations.status, ['failed', 'cancelled'])),
+          )
       : Promise.resolve([{ n: 0 }]),
   ]);
-  const trialCallsLeft = trial ? Math.max(0, limits.trialCalls! - calls.n) : null;
+  const callsLeft = counted ? Math.max(0, limits.monthlyCalls! - calls.n) : null;
   return {
     ...limits,
     plan,
     used: used.credits,
-    // Essai épuisé (deux appels passés) : plus de minutes, même s'il en reste sur le papier.
-    remaining: trialCallsLeft === 0 ? 0 : Math.max(0, limits.monthlyCredits - used.credits),
+    // Simulations du mois épuisées : plus de minutes, même s'il en reste sur le papier.
+    remaining: callsLeft === 0 ? 0 : Math.max(0, limits.monthlyCredits - used.credits),
     activeCalls: active.n,
     unlimited,
-    trialCallsUsed: trial ? calls.n : null,
-    trialCallsLeft,
+    callsUsed: counted ? calls.n : null,
+    callsLeft,
   };
 }
 

@@ -1,7 +1,10 @@
-// Offres et limites. 1 crédit = 1 minute de simulation, analyse comprise.
+// Offres et limites (grille du 15 décembre 2026, en dollars) : Free $0, Starter $19, Pro $49, Team $99 par
+// utilisateur, Enterprise sur devis. Chaque offre se compte en simulations (appels) par mois ; les minutes
+// (1 crédit = 1 minute, analyse comprise) restent un plafond de fair-use qui protège la facture voix.
 // Les quantités se règlent par variables d'environnement ; les prix affichés viennent de Stripe.
 
-// Essai gratuit, trois offres mensuelles et l'offre Entreprise, sur devis (hors Stripe).
+// Clés internes conservées en base : free = Free, standard = Starter, advanced = Pro, premium = Team.
+// L'offre Enterprise est sur devis (hors Stripe).
 export const PLANS = ['free', 'standard', 'advanced', 'premium'] as const;
 export type Plan = (typeof PLANS)[number];
 export const PAID_PLANS = ['standard', 'advanced', 'premium'] as const;
@@ -13,11 +16,23 @@ export function isOneOfPaid(value: string | null | undefined): value is PaidPlan
 // Mise en avant sur la page des offres.
 export const RECOMMENDED_PLAN: PaidPlan = 'advanced';
 
-// Même prix affiché dans les deux monnaies : en euros en français, en dollars américains en anglais.
+// Les offres se vendent en dollars américains, quelle que soit la langue. L'euro reste reconnu pour les
+// abonnements souscrits avant le 15 décembre 2026.
 export const CURRENCIES = ['eur', 'usd'] as const;
 export type Currency = (typeof CURRENCIES)[number];
-export function currencyFor(locale: 'fr' | 'en'): Currency {
-  return locale === 'en' ? 'usd' : 'eur';
+export const SALES_CURRENCY: Currency = 'usd';
+export function currencyFor(locale?: 'fr' | 'en'): Currency {
+  void locale;
+  return SALES_CURRENCY;
+}
+
+// Team se facture par utilisateur : au moins 2, au plus TEAM_MAX_SEATS (50 par défaut, au-delà : Enterprise).
+export const TEAM_MIN_SEATS = 2;
+export function teamMaxSeats(): number {
+  return Math.max(TEAM_MIN_SEATS, envInt('TEAM_MAX_SEATS', 50));
+}
+export function clampTeamSeats(n: number): number {
+  return Math.min(teamMaxSeats(), Math.max(TEAM_MIN_SEATS, Math.floor(Number.isFinite(n) ? n : TEAM_MIN_SEATS)));
 }
 
 // Durée maximale d'un appel, quel que soit le scénario : borne le coût d'une seule simulation.
@@ -31,10 +46,10 @@ function envInt(name: string, fallback: number): number {
 }
 
 export type PlanLimits = {
-  // Crédits (minutes) : du mois civil pour les offres payantes, de tout l'essai pour l'offre gratuite.
+  // Crédits (minutes) du mois civil : plafond de fair-use, jamais mis en avant.
   monthlyCredits: number;
-  // Essai : nombre d'appels possibles en tout ; null pour les offres payantes.
-  trialCalls: number | null;
+  // Simulations (appels) possibles par mois civil ; null = illimitées sous fair-use (plafond monthlyCredits).
+  monthlyCalls: number | null;
   // Durée maximale d'un appel de cette offre.
   maxCallMinutes: number;
   // Membres de l'espace, invitations en attente comprises.
@@ -49,27 +64,38 @@ export type PlanLimits = {
   dailyGenerations: number;
 };
 
-// Générations par personne et par 24 heures : l'essai découvre, les offres payantes s'entraînent.
-const TRIAL_GENERATIONS = () => envInt('TRIAL_DAILY_GENERATIONS', 5);
+// Générations par personne et par 24 heures : réservées aux offres qui créent des scénarios (Pro et Team).
+// FREE_… et STARTER_… (0 par défaut) n'existent que pour ouvrir ces outils hors grille (tests de bout en bout).
 const PAID_GENERATIONS = () => envInt('PLAN_DAILY_GENERATIONS', 25);
+const FREE_GENERATIONS = () => envInt('FREE_DAILY_GENERATIONS', 0);
+const FREE_SCENARIOS = () => envInt('FREE_PRIVATE_SCENARIOS', 0);
+const STARTER_GENERATIONS = () => envInt('STARTER_DAILY_GENERATIONS', 0);
+const STARTER_SCENARIOS = () => envInt('STARTER_PRIVATE_SCENARIOS', 0);
+// Fair-use des offres illimitées : minutes par mois (par utilisateur pour Team).
+const FAIR_USE_MINUTES = () => envInt('PLAN_FAIR_USE_MINUTES', 600);
 
-export function planLimits(plan: Plan): PlanLimits {
+// seats : utilisateurs payés de l'offre Team (quantité de l'abonnement Stripe). Ignoré pour les autres offres.
+export function planLimits(plan: Plan, seats?: number | null): PlanLimits {
   if (plan === 'standard') {
+    // Starter : 30 simulations par mois, appels entrants et sortants, feedback IA, transcriptions.
+    const calls = envInt('PLAN_STARTER_CALLS', 30);
+    const minutes = Math.max(1, envInt('PLAN_STARTER_CALL_MINUTES', 10));
     return {
-      monthlyCredits: envInt('PLAN_STANDARD_MINUTES', 60),
-      trialCalls: null,
-      maxCallMinutes: MAX_CALL_MINUTES,
+      monthlyCalls: calls,
+      monthlyCredits: calls * minutes,
+      maxCallMinutes: minutes,
       seats: 1,
       concurrentCalls: 1,
-      privateScenarios: 5,
+      privateScenarios: STARTER_SCENARIOS(),
       teamSpace: false,
-      dailyGenerations: PAID_GENERATIONS(),
+      dailyGenerations: STARTER_GENERATIONS(),
     };
   }
   if (plan === 'advanced') {
+    // Pro : simulations illimitées sous fair-use, scénarios personnalisés.
     return {
-      monthlyCredits: envInt('PLAN_ADVANCED_MINUTES', 150),
-      trialCalls: null,
+      monthlyCalls: null,
+      monthlyCredits: FAIR_USE_MINUTES(),
       maxCallMinutes: MAX_CALL_MINUTES,
       seats: 1,
       concurrentCalls: 1,
@@ -79,30 +105,32 @@ export function planLimits(plan: Plan): PlanLimits {
     };
   }
   if (plan === 'premium') {
-    const seats = Math.max(2, envInt('PLAN_PREMIUM_SEATS', 10));
+    // Team : tout Pro, par utilisateur, avec l'espace manager.
+    // Sans abonnement Stripe (droits ouverts à la main) : PLAN_PREMIUM_SEATS utilisateurs, 10 par défaut.
+    const n = seats == null ? Math.max(TEAM_MIN_SEATS, envInt('PLAN_PREMIUM_SEATS', 10)) : clampTeamSeats(seats);
     return {
-      monthlyCredits: envInt('PLAN_PREMIUM_MINUTES', 300),
-      trialCalls: null,
+      monthlyCalls: null,
+      monthlyCredits: FAIR_USE_MINUTES() * n,
       maxCallMinutes: MAX_CALL_MINUTES,
-      seats,
-      concurrentCalls: Math.min(seats, 3),
+      seats: n,
+      concurrentCalls: Math.min(n, 5),
       privateScenarios: null,
       teamSpace: true,
       dailyGenerations: PAID_GENERATIONS(),
     };
   }
-  // Essai : 2 appels de 5 minutes, une seule fois.
-  const calls = envInt('TRIAL_CALLS', 2);
-  const minutes = Math.max(1, envInt('TRIAL_CALL_MINUTES', 5));
+  // Free : 3 simulations par mois, de 5 minutes au plus.
+  const calls = envInt('FREE_MONTHLY_CALLS', 3);
+  const minutes = Math.max(1, envInt('FREE_CALL_MINUTES', 5));
   return {
+    monthlyCalls: calls,
     monthlyCredits: calls * minutes,
-    trialCalls: calls,
     maxCallMinutes: minutes,
     seats: 1,
     concurrentCalls: 1,
-    privateScenarios: 3,
+    privateScenarios: FREE_SCENARIOS(),
     teamSpace: false,
-    dailyGenerations: TRIAL_GENERATIONS(),
+    dailyGenerations: FREE_GENERATIONS(),
   };
 }
 
@@ -124,15 +152,25 @@ export function platformLimits() {
   };
 }
 
-// Prix créés dans Stripe si aucun identifiant de prix n'est fourni (en centimes, TTC), le même montant en euros
-// et en dollars. Une clé de recherche par offre et par monnaie.
+// Prix créés dans Stripe si aucun identifiant de prix n'est fourni (en cents, TTC). Team : prix par utilisateur
+// (quantité de l'abonnement = nombre d'utilisateurs). Une clé de recherche par offre et par monnaie.
 export const DEFAULT_PRICES: Record<PaidPlan, { amount: number; name: string }> = {
-  standard: { amount: envInt('PLAN_STANDARD_PRICE_CENTS', 2999), name: 'Blackstart Sales Intelligence · Standard' },
-  advanced: { amount: envInt('PLAN_ADVANCED_PRICE_CENTS', 5999), name: 'Blackstart Sales Intelligence · Avancé' },
-  premium: { amount: envInt('PLAN_PREMIUM_PRICE_CENTS', 7999), name: 'Blackstart Sales Intelligence · Premium' },
+  standard: { amount: envInt('PLAN_STARTER_PRICE_CENTS', 1900), name: 'Blackstart AI Closer Pro · Starter' },
+  advanced: { amount: envInt('PLAN_PRO_PRICE_CENTS', 4900), name: 'Blackstart AI Closer Pro · Pro' },
+  premium: { amount: envInt('PLAN_TEAM_PRICE_CENTS', 9900), name: 'Blackstart AI Closer Pro · Team (per user)' },
 };
 
+// Offre facturée par utilisateur.
+export function perSeat(plan: PaidPlan): boolean {
+  return plan === 'premium';
+}
+
+// Grille de décembre 2026 : nouvelles clés (les prix Stripe ne changent pas de montant). Les anciennes clés
+// restent reconnues pour les abonnements déjà souscrits.
 export function lookupKey(plan: PaidPlan, currency: Currency): string {
+  return `bs_sales_${plan}_monthly_${currency}_2026_12`;
+}
+export function legacyLookupKey(plan: PaidPlan, currency: Currency): string {
   return `bs_sales_${plan}_monthly_${currency}`;
 }
 

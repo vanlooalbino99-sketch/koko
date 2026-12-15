@@ -20,7 +20,7 @@ import { publicContent, ScenarioMetaSchema } from '../lib/scenarios/content.ts';
 import { agentPayload, firstMessage, prospectPrompt } from '../lib/voice/agent-config.ts';
 import { callMoment, openingLine, openingLines } from '../lib/voice/opening.ts';
 import { analysisPrompt } from '../lib/analysis/prompt.ts';
-import { joinOrg, newUser, testDb } from './helpers.ts';
+import { joinOrg, newProUser, testDb } from './helpers.ts';
 
 let db: Db;
 let close: () => Promise<void>;
@@ -91,7 +91,7 @@ function fakeWriter(failOn: string | null): ScenarioWriter {
 }
 
 test('génère les scénarios de la personne, avec repli case par case, et les réserve à elle', async () => {
-  const { auth } = await newUser(db, 'Nora');
+  const { auth } = await newProUser(db, 'Nora');
   assert.equal(await hasPersonalScenarios(db, auth), false);
   const res = await generatePersonalScenarios(db, auth, profile(), 'fr', fakeWriter('out-intermediate'));
   assert.equal(res.ids.length, 3);
@@ -113,15 +113,15 @@ test('génère les scénarios de la personne, avec repli case par case, et les r
   const picks = await recommendScenarios(db, auth, { goals: ['closing'], experience: 'beginner' }, 'fr', 50);
   assert.ok(picks.every((p) => p.scenario.generatedFor === null));
 
-  // Offerts : l'essai (3 scénarios privés) en crée encore trois de plus.
+  // Offerts : ils ne comptent pas dans la limite de l'offre (ici Pro, la création de scénarios en fait partie).
   const [org] = await db.select().from(organizations).where(eq(organizations.id, auth.organization.id));
-  assert.equal(org!.plan, 'free');
+  assert.equal(org!.plan, 'advanced');
   const mineInput = toScenarioInput(templateScenario(profile(), slotsFor(profile())[0]!, 'fr'), slotsFor(profile())[0]!, 'fr');
   for (let i = 0; i < 3; i++) await createScenario(db, auth, { ...mineInput, meta: { ...mineInput.meta, title: `Le mien ${i}` } });
 });
 
 test('dans une équipe, les scénarios générés pour quelqu’un ne sont pas visibles des autres', async () => {
-  const { auth: owner } = await newUser(db, 'Patron');
+  const { auth: owner } = await newProUser(db, 'Patron');
   const member = await joinOrg(db, owner.organization.id, 'member', 'Lea');
   await generatePersonalScenarios(db, member, profile({ callDirection: 'inbound' }), 'fr', null);
   const ids = (await listPersonalScenarios(db, member)).map((s) => s.id);
@@ -134,7 +134,7 @@ test('dans une équipe, les scénarios générés pour quelqu’un ne sont pas v
 });
 
 test('réécrire le profil remplace les anciens scénarios générés (archivés, jamais supprimés)', async () => {
-  const { auth } = await newUser(db, 'Yanis');
+  const { auth } = await newProUser(db, 'Yanis');
   const first = await generatePersonalScenarios(db, auth, profile(), 'fr', null);
   const second = await generatePersonalScenarios(db, auth, profile({ callDirection: 'both' }), 'fr', null);
   assert.equal(second.ids.length, 6);

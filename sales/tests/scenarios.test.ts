@@ -16,7 +16,7 @@ import {
 } from '../lib/scenarios/service.ts';
 import { getAuthContext } from '../lib/auth/service.ts';
 import type { Db } from '../lib/db/client.ts';
-import { newUser, testDb } from './helpers.ts';
+import { newProUser, testDb } from './helpers.ts';
 
 let db: Db;
 let close: () => Promise<void>;
@@ -76,7 +76,7 @@ test('catalogue : 26 scénarios publics FR et EN, resynchronisation sans doublon
 });
 
 test('catalogue : les informations cachées ne sont jamais renvoyées à l\'apprenant', async () => {
-  const { auth } = await newUser(db, 'Lea');
+  const { auth } = await newProUser(db, 'Lea');
   const [first] = await listScenarios(db, auth, { scope: 'catalog' });
   const detail = await getScenario(db, auth, first.id);
   assert.ok(detail);
@@ -87,8 +87,8 @@ test('catalogue : les informations cachées ne sont jamais renvoyées à l\'appr
 });
 
 test('isolation : un scénario privé est invisible pour une autre organisation', async () => {
-  const a = await newUser(db, 'Anna');
-  const b = await newUser(db, 'Boris');
+  const a = await newProUser(db, 'Anna');
+  const b = await newProUser(db, 'Boris');
   const id = await createScenario(db, a.auth, input());
   const own = await getScenario(db, a.auth, id);
   assert.ok(own?.showsHidden, 'l\'auteur voit les infos cachées de son propre scénario');
@@ -103,8 +103,8 @@ test('isolation : un scénario privé est invisible pour une autre organisation'
 });
 
 test('rôles : un simple membre ne crée ni ne modifie de scénario et ne voit pas les infos cachées', async () => {
-  const owner = await newUser(db, 'Olga');
-  const member = await newUser(db, 'Marc');
+  const owner = await newProUser(db, 'Olga');
+  const member = await newProUser(db, 'Marc');
   const id = await createScenario(db, owner.auth, input());
   // Marc rejoint l'organisation d'Olga comme simple membre.
   await db.insert(memberships).values({ organizationId: owner.auth.organization.id, userId: member.auth.user.id, role: 'member' });
@@ -118,7 +118,7 @@ test('rôles : un simple membre ne crée ni ne modifie de scénario et ne voit p
 });
 
 test('versions : une modification crée la version 2 et garde la version 1', async () => {
-  const { auth } = await newUser(db, 'Victor');
+  const { auth } = await newProUser(db, 'Victor');
   const id = await createScenario(db, auth, input());
   assert.equal(await updateScenario(db, auth, id, input('Vendre un audit SEO local')), 2);
   const versions = await db.select().from(scenarioVersions).where(eq(scenarioVersions.scenarioId, id));
@@ -130,7 +130,7 @@ test('versions : une modification crée la version 2 et garde la version 1', asy
 });
 
 test('recherche et filtres : texte échappé, langue, difficulté', async () => {
-  const { auth } = await newUser(db, 'Sam');
+  const { auth } = await newProUser(db, 'Sam');
   const fr = await listScenarios(db, auth, { language: 'fr', scope: 'catalog' });
   assert.equal(fr.length, 13);
   assert.ok(fr.every((s) => s.language === 'fr'));
@@ -142,7 +142,7 @@ test('recherche et filtres : texte échappé, langue, difficulté', async () => 
 });
 
 test('recommandations : objectifs et niveau de l\'utilisateur', async () => {
-  const { auth } = await newUser(db, 'Rita');
+  const { auth } = await newProUser(db, 'Rita');
   const picks = await recommendScenarios(db, auth, { goals: ['negotiation', 'closing'], experience: 'expert' }, 'fr');
   assert.equal(picks.length, 3);
   assert.ok(picks.every((p) => p.scenario.language === 'fr'));

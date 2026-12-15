@@ -5,7 +5,7 @@ import type { Db } from '../db/client.ts';
 import { billingAccounts, invitations, memberships, organizations, stripeEvents, type BillingAccount } from '../db/schema.ts';
 import { can } from '../domain.ts';
 import { creditStatus, type CreditStatus } from './credits.ts';
-import { currencyFor, grantsAccess, planLimits, type PaidPlan, type Plan } from './plans.ts';
+import { clampTeamSeats, currencyFor, grantsAccess, perSeat, planLimits, type PaidPlan, type Plan } from './plans.ts';
 import type { BillingProvider, SubscriptionSnapshot } from './stripe.ts';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -80,9 +80,16 @@ async function ensureCustomer(db: Db, provider: BillingProvider, auth: AuthConte
   return (await getBillingAccount(db, auth.organization.id))!.stripeCustomerId;
 }
 
-// Une offre sans espace équipe suppose d'être seul dans l'espace (invitations en attente comprises).
-async function fitsPlan(db: Db, organizationId: string, plan: PaidPlan): Promise<boolean> {
-  return (await seatsInUse(db, organizationId)) <= planLimits(plan).seats;
+// Nombre d'utilisateurs facturés : celui choisi pour Team (borné ; par défaut, les membres et invitations en
+// cours), 1 pour les autres offres.
+export function billedSeats(plan: PaidPlan, requested: number | null | undefined, used: number): number {
+  return perSeat(plan) ? clampTeamSeats(requested ?? used) : 1;
+}
+
+// Une offre sans espace équipe suppose d'être seul dans l'espace ; Team, d'avoir assez d'utilisateurs payés
+// pour les membres et invitations en cours.
+async function fitsPlan(db: Db, organizationId: string, plan: PaidPlan, seats: number): Promise<boolean> {
+  return (await seatsInUse(db, organizationId)) <= planLimits(plan, seats).seats;
 }
 
 export async function startCheckout(
@@ -92,16 +99,19 @@ export async function startCheckout(
   plan: PaidPlan,
   urls: { success: string; cancel: string },
   locale: 'fr' | 'en',
+  requestedSeats?: number | null,
 ): Promise<string> {
   if (!can(auth.role, 'billing:manage')) throw new BillingError('forbidden');
   const account = await getBillingAccount(db, auth.organization.id);
   if (account && grantsAccess(account.status)) throw new BillingError('already_subscribed');
-  if (!(await fitsPlan(db, auth.organization.id, plan))) throw new BillingError('too_many_members');
+  const seats = billedSeats(plan, requestedSeats, await seatsInUse(db, auth.organization.id));
+  if (!(await fitsPlan(db, auth.organization.id, plan, seats))) throw new BillingError('too_many_members');
   const prices = await provider.prices(currencyFor(locale));
   const customerId = await ensureCustomer(db, provider, auth);
   const url = await provider.createCheckout({
     customerId,
     price: prices[plan],
+    quantity: seats,
     organizationId: auth.organization.id,
     successUrl: urls.success,
     cancelUrl: urls.cancel,
@@ -111,7 +121,7 @@ export async function startCheckout(
     action: 'billing.checkout_started',
     organizationId: auth.organization.id,
     actorUserId: auth.user.id,
-    metadata: { plan, currency: prices[plan].currency },
+    metadata: { plan, currency: prices[plan].currency, seats },
   });
   return url;
 }
@@ -127,23 +137,32 @@ export async function openPortal(db: Db, provider: BillingProvider, auth: AuthCo
   });
 }
 
-// Abonnement en cours : passer à une autre offre, au prorata, dans la monnaie de l'abonnement.
-export async function changeSubscription(db: Db, provider: BillingProvider, auth: AuthContext, plan: PaidPlan, locale: 'fr' | 'en') {
+// Abonnement en cours : passer à une autre offre ou changer le nombre d'utilisateurs de Team, au prorata,
+// dans la monnaie de l'abonnement.
+export async function changeSubscription(
+  db: Db,
+  provider: BillingProvider,
+  auth: AuthContext,
+  plan: PaidPlan,
+  locale: 'fr' | 'en',
+  requestedSeats?: number | null,
+) {
   if (!can(auth.role, 'billing:manage')) throw new BillingError('forbidden');
   const account = await getBillingAccount(db, auth.organization.id);
   if (!account?.stripeSubscriptionId || !grantsAccess(account.status)) throw new BillingError('no_subscription');
-  if (!(await fitsPlan(db, auth.organization.id, plan))) throw new BillingError('too_many_members');
+  const seats = billedSeats(plan, requestedSeats ?? (account.plan === 'premium' ? account.seats : null), await seatsInUse(db, auth.organization.id));
+  if (!(await fitsPlan(db, auth.organization.id, plan, seats))) throw new BillingError('too_many_members');
   const current = await provider.getSubscription(account.stripeSubscriptionId);
   if (!current.itemId) throw new BillingError('no_subscription');
   const currency = current.currency === 'usd' || current.currency === 'eur' ? current.currency : currencyFor(locale);
   const prices = await provider.prices(currency);
-  const updated = await provider.updateSubscription(current.id, current.itemId, prices[plan].priceId);
+  const updated = await provider.updateSubscription(current.id, current.itemId, prices[plan].priceId, seats);
   await applySubscription(db, updated);
   await audit(db, {
     action: 'billing.subscription_changed',
     organizationId: auth.organization.id,
     actorUserId: auth.user.id,
-    metadata: { plan },
+    metadata: { plan, seats },
   });
 }
 

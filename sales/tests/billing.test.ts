@@ -35,7 +35,7 @@ let close: () => Promise<void>;
 before(async () => ({ db, close } = await testDb()));
 after(() => close());
 
-const AMOUNTS: Record<PaidPlan, number> = { standard: 2999, advanced: 5999, premium: 7999 };
+const AMOUNTS: Record<PaidPlan, number> = { standard: 1900, advanced: 4900, premium: 9900 };
 function PRICES(currency: Currency): Record<PaidPlan, PlanPrice> {
   const price = (plan: PaidPlan): PlanPrice => ({
     plan,
@@ -89,10 +89,11 @@ class FakeStripe implements BillingProvider {
     if (!sub) throw new Error(`no such subscription ${id}`);
     return sub;
   }
-  async updateSubscription(id: string, _itemId: string, priceId: string) {
+  async updateSubscription(id: string, _itemId: string, priceId: string, quantity: number) {
     const sub = {
       ...(await this.getSubscription(id)),
       priceId,
+      seats: quantity,
       plan: PAID_PLANS.find((p) => priceId.startsWith(`price_${p}_`)) ?? null,
     };
     this.subscriptions.set(id, sub);
@@ -136,14 +137,15 @@ function webhook(fake: FakeStripe, event: WebhookEvent, signature = 'signature-v
   return handleWebhook(db, fake, JSON.stringify(event), signature);
 }
 
-test("essai gratuit : 2 appels de 5 minutes en tout et 3 scénarios privés au plus", async () => {
+test('offre Free : 3 simulations de 5 minutes par mois, pas de création de scénarios (réservée à Pro et Team)', async () => {
   const { auth } = await newUser(db, 'Gaspard');
   const credits = await creditStatus(db, auth.organization);
   assert.equal(credits.plan, 'free');
-  assert.equal(credits.trialCalls, 2);
-  assert.equal(credits.trialCallsLeft, 2);
+  assert.equal(credits.monthlyCalls, 3);
+  assert.equal(credits.callsLeft, 3);
   assert.equal(credits.maxCallMinutes, 5);
-  assert.equal(credits.monthlyCredits, 10);
+  assert.equal(credits.monthlyCredits, 15);
+  assert.equal(credits.dailyGenerations, 0);
   assert.equal(credits.concurrentCalls, 1);
   const input = ScenarioInputSchema.parse({
     meta: {
@@ -183,31 +185,34 @@ test("essai gratuit : 2 appels de 5 minutes en tout et 3 scénarios privés au p
       skillWeights: { closing: 3 },
     },
   });
-  for (let i = 0; i < 3; i++) await createScenario(db, auth, input);
   await assert.rejects(createScenario(db, auth, input), PlanLimitError);
 });
 
-test("essai gratuit : épuisé après deux appels aboutis, même s'il reste des minutes ; un appel échoué ne compte pas", async () => {
+test("offre Free : épuisée après trois appels aboutis dans le mois, même s'il reste des minutes ; un appel échoué ne compte pas", async () => {
   const { auth } = await newUser(db, 'Gilles');
   const [scenario] = await listScenarios(db, auth, { scope: 'catalog', language: 'fr', family: 'cold_call' });
   const playable = (await getPlayableVersion(db, auth, scenario.id))!;
-  const call = (status: 'completed' | 'failed', durationSeconds: number) =>
+  const call = (status: 'completed' | 'failed', durationSeconds: number, createdAt = new Date()) =>
     db.insert(simulations).values({
       organizationId: auth.organization.id,
       userId: auth.user.id,
       scenarioVersionId: playable.versionId,
       status,
       durationSeconds,
+      createdAt,
     });
+  // Un appel du mois précédent ne compte pas : les simulations se renouvellent le 1er.
+  await call('completed', 60, new Date(Date.UTC(2020, 0, 15)));
   await call('failed', 0);
   await call('completed', 60);
+  await call('completed', 60);
   let credits = await creditStatus(db, auth.organization);
-  assert.equal(credits.trialCallsLeft, 1);
-  assert.equal(credits.remaining, 10, 'aucun débit enregistré : les minutes restent entières');
+  assert.equal(credits.callsLeft, 1);
+  assert.equal(credits.remaining, 15, 'aucun débit enregistré : les minutes restent entières');
   await call('completed', 90);
   credits = await creditStatus(db, auth.organization);
-  assert.equal(credits.trialCallsUsed, 2);
-  assert.equal(credits.trialCallsLeft, 0);
+  assert.equal(credits.callsUsed, 3);
+  assert.equal(credits.callsLeft, 0);
   assert.equal(credits.remaining, 0);
 });
 
@@ -228,8 +233,8 @@ test('accès illimité offert : ni essai ni plafond de minutes, droits de Premiu
   const credits = await creditStatus(db, auth.organization);
   assert.equal(credits.plan, 'free');
   assert.equal(credits.unlimited, true);
-  assert.equal(credits.trialCalls, null);
-  assert.equal(credits.trialCallsLeft, null);
+  assert.equal(credits.callsUsed, null);
+  assert.equal(credits.callsLeft, null);
   assert.ok(credits.remaining > 100_000);
   assert.equal(credits.maxCallMinutes, 15);
   assert.equal(credits.privateScenarios, null);
@@ -260,13 +265,15 @@ test('paiement : seuls propriétaire et administrateurs passent en caisse ; une 
   for (const auth of [member, manager]) {
     await assert.rejects(startCheckout(db, fake, auth, 'standard', URLS, 'fr'), (e) => e instanceof BillingError && e.code === 'forbidden');
   }
-  // Trois personnes dans l'espace : seule l'offre Premium (espace équipe) convient.
+  // Trois personnes dans l'espace : seule l'offre Team (espace équipe) convient, avec 3 utilisateurs au moins.
   for (const plan of ['standard', 'advanced'] as const) {
     await assert.rejects(startCheckout(db, fake, owner.auth, plan, URLS, 'fr'), (e) => e instanceof BillingError && e.code === 'too_many_members');
   }
+  await assert.rejects(startCheckout(db, fake, owner.auth, 'premium', URLS, 'fr', 2), (e) => e instanceof BillingError && e.code === 'too_many_members');
   const url = await startCheckout(db, fake, owner.auth, 'premium', URLS, 'fr');
   assert.equal(url, 'https://checkout.stripe.test/1');
-  assert.equal(fake.checkouts[0].price.priceId, 'price_premium_eur');
+  assert.equal(fake.checkouts[0].price.priceId, 'price_premium_usd');
+  assert.equal(fake.checkouts[0].quantity, 3, 'Team : un utilisateur payé par membre ou invitation en cours');
   assert.equal(fake.checkouts[0].organizationId, owner.auth.organization.id);
   // Un seul client Stripe par organisation, même après plusieurs passages en caisse.
   await startCheckout(db, fake, owner.auth, 'premium', URLS, 'fr');
@@ -306,7 +313,9 @@ test('webhook : un abonnement test ouvre réellement les droits, une seule fois,
   );
   assert.equal((await orgPlan(auth.organization.id)).plan, 'standard');
   const fresh = (await getAuthContext(db, (await newSessionToken(auth)) ?? ''))!;
-  assert.equal((await creditStatus(db, fresh.organization)).monthlyCredits, 60);
+  const starter = await creditStatus(db, fresh.organization);
+  assert.equal(starter.monthlyCalls, 30);
+  assert.equal(starter.callsLeft, 30);
   assert.equal(
     await webhook(fake, {
       id: 'evt_1',
@@ -390,22 +399,22 @@ test("retour de paiement : seule la session de sa propre organisation active l'o
   assert.equal((await orgPlan(a.auth.organization.id)).plan, 'standard');
 });
 
-test('monnaie : euros pour l’interface en français, dollars en anglais', async () => {
+test('monnaie : toujours en dollars, quelle que soit la langue ; Starter et Pro à 1 utilisateur', async () => {
   const fake = new FakeStripe();
   const fr = await newUser(db, 'Quentin');
   const en = await newUser(db, 'Rose');
-  await startCheckout(db, fake, fr.auth, 'premium', URLS, 'fr');
-  await startCheckout(db, fake, en.auth, 'premium', URLS, 'en');
+  await startCheckout(db, fake, fr.auth, 'premium', URLS, 'fr', 4);
+  await startCheckout(db, fake, en.auth, 'advanced', URLS, 'en', 4);
   assert.deepEqual(
-    fake.checkouts.map((c) => [c.price.priceId, c.price.amount, c.locale]),
+    fake.checkouts.map((c) => [c.price.priceId, c.price.amount, c.quantity, c.locale]),
     [
-      ['price_premium_eur', 7999, 'fr'],
-      ['price_premium_usd', 7999, 'en'],
+      ['price_premium_usd', 9900, 4, 'fr'],
+      ['price_advanced_usd', 4900, 1, 'en'],
     ],
   );
 });
 
-test("changement d'offre : Standard vers Premium au prorata dans la monnaie de l'abonnement, retour refusé tant que l'équipe compte plusieurs membres", async () => {
+test("changement d'offre : Starter vers Team au prorata dans la monnaie de l'abonnement, retour refusé tant que l'équipe compte plusieurs membres", async () => {
   const fake = new FakeStripe();
   const owner = await newUser(db, 'Oscar');
   await startCheckout(db, fake, owner.auth, 'standard', URLS, 'en');
@@ -421,8 +430,13 @@ test("changement d'offre : Standard vers Premium au prorata dans la monnaie de l
     id: owner.auth.organization.id,
     plan: org.plan,
   });
-  assert.equal(credits.seats, 10);
-  assert.equal(credits.monthlyCredits, 300);
+  assert.equal(credits.seats, 2, 'Team : 2 utilisateurs au moins');
+  assert.equal(credits.monthlyCalls, null, 'simulations illimitées sous fair-use');
+  assert.equal(credits.monthlyCredits, 1200);
+  // Passer à 5 utilisateurs : quantité de l'abonnement et droits de l'espace suivent.
+  await changeSubscription(db, fake, owner.auth, 'premium', 'fr', 5);
+  assert.equal(fake.subscriptions.get(subId)!.seats, 5);
+  assert.equal((await creditStatus(db, { id: owner.auth.organization.id, plan: 'premium' })).seats, 5);
   await joinOrg(db, owner.auth.organization.id, 'member', 'Pia');
   await assert.rejects(changeSubscription(db, fake, owner.auth, 'advanced', 'fr'), (e) => e instanceof BillingError && e.code === 'too_many_members');
 });

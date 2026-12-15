@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import { CURRENCIES, DEFAULT_PRICES, lookupKey, PAID_PLANS, type Currency, type PaidPlan } from './plans.ts';
+import { CURRENCIES, DEFAULT_PRICES, legacyLookupKey, lookupKey, PAID_PLANS, type Currency, type PaidPlan } from './plans.ts';
 
 // Ce dont l'application a besoin de Stripe. Les tests utilisent un faux fournisseur.
 export type PlanPrice = {
@@ -44,12 +44,14 @@ export type PaidInvoice = { amount: number; currency: string; paidAt: Date };
 export class WebhookSignatureError extends Error {}
 
 export interface BillingProvider {
-  // Prix des offres dans une monnaie : euros pour l'interface en français, dollars en anglais.
+  // Prix des offres dans une monnaie (dollars pour toute nouvelle souscription ; euros pour les anciennes).
   prices(currency: Currency): Promise<Record<PaidPlan, PlanPrice>>;
   createCustomer(input: { name: string; email: string; organizationId: string }): Promise<string>;
   createCheckout(input: {
     customerId: string;
     price: PlanPrice;
+    // Utilisateurs payés (Team) ; 1 pour les autres offres.
+    quantity: number;
     organizationId: string;
     successUrl: string;
     cancelUrl: string;
@@ -58,8 +60,8 @@ export interface BillingProvider {
   getCheckout(sessionId: string): Promise<CheckoutSnapshot>;
   createPortal(input: { customerId: string; returnUrl: string; locale: 'fr' | 'en' }): Promise<string>;
   getSubscription(subscriptionId: string): Promise<SubscriptionSnapshot>;
-  // Change l'offre (prix) d'un abonnement en cours, au prorata.
-  updateSubscription(subscriptionId: string, itemId: string, priceId: string): Promise<SubscriptionSnapshot>;
+  // Change l'offre (prix) ou le nombre d'utilisateurs d'un abonnement en cours, au prorata.
+  updateSubscription(subscriptionId: string, itemId: string, priceId: string, quantity: number): Promise<SubscriptionSnapshot>;
   parseWebhook(body: string, signature: string): WebhookEvent;
   // Factures payées depuis une date (2 000 au plus), pour le chiffre d'affaires encaissé.
   paidInvoices(since: Date): Promise<PaidInvoice[]>;
@@ -76,7 +78,7 @@ function planOfPrice(price: Stripe.Price | null | undefined, known: Record<PaidP
   if (!price) return null;
   for (const plan of PAID_PLANS) {
     if (known.some((k) => k[plan].priceId === price.id)) return plan;
-    if (CURRENCIES.some((c) => price.lookup_key === lookupKey(plan, c)) || price.metadata?.bs_plan === plan) return plan;
+    if (CURRENCIES.some((c) => price.lookup_key === lookupKey(plan, c) || price.lookup_key === legacyLookupKey(plan, c)) || price.metadata?.bs_plan === plan) return plan;
   }
   return null;
 }
@@ -196,12 +198,12 @@ export function stripeProvider(secretKey: string, webhookSecret: string | null):
       });
       return customer.id;
     },
-    async createCheckout({ customerId, price, organizationId, successUrl, cancelUrl, locale }) {
+    async createCheckout({ customerId, price, quantity, organizationId, successUrl, cancelUrl, locale }) {
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer: customerId,
         client_reference_id: organizationId,
-        line_items: [{ price: price.priceId, quantity: 1 }],
+        line_items: [{ price: price.priceId, quantity: Math.max(1, quantity) }],
         subscription_data: { metadata: { organizationId } },
         metadata: { organizationId },
         allow_promotion_codes: true,
@@ -233,10 +235,10 @@ export function stripeProvider(secretKey: string, webhookSecret: string | null):
     async getSubscription(subscriptionId) {
       return snapshot(await stripe.subscriptions.retrieve(subscriptionId));
     },
-    async updateSubscription(subscriptionId, itemId, priceId) {
+    async updateSubscription(subscriptionId, itemId, priceId, quantity) {
       return snapshot(
         await stripe.subscriptions.update(subscriptionId, {
-          items: [{ id: itemId, price: priceId, quantity: 1 }],
+          items: [{ id: itemId, price: priceId, quantity: Math.max(1, quantity) }],
           proration_behavior: 'create_prorations',
         }),
       );

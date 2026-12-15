@@ -1,0 +1,706 @@
+[
+ {
+  "id": 1001,
+  "persona": "friendly",
+  "cell": 1,
+  "crop": [
+   189,
+   104,
+   718
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1002,
+  "persona": "friendly",
+  "cell": 2,
+  "crop": [
+   1179,
+   113,
+   724
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1003,
+  "persona": "friendly",
+  "cell": 3,
+  "crop": [
+   2135,
+   89,
+   817
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1004,
+  "persona": "friendly",
+  "cell": 4,
+  "crop": [
+   3195,
+   114,
+   705
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1005,
+  "persona": "friendly",
+  "cell": 5,
+  "crop": [
+   156,
+   1091,
+   756
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1006,
+  "persona": "friendly",
+  "cell": 6,
+  "crop": [
+   1183,
+   1104,
+   722
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1007,
+  "persona": "friendly",
+  "cell": 7,
+  "crop": [
+   2157,
+   1097,
+   748
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1008,
+  "persona": "friendly",
+  "cell": 8,
+  "crop": [
+   3187,
+   1106,
+   705
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1009,
+  "persona": "friendly",
+  "cell": 9,
+  "crop": [
+   165,
+   2093,
+   765
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1010,
+  "persona": "friendly",
+  "cell": 10,
+  "crop": [
+   1173,
+   2107,
+   722
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1011,
+  "persona": "friendly",
+  "cell": 11,
+  "crop": [
+   2137,
+   2093,
+   795
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1012,
+  "persona": "friendly",
+  "cell": 12,
+  "crop": [
+   3152,
+   2107,
+   767
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1013,
+  "persona": "friendly",
+  "cell": 13,
+  "crop": [
+   168,
+   3100,
+   763
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1014,
+  "persona": "friendly",
+  "cell": 14,
+  "crop": [
+   1147,
+   3095,
+   765
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1015,
+  "persona": "friendly",
+  "cell": 15,
+  "crop": [
+   2171,
+   3097,
+   750
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1016,
+  "persona": "friendly",
+  "cell": 16,
+  "crop": [
+   3095,
+   3095,
+   849
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1017,
+  "persona": "skeptic",
+  "cell": 1,
+  "crop": [
+   120,
+   110,
+   851
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1018,
+  "persona": "skeptic",
+  "cell": 2,
+  "crop": [
+   1136,
+   110,
+   804
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1019,
+  "persona": "skeptic",
+  "cell": 3,
+  "crop": [
+   2122,
+   110,
+   795
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1020,
+  "persona": "skeptic",
+  "cell": 4,
+  "crop": [
+   3124,
+   115,
+   799
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1021,
+  "persona": "skeptic",
+  "cell": 5,
+  "crop": [
+   110,
+   1102,
+   851
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1022,
+  "persona": "skeptic",
+  "cell": 6,
+  "crop": [
+   1102,
+   1102,
+   851
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1023,
+  "persona": "skeptic",
+  "cell": 7,
+  "crop": [
+   2120,
+   1102,
+   793
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1024,
+  "persona": "skeptic",
+  "cell": 8,
+  "crop": [
+   3115,
+   1102,
+   808
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1025,
+  "persona": "skeptic",
+  "cell": 9,
+  "crop": [
+   133,
+   2095,
+   804
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1026,
+  "persona": "skeptic",
+  "cell": 10,
+  "crop": [
+   1134,
+   2095,
+   801
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1027,
+  "persona": "skeptic",
+  "cell": 11,
+  "crop": [
+   2110,
+   2095,
+   844
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1028,
+  "persona": "skeptic",
+  "cell": 12,
+  "crop": [
+   3086,
+   2095,
+   900
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1029,
+  "persona": "skeptic",
+  "cell": 13,
+  "crop": [
+   110,
+   3087,
+   855
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1030,
+  "persona": "skeptic",
+  "cell": 14,
+  "crop": [
+   1108,
+   3087,
+   862
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1031,
+  "persona": "skeptic",
+  "cell": 15,
+  "crop": [
+   2094,
+   3087,
+   879
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1032,
+  "persona": "skeptic",
+  "cell": 16,
+  "crop": [
+   3086,
+   3087,
+   810
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1033,
+  "persona": "busy",
+  "cell": 1,
+  "crop": [
+   193,
+   92,
+   698
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1034,
+  "persona": "busy",
+  "cell": 2,
+  "crop": [
+   1180,
+   74,
+   731
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1035,
+  "persona": "busy",
+  "cell": 3,
+  "crop": [
+   2141,
+   59,
+   812
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1036,
+  "persona": "busy",
+  "cell": 4,
+  "crop": [
+   3202,
+   87,
+   705
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1037,
+  "persona": "busy",
+  "cell": 5,
+  "crop": [
+   166,
+   1078,
+   733
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1038,
+  "persona": "busy",
+  "cell": 6,
+  "crop": [
+   1164,
+   1084,
+   765
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1039,
+  "persona": "busy",
+  "cell": 7,
+  "crop": [
+   2163,
+   1086,
+   771
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1040,
+  "persona": "busy",
+  "cell": 8,
+  "crop": [
+   3166,
+   1077,
+   782
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1041,
+  "persona": "busy",
+  "cell": 9,
+  "crop": [
+   115,
+   2081,
+   825
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1042,
+  "persona": "busy",
+  "cell": 10,
+  "crop": [
+   1149,
+   2087,
+   793
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1043,
+  "persona": "busy",
+  "cell": 11,
+  "crop": [
+   2175,
+   2123,
+   767
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1044,
+  "persona": "busy",
+  "cell": 12,
+  "crop": [
+   3160,
+   2086,
+   784
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1045,
+  "persona": "busy",
+  "cell": 13,
+  "crop": [
+   109,
+   3104,
+   834
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1046,
+  "persona": "busy",
+  "cell": 14,
+  "crop": [
+   1188,
+   3097,
+   731
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1047,
+  "persona": "busy",
+  "cell": 15,
+  "crop": [
+   2187,
+   3116,
+   731
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1048,
+  "persona": "busy",
+  "cell": 16,
+  "crop": [
+   3152,
+   3098,
+   808
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1049,
+  "persona": "negotiator",
+  "cell": 1,
+  "crop": [
+   123,
+   89,
+   838
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1050,
+  "persona": "negotiator",
+  "cell": 2,
+  "crop": [
+   1132,
+   89,
+   804
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1051,
+  "persona": "negotiator",
+  "cell": 3,
+  "crop": [
+   2161,
+   89,
+   780
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1052,
+  "persona": "negotiator",
+  "cell": 4,
+  "crop": [
+   3180,
+   93,
+   726
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1053,
+  "persona": "negotiator",
+  "cell": 5,
+  "crop": [
+   119,
+   1092,
+   851
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1054,
+  "persona": "negotiator",
+  "cell": 6,
+  "crop": [
+   1132,
+   1092,
+   814
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1055,
+  "persona": "negotiator",
+  "cell": 7,
+  "crop": [
+   2127,
+   1092,
+   849
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1056,
+  "persona": "negotiator",
+  "cell": 8,
+  "crop": [
+   3165,
+   1092,
+   782
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1057,
+  "persona": "negotiator",
+  "cell": 9,
+  "crop": [
+   96,
+   2095,
+   887
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1058,
+  "persona": "negotiator",
+  "cell": 10,
+  "crop": [
+   1138,
+   2095,
+   812
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1059,
+  "persona": "negotiator",
+  "cell": 11,
+  "crop": [
+   2157,
+   2095,
+   786
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1060,
+  "persona": "negotiator",
+  "cell": 12,
+  "crop": [
+   3102,
+   2095,
+   885
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1061,
+  "persona": "negotiator",
+  "cell": 13,
+  "crop": [
+   132,
+   3098,
+   819
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1062,
+  "persona": "negotiator",
+  "cell": 14,
+  "crop": [
+   1145,
+   3098,
+   778
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1063,
+  "persona": "negotiator",
+  "cell": 15,
+  "crop": [
+   2109,
+   3098,
+   883
+  ],
+  "faceDetected": true
+ },
+ {
+  "id": 1064,
+  "persona": "negotiator",
+  "cell": 16,
+  "crop": [
+   3134,
+   3098,
+   821
+  ],
+  "faceDetected": true
+ }
+]

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Shuffle, UserRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
-import { FACE_COUNT, faceUrl, findFaces, isFaceId, type FaceAge, type FaceFilter, type FaceGender, type FaceSkin } from '@/lib/avatars/faces';
+import { FACE_COUNT, faceSrcSet, faceUrl, findFaces, isFaceId, type FaceAge, type FaceFilter, type FaceGender, type FaceSkin } from '@/lib/avatars/faces';
 import { isOneOf, LOCALES } from '@/lib/domain';
 import { format } from '@/lib/i18n/format';
 import { cn } from '@/lib/utils';
@@ -21,8 +21,9 @@ export const AVATAR_CONTEXT_FIELDS: Record<string, keyof AvatarContext> = {
   language: 'language',
 };
 
-// Photo du prospect : la sienne, attribuée automatiquement (un visage différent de celui des autres prospects), ou
-// une photo choisie dans le catalogue. Un nouveau prospect (nom ou société changés) reçoit la sienne à
+// Photo du prospect : la sienne, attribuée automatiquement (un visage différent de celui des autres prospects, dont
+// l'expression suit sa personnalité), ou une photo choisie dans le catalogue : photos HD des 4 personas d'abord,
+// puis les autres visages. Un nouveau prospect (nom ou société changés) reçoit la sienne à
 // l'enregistrement : l'aperçu ne montre pas une photo qui ne serait pas la bonne.
 export function AvatarField({
   initial,
@@ -30,6 +31,7 @@ export function AvatarField({
   auto,
   context,
   labels,
+  personas = [],
   error,
 }: {
   // Photo choisie (numéro) ; vide : automatique.
@@ -40,6 +42,8 @@ export function AvatarField({
   auto: { key: string; face: number } | null;
   context: AvatarContext;
   labels: Record<string, string>;
+  // Personas du filtre (valeur et nom affiché).
+  personas?: { value: string; label: string }[];
   error?: string;
 }) {
   const [selected, setSelected] = useState<number | null>(() => {
@@ -74,10 +78,12 @@ export function AvatarField({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={faceUrl(shown)}
+            srcSet={faceSrcSet(shown)}
+            sizes="72px"
             alt=""
             width={72}
             height={72}
-            className="size-[72px] shrink-0 rounded-full bg-bs-soft object-cover ring-1 ring-bs-line"
+            className="size-[72px] shrink-0 rounded-full bg-bs-soft object-cover ring-2 ring-white shadow-[0_0_0_1px_rgb(23_23_43/0.1),0_6px_16px_-8px_rgb(23_23_43/0.35)]"
           />
         ) : (
           <span aria-hidden="true" className="grid size-[72px] shrink-0 place-items-center rounded-full bg-bs-soft ring-1 ring-bs-line">
@@ -106,6 +112,24 @@ export function AvatarField({
       {open && (
         <div id="avatar-picker" className="grid gap-3 rounded-2xl border border-bs-line bg-bs-soft/60 p-3 sm:p-4">
           <div className="flex flex-wrap items-end gap-3">
+            {personas.length > 0 && (
+              <label className="grid gap-1 text-xs font-medium text-bs-ink-2">
+                {labels.avatarPersona}
+                <Select
+                  value={filter.persona ?? ''}
+                  onChange={(e) => filterBy({ persona: pick(e.target.value) as FaceFilter['persona'] })}
+                  className="h-9 w-44"
+                >
+                  <option value="">{labels.avatarAll}</option>
+                  {personas.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                  <option value="mosaic">{labels.avatarMosaic}</option>
+                </Select>
+              </label>
+            )}
             <label className="grid gap-1 text-xs font-medium text-bs-ink-2">
               {labels.avatarGender}
               <Select value={filter.gender ?? ''} onChange={(e) => filterBy({ gender: pick(e.target.value) as FaceGender | undefined })} className="h-9 w-32">
@@ -165,6 +189,8 @@ export function AvatarField({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={faceUrl(f.id)}
+                      srcSet={faceSrcSet(f.id)}
+                      sizes="96px"
                       alt=""
                       width={80}
                       height={80}

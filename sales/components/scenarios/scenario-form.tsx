@@ -22,6 +22,7 @@ export function ScenarioForm({
   options,
   skills,
   traits,
+  personas = [],
   voices = [],
   face = null,
 }: {
@@ -32,6 +33,7 @@ export function ScenarioForm({
   options: Record<'family' | 'difficulty' | 'language' | 'channel' | 'personality' | 'decisionPower' | 'manners', Option[]>;
   skills: Option[];
   traits: TraitOption[];
+  personas?: Option[];
   voices?: VoiceOption[];
   // Photo automatique du prospect enregistré (page de modification), avec sa clé.
   face?: { key: string; face: number } | null;
@@ -135,6 +137,7 @@ export function ScenarioForm({
             auto={face}
             context={avatarContext}
             labels={labels}
+            personas={personas}
             error={errors['prospect.faceId']}
           />
           {select('manners', labels.manners, 'prospect.manners', labels.mannersHint)}

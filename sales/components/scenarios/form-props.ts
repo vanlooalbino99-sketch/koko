@@ -1,3 +1,4 @@
+import { PERSONAS } from '@/lib/avatars/personas';
 import { CHANNELS, DECISION_POWERS, DIFFICULTIES, FAMILIES, LOCALES, MANNERS, PERSONALITIES, SKILLS, TRAITS, type Locale } from '@/lib/domain';
 import type { Dictionary } from '@/lib/i18n';
 import type { Scenario } from '@/lib/db/schema';
@@ -19,6 +20,8 @@ export function scenarioFormProps(t: Dictionary) {
     },
     skills: SKILLS.map((v) => ({ value: v, label: e.skill[v] })),
     traits: TRAITS.map((v) => ({ value: v, label: e.trait[v], hint: e.traitHint[v] })),
+    // Filtre « Persona » du choix de la photo.
+    personas: PERSONAS.map((v) => ({ value: v, label: e.prospectPersona[v] })),
   };
 }
 

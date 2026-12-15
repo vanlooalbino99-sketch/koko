@@ -3,7 +3,7 @@ import { isOneOf, LOCALES } from '../domain.ts';
 import { faceRequest, type FaceRequest } from './prospect.ts';
 
 // Champs du prospect utiles au visage, lus dans le contenu JSON d'une version (listes, rapport). Les comportements
-// cachés ne sont pas lus.
+// cachés ne sont pas lus ; la personnalité, elle, est sur la fiche que voit l'apprenant.
 const StoredProspect = z.object({
   name: z.string(),
   role: z.string(),
@@ -11,6 +11,7 @@ const StoredProspect = z.object({
   publicProfile: z.string().optional(),
   faceId: z.number().int().optional(),
   avatarId: z.number().int().optional(),
+  personality: z.string().optional(),
 });
 
 // Demande de visage d'un prospect enregistré (avec le contexte de l'appel et l'organisation du scénario, null pour

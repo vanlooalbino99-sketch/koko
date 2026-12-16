@@ -247,11 +247,17 @@ export default async function SimulationPage({ params, searchParams }: Props) {
         </Link>
 
         <header className="flex flex-wrap items-start justify-between gap-4 px-5 pt-6 sm:px-7 sm:pt-7 lg:flex-nowrap">
-          <div className="flex min-w-0 flex-1 gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            {/* Portrait du prospect : cercle net, liseré blanc et léger halo de la marque, comme une photo posée. */}
             {sim.prospectFace ? (
-              <ProspectAvatar face={sim.prospectFace} size={52} alt={sim.prospectName} className="mt-0.5" />
+              <ProspectAvatar
+                face={sim.prospectFace}
+                size={60}
+                alt={sim.prospectName}
+                className="ring-[3px] shadow-[0_0_0_4px_rgb(113_56_232/0.14),0_14px_30px_-14px_rgb(23_23_43/0.55)]"
+              />
             ) : (
-              <FileText className="mt-1 size-6 shrink-0 text-foreground" aria-hidden="true" />
+              <FileText className="size-6 shrink-0 text-foreground" aria-hidden="true" />
             )}
             <div className="min-w-0">
               <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-bs-ink">{r.title}</h1>

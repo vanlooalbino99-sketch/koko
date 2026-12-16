@@ -474,7 +474,7 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.getByRole('button', { name: 'Filtrer' }).click();
   await assert.doesNotReject(page.getByText('19 scénarios').waitFor());
   // Une vraie photo par prospect (public/faces), des visages différents d'une carte à l'autre, gardés un an en cache.
-  const photos = page.locator('img[src^="/faces/v1/"]');
+  const photos = page.locator('img[src^="/faces/"]');
   await photos.first().waitFor();
   const cards = await photos.evaluateAll((imgs) =>
     imgs.map((img) => ({ src: img.getAttribute('src') ?? '', name: img.nextElementSibling?.querySelector('span')?.textContent ?? '' })),
@@ -483,15 +483,21 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   // Une même photo, c'est le même prospect (même nom) ; deux prospects différents n'ont jamais la même photo.
   for (const card of cards) assert.ok(cards.every((c) => c.src !== card.src || c.name === card.name), `photo ${card.src} partagée`);
   assert.ok(new Set(cards.map((c) => c.src)).size >= new Set(cards.map((c) => c.name)).size, 'un visage par prospect');
+  // Les 13 prospects du catalogue en français ont une photo HD de leur persona (The Skeptic, The Busy CEO…).
+  assert.ok(cards.filter((c) => c.src.startsWith('/faces/hd1/')).length >= 13, `photos HD : ${cards.map((c) => c.src).join(' ')}`);
   const srcs = cards.map((c) => c.src);
+  // Photos chargées : pour une photo HD, le navigateur prend dans le srcset le fichier (160 ou 480 px) qui reste net à
+  // cette taille ; naturalWidth vaut alors la taille affichée.
   await page.waitForFunction(() => {
-    const first = [...document.querySelectorAll<HTMLImageElement>('img[src^="/faces/v1/"]')].slice(0, 4);
-    return first.length === 4 && first.every((img) => img.complete && img.naturalWidth === 160);
+    const first = [...document.querySelectorAll<HTMLImageElement>('img[src^="/faces/"]')].slice(0, 4);
+    return first.length === 4 && first.every((img) => img.complete && img.naturalWidth > 0 && /\/faces\/(v1|hd1|hd1-160)\/\d+\.webp$/.test(img.currentSrc));
   });
-  const photo = await page.request.get(`${BASE}${srcs[0]}`);
-  assert.equal(photo.status(), 200);
-  assert.equal(photo.headers()['content-type'], 'image/webp');
-  assert.match(photo.headers()['cache-control'] ?? '', /max-age=31536000, immutable/);
+  for (const src of [srcs.find((s) => s.startsWith('/faces/hd1/'))!, srcs.find((s) => s.startsWith('/faces/hd1/'))!.replace('/hd1/', '/hd1-160/')]) {
+    const photo = await page.request.get(`${BASE}${src}`);
+    assert.equal(photo.status(), 200, src);
+    assert.equal(photo.headers()['content-type'], 'image/webp');
+    assert.match(photo.headers()['cache-control'] ?? '', /max-age=31536000, immutable/);
+  }
   await shot(page, '04-scenarios');
 
   // Un scénario du catalogue ne montre jamais ses informations cachées.
@@ -506,11 +512,18 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   assert.equal(await page.getByLabel('Nom de l\'offre').inputValue(), 'Assistant téléphonique IA', 'offre reprise du profil');
   await page.getByRole('button', { name: 'Créer le scénario' }).click();
   await assert.doesNotReject(page.getByText('Vérifiez les champs signalés.').waitFor());
-  // Photo choisie dans le catalogue, filtrée par genre.
-  await page.getByRole('button', { name: 'Choisir parmi 540 visages' }).click();
+  // Photo choisie dans le catalogue, filtrée par genre, puis par persona : d'abord parmi les autres visages, puis
+  // une photo HD de The Skeptic.
+  await page.getByRole('button', { name: 'Choisir parmi 604 visages' }).click();
   await page.getByLabel('Genre').selectOption('male');
+  await page.getByLabel('Persona').selectOption('mosaic');
   await page.getByRole('button', { name: 'Prendre la photo n° 3', exact: true }).click();
   await assert.doesNotReject(page.getByText('Photo n° 3', { exact: true }).waitFor());
+  await page.getByLabel('Persona').selectOption('skeptic');
+  await assert.doesNotReject(page.getByText('9 visages', { exact: true }).waitFor());
+  await shot(page, '05c-choix-photo-persona');
+  await page.getByRole('button', { name: 'Prendre la photo n° 1017', exact: true }).click();
+  await assert.doesNotReject(page.getByText('Photo n° 1017', { exact: true }).waitFor());
   await page.getByRole('button', { name: 'Fermer le choix' }).click();
   await page.getByLabel('Titre').fill('Relance d\'un garage automobile');
   await page.getByLabel('Résumé en une phrase').fill('Relancer un garagiste après une démo.');
@@ -536,7 +549,9 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.getByRole('button', { name: 'Créer le scénario' }).click();
   await assert.doesNotReject(page.getByText('Scénario créé.').waitFor());
   assert.equal(await page.getByText('Son associé veut un essai gratuit').count(), 1, 'l\'auteur voit ses infos cachées');
-  assert.equal(await page.locator('img[src="/faces/v1/3.webp"]').count(), 1, 'la photo choisie');
+  assert.equal(await page.locator('img[src="/faces/hd1/1017.webp"]').count(), 1, 'la photo choisie');
+  // Persona de la fiche, d'après la personnalité.
+  await assert.doesNotReject(page.getByText('Persona', { exact: true }).waitFor());
   await assert.doesNotReject(page.getByText('Grossier, peut vous insulter').waitFor());
   await assert.doesNotReject(page.getByText('Bavard, raconte sa vie').waitFor());
   assert.equal(await page.getByText(/^poids \d$/).count(), 6, 'pondération par défaut des compétences');
@@ -780,10 +795,10 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   await assert.doesNotReject(page.getByText('Vous avez évoqué une remise.', { exact: false }).waitFor());
   await assert.doesNotReject(page.getByText('Question ouverte').first().waitFor());
   await assert.doesNotReject(page.getByText('Concession', { exact: true }).waitFor());
-  // La photo du prospect au centre de l'appel.
+  // La photo du prospect au centre de l'appel : la photo HD de son persona, en grand.
   await page.waitForFunction(() => {
-    const img = document.querySelector<HTMLImageElement>('img[src^="/faces/v1/"]');
-    return !!img && img.complete && img.naturalWidth === 160 && img.getBoundingClientRect().width >= 100;
+    const img = document.querySelector<HTMLImageElement>('img[src^="/faces/"]');
+    return !!img && img.complete && img.naturalWidth > 0 && /\/faces\/hd1(-160)?\/\d+\.webp$/.test(img.currentSrc) && img.getBoundingClientRect().width >= 100;
   });
   await page.waitForTimeout(400);
   await shot(page, '09b-appel-en-direct');
@@ -942,6 +957,12 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
 
   const overall = page.locator('section[aria-labelledby="report-title"]');
   assert.equal(await overall.getByText(String(report.expectedScore), { exact: true }).count(), 1, 'score global pondéré par le serveur');
+  // Portrait du prospect en tête du rapport : un cercle net de 60 px, jamais étiré en ovale par la rangée.
+  const portrait = await page.locator('article > header img[src^="/faces/"]').evaluate((img: HTMLImageElement) => {
+    const r = img.getBoundingClientRect();
+    return { width: Math.round(r.width), height: Math.round(r.height), round: getComputedStyle(img).borderRadius !== '0px' };
+  });
+  assert.deepEqual(portrait, { width: 60, height: 60, round: true }, 'portrait du prospect dans le rapport');
   await assert.doesNotReject(page.getByText('Décision repoussée').waitFor());
   await assert.doesNotReject(page.getByRole('img', { name: 'Compétences' }).waitFor());
   // Courbe et centile calculés sur les cinq séances précédentes, réellement enregistrées.

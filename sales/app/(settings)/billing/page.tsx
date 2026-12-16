@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { Building2, Check, CreditCard, Gauge, PhoneCall, ReceiptText, Sparkles, Users } from 'lucide-react';
+import { Building2, Check, Clock, CreditCard, Gauge, PhoneCall, ReceiptText, Sparkles, Users } from 'lucide-react';
 import { changeSubscriptionAction, openPortalAction, startCheckoutAction } from '@/app/actions/billing';
+import { PaymentsSoonNotice } from '@/components/billing/payments-soon';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { Badge } from '@/components/ui/badge';
 import { FormAlert } from '@/components/ui/field';
@@ -145,7 +146,13 @@ export default async function BillingPage({ searchParams }: Props) {
       }
       return current;
     }
-    if (!provider) return <div className={muted}>{b.planSoon}</div>;
+    // Même code couleur que les offres de l'accueil : horloge orange, « Paiement bientôt disponible ».
+    if (!provider)
+      return (
+        <div className={cn(pill, 'bg-[#fff5ec] text-[#9a4a17] ring-1 ring-[#f6dcc4]')}>
+          <Clock className="size-4" aria-hidden="true" /> {b.planSoon}
+        </div>
+      );
     if (!canManage) return <div className={muted}>{b.planOwnerOnly}</div>;
     if (plan === 'free') return <div className={muted}>{b.downgradeHint}</div>;
     if (!prices) return <div className={muted}>{b.priceUnavailable}</div>;
@@ -189,6 +196,7 @@ export default async function BillingPage({ searchParams }: Props) {
     >
       <FormAlert tone="success" message={notice} />
       <FormAlert message={error} />
+      {!provider && !credits.unlimited && <PaymentsSoonNotice className="bg-bs-soft" title={b.paymentsSoonTitle} text={b.paymentsSoonApp} />}
 
       <section aria-labelledby="plans-title">
         <h2 id="plans-title" className="sr-only">
@@ -249,7 +257,8 @@ export default async function BillingPage({ searchParams }: Props) {
             <QuoteForm labels={b.quote} defaults={{ company: auth.organization.name, email: auth.user.email }} />
           </div>
         </article>
-        <p className="mt-3 text-[12.5px] text-bs-ink-2">{b.paymentMethods}</p>
+        {/* Moyens de paiement : seulement une fois le paiement ouvert (sinon le bandeau du haut dit qu'il arrive). */}
+        {provider && <p className="mt-3 text-[12.5px] text-bs-ink-2">{b.paymentMethods}</p>}
       </section>
 
       <section aria-labelledby="usage-title" className="grid gap-3">
@@ -349,7 +358,6 @@ export default async function BillingPage({ searchParams }: Props) {
             )}
             {account?.status === 'past_due' && <FormAlert message={b.pastDue} />}
             {credits.unlimited && <p className="text-[14px] leading-relaxed text-bs-ink-2">{format(b.unlimitedHint, { minutes: credits.maxCallMinutes })}</p>}
-            {!provider && !credits.unlimited && <p className="text-[14px] leading-relaxed text-bs-ink-2">{b.notConfigured}</p>}
             {provider && !canManage && <p className="text-[14px] leading-relaxed text-bs-ink-2">{b.notManager}</p>}
           </div>
         </div>

@@ -424,6 +424,12 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.waitForTimeout(500);
   assert.ok((await audienceX()) < audienceStart, 'la bande du public visé défile vers la gauche');
   assert.equal(await page.getByRole('list').filter({ hasText: 'Closers high-ticket' }).count(), 1);
+  // Offres : sans clé Stripe, les visiteurs voient que le paiement en ligne ouvre bientôt (demande d'albino) ;
+  // Starter, Pro et Team le rappellent juste au-dessus de leur bouton, qui mène à l'inscription (compte Free).
+  const pricing = page.locator('#tarifs');
+  await assert.doesNotReject(pricing.getByRole('note').getByText('Paiement en ligne bientôt disponible').waitFor());
+  assert.equal(await pricing.getByText('Paiement bientôt disponible', { exact: true }).count(), 3);
+  assert.equal(await pricing.getByRole('link', { name: 'Commencer', exact: true }).count(), 4);
 
   // Les pages protégées renvoient vers la connexion.
   await page.goto(`${BASE}/dashboard`);
@@ -1117,8 +1123,9 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   await page.getByRole('link', { name: 'Abonnement' }).first().click();
   await page.waitForURL(`${BASE}/billing`);
   await assert.doesNotReject(page.getByText(/^\d+ restantes?$/).first().waitFor());
-  await assert.doesNotReject(page.getByText('Le paiement en ligne ouvre très bientôt.', { exact: false }).waitFor());
+  await assert.doesNotReject(page.getByRole('note').getByText('Paiement en ligne bientôt disponible').waitFor());
   assert.equal(await page.getByRole('button', { name: /Passer|Choisir/ }).count(), 0, 'pas de faux bouton de paiement');
+  assert.equal(await page.getByText('Paiement sécurisé par Stripe', { exact: false }).count(), 0, 'pas de moyens de paiement annoncés avant l’ouverture');
   // Les offres : Pro mise en avant, Enterprise sur devis, prix en dollars même en français.
   await assert.doesNotReject(page.getByText('Recommandé', { exact: true }).waitFor());
   await assert.doesNotReject(page.getByText('$19', { exact: true }).waitFor());

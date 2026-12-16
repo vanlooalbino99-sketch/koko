@@ -1081,7 +1081,9 @@ export const fr = {
       tooMany: 'Plusieurs demandes déjà envoyées : nous revenons vers vous très vite.',
     },
     manage: 'Gérer la facturation',
-    notConfigured: 'Le paiement en ligne ouvre très bientôt. Votre offre gratuite reste active en attendant.',
+    paymentsSoonTitle: 'Paiement en ligne bientôt disponible',
+    paymentsSoonText: 'Créez votre compte Free dès aujourd’hui : vous passerez à Starter, Pro ou Team en quelques clics dès l’ouverture.',
+    paymentsSoonApp: 'Votre offre actuelle reste active en attendant : vous passerez à Starter, Pro ou Team en quelques clics dès l’ouverture.',
     notManager: 'Seul le propriétaire ou un administrateur de l’espace peut changer d’offre.',
     subscriptionTitle: 'Votre abonnement',
     status: {

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { FormAlert } from '@/components/ui/field';
 import { storedFaceId } from '@/lib/avatars/assign';
+import { personaOf } from '@/lib/avatars/personas';
 import { getDb } from '@/lib/server/db';
 import { SKILLS, type DecisionPower, type Family, type Personality } from '@/lib/domain';
 import { format } from '@/lib/i18n';
@@ -64,6 +65,7 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
   if (!detail) notFound();
   const { scenario, content } = detail;
   const face = await storedFaceId(db, scenario.language, content.prospect, content.context, scenario.organizationId);
+  const persona = personaOf(content.prospect.personality);
   const { saved, generated } = await searchParams;
   // Écrit pour la personne (inscription ou bouton « Générer ») : elle peut le retirer, pas le modifier.
   const mine = scenario.generatedFor === auth.user.id;
@@ -235,6 +237,12 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted-foreground">{s.personality}</dt>
               <dd className="text-right">{t.enums.personality[content.prospect.personality as Personality]}</dd>
+              {persona && (
+                <>
+                  <dt className="text-muted-foreground">{s.persona}</dt>
+                  <dd className="text-right">{t.enums.prospectPersona[persona]}</dd>
+                </>
+              )}
               <dt className="text-muted-foreground">{s.decisionPower}</dt>
               <dd className="text-right">{t.enums.decisionPower[content.prospect.decisionPower as DecisionPower]}</dd>
               <dt className="text-muted-foreground">{s.manners}</dt>

@@ -12,7 +12,7 @@ import {
   SKILLS,
   TRAITS,
 } from '../domain.ts';
-import { FACE_COUNT } from '../avatars/faces.ts';
+import { isFaceId } from '../avatars/faces.ts';
 import { LEGACY_AVATAR_COUNT } from '../avatars/legacy.ts';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
@@ -39,9 +39,9 @@ export const ScenarioContentSchema = z.object({
     traits: z.array(z.enum(TRAITS)).max(MAX_TRAITS, 'traits_too_many').optional(),
     // Ce que le vendeur sait avant l'appel (visible par l'apprenant).
     publicProfile: z.string().trim().max(800),
-    // Visage photo choisi parmi ceux du catalogue ; sans lui, le visage propre au prospect, attribué d'après son
-    // prénom et son poste.
-    faceId: z.number().int().min(1).max(FACE_COUNT).optional(),
+    // Visage photo choisi parmi ceux du catalogue (photos HD des personas ou mosaïque) ; sans lui, le visage propre
+    // au prospect, attribué d'après son prénom, son poste et sa personnalité.
+    faceId: z.number().int().refine(isFaceId).optional(),
     // Ancien visage dessiné (avant les photos) : lu dans les anciennes versions pour garder le genre choisi.
     avatarId: z.number().int().min(1).max(LEGACY_AVATAR_COUNT).optional(),
   }),

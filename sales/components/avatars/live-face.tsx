@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { faceUrl } from '@/lib/avatars/faces';
+import { faceSrcSet, faceUrl } from '@/lib/avatars/faces';
 import type { Tone } from '@/lib/voice/emotion';
 import { cn } from '@/lib/utils';
 
@@ -63,7 +63,16 @@ export function LiveFace({
   return (
     <div aria-hidden="true" className={cn('relative rounded-full', className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={faceUrl(face)} alt="" width={168} height={168} decoding="async" className="size-full rounded-full bg-bs-soft object-cover" />
+      <img
+        src={faceUrl(face)}
+        srcSet={faceSrcSet(face)}
+        sizes="168px"
+        alt=""
+        width={168}
+        height={168}
+        decoding="async"
+        className="size-full rounded-full bg-bs-soft object-cover"
+      />
       <span
         ref={ring}
         data-speaking={active && speaking ? '' : undefined}

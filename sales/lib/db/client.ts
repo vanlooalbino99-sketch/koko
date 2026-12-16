@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema.ts';
+import { reserveCatalogFaces } from '../avatars/catalog-faces.ts';
 import { syncCatalog } from '../scenarios/catalog-sync.ts';
 
 // Même type pour Postgres (production) et PGlite (développement local et tests).
@@ -23,13 +24,16 @@ export async function connectPostgres(url: string, max = Number(process.env.DATA
   return { db: drizzle(pool, { schema }), close: () => pool.end() };
 }
 
-// Production : applique les migrations SQL versionnées puis synchronise le catalogue public.
+// Production : applique les migrations SQL versionnées, synchronise le catalogue public et donne leurs photos à ses
+// prospects (voir catalog-faces.ts).
 export async function migratePostgres(url: string) {
   const { db, close } = await connectPostgres(url);
   const { migrate } = await import('drizzle-orm/node-postgres/migrator');
   try {
     await migrate(db as Parameters<typeof migrate>[0], { migrationsFolder: MIGRATIONS_FOLDER });
-    return await syncCatalog(db);
+    const result = await syncCatalog(db);
+    await reserveCatalogFaces(db);
+    return result;
   } finally {
     await close();
   }
@@ -44,6 +48,7 @@ export async function connectPglite(dataDir?: string): Promise<{ db: Db; close: 
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
   await syncCatalog(db);
+  await reserveCatalogFaces(db);
   return { db, close: () => client.close() };
 }
 

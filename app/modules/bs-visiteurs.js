@@ -86,6 +86,19 @@
   }
   function anonNom() { return 'Visiteur anonyme'; }
   function page(p) { return p.title || p.path || '/'; }
+  // Textes dessinés sur la carte (canevas) : le traducteur de la page ne les voit pas.
+  function T(s) { return window.bsLangue && window.bsLangue.t ? window.bsLangue.t(s) : s; }
+  function court(s, max) { s = String(s || ''); return s.length > max ? s.slice(0, max - 1).trim() + '…' : s; }
+  function pluriel(nb, mot) { return n(nb) + ' ' + mot + (nb > 1 ? 's' : ''); }
+  // Lieu le plus précis connu : ville, région, pays (sans répéter la ville quand la région porte le même nom).
+  function lieuPrecis(o) {
+    var parts = [];
+    [o.city, o.region, o.country ? pays(o.country) : ''].forEach(function (x) {
+      x = String(x || '').trim();
+      if (x && !parts.some(function (y) { return y.toLowerCase() === x.toLowerCase() || x.toLowerCase().indexOf(y.toLowerCase() + ' ') === 0; })) parts.push(x);
+    });
+    return parts.length ? parts.join(', ') : 'Lieu inconnu';
+  }
   function periodeLue() { try { var v = +localStorage.getItem(PERIODE_KEY); return v === 7 || v === 30 ? v : 1; } catch (e) { return 1; } }
   // Fond de la carte : globe satellite (par défaut) ou plan.
   function fondLu() { try { return localStorage.getItem(STYLE_KEY) === 'vecteur' ? 'vecteur' : 'satellite'; } catch (e) { return 'satellite'; } }
@@ -189,24 +202,64 @@
     function marqueurs() {
       if (ui.carte === 'periode') {
         return ((ui.ov && ui.ov.cities) || []).filter(function (c) { return c.lat != null && c.lon != null; }).map(function (c) {
-          return { key: 'c:' + c.city + c.country, lon: c.lon, lat: c.lat, n: c.visitors, clients: c.members, name: c.city, sub: n(c.visitors) + ' visiteur' + (c.visitors > 1 ? 's' : '') + (c.members ? ' · ' + c.members + ' compte' + (c.members > 1 ? 's' : '') : ''), ville: c };
+          return { key: 'c:' + c.city + c.country, lon: c.lon, lat: c.lat, n: c.visitors, clients: c.members, name: c.city, lieu: lieuPrecis(c), sub: T(pluriel(c.visitors, 'visiteur')) + (c.members ? ' · ' + T(pluriel(c.members, 'compte')) : ''), ville: c };
         });
       }
       var by = {};
       ((ui.live && ui.live.visitors) || []).forEach(function (v) {
         if (v.lat == null || v.lon == null) return;
-        var k = v.lat.toFixed(2) + ',' + v.lon.toFixed(2);
-        var g = by[k] || (by[k] = { key: 'l:' + k, lon: v.lon, lat: v.lat, n: 0, clients: 0, name: v.city || pays(v.country), items: [] });
+        var k = cleLieu(v);
+        var g = by[k] || (by[k] = { key: k, lon: v.lon, lat: v.lat, n: 0, clients: 0, name: v.city || pays(v.country), lieu: lieuPrecis(v), items: [] });
         g.n++; if (v.user) g.clients++; g.items.push(v);
       });
-      return Object.keys(by).map(function (k) { var g = by[k]; g.sub = g.n + ' en ce moment' + (g.clients ? ' · ' + g.clients + ' identifié' + (g.clients > 1 ? 's' : '') : ''); return g; });
+      return Object.keys(by).map(function (k) {
+        var g = by[k], v = g.items[0];
+        // Une seule personne : qui et sur quelle page ; sinon combien, dont combien de clients identifiés.
+        g.sub = g.n === 1 ? (v.user ? v.user.name : T(anonNom())) + ' · ' + court(page(v), 30) : T(g.n + ' en ce moment') + (g.clients ? ' · ' + T(pluriel(g.clients, 'identifié')) : '');
+        return g;
+      });
+    }
+    function cleLieu(v) { return 'l:' + v.lat.toFixed(2) + ',' + v.lon.toFixed(2); }
+    function couleur(v) { return v.user ? COL.membre : COL.anonyme; }
+    // Étiquette ponctuelle au-dessus du lieu d'une personne : qui, et sur quelle page du SaaS.
+    function pastille(v, nouveau, duree) {
+      if (!map || v.lat == null || v.lon == null) return;
+      map.ping(v.lon, v.lat, couleur(v), (v.user ? v.user.name : T(nouveau ? 'Nouveau visiteur' : anonNom())) + ' · ' + court(page(v), 34), duree);
+    }
+    // Arrivées et changements de page depuis la dernière mise à jour (pas au premier chargement) : 6 au plus.
+    var vus = null;
+    function annoncer(L) {
+      var avant = vus, nb = 0;
+      vus = {};
+      (L.visitors || []).forEach(function (v) { vus[v.id] = v.path || ''; });
+      if (!avant || !map || ui.carte !== 'live') return;
+      (L.visitors || []).forEach(function (v) {
+        if (nb >= 6 || v.lat == null || v.lon == null) return;
+        var nouveau = !(v.id in avant);
+        if (nouveau || avant[v.id] !== (v.path || '')) { pastille(v, nouveau, 5); nb++; }
+      });
+    }
+    // Survol (ou focus) d'une personne de la liste « En ce moment » : son lieu s'allume sur la carte.
+    var survol = null;
+    function montrer(key) {
+      if (key === survol) return;
+      survol = key;
+      if (!map || ui.carte !== 'live') return;
+      if (!key) { map.select(null); return; }
+      var v = ((ui.live && ui.live.visitors) || []).filter(function (x) { return (x.user ? x.user.id : x.id) === key; })[0];
+      if (!v || v.lat == null || v.lon == null) { map.select(null); return; }
+      map.select(cleLieu(v));
+      pastille(v, false, 2.6);
     }
     function showTip(c, mx, my) {
       if (!c) { tip.hidden = true; return; }
       var list = (c.items || []).reduce(function (a, m) { return a.concat(m.items || []); }, []);
       var name = c.items && c.items.length > 1 ? c.items[0].name + ' et ' + (c.items.length - 1) + ' autre' + (c.items.length > 2 ? 's' : '') : (c.items ? c.items[0].name : c.name);
-      var sub = c.items && c.items.length === 1 ? c.items[0].sub : '';
-      tip.innerHTML = '<b>' + esc(name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') +
+      var one = c.items && c.items.length === 1 ? c.items[0] : null;
+      // En direct, la liste dit déjà qui et quelle page : la bulle donne le nombre de personnes du lieu.
+      var sub = !one ? '' : one.items ? T(one.n + ' en ce moment') + (one.clients ? ' · ' + T(pluriel(one.clients, 'identifié')) : '') : one.sub;
+      var ou = c.items && c.items.length === 1 && c.items[0].lieu;
+      tip.innerHTML = '<b>' + esc(name) + '</b>' + (ou ? '<small class="bsv-tipl">' + ic('map-pin', 13) + esc(ou) + '</small>' : '') + (sub ? '<span>' + esc(sub) + '</span>' : '') +
         list.slice(0, 5).map(function (v) { return '<div><i style="background:' + (v.user ? COL.membre : COL.anonyme) + '"></i>' + esc(v.user ? v.user.name : anonNom(v.id)) + ' · ' + esc(page(v)) + '</div>'; }).join('') +
         (list.length > 5 ? '<div class="more">+ ' + (list.length - 5) + ' autres</div>' : '');
       tip.style.left = Math.max(8, Math.min(mx + 14, canvas.clientWidth - 250)) + 'px';
@@ -216,7 +269,7 @@
     function creerCarte() {
       if (map || !window.bsCarteMap) return;
       map = window.bsCarteMap.create(canvas, {
-        markers: marqueurs(), padding: [70, 60, 60, 60], unit: 'visiteurs', style: ui.fond, globe: true,
+        markers: marqueurs(), padding: [70, 60, 60, 60], unit: 'visiteurs', style: ui.fond, globe: true, pins: true,
         onHover: function (c, mx, my) { showTip(c, mx, my); },
         onPick: function (m) {
           if (m.items && m.items.length === 1 && ui.carte === 'live') ouvrir(m.items[0].user ? m.items[0].user.id : m.items[0].id);
@@ -403,6 +456,7 @@
         ui.live = L; ui.err = null;
         rendreStatut(); rendreAlerte(); rendreKpis(); rendreMaintenant();
         if (ui.carte === 'live') majCarte(cadrer || (avant <= 0 && L.total > 0));
+        annoncer(L);
       }).catch(function (e) { ui.err = e; rendreStatut(); rendreAlerte(); if (!ui.live) rendreMaintenant(); });
     }
     function majOverview() {
@@ -451,6 +505,12 @@
     }
     root.addEventListener('click', onClick);
     drawer.addEventListener('click', onClick);
+    // Liste « En ce moment » : survoler ou parcourir au clavier une personne allume son lieu sur la carte.
+    function ligne(e) { var it = e.target && e.target.closest ? e.target.closest('.bsv-nowit') : null; return it ? it.getAttribute('data-key') : null; }
+    root.addEventListener('mouseover', function (e) { montrer(ligne(e)); });
+    root.addEventListener('mouseleave', function () { montrer(null); });
+    root.addEventListener('focusin', function (e) { var k = ligne(e); if (k) montrer(k); });
+    root.addEventListener('focusout', function (e) { var r = e.relatedTarget; if (!r || !r.closest || !r.closest('.bsv-nowit')) montrer(null); });
     function onKey(e) { if (e.key === 'Escape' && ui.sel) fermer(); }
     function onHash() { if (!/^#\/?visiteurs/.test(location.hash)) nettoyer(); }
     document.addEventListener('keydown', onKey);
@@ -464,6 +524,7 @@
     tout();
     creerCarte();
     demarrer();
+    root.bsvRafraichir = function () { return majLive(false); }; // accès depuis la page (tests, captures)
   }
 
   var CSS = [
@@ -520,6 +581,8 @@
     '.bsv-tip div{display:flex;align-items:center;gap:6px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.bsv-tip i{width:7px;height:7px;border-radius:50%;flex:none}',
     '.bsv-tip .more{color:#475569}',
+    '.bsv-tip .bsv-tipl{display:flex;align-items:center;gap:4px;margin:2px 0 1px;font-size:11.5px;font-weight:600;color:#1e293b;white-space:normal}',
+    '.bsv-tipl svg{flex:none;color:#2563eb}',
     '.bsv-card{padding:16px 16px 14px}',
     '.bsv-card h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14.5px;font-weight:700;color:var(--text)}',
     '.bsv-h3s{margin-left:auto;font-size:12px;font-weight:600;color:var(--text-2)}',

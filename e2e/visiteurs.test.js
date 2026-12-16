@@ -14,20 +14,20 @@ const SHOTS = process.env.BS_SHOTS || '';
 const KEY = 'cle-saas-e2e-0123456789abcdefgh';
 let server, base, dir, db, hub, browser, page, saas;
 const asks = [];
+let liveExtra = false; // arrivée d'un visiteur à Lyon et changement de page de Nadia
 
 const now = () => new Date().toISOString();
 const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
 const NADIA = { id: '6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f', name: 'Nadia Kamau', email: 'nadia@kamau-telecom.co.ke', org: 'Kamau Telecom', plan: 'advanced', createdAt: ago(86400 * 3) };
 const NADIA_NAV = 'u:' + NADIA.id + ':desktop:Chrome:macOS';
 function live() {
-  return {
-    at: now(), total: 3, loggedIn: 1,
-    visitors: [
-      { id: NADIA_NAV, user: NADIA, path: '/dashboard', title: 'Tableau de bord', country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', source: 'LinkedIn', sessionStartedAt: ago(260), lastSeenAt: ago(5), sessionPages: 4, sessions: 3, firstSeenAt: ago(86400 * 4), demo: false },
+  const visitors = [
+      { id: NADIA_NAV, user: NADIA, path: liveExtra ? '/scenarios' : '/dashboard', title: liveExtra ? 'Scénarios' : 'Tableau de bord', country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', source: 'LinkedIn', sessionStartedAt: ago(260), lastSeenAt: ago(5), sessionPages: 4, sessions: 3, firstSeenAt: ago(86400 * 4), demo: false },
       { id: 'navAnonParis000000001', user: null, path: '/pricing', title: 'Offres', country: 'FR', region: 'Ile-de-France', city: 'Paris', lat: 48.86, lon: 2.35, device: 'mobile', browser: 'Safari', os: 'iOS', source: 'Google', sessionStartedAt: ago(90), lastSeenAt: ago(8), sessionPages: 2, sessions: 1, firstSeenAt: ago(90), demo: false },
       { id: 'navAnonDakar000000001', user: null, path: '/', title: 'AI Closer Pro', country: 'SN', region: 'Dakar', city: 'Dakar', lat: 14.69, lon: -17.44, device: 'mobile', browser: 'Chrome', os: 'Android', source: 'Facebook', sessionStartedAt: ago(30), lastSeenAt: ago(2), sessionPages: 1, sessions: 1, firstSeenAt: ago(30), demo: false },
-    ],
-  };
+  ];
+  if (liveExtra) visitors.push({ id: 'navAnonLyon0000000001', user: null, path: '/pricing', title: 'Offres', country: 'FR', region: 'Auvergne-Rhône-Alpes', city: 'Lyon', lat: 45.76, lon: 4.84, device: 'desktop', browser: 'Firefox', os: 'Windows', source: 'Google', sessionStartedAt: ago(3), lastSeenAt: ago(1), sessionPages: 1, sessions: 1, firstSeenAt: ago(3), demo: false });
+  return { at: now(), total: visitors.length, loggedIn: 1, visitors };
 }
 function overview(days) {
   return {
@@ -149,6 +149,45 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
     await page.click('[data-act=monde]');
     await page.waitForFunction(() => document.querySelector('.bsv-canvas').getAttribute('data-vue') === 'globe');
   } else assert.equal(await vue(), 'carte');
+
+  // Repères précis (comme la carte des clients) : une personne = petit repère (anneau et point central, sans nombre),
+  // avec le nom du lieu et une ligne de détail (qui, sur quelle page) ; bulle d'aide : ville, région, pays.
+  const etat = () => page.evaluate(() => document.querySelector('.bsv-canvas').bsCarte.etat());
+  await page.waitForFunction(() => document.querySelector('.bsv-canvas').bsCarte.etat().etiquettes.length >= 3);
+  const e = await etat();
+  for (const k of ['l:-1.29,36.82', 'l:48.86,2.35', 'l:14.69,-17.44']) {
+    const l = e.lieux.find((x) => x.key === k);
+    assert.ok(l && l.n === 1 && l.groupe === 1 && l.r < 10, 'repère précis ' + k + ' ' + JSON.stringify(e.lieux));
+  }
+  const detail = Object.fromEntries(e.etiquettes.map((x) => [x.nom, x.detail]));
+  assert.equal(detail.Nairobi, 'Nadia Kamau · Tableau de bord');
+  assert.equal(detail.Paris, 'Visiteur anonyme · Offres');
+  assert.equal(detail.Dakar, 'Visiteur anonyme · AI Closer Pro');
+  // Bulle d'aide du repère de Nairobi. Le globe peut encore finir son vol (images lentes sans carte graphique) :
+  // on relit la position du repère avant chaque essai.
+  const box = await page.locator('.bsv-canvas').boundingBox();
+  let bulle = false;
+  for (let i = 0; i < 40 && !bulle; i++) {
+    const l = (await etat()).lieux.find((x) => x.key === 'l:-1.29,36.82');
+    await page.mouse.move(box.x + l.x + (i % 2), box.y + l.y);
+    bulle = await page.waitForSelector('.bsv-tip:not([hidden])', { timeout: 400 }).then(() => true, () => false);
+  }
+  assert.ok(bulle, 'bulle d’aide sur le repère de Nairobi');
+  assert.match(await page.textContent('.bsv-tip'), /Nairobi, Kenya/);
+  await page.mouse.move(box.x + 6, box.y + box.height - 6);
+  // Survoler une personne de la liste allume son lieu : « Visiteur anonyme · Offres » au-dessus de Paris.
+  await page.hover('.bsv-nowit[data-key="navAnonParis000000001"]');
+  await page.waitForFunction(() => document.querySelector('.bsv-canvas').bsCarte.etat().pings.some((p) => p.texte === 'Visiteur anonyme · Offres' && p.lon === 2.35 && p.lat === 48.86));
+  await page.mouse.move(box.x + 6, box.y + box.height - 6);
+  // En direct : une arrivée et un changement de page s'affichent au-dessus du lieu, comme une activité de la carte.
+  liveExtra = true;
+  await page.waitForTimeout(4200); // le serveur du CRM garde la réponse du SaaS 4 secondes
+  await page.evaluate(() => document.querySelector('[data-bsv]').bsvRafraichir());
+  await page.waitForFunction(() => {
+    const p = document.querySelector('.bsv-canvas').bsCarte.etat().pings;
+    return p.some((x) => x.texte === 'Nouveau visiteur · Offres' && x.lon === 4.84 && x.lat === 45.76) && p.some((x) => x.texte === 'Nadia Kamau · Scénarios' && x.lon === 36.82);
+  }, null, { timeout: 15000 });
+  liveExtra = false;
 
   // Période : 7 jours.
   await page.click('[data-per="7"]');

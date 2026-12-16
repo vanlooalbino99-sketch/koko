@@ -6,6 +6,7 @@ import { getAuthContext, SESSION_DAYS, type AuthContext } from '@/lib/auth/servi
 import { getDb as getMainDb } from '@/lib/db/client';
 import { DEMO_COOKIE, demoSpace, demoSpaceEnabled } from '@/lib/demo/space';
 import { echo, safeNext, type FormState } from '@/lib/forms';
+import { locateIp } from '@/lib/analytics/geo';
 import { getDictionary, LOCALE_COOKIE, resolveLocale } from '@/lib/i18n';
 import { getProfile } from '@/lib/profile/service';
 import { getDb } from '@/lib/server/db';
@@ -81,11 +82,13 @@ export async function requireOnboarded() {
 export const getI18n = cache(async () => {
   const auth = await getAuth();
   const jar = await cookies();
-  const locale = resolveLocale({
-    user: auth?.user.locale,
-    cookie: jar.get(LOCALE_COOKIE)?.value,
-    acceptLanguage: (await headers()).get('accept-language'),
-  });
+  const h = await headers();
+  const user = auth?.user.locale;
+  const cookie = jar.get(LOCALE_COOKIE)?.value;
+  // Pays du visiteur, cherché seulement si ni le compte ni un choix manuel ne fixent la langue. L'adresse IP sert
+  // à cette recherche (base DB-IP locale) et n'est jamais enregistrée.
+  const country = user || cookie ? null : locateIp(await clientIp(), h.get('cf-ipcountry')).country;
+  const locale = resolveLocale({ user, cookie, country, acceptLanguage: h.get('accept-language') });
   return { locale, t: getDictionary(locale) };
 });
 

@@ -23,6 +23,7 @@ import {
   type WebhookEvent,
 } from '../lib/billing/stripe.ts';
 import { PAID_PLANS, type Currency, type PaidPlan } from '../lib/billing/plans.ts';
+import { paymentsOpen } from '../lib/billing/status.ts';
 import { syncUnlimited } from '../lib/billing/unlimited.ts';
 import type { Db } from '../lib/db/client.ts';
 import { auditLog, billingAccounts, organizations, simulations } from '../lib/db/schema.ts';
@@ -470,4 +471,19 @@ test('vrai client Stripe : la signature du webhook est vérifiée sur le corps b
     secret: 'whsec_autre',
   });
   assert.throws(() => provider.parseWebhook(payload, other), WebhookSignatureError);
+});
+
+test('paiement en ligne : « bientôt disponible » tant que la clé Stripe manque, ouvert dès qu’elle est posée', () => {
+  const saved = process.env.STRIPE_SECRET_KEY;
+  try {
+    delete process.env.STRIPE_SECRET_KEY;
+    assert.equal(paymentsOpen(), false);
+    process.env.STRIPE_SECRET_KEY = '   ';
+    assert.equal(paymentsOpen(), false, 'une clé vide ne compte pas');
+    process.env.STRIPE_SECRET_KEY = 'sk_test_123';
+    assert.equal(paymentsOpen(), true);
+  } finally {
+    if (saved === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = saved;
+  }
 });

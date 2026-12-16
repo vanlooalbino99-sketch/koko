@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Building2, Check } from 'lucide-react';
+import { PaymentsSoonNotice, PaymentsSoonStrip } from '@/components/billing/payments-soon';
 import { planFeatureList } from '@/lib/billing/display';
 import { DEFAULT_PRICES, PAID_PLANS, RECOMMENDED_PLAN, currencyFor, perSeat, type Plan } from '@/lib/billing/plans';
 import type { Locale } from '@/lib/domain';
@@ -7,10 +8,13 @@ import type { Dictionary } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 // Offres de l'accueil, en dollars : Free, Starter, Pro, Team (par utilisateur) et Enterprise sur devis. Noms,
-// montants et limites viennent de lib/billing/plans (jamais recopiés ici).
-export function Pricing({ t, locale, href }: { t: Dictionary; locale: Locale; href: string }) {
+// montants et limites viennent de lib/billing/plans (jamais recopiés ici). Tant que le paiement en ligne n'est pas
+// ouvert (pas de clé Stripe, lib/billing/status), un bandeau au-dessus des offres et une bande sur chaque offre
+// payante le disent ; leur bouton mène à l'inscription (compte Free) ou, connecté, à la page Abonnement.
+export function Pricing({ t, locale, signedIn, paymentsOpen }: { t: Dictionary; locale: Locale; signedIn: boolean; paymentsOpen: boolean }) {
   const b = t.billing;
   const l = t.landing;
+  const href = signedIn ? '/billing' : '/signup';
   const currency = currencyFor(locale);
   const money = (cents: number) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase(), maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
@@ -34,11 +38,19 @@ export function Pricing({ t, locale, href }: { t: Dictionary; locale: Locale; hr
           </h2>
           <p className="mx-auto mt-4 max-w-[600px] text-[17px] leading-relaxed text-bs-ink-2">{l.pricingSubtitle}</p>
         </div>
+        {!paymentsOpen && (
+          <PaymentsSoonNotice
+            className="mx-auto mt-10 max-w-[720px]"
+            title={b.paymentsSoonTitle}
+            text={signedIn ? b.paymentsSoonApp : b.paymentsSoonText}
+          />
+        )}
         {/* 5 cartes sur une ligne en grand écran ; 3 puis 2 centrées sur un portable ; 2 par ligne sur tablette. */}
-        <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-6 2xl:grid-cols-5">
+        <div className={cn('grid gap-5 md:grid-cols-2 lg:grid-cols-6 2xl:grid-cols-5', paymentsOpen ? 'mt-14' : 'mt-10')}>
           {plans.map((plan) => {
             const recommended = plan === RECOMMENDED_PLAN;
             const features = planFeatureList(plan, t);
+            const soon = !paymentsOpen && plan !== 'free';
             return (
               <div
                 key={plan}
@@ -67,7 +79,8 @@ export function Pricing({ t, locale, href }: { t: Dictionary; locale: Locale; hr
                     </li>
                   ))}
                 </ul>
-                <Link href={href} className={cn('bs-btn mt-8 w-full', recommended ? 'bs-btn-primary' : 'bs-btn-secondary')}>
+                {soon && <PaymentsSoonStrip label={b.planSoon} className="-mx-7 mt-7" />}
+                <Link href={href} className={cn('bs-btn w-full', soon ? 'mt-5' : 'mt-8', recommended ? 'bs-btn-primary' : 'bs-btn-secondary')}>
                   {l.pricingCta}
                 </Link>
               </div>

@@ -1071,7 +1071,9 @@ export const en: Dictionary = {
       tooMany: 'Several requests already sent: we will get back to you shortly.',
     },
     manage: 'Manage billing',
-    notConfigured: 'Online payment opens very soon. Your free plan stays active meanwhile.',
+    paymentsSoonTitle: 'Online payment opening soon',
+    paymentsSoonText: 'Create your Free account today: you’ll switch to Starter, Pro or Team in a few clicks as soon as it opens.',
+    paymentsSoonApp: 'Your current plan stays active meanwhile: you’ll switch to Starter, Pro or Team in a few clicks as soon as it opens.',
     notManager: 'Only the workspace owner or an admin can change the plan.',
     subscriptionTitle: 'Your subscription',
     status: {

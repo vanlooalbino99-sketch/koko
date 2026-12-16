@@ -106,11 +106,11 @@ const terms: LegalDocument = {
     },
     {
       id: 'plans',
-      heading: '4. Free trial, plans and payment',
+      heading: '4. Free plan, paid plans and payment',
       blocks: [
-        'The free trial includes a limited number of short calls, once per person. Paid plans (Standard, Advanced and Premium) are monthly subscriptions that include a number of training minutes per calendar month, as described on the pricing section of the website at the time you subscribe. Unused minutes do not roll over.',
+        'The Free plan includes a small number of short training calls per calendar month. Paid plans (Starter, Pro and Team) are monthly subscriptions, as described on the pricing section of the website at the time you subscribe: Starter includes a set number of calls per calendar month; Pro and Team include unlimited calls within a fair-use limit of call minutes per month; Team is billed per user. Enterprise plans are agreed by quote. Unused calls and minutes do not roll over.',
         'Payments are processed by Stripe. Subscriptions renew automatically each month until cancelled. You can cancel at any time from the Billing page; cancellation takes effect at the end of the current billing period and you keep access until then. Except where the law requires otherwise, payments already made are not refunded.',
-        'We may change our prices. Any new price applies from your next billing period, and we will inform you in advance by email or in the application. Prices are shown with the currency of your account; taxes may apply depending on your location.',
+        'We may change our prices. Any new price applies from your next billing period, and we will inform you in advance by email or in the application. Prices are shown in US dollars; taxes may apply depending on your location.',
         'Consumers in the European Union or the United Kingdom have a 14-day right of withdrawal for online contracts. By starting a paid training call during that period, you ask us to begin the Service immediately and acknowledge that you lose your right of withdrawal once the Service has been fully performed; otherwise you may be charged in proportion to what has been used.',
       ],
     },

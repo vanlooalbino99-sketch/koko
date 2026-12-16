@@ -280,7 +280,7 @@ const privacy: LegalDocument = {
             head: ['Provider', 'Role', 'Location'],
             rows: [
               ['Render Services, Inc.', 'Application hosting, including our internal customer relationship tool', 'Frankfurt, Germany; Oregon, USA for the internal tool (company based in the USA)'],
-              ['Supabase, Inc.', 'Database hosting', 'Cloud region chosen for the project (company based in the USA)'],
+              ['Supabase, Inc.', 'Database hosting and storage of call recordings', 'Cloud region chosen for the project (company based in the USA)'],
               ['ElevenLabs (Eleven Labs, Inc.)', 'Real-time voice of the AI prospects, call recording and transcription', 'USA and EU'],
               ['Anthropic, PBC', 'AI analysis of calls and scenario writing', 'USA'],
               ['Stripe, Inc. and its affiliates', 'Payments, subscriptions and invoices', 'USA and EU'],
@@ -304,7 +304,7 @@ const privacy: LegalDocument = {
         {
           ul: [
             'Account, profile and training data: as long as your account is open, then deleted within 30 days after you close it, except where we must keep it longer.',
-            'Call recordings held by our voice provider: as long as needed to let you replay your calls, and deleted with your account.',
+            'Call recordings: a copy is kept in our storage so you can replay every call from your history, as long as your account is open, and deleted with your account; the copy held by our voice provider is kept no longer than needed.',
             'Billing records: for the period required by tax and accounting law (generally up to 10 years).',
             'Security logs: up to 12 months.',
             'Visit data: 13 months, then deleted automatically; the history linked to your account is deleted as soon as you withdraw your consent, and with your account if you close it.',

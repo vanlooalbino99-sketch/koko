@@ -7,6 +7,7 @@ import type { Family } from '@/lib/domain';
 import { format, formatDate } from '@/lib/i18n';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { listSimulationsPage } from '@/lib/simulations/service';
+import { scheduleRecordingArchive } from '@/lib/server/recordings';
 import { StatusBadge, duration } from './status';
 import { LevelBadge } from '@/components/report/level';
 
@@ -22,7 +23,10 @@ export default async function SimulationsPage({ searchParams }: Props) {
   const { t, locale } = await getI18n();
   const h = t.history;
   const requested = Number.parseInt((await searchParams).page ?? '1', 10);
-  const { rows, total, page, pages, pageSize } = await listSimulationsPage(await getDb(), auth, requested);
+  const db = await getDb();
+  const { rows, total, page, pages, pageSize } = await listSimulationsPage(db, auth, requested);
+  // Rattrape la copie de l'audio des derniers appels (y compris ceux d'avant le stockage durable).
+  await scheduleRecordingArchive(db, auth.user.id);
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const href = (n: number) => (n <= 1 ? '/simulations' : `/simulations?page=${n}`);

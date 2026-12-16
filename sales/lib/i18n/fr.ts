@@ -740,6 +740,13 @@ export const fr = {
     callBlockedLink: "Écouter l'appel de démonstration",
   },
   history: {
+    countOne: '1 appel enregistré',
+    countMany: '{n} appels enregistrés',
+    pageOf: 'Page {page} sur {pages}',
+    shown: 'Appels {from} à {to} sur {total}',
+    previous: 'Plus récents',
+    next: 'Plus anciens',
+    pagination: 'Pages de l’historique',
     title: 'Historique',
     subtitle: 'Vos appels d’entraînement et leurs transcriptions.',
     empty: "Vous n'avez pas encore passé d'appel.",

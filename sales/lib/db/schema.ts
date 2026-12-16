@@ -277,6 +277,11 @@ export const simulations = pgTable(
     recalledCalls: integer('recalled_calls').notNull().default(0),
     // Le vendeur a choisi de repartir de zéro : le prospect oublie les appels plus anciens que celui-ci.
     freshStart: boolean('fresh_start').notNull().default(false),
+    // Copie durable de l'enregistrement audio chez nous (Supabase Storage) : chemin dans le seau, null tant qu'elle
+    // n'est pas faite. Les essais ratés (audio pas encore prêt chez le fournisseur) sont comptés et espacés.
+    recordingPath: text('recording_path'),
+    recordingAttempts: integer('recording_attempts').notNull().default(0),
+    recordingTriedAt: timestamp('recording_tried_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

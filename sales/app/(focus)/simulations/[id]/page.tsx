@@ -64,6 +64,7 @@ import { format, formatDate, type Dictionary } from '@/lib/i18n';
 import { annotate, speechReport, TALK_TARGET } from '@/lib/live/speech';
 import { cardProspects, listScenariosByIds } from '@/lib/scenarios/service';
 import { scheduleAnalysis } from '@/lib/server/analysis';
+import { scheduleRecordingArchive } from '@/lib/server/recordings';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { getSimulation, listSimulations, syncSimulation } from '@/lib/simulations/service';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
@@ -213,6 +214,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
     sim = (await getSimulation(db, auth, id))!;
   }
   if (sim.status === 'completed') await scheduleAnalysis(sim.id);
+  if (sim.status === 'completed' && !sim.recordingPath) await scheduleRecordingArchive(db, auth.user.id);
   const analysis = sim.status === 'completed' ? await getAnalysis(db, sim.id) : null;
   const result = analysis?.status === 'completed' ? (analysis.result as AnalysisResult) : null;
   const analyzerReady = analyzerFromEnv() !== null;

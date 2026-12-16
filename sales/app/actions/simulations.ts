@@ -17,6 +17,7 @@ import {
   type StartResult,
 } from '@/lib/simulations/service';
 import { scheduleAnalysis } from '@/lib/server/analysis';
+import { scheduleRecordingArchive } from '@/lib/server/recordings';
 import { isDemo, refuseInDemo, requireAuth } from '@/lib/server/context';
 import { allow } from '@/lib/server/limits';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
@@ -85,6 +86,7 @@ export async function refreshSimulationAction(simulationId: string): Promise<{ s
   const provider = (await isDemo()) ? null : voiceProviderFromEnv();
   const synced = provider ? await syncSimulation(db, provider, sim) : sim;
   if (synced.status === 'completed') await scheduleAnalysis(synced.id);
+  if (synced.status === 'completed' && !synced.recordingPath) await scheduleRecordingArchive(db, auth.user.id);
   const analysis = await getAnalysis(db, synced.id);
   return { status: synced.status, analysis: analysis?.status ?? null };
 }

@@ -496,7 +496,19 @@ export async function getSimulation(db: Db, auth: AuthContext, id: string): Prom
   };
 }
 
-export async function listSimulations(db: Db, auth: AuthContext, limit = 50) {
+export const HISTORY_PAGE_SIZE = 25;
+
+// Historique complet, page par page (aucun appel n'est jamais masqué : tous restent consultables).
+export async function listSimulationsPage(db: Db, auth: AuthContext, page: number, pageSize = HISTORY_PAGE_SIZE) {
+  const mine = and(eq(simulations.userId, auth.user.id), eq(simulations.organizationId, auth.organization.id));
+  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(simulations).where(mine);
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const current = Number.isInteger(page) ? Math.min(Math.max(page, 1), pages) : 1;
+  const rows = await listSimulations(db, auth, pageSize, (current - 1) * pageSize);
+  return { rows, total, page: current, pages, pageSize };
+}
+
+export async function listSimulations(db: Db, auth: AuthContext, limit = 50, offset = 0) {
   return db
     .select({
       id: simulations.id,
@@ -511,6 +523,7 @@ export async function listSimulations(db: Db, auth: AuthContext, limit = 50) {
     .innerJoin(scenarioVersions, eq(scenarioVersions.id, simulations.scenarioVersionId))
     .innerJoin(scenarios, eq(scenarios.id, scenarioVersions.scenarioId))
     .where(and(eq(simulations.userId, auth.user.id), eq(simulations.organizationId, auth.organization.id)))
-    .orderBy(desc(simulations.createdAt))
-    .limit(limit);
+    .orderBy(desc(simulations.createdAt), desc(simulations.id))
+    .limit(limit)
+    .offset(offset);
 }

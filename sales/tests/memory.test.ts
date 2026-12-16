@@ -10,7 +10,7 @@ import { getPlayableVersion, listScenarios } from '../lib/scenarios/service.ts';
 import { memoryText, recalledCalls, vividness, whenLabel, type RecalledCall } from '../lib/simulations/memory.ts';
 import { startSimulation } from '../lib/simulations/service.ts';
 import { agentPayload, FIRST_CALL_MEMORY, MEMORY_VARIABLE, prospectPrompt } from '../lib/voice/agent-config.ts';
-import { DEFAULT_MOMENT, MOMENT_VARIABLE, openingLines } from '../lib/voice/opening.ts';
+import { DEFAULT_MOMENT, MOMENT_VARIABLE, openingLine, openingLines } from '../lib/voice/opening.ts';
 import type { AgentPayload, ProviderConversation, VoiceProvider } from '../lib/voice/provider.ts';
 import { newUser, testDb } from './helpers.ts';
 
@@ -269,7 +269,13 @@ test('début d’appel : la phrase du prospect et le moment où il décroche cha
   assert.equal(new Set(starts.map((s) => s.line)).size, 4, JSON.stringify(starts));
   assert.equal(new Set(starts.map((s) => s.moment)).size, 4, JSON.stringify(starts));
   assert.ok(provider.agents.length <= 1);
-  // Un autre vendeur ne suit pas le même ordre.
+  // Chaque vendeur suit l'ordre tiré de son propre identifiant. Les deux suites ne sont pas comparées entre elles : avec
+  // cinq phrases, deux vendeurs ont une chance sur 120 d'avoir les mêmes quatre premières (c'est ce qui faisait échouer
+  // ce test au hasard). Que deux graines donnent deux ordres différents est vérifié sur des graines fixes dans
+  // opening.test.ts.
+  const order = (userId: string) =>
+    Array.from({ length: 4 }, (_, n) => openingLine(meta, playable.content, `${userId}:${playable.scenario.id}`, n));
+  assert.deepEqual(starts.map((s) => s.line), order(auth.user.id));
   const other = await newUser(db, 'Décroche bis');
   await db.update(organizations).set({ unlimited: true }).where(eq(organizations.id, other.auth.organization.id));
   const theirs: string[] = [];
@@ -279,5 +285,5 @@ test('début d’appel : la phrase du prospect et le moment où il décroche cha
     theirs.push(res.firstMessage);
     await db.update(simulations).set({ status: 'completed', endedAt: new Date() }).where(eq(simulations.id, res.simulationId));
   }
-  assert.notDeepEqual(theirs, starts.map((s) => s.line));
+  assert.deepEqual(theirs, order(other.auth.user.id));
 });

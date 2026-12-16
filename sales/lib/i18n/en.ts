@@ -730,6 +730,13 @@ export const en: Dictionary = {
     callBlockedLink: 'Listen to the demo call',
   },
   history: {
+    countOne: '1 call saved',
+    countMany: '{n} calls saved',
+    pageOf: 'Page {page} of {pages}',
+    shown: 'Calls {from} to {to} of {total}',
+    previous: 'Newer',
+    next: 'Older',
+    pagination: 'History pages',
     title: 'History',
     subtitle: 'Your practice calls and their transcripts.',
     empty: "You haven't made a call yet.",

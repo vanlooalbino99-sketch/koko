@@ -18,6 +18,8 @@ import {
   ensureVoiceAgent,
   finishSimulation,
   getSimulation,
+  HISTORY_PAGE_SIZE,
+  listSimulationsPage,
   markSimulationConnected,
   DRILL_MAX_SECONDS,
   MAX_MARKERS,
@@ -727,4 +729,33 @@ test('prospect vocal : langage du poli à l\'insultant, comportements humains, a
   });
   assert.match(analysis, /manners rude, swears and insults the seller on purpose/);
   assert.match(analysis, /Prospect habits played on purpose: talkative, drifts off topic/);
+});
+
+test('historique : chaque appel est gardé et consultable page par page, sans limite à 50', async () => {
+  const { auth } = await newUser(db, 'Hugo');
+  const scenario = await firstCatalogScenario(auth);
+  const first = await startSimulation(db, provider, auth, scenario.id);
+  assert.ok(first.ok);
+  const [stored] = await db.select().from(simulations).where(eq(simulations.id, first.simulationId));
+  const base = Date.parse('2026-01-01T00:00:00Z');
+  await db.insert(simulations).values(
+    Array.from({ length: 59 }, (_, i) => ({
+      organizationId: stored.organizationId,
+      userId: stored.userId,
+      scenarioVersionId: stored.scenarioVersionId,
+      status: i % 3 === 0 ? 'failed' : 'completed',
+      createdAt: new Date(base + i * 60_000),
+    })),
+  );
+  const p1 = await listSimulationsPage(db, auth, 1);
+  assert.equal(p1.total, 60);
+  assert.equal(p1.pages, Math.ceil(60 / HISTORY_PAGE_SIZE));
+  assert.equal(p1.rows[0].id, first.simulationId, 'le plus récent en tête');
+  const seen = new Set<string>();
+  for (let n = 1; n <= p1.pages; n++) for (const row of (await listSimulationsPage(db, auth, n)).rows) seen.add(row.id);
+  assert.equal(seen.size, 60, 'aucun appel en double ni oublié entre les pages');
+  assert.equal((await listSimulationsPage(db, auth, 999)).page, p1.pages, 'page trop loin : dernière page');
+  assert.equal((await listSimulationsPage(db, auth, Number.NaN)).page, 1);
+  const other = await newUser(db, 'Ines');
+  assert.equal((await listSimulationsPage(db, other.auth, 1)).total, 0, 'un autre compte ne voit rien');
 });

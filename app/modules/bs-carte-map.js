@@ -12,6 +12,9 @@
  *   Imagery, sans clé), ou Google Maps (satellite + plan) si le serveur fournit une clé GOOGLE_MAPS_KEY.
  * - Option globe (mode réaliste) : dézoomée, la carte devient un globe satellite vu de l'espace (bs-carte-globe, WebGL),
  *   qu'on fait tourner au doigt ; en zoomant, le globe se déplie en carte plate détaillée, sans saut.
+ * - Option repères (pins) : un lieu où il n'y a qu'une personne est marqué d'un petit repère précis (anneau et point
+ *   central) ; chaque lieu affiché porte son nom et sa ligne de détail. Étiquettes ponctuelles (ping) au-dessus
+ *   d'un lieu : « Note · Square Habitat », « Nouveau visiteur · Offres »…
  * Rendu en canevas 2D, sans bibliothèque ; le fond est mis en cache et redessiné seulement quand la vue change.
  * « Réduire les animations » coupe les effets (la carte reste manipulable).
  */
@@ -28,6 +31,7 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function merc(lon, lat) { lat = clamp(lat, -85, 85); return [lon * DEG, Math.log(Math.tan(Math.PI / 4 + lat * DEG / 2))]; }
   function latOf(Y) { return (2 * Math.atan(Math.exp(Y)) - Math.PI / 2) / DEG; }
+  function T(s) { return window.bsLangue && window.bsLangue.t ? window.bsLangue.t(s) : s; }
   function hexRgb(h) { var m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [96, 165, 250]; var v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + clamp(a, 0, 1).toFixed(3) + ')'; }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -162,7 +166,7 @@
 
   // ------------------------------------------------------------------ carte
   function create(canvas, o) {
-    o = Object.assign({ markers: [], hub: null, onHover: null, onPick: null, padding: [104, 84, 76, 64], minK: 0, maxK: 160000, style: 'vecteur', google: null, globe: false }, o || {});
+    o = Object.assign({ markers: [], hub: null, onHover: null, onPick: null, padding: [104, 84, 76, 64], minK: 0, maxK: 160000, style: 'vecteur', google: null, globe: false, pins: false }, o || {});
     var SAT_MAXK = 256 * Math.pow(2, 19.6) / TAU; // environ le niveau 19,5 de Google Maps (une rue, un bâtiment)
     var style = o.style === 'satellite' ? 'satellite' : 'vecteur', src = SOURCES.esri;
     function maxK() { return style === 'satellite' ? SAT_MAXK : o.maxK; }
@@ -172,7 +176,7 @@
     var fly = null, vX = 0, vY = 0, baseKey = '', pal = palette(), hover = null, sel = null;
     function palette() { return style === 'satellite' ? PAL.sat : PAL[scheme()]; }
     function useGoogle() { if (o.google && style === 'satellite') googleSource(o.google, function (s) { src = s; if (style === 'satellite') { baseKey = ''; kick(); } }); }
-    var markers = [], hub = null, pings = [], drawn = [], pending = null;
+    var markers = [], hub = null, pings = [], drawn = [], placed = [], pending = null;
     var lay = layers();
 
     function size() {
@@ -478,13 +482,17 @@
 
     // ---- regroupement des bulles et étiquettes
     function radius(w) { var z = clamp(Math.log(k / 2000) / Math.log(40), 0, 1); return (6 + 15 * w) * (0.85 + 0.35 * z); }
+    // Option repères : une seule personne = petit repère (anneau et point central, moins de 10 px) ; plusieurs = bulle
+    // numérotée, assez grande pour lire le nombre.
+    function pinR() { var z = clamp(Math.log(k / 2000) / Math.log(40), 0, 1); return 8 + 1.5 * z; }
+    function markR(m) { return !o.pins ? radius(m.w) : (m.n || 1) > 1 ? Math.max(11, radius(m.w)) : pinR(); }
     function clusters() {
       var list = markers.filter(function (m) { return !m.hub; }).slice().sort(function (a, b) { return (b.n || 1) - (a.n || 1); });
       var out = [];
       list.forEach(function (m) {
         var p = pt(m.X, m.Y);
         if (p[2] <= 0.01) return; // face cachée du globe
-        var px = p[0], py = p[1], r = radius(m.w);
+        var px = p[0], py = p[1], r = markR(m);
         for (var i = 0; i < out.length; i++) {
           var c = out[i];
           if (Math.hypot(c.x - px, c.y - py) < c.r + r + 8) { c.items.push(m); c.n += m.n || 1; c.clients += m.clients || 0; return; }
@@ -492,7 +500,10 @@
         out.push({ x: px, y: py, r: r, items: [m], n: m.n || 1, clients: m.clients || 0, m: m, a: vis(p[2]) });
       });
       var maxN = out.reduce(function (s, c) { return Math.max(s, c.n); }, 1);
-      out.forEach(function (c) { if (c.items.length > 1) c.r = Math.min(34, radius(Math.sqrt(c.n / maxN)) + 3); });
+      out.forEach(function (c) {
+        if (c.items.length > 1) c.r = Math.min(34, Math.max(o.pins ? 12 : 0, radius(Math.sqrt(c.n / maxN)) + 3));
+        c.pin = o.pins && c.items.length === 1 && (c.m.n || 1) === 1; // repère : point central, jamais de nombre
+      });
       return out;
     }
     function label(c, txt, sub, px, py, rects, self) {
@@ -539,7 +550,7 @@
       if (share < 1) { x.strokeStyle = pr; x.beginPath(); x.arc(px, py, rr, a0 + share * TAU, a0 + TAU); x.stroke(); }
       if (share > 0) { x.strokeStyle = cl; x.beginPath(); x.arc(px, py, rr, a0, a0 + share * TAU); x.stroke(); }
       if (hover === c.key) { x.strokeStyle = pal.text; x.lineWidth = 1.5; x.beginPath(); x.arc(px, py, r + 1.5, 0, TAU); x.stroke(); }
-      if (r >= 10) {
+      if (r >= 10 && !c.pin) {
         x.fillStyle = pal.text; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.font = '800 ' + Math.round(clamp(r * 0.62, 10, 15)) + 'px Inter,system-ui,sans-serif';
         x.fillText(String(c.n), px, py + 0.5); x.textAlign = 'left';
@@ -579,15 +590,16 @@
     function drawPings(dt) {
       pings = pings.filter(function (p) {
         p.age += dt; if (p.age > p.life) return false;
-        var q = pt(p.X, p.Y), px = q[0], py = q[1], t = p.age / p.life, c = hexRgb(p.color);
+        var q = pt(p.X, p.Y), px = q[0], py = q[1], t = p.age / p.life, c = hexRgb(p.color), still = reduced();
         if (q[2] <= 0 || px < -60 || px > W + 60 || py < -60 || py > H + 60) return true;
-        for (var i = 0; i < 2; i++) {
+        if (still) { x.strokeStyle = rgba(c, 0.85); x.lineWidth = 2; x.beginPath(); x.arc(px, py, 15, 0, TAU); x.stroke(); }
+        else for (var i = 0; i < 2; i++) {
           var tt = (t * 1.6 + i * 0.35) % 1;
           x.strokeStyle = rgba(c, (1 - tt) * 0.8); x.lineWidth = 2; x.beginPath(); x.arc(px, py, 6 + tt * 38, 0, TAU); x.stroke();
         }
         if (p.text && p.age < p.life - 0.6) {
           x.font = '700 12px Inter,system-ui,sans-serif'; var w = x.measureText(p.text).width + 18, bx2 = clamp(px - w / 2, 8, W - w - 8), by = py - 46;
-          x.globalAlpha = clamp(Math.min(p.age * 3, (p.life - 0.6 - p.age) * 3), 0, 1);
+          x.globalAlpha = still ? 1 : clamp(Math.min(p.age * 3, (p.life - 0.6 - p.age) * 3), 0, 1);
           x.fillStyle = pal.disc; x.strokeStyle = rgba(c, 0.7); x.lineWidth = 1;
           rr(bx2, by, w, 24, 12); x.fill(); x.stroke();
           x.fillStyle = pal.text; x.textBaseline = 'middle'; x.fillText(p.text, bx2 + 9, by + 12.5);
@@ -645,11 +657,12 @@
       // Étiquettes : les plus grosses villes d'abord, sans chevaucher une bulle ni une autre étiquette.
       var rects = list.map(function (c) { return { id: c.key, x: c.x - c.r - 2, y: c.y - c.r - 2, w: 2 * c.r + 4, h: 2 * c.r + 4 }; });
       if (hub) { var hp = pt(hub.X, hub.Y), hx = hp[0], hy = hp[1]; if (hp[2] > 0) rects.push({ id: '__hub', x: hx - 10, y: hy - 10, w: 20, h: 20 }); }
-      list.slice(0, 10).forEach(function (c, i) {
+      placed = [];
+      list.slice(0, o.pins ? 40 : 10).forEach(function (c, i) {
         if (c.x < 0 || c.x > W || c.y < 0 || c.y > H || c.a < 0.5) return;
         var group = c.items.length > 1, name = group ? c.m.name + ' +' + (c.items.length - 1) : c.m.name;
-        var sub = group ? c.items.length + ' villes · ' + c.n + ' ' + (o.unit || 'fiches') : (i < 5 || /€/.test(c.m.sub || '') ? c.m.sub || '' : '');
-        label(c, name, sub, c.x, c.y, rects, c.key);
+        var sub = group ? T(c.items.length + ' villes') + ' · ' + T(c.n + ' ' + (o.unit || 'fiches')) : (o.pins || i < 5 || /€/.test(c.m.sub || '') ? c.m.sub || '' : '');
+        if (label(c, name, sub, c.x, c.y, rects, c.key)) placed.push({ key: c.key, name: name, sub: sub, r: c.r, x: c.x, y: c.y });
       });
       if (hub && hp[2] > 0 && hx > 0 && hx < W && hy > 0 && hy < H) label({ r: 9 }, hub.name || 'Siège', 'siège', hx, hy, rects, '__hub');
       drawPings(dt);
@@ -795,11 +808,19 @@
       },
       world: function () { goWorld(globeOn() ? 1500 : 1200); },
       zoomBy: function (f) { var tk = (fly ? fly.k1 : k) * f; flyTo(fly ? fly.x1 : cX, fly ? fly.y1 : cY, tk, 380); kick(); },
-      ping: function (lon, lat, color, text) {
+      ping: function (lon, lat, color, text, life) {
         var m = merc(lon, lat);
         pings.forEach(function (p) { if (Math.abs(p.X - m[0]) < 2e-4 && Math.abs(p.Y - m[1]) < 2e-4) p.text = null; }); // une seule étiquette par lieu
-        pings.push({ X: m[0], Y: m[1], color: color || pal.client, text: text, age: 0, life: 3.4 }); kick(); },
+        pings.push({ X: m[0], Y: m[1], color: color || pal.client, text: text, age: 0, life: life || 3.4 }); kick(); },
       select: function (key) { sel = key || null; kick(); },
+      etat: function () {
+        return {
+          vue: V.t < 1 ? 'globe' : 'carte',
+          lieux: drawn.filter(function (d) { return d.c; }).map(function (d) { return { key: d.key, n: d.c.n, r: Math.round(d.c.r * 10) / 10, x: Math.round(d.x), y: Math.round(d.y), groupe: d.c.items.length }; }),
+          etiquettes: placed.map(function (q) { return { key: q.key, nom: q.name, detail: q.sub }; }),
+          pings: pings.filter(function (p) { return p.age < p.life; }).map(function (p) { return { texte: p.text, lon: Math.round(p.X / DEG * 100) / 100, lat: Math.round(latOf(p.Y) * 100) / 100 }; }),
+        };
+      },
       destroy: destroy,
     };
     canvas.bsCarte = api; // accès depuis la page (tests, captures)

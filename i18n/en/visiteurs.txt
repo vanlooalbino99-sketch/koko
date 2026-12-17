@@ -66,3 +66,13 @@ Satellite ⇒ Satellite
 Plan ⇒ Map
 Cadrer sur les visiteurs ⇒ Fit to visitors
 Monde entier ⇒ Whole world
+# Repères de la carte (textes dessinés sur le canevas, traduits par bsLangue.t)
+Nouveau visiteur ⇒ New visitor
+visiteur ⇒ visitor
+visiteurs ⇒ visitors
+compte ⇒ account
+comptes ⇒ accounts
+identifié ⇒ identified
+identifiés ⇒ identified
+ville ⇒ city
+villes ⇒ cities

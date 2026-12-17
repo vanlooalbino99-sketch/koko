@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, LayoutDashboard } from 'lucide-react';
+import { ArrowRight, LayoutDashboard, PhoneIncoming, PhoneOutgoing, Play } from 'lucide-react';
 import { enterDemoAction } from '@/app/actions/auth';
 import type { VoxStatic } from '@/components/vox/vox-screen';
-import { DEMO_CALL } from '@/lib/demo/script';
+import { DEFAULT_DEMO, DEMOS, DEMO_CALL, findDemo } from '@/lib/demo/script';
 import { demoSpaceEnabled } from '@/lib/demo/space';
-import type { Difficulty } from '@/lib/domain';
-import { CATALOG } from '@/lib/scenarios/catalog';
+import { format } from '@/lib/i18n/format';
 import { getI18n } from '@/lib/server/context';
 import { DemoCallScreen } from './demo-call';
 
@@ -15,14 +14,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.demo.metaTitle, description: t.demo.metaDescription };
 }
 
-// Démo publique, sans compte : l'écran d'appel rejoue un appel à froid écrit à l'avance (voix de synthèse,
-// annoncé comme tel), puis la page montre le rapport et le tableau de bord, avec des données d'exemple.
-export default async function DemoPage() {
+// Démo publique, sans compte : l'écran d'appel rejoue un appel écrit à l'avance (voix de synthèse, annoncé comme
+// tel), choisi parmi onze (le plombier, 5 sortants, 5 entrants), puis la page montre le rapport et le tableau de
+// bord, avec des données d'exemple.
+export default async function DemoPage({ searchParams }: { searchParams: Promise<{ call?: string | string[] }> }) {
   const { t, locale } = await getI18n();
   const d = t.demo;
-  const call = DEMO_CALL[locale];
-  const entry = CATALOG.find((e) => e.slug === `cold-call-ai-receptionist-${locale}`)!;
-  const { meta, content } = entry;
+  const asked = (await searchParams).call;
+  const call = findDemo(locale, typeof asked === 'string' ? asked : null) ?? DEMO_CALL[locale];
+  const inbound = call.direction === 'inbound';
   const data: VoxStatic = {
     appName: t.common.appName,
     nav: [],
@@ -30,26 +30,18 @@ export default async function DemoPage() {
     recents: [],
     user: { name: call.seller, plan: d.badge },
     scenario: {
-      id: 'demo',
-      family: meta.family,
-      familyLabel: t.enums.family[meta.family],
+      id: `demo-${call.slug}`,
+      family: inbound ? 'inbound' : 'cold_call',
+      familyLabel: `${t.enums.direction[call.direction]} · ${call.industry}`,
       language: locale,
-      estimatedMinutes: meta.estimatedMinutes,
-      objective: content.objective,
-      context: content.context,
-      chips: [
-        t.enums.difficulty[meta.difficulty as Difficulty],
-        t.enums.personality[content.prospect.personality],
-        t.enums.decisionPower[content.prospect.decisionPower],
-      ],
-      prospect: {
-        name: content.prospect.name,
-        role: content.prospect.role,
-        company: content.prospect.company,
-        publicProfile: content.prospect.publicProfile,
-      },
-      offer: { name: content.offer.name, price: content.offer.price },
-      memo: { steps: t.call.outline[meta.family], criteria: content.successCriteria },
+      estimatedMinutes: call.minutes,
+      objective: call.objective,
+      context: call.context,
+      chips: [t.enums.difficulty[call.difficulty], t.enums.direction[call.direction]],
+      prospect: call.prospect,
+      offer: call.offer,
+      memo: { steps: call.steps.length ? call.steps : t.call.outline.cold_call, criteria: call.criteria },
+      inbound,
     },
     voiceName: null,
     remaining: null,
@@ -60,10 +52,70 @@ export default async function DemoPage() {
     demo: { badge: d.badge },
   };
 
+  const others = DEMOS[locale].filter((x) => x.slug !== DEFAULT_DEMO);
+  const columns = [
+    { key: 'outbound' as const, title: d.outbound, text: d.outboundText, icon: PhoneOutgoing, calls: others.filter((x) => x.direction === 'outbound') },
+    { key: 'inbound' as const, title: d.inbound, text: d.inboundText, icon: PhoneIncoming, calls: others.filter((x) => x.direction === 'inbound') },
+  ];
+
   const [during, after, weekly] = d.tour;
   return (
     <>
-      <DemoCallScreen data={data} call={call} lang={locale} text={d} />
+      <div id="call">
+        <DemoCallScreen key={call.slug} data={data} call={call} lang={locale} text={d} />
+      </div>
+
+      <section aria-labelledby="gallery-title" className="bs-light bs-app-light border-t border-bs-line bg-white px-4 py-20 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="gallery-title" className="font-display text-[clamp(28px,3.4vw,40px)] leading-[1.1] font-bold tracking-[-0.03em] text-bs-ink">
+            {d.galleryTitle}
+          </h2>
+          <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-bs-ink-2">{d.galleryText}</p>
+          <div className="mt-10 grid gap-8 lg:grid-cols-2">
+            {columns.map(({ key, title, text, icon: Icon, calls }) => (
+              <div key={key}>
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 place-items-center rounded-xl bg-[linear-gradient(135deg,#eef1ff,#f6eeff)] text-[#3457f5] ring-1 ring-[#e7e3fb]">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="text-[18px] font-semibold text-bs-ink">{title}</h3>
+                    <p className="text-[13.5px] text-bs-ink-2">{text}</p>
+                  </div>
+                </div>
+                <ul className="mt-5 space-y-3">
+                  {calls.map((x) => {
+                    const current = x.slug === call.slug;
+                    return (
+                      <li key={x.slug}>
+                        <Link
+                          href={`/demo?call=${x.slug}#call`}
+                          aria-current={current ? 'true' : undefined}
+                          className={`bs-card bs-card-hover flex items-center gap-4 p-4 ${current ? 'ring-2 ring-[#3457f5]' : ''}`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[15.5px] font-semibold text-bs-ink">{x.title}</p>
+                            <p className="mt-1 text-[13px] text-bs-ink-2">
+                              {x.industry} · {t.enums.difficulty[x.difficulty]} · {format(d.minutes, { n: x.minutes })}
+                            </p>
+                            <p className="mt-1 truncate text-[13px] text-bs-ink-2">
+                              {x.seller} · {x.prospect.name}, {x.prospect.company}
+                            </p>
+                          </div>
+                          <span className={`bs-btn h-9 shrink-0 px-3.5 text-[13.5px] ${current ? 'bs-btn-primary' : 'bs-btn-secondary'}`}>
+                            <Play className="size-3.5" aria-hidden="true" />
+                            {current ? d.current : d.listen}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section aria-labelledby="tour-title" className="bs-light bs-app-light border-t border-bs-line bg-bs-soft px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">

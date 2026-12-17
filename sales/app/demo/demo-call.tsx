@@ -246,7 +246,7 @@ export function DemoCallScreen({ data, call, lang, text }: { data: VoxStatic; ca
     const clips: Promise<AudioBuffer | null>[] = [];
     const load = (i: number) => {
       if (!withSound || i >= call.lines.length) return Promise.resolve(null);
-      clips[i] ??= fetch(`/api/demo/audio?lang=${lang}&line=${i}&v=${version.current}`)
+      clips[i] ??= fetch(`/api/demo/audio?lang=${lang}&call=${call.slug}&line=${i}&v=${version.current}`)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((b) => ctx.decodeAudioData(b))
         .catch(() => null);
@@ -379,10 +379,13 @@ export function DemoCallScreen({ data, call, lang, text }: { data: VoxStatic; ca
         prospectSpeaking: format(text.speaking, { name: prospectFirst }),
         listening: speaker === 'seller' ? format(text.speaking, { name: call.seller }) : text.onLine,
         ready: format(text.ready, { seller: call.seller }),
-        micHint: audio === false ? text.silent : text.hint,
+        readyInbound: format(text.readyInbound, { seller: call.seller }),
+        startInbound: ended ? text.replay : text.play,
+        micHint: audio === false ? text.silent : call.direction === 'inbound' ? text.hintInbound : text.hint,
+        inboundHint: audio === false ? text.silent : text.hintInbound,
       },
     }),
-    [data, text, audio, soundLost, ended, ringing, speaker, prospectFirst, call.seller],
+    [data, text, audio, soundLost, ended, ringing, speaker, prospectFirst, call.seller, call.direction],
   );
 
   return (
@@ -407,7 +410,7 @@ export function DemoCallScreen({ data, call, lang, text }: { data: VoxStatic; ca
         isMuted: paused,
         volumeOn,
         interrupted: false,
-        notice: ended ? text.done : undefined,
+        notice: ended ? call.done : undefined,
       }}
       on={{ start: () => void play(), hangUp: stop, toggleMute: togglePause, toggleVolume, mark }}
     />

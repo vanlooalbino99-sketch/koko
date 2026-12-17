@@ -1,6 +1,8 @@
-import type { Locale } from '../domain.ts';
+import type { Difficulty, Locale } from '../domain.ts';
+import { CATALOG } from '../scenarios/catalog.ts';
+import { DEMO_SPECS, type DemoText } from './calls.ts';
 
-// Appel de démonstration de la page publique /demo : un appel à froid écrit à l'avance, joué par deux voix de
+// Appels de démonstration de la page publique /demo. Le premier : un appel à froid écrit à l'avance, joué par deux voix de
 // synthèse, sur le scénario « standard téléphonique IA pour un plombier » du catalogue. Ce n'est pas un appel
 // réel : la page l'annonce comme une démo scénarisée.
 export type DemoLine = {
@@ -12,11 +14,20 @@ export type DemoLine = {
   gap?: number;
 };
 
-export type DemoCall = { seller: string; lines: DemoLine[] };
+// Un appel de démonstration complet : ce que l'écran d'appel affiche (fiche, mémo) et le script joué.
+export type DemoCall = DemoText & {
+  slug: string;
+  direction: 'outbound' | 'inbound';
+  difficulty: Difficulty;
+  minutes: number;
+};
 
 export const DEFAULT_GAP = 0.45;
 
-export const DEMO_CALL: Record<Locale, DemoCall> = {
+// Le premier appel de la démo, celui du plombier, joué par défaut sur /demo.
+export const DEFAULT_DEMO = 'plumber-cold-call';
+
+const PLUMBER: Record<Locale, { seller: string; lines: DemoLine[] }> = {
   fr: {
     seller: 'Camille',
     lines: [
@@ -112,6 +123,51 @@ export const DEMO_CALL: Record<Locale, DemoCall> = {
     ],
   },
 };
+
+const PLUMBER_DONE: Record<Locale, string> = {
+  fr: 'Rendez-vous obtenu pour jeudi 18 h. C\'est ce que vous apprendrez à faire.',
+  en: 'Meeting booked for Thursday at 6 pm. That is what you will learn to do.',
+};
+
+// La fiche du plombier vient du scénario du catalogue, comme avant : la démo et l'entraînement restent alignés.
+function plumber(locale: Locale): DemoCall {
+  const { meta, content } = CATALOG.find((e) => e.slug === `cold-call-ai-receptionist-${locale}`)!;
+  return {
+    slug: DEFAULT_DEMO,
+    direction: 'outbound',
+    difficulty: meta.difficulty,
+    minutes: meta.estimatedMinutes,
+    title: meta.title.replace(/^[^:]+:\s*/, ''),
+    industry: meta.industry,
+    seller: PLUMBER[locale].seller,
+    objective: content.objective,
+    context: content.context,
+    prospect: {
+      name: content.prospect.name,
+      role: content.prospect.role,
+      company: content.prospect.company,
+      publicProfile: content.prospect.publicProfile,
+    },
+    offer: { name: content.offer.name, price: content.offer.price },
+    steps: [],
+    criteria: content.successCriteria,
+    done: PLUMBER_DONE[locale],
+    lines: PLUMBER[locale].lines,
+  };
+}
+
+// Tous les appels de démonstration, dans l'ordre de la galerie : le plombier, puis 5 sortants et 5 entrants.
+export const DEMOS: Record<Locale, DemoCall[]> = {
+  fr: [plumber('fr'), ...DEMO_SPECS.map(({ text, ...spec }) => ({ ...spec, ...text.fr }))],
+  en: [plumber('en'), ...DEMO_SPECS.map(({ text, ...spec }) => ({ ...spec, ...text.en }))],
+};
+
+export const DEMO_CALL: Record<Locale, DemoCall> = { fr: DEMOS.fr[0], en: DEMOS.en[0] };
+
+export function findDemo(locale: Locale, slug: string | null | undefined): DemoCall | null {
+  if (!slug) return DEMO_CALL[locale];
+  return DEMOS[locale].find((d) => d.slug === slug) ?? null;
+}
 
 // Durée estimée d'une réplique quand le son n'est pas disponible (débit d'une conversation, en mots par seconde).
 export function estimatedSeconds(line: DemoLine) {

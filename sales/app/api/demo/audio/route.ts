@@ -1,7 +1,7 @@
 import { getDb } from '@/lib/db/client';
 import { demoClip, demoVersion } from '@/lib/demo/audio';
 import { DemoApiError, demoVoiceApiFromEnv } from '@/lib/demo/eleven';
-import { DEMO_CALL } from '@/lib/demo/script';
+import { findDemo } from '@/lib/demo/script';
 import { demoVoicesFor, premadeFallback } from '@/lib/demo/voices';
 import { allow, tooMany } from '@/lib/server/limits';
 
@@ -13,7 +13,9 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const lang = params.get('lang') === 'en' ? 'en' : 'fr';
   const index = Number(params.get('line'));
-  if (!Number.isInteger(index) || index < 0 || index >= DEMO_CALL[lang].lines.length) return new Response(null, { status: 404 });
+  // Appel joué (le plombier sans paramètre, comme avant) : seuls les appels écrits à l'avance existent.
+  const demo = findDemo(lang, params.get('call'));
+  if (!demo || !Number.isInteger(index) || index < 0 || index >= demo.lines.length) return new Response(null, { status: 404 });
   const api = demoVoiceApiFromEnv();
   if (!api) return new Response(null, { status: 404 });
   if (!(await allow('demoAudio'))) return tooMany('demoAudio');
@@ -23,14 +25,14 @@ export async function GET(req: Request) {
   try {
     let clip;
     try {
-      clip = await demoClip(db, api, lang, index, voices);
+      clip = await demoClip(db, api, lang, index, voices, demo.slug);
     } catch (error) {
       // Voix refusée par l'abonnement ElevenLabs : on change de voix pour ce rôle et on refait la réplique.
-      const fallback = error instanceof DemoApiError && error.status === 402 && (await premadeFallback(db, api, lang, DEMO_CALL[lang].lines[index].role, voices));
+      const fallback = error instanceof DemoApiError && error.status === 402 && (await premadeFallback(db, api, lang, demo.lines[index].role, voices));
       if (!fallback) throw error;
       console.error('[demo] voix refusée par ElevenLabs, voix standard du compte à la place', (error as Error).message);
       voices = fallback;
-      clip = await demoClip(db, api, lang, index, voices);
+      clip = await demoClip(db, api, lang, index, voices, demo.slug);
     }
     if (!clip) return new Response(null, { status: 404 });
     // Même version demandée que celle en service : l'adresse ne changera plus de contenu.

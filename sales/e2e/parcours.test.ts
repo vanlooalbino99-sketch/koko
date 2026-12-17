@@ -406,6 +406,9 @@ async function onboard(page: Page, direction: 'Appels sortants' | 'Appels entran
   await page.getByLabel('Offre ou produit').fill('Assistant téléphonique IA');
   await page.getByRole('button', { name: 'Créer mes scénarios personnalisés' }).click();
   await page.waitForURL(`${BASE}/dashboard`);
+  // L'adresse change dès que le squelette de chargement s'affiche (dashboard/loading.tsx) : attendre le tableau de
+  // bord lui-même avant de le lire, sinon un compte immédiat peut tomber sur le squelette (0 scénario au lieu de 3).
+  await page.locator('#personal-title').waitFor();
 }
 
 test('parcours complet d\'un nouvel utilisateur', async () => {

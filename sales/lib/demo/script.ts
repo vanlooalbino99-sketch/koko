@@ -143,6 +143,8 @@ function plumber(locale: Locale): DemoCall {
     objective: content.objective,
     context: content.context,
     prospect: {
+      // Gérant pressé : une photo « Busy CEO ».
+      face: 1040,
       name: content.prospect.name,
       role: content.prospect.role,
       company: content.prospect.company,

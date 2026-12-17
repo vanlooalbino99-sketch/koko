@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, LayoutDashboard, PhoneIncoming, PhoneOutgoing, Play } from 'lucide-react';
 import { enterDemoAction } from '@/app/actions/auth';
+import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import type { VoxStatic } from '@/components/vox/vox-screen';
 import { DEFAULT_DEMO, DEMOS, DEMO_CALL, findDemo } from '@/lib/demo/script';
 import { demoSpaceEnabled } from '@/lib/demo/space';
@@ -93,6 +94,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
                           aria-current={current ? 'true' : undefined}
                           className={`bs-card bs-card-hover flex items-center gap-4 p-4 ${current ? 'ring-2 ring-[#3457f5]' : ''}`}
                         >
+                          <ProspectAvatar face={x.prospect.face} size={52} />
                           <div className="min-w-0 flex-1">
                             <p className="text-[15.5px] font-semibold text-bs-ink">{x.title}</p>
                             <p className="mt-1 text-[13px] text-bs-ink-2">

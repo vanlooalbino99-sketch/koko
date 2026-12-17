@@ -6,6 +6,7 @@ import { demoAudio, demoVoices } from '../lib/db/schema.ts';
 import { demoClip, speechRequest } from '../lib/demo/audio.ts';
 import type { AccountVoice, DemoVoiceApi, SharedVoice } from '../lib/demo/eleven.ts';
 import { DEFAULT_DEMO, DEMO_CALL, DEMOS, findDemo } from '../lib/demo/script.ts';
+import { getFace, isFaceId } from '../lib/avatars/faces.ts';
 import { forgetDemoVoices, pickAccountVoice, pickSharedVoice, premadeFallback, resolveDemoVoices } from '../lib/demo/voices.ts';
 import { isOpenQuestion, isQuestion, sentences } from '../lib/live/speech.ts';
 import { testDb } from './helpers.ts';
@@ -137,6 +138,14 @@ test('dix appels de démonstration en plus du plombier : 5 sortants et 5 entrant
     const chars = DEMOS[locale].slice(1).reduce((n, d) => n + d.lines.reduce((m, l) => m + (l.say ?? l.text).length, 0), 0);
     assert.ok(chars < 15_000, `${locale} : ${chars} caractères`);
   }
+  // Une photo HD par prospect, masculine comme la voix du prospect, la même en français et en anglais, jamais deux fois.
+  const faces = DEMOS.en.map((d) => d.prospect.face);
+  assert.equal(new Set(faces).size, faces.length);
+  DEMOS.en.forEach((d, i) => {
+    assert.ok(isFaceId(d.prospect.face) && getFace(d.prospect.face).persona, `${d.slug} : photo HD`);
+    assert.equal(getFace(d.prospect.face).gender, 'male', `${d.slug} : voix d'homme`);
+    assert.equal(DEMOS.fr[i].prospect.face, d.prospect.face);
+  });
   assert.equal(findDemo('en', 'inconnu'), null);
   assert.equal(findDemo('en', null)?.slug, DEFAULT_DEMO);
 });

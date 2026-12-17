@@ -1303,9 +1303,12 @@ test('démo publique : appel scénarisé joué sans compte, voix choisies et syn
   const gallery = page.locator('section[aria-labelledby="gallery-title"]');
   await gallery.getByRole('heading', { name: 'Écoutez 10 autres appels' }).waitFor();
   assert.equal(await gallery.getByRole('link').count(), 10);
+  assert.equal(await gallery.locator('img[src*="/faces/"]').count(), 10, 'une photo par prospect');
   await gallery.getByRole('link', { name: /Client en colère qui veut résilier/ }).click();
   await page.waitForURL(`${BASE}/demo?call=angry-customer-retention#call`);
   await page.getByText("Écoutez Nadia répondre à l'appel de Patrick Henry").waitFor();
+  // La photo du prospect au centre de l'écran d'appel.
+  assert.ok(await page.locator('main img[src*="/faces/hd1"]').count() >= 1);
   await page.getByRole('button', { name: "Écouter l'appel" }).click();
   await page.getByText('Service client Linkwave, Nadia, bonjour.', { exact: false }).first().waitFor({ timeout: 20_000 });
   await page.getByText('Vous pouvez résilier mon abonnement', { exact: false }).first().waitFor({ timeout: 20_000 });

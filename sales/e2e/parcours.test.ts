@@ -363,6 +363,9 @@ before(async () => {
       // ouvertes ici à l'offre Free pour parcourir l'éditeur et le générateur avec un compte tout neuf.
       FREE_PRIVATE_SCENARIOS: '3',
       FREE_DAILY_GENERATIONS: '5',
+      // Le site est en anglais par défaut (marché US) ; le parcours se déroule en français avec un navigateur fr-FR,
+      // grâce au choix de langue selon le navigateur (adresse locale, pays inconnu).
+      LOCALE_BY_COUNTRY: '1',
     },
     stdio: ['ignore', 'ignore', 'pipe'],
     detached: true,

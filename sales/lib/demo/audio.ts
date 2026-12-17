@@ -4,7 +4,7 @@ import type { Db } from '../db/client.ts';
 import { demoAudio } from '../db/schema.ts';
 import type { Locale } from '../domain.ts';
 import type { DemoVoiceApi, SpeechRequest } from './eleven.ts';
-import { DEMO_CALL } from './script.ts';
+import { DEFAULT_DEMO, findDemo } from './script.ts';
 import type { DemoVoices } from './voices.ts';
 
 // Synthèse des répliques de la démo, une par une, gardées en base : chaque réplique n'est payée qu'une fois.
@@ -22,8 +22,11 @@ export function demoVersion(voices: DemoVoices) {
   return createHash('sha256').update(`${voices.seller.id}|${voices.prospect.id}|${demoModel()}`).digest('hex').slice(0, 12);
 }
 
-export function speechRequest(locale: Locale, index: number, voices: DemoVoices) {
-  const lines = DEMO_CALL[locale].lines;
+// La clé de cache ne dépend que de la voix et de la requête : les répliques du plombier déjà synthétisées avant
+// l'ajout des autres appels restent servies depuis la base.
+export function speechRequest(locale: Locale, index: number, voices: DemoVoices, slug: string = DEFAULT_DEMO) {
+  const lines = findDemo(locale, slug)?.lines;
+  if (!lines) return null;
   const line = lines[index];
   if (!line) return null;
   const spoken = (i: number) => (lines[i] ? (lines[i].say ?? lines[i].text) : undefined);
@@ -45,8 +48,8 @@ export function speechRequest(locale: Locale, index: number, voices: DemoVoices)
 
 const inflight = globalThis as typeof globalThis & { __bsDemoClips?: Map<string, Promise<{ mime: string; audio: Uint8Array }>> };
 
-export async function demoClip(db: Db, api: DemoVoiceApi, locale: Locale, index: number, voices: DemoVoices) {
-  const req = speechRequest(locale, index, voices);
+export async function demoClip(db: Db, api: DemoVoiceApi, locale: Locale, index: number, voices: DemoVoices, slug: string = DEFAULT_DEMO) {
+  const req = speechRequest(locale, index, voices, slug);
   if (!req) return null;
   const [row] = await db.select({ mime: demoAudio.mime, audio: demoAudio.audio }).from(demoAudio).where(eq(demoAudio.key, req.key));
   if (row) return { mime: row.mime, audio: new Uint8Array(row.audio) };

@@ -5,7 +5,7 @@ import type { Db } from '../lib/db/client.ts';
 import { demoAudio, demoVoices } from '../lib/db/schema.ts';
 import { demoClip, speechRequest } from '../lib/demo/audio.ts';
 import type { AccountVoice, DemoVoiceApi, SharedVoice } from '../lib/demo/eleven.ts';
-import { DEMO_CALL } from '../lib/demo/script.ts';
+import { DEFAULT_DEMO, DEMO_CALL, DEMOS, findDemo } from '../lib/demo/script.ts';
 import { forgetDemoVoices, pickAccountVoice, pickSharedVoice, premadeFallback, resolveDemoVoices } from '../lib/demo/voices.ts';
 import { isOpenQuestion, isQuestion, sentences } from '../lib/live/speech.ts';
 import { testDb } from './helpers.ts';
@@ -101,6 +101,44 @@ test('le script de démo existe en français et en anglais, réplique pour répl
     assert.ok(questions.length >= 4, `${locale} : ${questions.length} questions`);
     assert.ok(questions.filter((q) => isOpenQuestion(q, locale)).length >= 4, `${locale} : questions ouvertes`);
   }
+});
+
+test('dix appels de démonstration en plus du plombier : 5 sortants et 5 entrants, en français et en anglais', () => {
+  for (const locale of ['fr', 'en'] as const) {
+    const all = DEMOS[locale];
+    assert.equal(all[0].slug, DEFAULT_DEMO, 'le plombier reste le premier, joué par défaut');
+    const added = all.slice(1);
+    assert.equal(added.filter((d) => d.direction === 'outbound').length, 5);
+    assert.equal(added.filter((d) => d.direction === 'inbound').length, 5);
+    assert.equal(new Set(all.map((d) => d.slug)).size, all.length, 'adresses uniques');
+    // Du débutant à l'expert dans chaque sens.
+    for (const dir of ['outbound', 'inbound'] as const) {
+      const levels = new Set(added.filter((d) => d.direction === dir).map((d) => d.difficulty));
+      assert.ok(levels.has('beginner') && levels.has('expert'), `${locale} ${dir} : niveaux`);
+    }
+  }
+  DEMOS.fr.forEach((fr, i) => {
+    const en = DEMOS.en[i];
+    assert.equal(fr.slug, en.slug);
+    assert.equal(fr.lines.length, en.lines.length, `${fr.slug} : même nombre de répliques`);
+    fr.lines.forEach((line, j) => assert.equal(line.role, en.lines[j].role, `${fr.slug}, réplique ${j}`));
+    for (const d of [fr, en]) {
+      assert.ok(d.title && d.objective && d.done && d.criteria.length, `${d.slug} : fiche complète`);
+      // Entrant : le conseiller décroche et parle le premier.
+      if (d.direction === 'inbound') assert.equal(d.lines[0].role, 'seller', `${d.slug} : le conseiller décroche`);
+      const questions = d.lines.filter((l) => l.role === 'seller').flatMap((l) => sentences(l.text)).filter(isQuestion);
+      assert.ok(questions.length >= 3, `${d.slug} (${d.seller}) : ${questions.length} questions`);
+      // Les nombres et les heures affichés en chiffres sont écrits en toutes lettres pour la voix.
+      for (const l of d.lines) if (/\d/.test(l.text)) assert.ok(l.say && !/\d/.test(l.say), `${d.slug} : « ${l.text} » sans version parlée`);
+    }
+  });
+  // Chaque réplique est payée une fois en caractères ElevenLabs : les dix appels restent courts.
+  for (const locale of ['fr', 'en'] as const) {
+    const chars = DEMOS[locale].slice(1).reduce((n, d) => n + d.lines.reduce((m, l) => m + (l.say ?? l.text).length, 0), 0);
+    assert.ok(chars < 15_000, `${locale} : ${chars} caractères`);
+  }
+  assert.equal(findDemo('en', 'inconnu'), null);
+  assert.equal(findDemo('en', null)?.slug, DEFAULT_DEMO);
 });
 
 test('les voix du compte : grave et masculine pour le prospect, féminine pour la vendeuse', () => {
@@ -249,4 +287,11 @@ test('la synthèse lit le texte prononcé et garde le fil de la conversation', (
   assert.equal(req.body.next_text, undefined, 'la réplique suivante est celle du prospect');
   const doubled = DEMO_CALL.fr.lines.findIndex((l, i) => l.role === DEMO_CALL.fr.lines[i + 1]?.role);
   assert.ok(speechRequest('fr', doubled, voices)!.body.next_text);
+  // Le plombier sans adresse d'appel = le plombier nommé : ses répliques déjà en base restent valables.
+  assert.equal(speechRequest('fr', 1, voices)!.key, speechRequest('fr', 1, voices, DEFAULT_DEMO)!.key);
+  // Les autres appels ont leurs propres répliques ; un appel inconnu n'existe pas.
+  const angry = speechRequest('en', 1, voices, 'angry-customer-retention')!;
+  assert.match(angry.body.text, /cancel my account/);
+  assert.equal(angry.voiceId, 'voixProspect1');
+  assert.equal(speechRequest('en', 0, voices, 'inconnu'), null);
 });

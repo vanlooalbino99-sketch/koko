@@ -1293,6 +1293,25 @@ test('démo publique : appel scénarisé joué sans compte, voix choisies et syn
   // Seules les répliques du script existent.
   assert.equal((await page.request.get(`${BASE}/api/demo/audio?lang=fr&line=999`)).status(), 404);
   assert.equal((await page.request.get(`${BASE}/api/demo/audio?lang=fr&line=abc`)).status(), 404);
+  assert.equal((await page.request.get(`${BASE}/api/demo/audio?lang=fr&call=inconnu&line=0`)).status(), 404);
+
+  // Dix autres appels : 5 sortants, 5 entrants. Un appel entrant : la conseillère décroche et parle la première.
+  await page.goto(`${BASE}/demo`);
+  const gallery = page.locator('section[aria-labelledby="gallery-title"]');
+  await gallery.getByRole('heading', { name: 'Écoutez 10 autres appels' }).waitFor();
+  assert.equal(await gallery.getByRole('link').count(), 10);
+  await gallery.getByRole('link', { name: /Client en colère qui veut résilier/ }).click();
+  await page.waitForURL(`${BASE}/demo?call=angry-customer-retention#call`);
+  await page.getByText("Écoutez Nadia répondre à l'appel de Patrick Henry").waitFor();
+  await page.getByRole('button', { name: "Écouter l'appel" }).click();
+  await page.getByText('Service client Linkwave, Nadia, bonjour.', { exact: false }).first().waitFor({ timeout: 20_000 });
+  await page.getByText('Vous pouvez résilier mon abonnement', { exact: false }).first().waitFor({ timeout: 20_000 });
+  const linkwave = mockCalls.filter((c) => c.url.startsWith('/v1/text-to-speech/') && JSON.parse(c.body).text.startsWith('Service client Linkwave'));
+  assert.ok(linkwave[0]?.url.startsWith('/v1/text-to-speech/voixCharlotte1?'), 'la conseillère parle avec la voix de la vendeuse');
+  await shot(page, '38b-demo-appel-entrant');
+  await page.getByRole('button', { name: 'Arrêter' }).click();
+  await gallery.scrollIntoViewIfNeeded();
+  await shot(page, '38c-demo-galerie');
   await context.close();
 });
 

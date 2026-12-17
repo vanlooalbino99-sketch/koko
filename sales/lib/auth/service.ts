@@ -141,7 +141,7 @@ export async function getAuthContext(db: Db, token: string | undefined): Promise
     sessionId: row.sessionId,
     user: {
       ...row.user,
-      locale: isOneOf(LOCALES, row.user.locale) ? row.user.locale : 'fr',
+      locale: isOneOf(LOCALES, row.user.locale) ? row.user.locale : 'en',
       isPlatformAdmin: row.user.isPlatformAdmin || platformAdminEmails().includes(row.user.email),
     },
     organization: row.organization,

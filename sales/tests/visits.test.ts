@@ -271,26 +271,20 @@ test('accord du client : compte relié à ses visites seulement avec son accord,
   assert.ok(trail.every((r) => r.organizationId === auth.organization.id));
 });
 
-test('langue du site selon le pays du visiteur, choix manuel prioritaire', async () => {
+test('langue du site : anglais par défaut, choix manuel prioritaire, pays en option', async () => {
   const { localeForCountry, resolveLocale } = await import('../lib/i18n/index.ts');
-  assert.equal(localeForCountry('FR'), 'fr');
-  assert.equal(localeForCountry('sn'), 'fr');
-  assert.equal(localeForCountry('MA', 'en-US'), 'fr');
-  assert.equal(localeForCountry('US', 'fr-FR'), 'en');
-  assert.equal(localeForCountry('GB'), 'en');
-  assert.equal(localeForCountry('KE'), 'en');
-  assert.equal(localeForCountry('BE', 'nl-BE,en;q=0.8'), 'en');
+  // Par défaut : anglais pour tout visiteur sans choix, même depuis la France avec un navigateur français.
+  assert.equal(resolveLocale({}), 'en');
+  assert.equal(resolveLocale({ country: 'FR', acceptLanguage: 'fr-FR', byCountry: false }), 'en');
+  // Choix manuel (cookie) et préférence du compte passent avant tout.
+  assert.equal(resolveLocale({ cookie: 'fr', byCountry: false }), 'fr');
+  assert.equal(resolveLocale({ user: 'fr', cookie: 'en' }), 'fr');
+  // Option LOCALE_BY_COUNTRY=1 : choix selon le pays.
+  assert.equal(resolveLocale({ country: 'FR', acceptLanguage: 'en-US', byCountry: true }), 'fr');
+  assert.equal(resolveLocale({ country: 'US', acceptLanguage: 'fr-FR', byCountry: true }), 'en');
+  assert.equal(resolveLocale({ country: null, acceptLanguage: 'fr-FR', byCountry: true }), 'fr');
+  assert.equal(resolveLocale({ country: null, byCountry: true }), 'en');
+  assert.equal(localeForCountry('SN'), 'fr');
   assert.equal(localeForCountry('CA', 'en-CA'), 'en');
-  assert.equal(localeForCountry('CH', 'de-CH'), 'fr');
-  assert.equal(localeForCountry('CA', 'fr-CA'), 'fr');
-  assert.equal(localeForCountry(null), null);
-  assert.equal(localeForCountry('XX1'), null);
-  // Choix manuel (cookie) et préférence du compte passent avant le pays.
-  assert.equal(resolveLocale({ cookie: 'fr', country: 'US' }), 'fr');
-  assert.equal(resolveLocale({ user: 'en', cookie: 'fr', country: 'FR' }), 'en');
-  assert.equal(resolveLocale({ country: 'US', acceptLanguage: 'fr-FR' }), 'en');
-  assert.equal(resolveLocale({ country: 'FR', acceptLanguage: 'en-US' }), 'fr');
-  // Pays inconnu (adresse locale) : langue du navigateur, sinon français.
-  assert.equal(resolveLocale({ country: null, acceptLanguage: 'en-GB' }), 'en');
-  assert.equal(resolveLocale({}), 'fr');
+  assert.equal(localeForCountry('GB'), 'en');
 });

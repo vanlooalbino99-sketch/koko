@@ -39,17 +39,28 @@ export function localeForCountry(country: string | null | undefined, acceptLangu
   return 'en';
 }
 
-// Choix de la langue : préférence du compte, sinon choix manuel (cookie), sinon pays du visiteur, sinon en-tête
-// du navigateur, sinon français.
+// Langue du site quand le visiteur n'a rien choisi : l'anglais, pour le marché américain (demande d'albino du
+// 2026-12-17). Mettre LOCALE_BY_COUNTRY=1 sur le serveur pour revenir au choix selon le pays (français dans les pays
+// francophones).
+export const DEFAULT_LOCALE: Locale = 'en';
+
+export function localeByCountryEnabled(): boolean {
+  return process.env.LOCALE_BY_COUNTRY === '1';
+}
+
+// Choix de la langue : préférence du compte, sinon choix manuel (cookie), sinon (si LOCALE_BY_COUNTRY=1) pays du
+// visiteur puis langue du navigateur, sinon anglais.
 export function resolveLocale(options: {
   user?: string | null;
   cookie?: string | null;
   country?: string | null;
   acceptLanguage?: string | null;
+  byCountry?: boolean;
 }): Locale {
   if (isOneOf(LOCALES, options.user)) return options.user;
   if (isOneOf(LOCALES, options.cookie)) return options.cookie;
-  return localeForCountry(options.country, options.acceptLanguage) ?? browserLocale(options.acceptLanguage) ?? 'fr';
+  if (!(options.byCountry ?? localeByCountryEnabled())) return DEFAULT_LOCALE;
+  return localeForCountry(options.country, options.acceptLanguage) ?? browserLocale(options.acceptLanguage) ?? DEFAULT_LOCALE;
 }
 
 export function formatDate(date: Date, locale: Locale): string {

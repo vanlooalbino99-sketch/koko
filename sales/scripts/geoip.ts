@@ -3,7 +3,7 @@
 // ville (le pays vient alors de l'hébergeur s'il le fournit). GEOIP_DOWNLOAD=0 pour ne rien télécharger.
 import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GEOIP_FILES, geoipDir } from '../lib/analytics/geo.ts';
+import { ASN_FILES, GEOIP_FILES, geoipDir } from '../lib/analytics/geo.ts';
 import { Mmdb } from '../lib/analytics/mmdb.ts';
 
 const SOURCE = process.env.GEOIP_SOURCE || 'https://github.com/sapics/ip-location-db/releases/download/latest/';
@@ -34,7 +34,7 @@ if (process.env.GEOIP_DOWNLOAD === '0') {
 } else {
   const dir = geoipDir();
   mkdirSync(dir, { recursive: true });
-  for (const file of Object.values(GEOIP_FILES)) {
+  for (const file of [...Object.values(GEOIP_FILES), ...Object.values(ASN_FILES)]) {
     try {
       console.log('[geoip] ' + (await fetchOne(file, dir)));
     } catch (error) {

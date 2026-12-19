@@ -11,13 +11,15 @@ export type Geo = { country: string | null; region: string | null; city: string 
 const EMPTY: Geo = { country: null, region: null, city: null, lat: null, lon: null };
 
 export const GEOIP_FILES = { v4: 'dbip-city-ipv4.mmdb', v6: 'dbip-city-ipv6.mmdb' } as const;
+// Réseau (numéro d'AS) d'une adresse : base libre « IP to ASN Lite » de DB-IP (CC BY 4.0), même téléchargement.
+export const ASN_FILES = { v4: 'dbip-asn-ipv4.mmdb', v6: 'dbip-asn-ipv6.mmdb' } as const;
 
 export function geoipDir(): string {
   return process.env.GEOIP_DIR || join(process.cwd(), '.geoip');
 }
 
 type Readers = { v4: Mmdb | null; v6: Mmdb | null };
-const holder = globalThis as typeof globalThis & { __bsGeoip?: Readers };
+const holder = globalThis as typeof globalThis & { __bsGeoip?: Readers; __bsAsn?: Readers };
 
 function open(file: string): Mmdb | null {
   const path = join(geoipDir(), file);
@@ -34,9 +36,68 @@ function readers(): Readers {
   return holder.__bsGeoip;
 }
 
-export function geoipReady(): { v4: boolean; v6: boolean } {
+function asnReaders(): Readers {
+  holder.__bsAsn ??= { v4: open(ASN_FILES.v4), v6: open(ASN_FILES.v6) };
+  return holder.__bsAsn;
+}
+
+export function geoipReady(): { v4: boolean; v6: boolean; asn: boolean } {
   const r = readers();
-  return { v4: Boolean(r.v4), v6: Boolean(r.v6) };
+  const a = asnReaders();
+  return { v4: Boolean(r.v4), v6: Boolean(r.v6), asn: Boolean(a.v4 && a.v6) };
+}
+
+// Réseaux de centres de données qui ne portent pas de vrais visiteurs : les robots de Meta (aperçu des liens publiés
+// sur Facebook, Instagram, WhatsApp, vérification des publicités) arrivent avec un navigateur ordinaire, mais depuis
+// le réseau de Meta. Les autres sont les grands hébergeurs (navigateurs automatiques loués). Les réseaux qui portent
+// de vrais internautes (Cloudflare WARP, Akamai et Fastly pour le relais privé d'Apple) ne sont pas dans la liste.
+export const DATACENTER_ASNS: ReadonlyMap<number, string> = new Map([
+  [32934, 'Meta'],
+  [63293, 'Meta'],
+  [54115, 'Meta'],
+  [16509, 'Amazon AWS'],
+  [14618, 'Amazon AWS'],
+  [8987, 'Amazon AWS'],
+  [396982, 'Google Cloud'],
+  [19527, 'Google'],
+  [15169, 'Google'],
+  [8075, 'Microsoft Azure'],
+  [14061, 'DigitalOcean'],
+  [16276, 'OVH'],
+  [24940, 'Hetzner'],
+  [63949, 'Linode'],
+  [20473, 'Vultr'],
+  [31898, 'Oracle Cloud'],
+  [45102, 'Alibaba Cloud'],
+  [132203, 'Tencent Cloud'],
+  [12876, 'Scaleway'],
+]);
+
+const asnCache = new Map<string, number | null>();
+
+export function asnOf(ip: string): number | null {
+  if (!isPublicIp(ip)) return null;
+  if (asnCache.has(ip)) return asnCache.get(ip)!;
+  const b = ipBytes(ip);
+  const a = asnReaders();
+  const db = b && b.length === 4 ? a.v4 : a.v6;
+  let asn: number | null = null;
+  try {
+    const rec = db?.get(ip) as Record<string, unknown> | null | undefined;
+    const n = rec && typeof rec === 'object' ? rec.autonomous_system_number : null;
+    asn = typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : null;
+  } catch {
+    asn = null;
+  }
+  asnCache.set(ip, asn);
+  if (asnCache.size > 5000) asnCache.delete(asnCache.keys().next().value as string);
+  return asn;
+}
+
+// Nom du réseau de centre de données d'où vient l'adresse (« Meta », « Amazon AWS »…), sinon null.
+export function datacenterOf(ip: string): string | null {
+  const asn = asnOf(ip);
+  return asn ? (DATACENTER_ASNS.get(asn) ?? null) : null;
 }
 
 // Adresses privées, locales ou réservées : rien à localiser.

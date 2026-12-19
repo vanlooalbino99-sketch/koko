@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import type { Db } from '../lib/db/client.ts';
 import { accountVisitorId, recordSignal, purgeOldVisits, type Signal, type SignalContext } from '../lib/analytics/collect.ts';
 import { setVisitConsent, trackedUserId } from '../lib/analytics/consent.ts';
-import { isPublicIp, locateIp } from '../lib/analytics/geo.ts';
+import { asnOf, DATACENTER_ASNS, datacenterOf, isPublicIp, locateIp } from '../lib/analytics/geo.ts';
 import { checkAnalyticsKey, analyticsKeyStatus } from '../lib/analytics/key.ts';
 import { ipBytes, Mmdb } from '../lib/analytics/mmdb.ts';
 import { liveVisitors, overview, people, person, validTimeZone } from '../lib/analytics/report.ts';
@@ -82,6 +82,24 @@ test('base de localisation réelle (si téléchargée)', { skip: !existsSync('.g
   assert.ok(geo.lat != null && geo.lon != null);
   // Coordonnées arrondies au centième (centre de la ville, pas l'adresse).
   assert.equal(Math.round(geo.lat! * 100) / 100, geo.lat);
+});
+
+test('réseaux des centres de données : liste', () => {
+  assert.equal(DATACENTER_ASNS.get(32934), 'Meta');
+  assert.equal(DATACENTER_ASNS.get(16509), 'Amazon AWS');
+  // Réseaux qui portent de vrais internautes : jamais filtrés.
+  for (const asn of [13335, 20940, 36183, 54113, 3215, 33657]) assert.equal(DATACENTER_ASNS.has(asn), false, String(asn));
+  assert.equal(datacenterOf('127.0.0.1'), null);
+  assert.equal(asnOf('10.0.0.1'), null);
+});
+
+test('réseaux des centres de données : base réelle (si téléchargée)', { skip: !existsSync('.geoip/dbip-asn-ipv4.mmdb') && 'base .geoip absente' }, () => {
+  // Robots de Meta (IPv4 et IPv6), hébergeur, puis un abonné Orange : seul ce dernier est un visiteur.
+  assert.equal(datacenterOf('157.240.1.1'), 'Meta');
+  assert.equal(datacenterOf('57.141.0.10'), 'Meta');
+  assert.equal(datacenterOf('2a03:2880:f000::1'), 'Meta');
+  assert.equal(datacenterOf('52.10.1.1'), 'Amazon AWS');
+  assert.equal(datacenterOf('90.0.0.1'), null);
 });
 
 test('clé de lecture du CRM', () => {

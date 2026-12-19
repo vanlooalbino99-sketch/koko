@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { purgeOldVisits, recordSignal, SignalSchema } from '@/lib/analytics/collect';
 import { trackedUserId } from '@/lib/analytics/consent';
-import { locateIp } from '@/lib/analytics/geo';
+import { datacenterOf, locateIp } from '@/lib/analytics/geo';
 import { isBot } from '@/lib/analytics/ua';
 import { getDb as getMainDb } from '@/lib/db/client';
 import { getDictionary } from '@/lib/i18n';
@@ -31,6 +31,9 @@ export async function POST(req: Request) {
     const ua = h.get('user-agent') ?? '';
     if (isBot(ua) && process.env.ANALYTICS_TRACK_HEADLESS !== '1') return NO_CONTENT();
     const ip = await clientIp();
+    // Robots de Meta (aperçu des liens Facebook, vérification des publicités) et navigateurs loués chez un hébergeur :
+    // ils ont l'air de vrais navigateurs, seul leur réseau les trahit. Ce ne sont pas des visiteurs.
+    if (datacenterOf(ip) && process.env.ANALYTICS_TRACK_DATACENTERS !== '1') return NO_CONTENT();
     if (!(await allow('track', `ip:${ip}`))) return NO_CONTENT();
     const text = await req.text().catch(() => '');
     if (!text || text.length > 6000) return NO_CONTENT();

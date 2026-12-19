@@ -85,6 +85,8 @@ export function VisitTracker() {
         if (document.referrer) extra.r = document.referrer;
         if (q.get('utm_source')) extra.us = q.get('utm_source');
         if (q.get('utm_campaign')) extra.uc = q.get('utm_campaign');
+        // Lien ouvert depuis l'appli Facebook ou Instagram (fbclid ajouté par Meta), souvent sans site d'origine.
+        if (!extra.us && q.get('fbclid') && !document.referrer) extra.us = 'facebook';
       }
       send('view', extra);
     }, 400);

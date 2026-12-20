@@ -496,7 +496,7 @@
           (l.osmKo ? '<button type="button" class="btn btn-secondary btn-sm" data-act="osm"' + (state.osmBusy ? ' disabled' : '') + '>Réessayer</button>' : '') + '</div>';
       }
       return '<article class="card bsl-card' + (st === 'ajoute' ? ' added' : '') + (st === 'ecarte' ? ' gone' : '') + '" data-i="' + i + '" style="--i:' + i + '">' +
-        '<div class="bsl-top"><span class="bsl-av" style="--h:' + hue(titre) + '">' + esc(initials(titre)) + '</span><div class="bsl-tt"><h3>' + esc(titre) + '</h3>' +
+        '<div class="bsl-top"><span class="bsl-av bs-av" style="--h:' + hue(titre) + '">' + esc(initials(titre)) + '</span><div class="bsl-tt"><h3>' + esc(titre) + '</h3>' +
         '<p>' + esc(l.enseigne ? l.nom + ' · ' : '') + esc(l.metier || l.nafLabel || l.naf) + '</p></div></div>' +
         (signaux(l).length ? '<div class="bsl-sig">' + signaux(l).map(function (s) { return '<span class="bsl-chip ' + s[0] + '">' + esc(s[1]) + '</span>'; }).join('') + '</div>' : '') +
         '<ul class="bsl-facts">' +
@@ -672,7 +672,7 @@
     '.bsl-card.added{border-color:rgb(16 185 129/.55)}',
     '.bsl-card.gone{opacity:.45}',
     '.bsl-top{display:flex;gap:12px;align-items:flex-start;min-width:0}',
-    '.bsl-av{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:.85em;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 70% 52%),hsl(calc(var(--h) + 40) 70% 42%))}',
+    '.bsl-av{flex:none;width:40px;height:40px;font-size:14.5px}',
     '.bsl-tt{min-width:0}',
     '.bsl-tt h3{margin:0;font-size:1em;font-weight:700;line-height:1.3;overflow-wrap:anywhere}',
     '.bsl-tt p{margin:2px 0 0;font-size:.82em;color:var(--text-3);overflow-wrap:anywhere}',

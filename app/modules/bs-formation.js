@@ -44,6 +44,8 @@
   // ================================================================== voix off et durées
   // Voix off neuronale pré-enregistrée (fichiers voix/<empreinte>.mp3, durées dans window.BS_VOIX) ; sinon la
   // synthèse vocale du navigateur prend le relais. L'empreinte (FNV-1a 32 bits) est la même côté générateur.
+  // Teinte d'un prospect : même calcul que l'avatar du CRM, donc même couleur pour une même entreprise.
+  function teinte(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function hashCap(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   // Voix ElevenLabs gardée par le serveur (window.BS_VOIX_11 = { empreinte: [durée ms, fichier] }) en priorité.
   function voix11(c) { var v = SERVER && window.BS_VOIX_11; return v && v[hashCap(c)] || null; }
@@ -476,7 +478,7 @@
             w.title('Aujourd’hui', 'Lundi · 7 appels à passer', 400);
             var rows = [['Plomberie Martin', 'En retard · 2 j', C.rose], ['Cabinet Lefèvre', 'En retard · 1 j', C.rose], ['Garage du Centre', 'Aujourd’hui 10:30', C.amber], ['Studio Nova', 'Aujourd’hui 14:00', C.amber], ['Pharmacie Bellecour', 'Nouveau', C.acc2]];
             rows.forEach(function (r, i) {
-              var row = w.add('<span class="bsf-av" style="background:' + r[2] + '22;color:' + r[2] + '">' + r[0].split(' ').map(function (x) { return x[0]; }).join('').slice(0, 2) + '</span><b>' + esc(r[0]) + '</b><span class="bsf-pill" style="color:' + r[2] + ';background:' + r[2] + '1f">' + esc(r[1]) + '</span><span class="bsf-callbtn">' + ic('phone', 15) + '</span>', 'left:28px;top:' + (96 + i * 62) + 'px;width:540px;height:52px', 'bsf-row');
+              var row = w.add('<span class="bsf-av" style="--h:' + teinte(r[0]) + '">' + r[0].split(' ').map(function (x) { return x[0]; }).join('').slice(0, 2) + '</span><b>' + esc(r[0]) + '</b><span class="bsf-pill" style="color:' + r[2] + ';background:' + r[2] + '1f">' + esc(r[1]) + '</span><span class="bsf-callbtn">' + ic('phone', 15) + '</span>', 'left:28px;top:' + (96 + i * 62) + 'px;width:540px;height:52px', 'bsf-row');
               S.slide(row, 800 + i * 140, -30, 0, 600);
             });
             var goal = w.add('<b>Objectifs de la semaine</b><div class="bsf-goal"><span>Appels</span><i><u style="background:' + C.acc + '"></u></i><em class="g1">0</em></div><div class="bsf-goal"><span>Rendez-vous</span><i><u style="background:' + C.green + '"></u></i><em class="g2">0</em></div>', 'left:596px;top:96px;width:270px;height:200px', 'bsf-card');
@@ -489,7 +491,7 @@
           } },
         { captions: ['Lancez la session d’appels : le CRM compose le numéro et chronomètre l’appel.', 'Le script s’affiche pendant que vous parlez ; cochez chaque étape au fil de la conversation.'],
           build: function (S) {
-            var card = S.el('<div class="bsf-call-h"><span class="bsf-av big">PM</span><div><b>Plomberie Martin</b><span>Jean Martin · 04 72 00 00 00</span></div><span class="bsf-live">● En appel</span><span class="bsf-timer">00:00</span></div>' +
+            var card = S.el('<div class="bsf-call-h"><span class="bsf-av big" style="--h:' + teinte('Plomberie Martin') + '">PM</span><div><b>Plomberie Martin</b><span>Jean Martin · 04 72 00 00 00</span></div><span class="bsf-live">● En appel</span><span class="bsf-timer">00:00</span></div>' +
               '<div class="bsf-script"><b>Script d’appel</b>' + ['Se présenter en 10 secondes', 'Question : comment gérez-vous vos appels ?', 'Proposer un audit gratuit', 'Fixer le rendez-vous'].map(function (x) {
                 return '<div class="bsf-step"><i></i><span>' + esc(x) + '</span></div>';
               }).join('') + '</div>', 'left:260px;top:90px;width:760px;height:540px', 'bsf-callcard');
@@ -549,7 +551,7 @@
           } },
         { captions: ['La fiche prospect rassemble tout : coordonnées, historique des appels, emails, tâches et documents.', 'Appel, email, SMS ou WhatsApp : un bouton, et l’action est notée dans l’historique.'],
           build: function (S) {
-            var pan = S.el('<div class="bsf-fiche-h"><span class="bsf-av big" style="background:#fb718533;color:#fb7185">PM</span><div><b>Plomberie Martin</b><span>Jean Martin · Lyon 3e · Artisans</span></div></div>' +
+            var pan = S.el('<div class="bsf-fiche-h"><span class="bsf-av big" style="--h:' + teinte('Plomberie Martin') + '">PM</span><div><b>Plomberie Martin</b><span>Jean Martin · Lyon 3e · Artisans</span></div></div>' +
               '<div class="bsf-acts">' + [['phone', 'Appeler'], ['mail', 'Email'], ['message-square', 'SMS'], ['send', 'WhatsApp']].map(function (a) { return '<span>' + ic(a[0], 15) + a[1] + '</span>'; }).join('') + '</div>' +
               '<div class="bsf-tl"></div>', 'left:300px;top:70px;width:680px;height:580px', 'bsf-card bsf-fiche');
             S.a(pan, [{ opacity: 0, transform: 'translateX(120px)' }, { opacity: 1, transform: 'none' }], 200, 900);
@@ -1969,8 +1971,8 @@
     '.bsf-row b{flex:1;font-weight:650}',
     '.bsf-trow b{flex:1}',
     '.bsf-trow span:last-child{min-width:70px;color:#a9bfdd}',
-    '.bsf-av{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}',
-    '.bsf-av.big{width:52px;height:52px;border-radius:14px;font-size:18px;background:#3b82f633;color:#93c5fd}',
+    '.bsf-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;color:#fff;background:linear-gradient(145deg,hsl(var(--h,220) 70% 55%),hsl(calc(var(--h,220) + 30) 70% 42%));box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 6px 14px -8px hsl(var(--h,220) 70% 40%);text-shadow:0 1px 2px rgb(0 0 0/.18)}',
+    '.bsf-av.big{width:52px;height:52px;font-size:18px;color:#fff}',
     '.bsf-pill{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}',
     '.bsf-callbtn{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:rgb(16 185 129/.18);color:#34d399}',
     '.bsf-goal{display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;margin-top:22px;font-size:13px;color:#a9bfdd}',

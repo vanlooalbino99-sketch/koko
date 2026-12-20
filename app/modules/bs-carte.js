@@ -259,7 +259,7 @@
       var col = STAT_COL[p.statut] || COL.prospect, val = isClient(p) ? (+p.mrrValue ? euro(p.mrrValue) + '<small>/mois</small>' : '') : (+p.dealValue ? euro(p.dealValue) + '<small> en jeu</small>' : '');
       var tel = String(p.telephone || '').replace(/[^\d+]/g, '');
       return '<article class="bsc-person" style="--i:' + i + ';--c:' + col + '" data-pid="' + esc(p.id) + '">' +
-        '<span class="bsc-av" style="--h:' + hue(p.entreprise) + '">' + esc(initials(p.entreprise)) + '</span>' +
+        '<span class="bsc-av bs-av" style="--h:' + hue(p.entreprise) + '">' + esc(initials(p.entreprise)) + '</span>' +
         '<div class="bsc-pm"><b>' + esc(p.entreprise) + '</b><span>' + esc([p.contact, p.secteur].filter(Boolean).join(' · ')) + '</span>' +
         '<div class="bsc-tags"><em class="bsc-stat">' + esc(STATUTS[p.statut] || 'Prospect') + '</em>' + (p.prochaineRelance ? '<em>' + ic('calendar', 11) + ' ' + esc(frDate(p.prochaineRelance) + (p.prochaineRelanceHeure ? ' · ' + p.prochaineRelanceHeure : '')) + '</em>' : '') + (p.priorite === 'haute' ? '<em class="hot">Priorité haute</em>' : '') + '</div></div>' +
         '<div class="bsc-pv">' + (val ? '<strong>' + val + '</strong>' : '') + '<div class="bsc-pa">' + (tel ? '<a href="tel:' + esc(tel) + '" title="Appeler ' + esc(p.contact || p.entreprise) + '" aria-label="Appeler">' + ic('phone', 14) + '</a>' : '') +
@@ -555,7 +555,7 @@
     '.bsc-person:hover{transform:translateY(-1px);border-color:rgb(var(--accent-rgb)/.4)}',
     '.bsc-person.flash{animation:bscFlash 1.6s ease}',
     '@keyframes bscFlash{0%,100%{box-shadow:inset 3px 0 0 var(--c)}30%{box-shadow:inset 3px 0 0 var(--c),0 0 0 3px rgb(var(--accent-rgb)/.5)}}',
-    '.bsc-av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13.5px;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 70% 52%),hsl(calc(var(--h) + 40) 70% 42%))}',
+    '.bsc-av{width:40px;height:40px;font-size:14.5px}',
     '.bsc-pm{min-width:0}',
     '.bsc-pm b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.bsc-pm>span{display:block;font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',

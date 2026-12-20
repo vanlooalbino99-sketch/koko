@@ -188,7 +188,12 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 0.76em; font-weight: 600; white-space: nowrap; background: rgb(var(--t) / 0.13); color: var(--tt); box-shadow: inset 0 0 0 1px rgb(var(--t) / 0.22); }
 .badge-lg { height: 26px; padding: 0 10px; font-size: 0.82em; }
 .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--t)); }
-.avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 30%; font-weight: 700; flex-shrink: 0; background: rgb(var(--t) / 0.16); color: var(--tt); letter-spacing: -0.02em; }
+/* Avatar d'un prospect ou d'un client : pastille ronde en dégradé, initiales blanches, léger relief (même rendu que
+   la rubrique Comptes SaaS). Un seul style pour tout le CRM : listes, pipeline, fiche, devis, Aujourd'hui, carte,
+   nouveaux leads, messages et simulations. --h (0 à 359) = teinte tirée du nom de l'entreprise, même calcul partout
+   ((h × 31 + code du caractère) modulo 360) : un prospect garde la même couleur d'une page à l'autre.
+   .bs-av.bs-av (classe doublée) l'emporte sur le style propre d'un module, qui ne garde que la taille. */
+.avatar, .bs-av.bs-av { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; font-weight: 700; letter-spacing: -0.02em; color: #fff; background: linear-gradient(145deg, hsl(var(--h, 220) 70% 55%), hsl(calc(var(--h, 220) + 30) 70% 42%)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 14px -8px hsl(var(--h, 220) 70% 40%); text-shadow: 0 1px 2px rgb(0 0 0 / 0.18); }
 .tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 0.76em; font-weight: 500; background: var(--surface-3); color: var(--text-2); }
 .tag button { color: var(--text-3); display: inline-flex; }
 .tag button:hover { color: var(--text); }
@@ -1274,7 +1279,6 @@ input[type="color"] { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 2px 8p
 
 .badge { box-shadow: inset 0 0 0 1px rgb(var(--t) / 0.26), inset 0 1px 0 rgb(255 255 255 / 0.08); }
 .badge-dot { box-shadow: 0 0 8px 0 rgb(var(--t) / 0.9); }
-.avatar { background-image: linear-gradient(160deg, rgb(var(--t) / 0.3), rgb(var(--t) / 0.08)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 2px 8px -4px rgb(var(--t) / 0.7); }
 .pill, .tag { background-image: var(--d-gloss); }
 .tl-icon { box-shadow: 0 0 0 3px var(--surface), 0 0 16px -4px rgb(var(--t) / 0.8); }
 .callout { background-image: linear-gradient(135deg, rgb(var(--t) / 0.07), transparent 60%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05); }

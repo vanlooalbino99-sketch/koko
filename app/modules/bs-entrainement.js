@@ -510,11 +510,13 @@
   }
   var ETATS = { prospect: 'Le prospect parle…', vendeur: 'À vous', attente: 'Le prospect réfléchit…', notation: 'Claude note votre appel…', erreur: 'Problème', fini: 'Terminé' };
   function nomProspect(A) { return A.modele ? A.modele.persona.nom : A.prospect ? (A.prospect.contact || A.prospect.entreprise) : 'Prospect'; }
+  // Clé de couleur de l'avatar : l'entreprise pour un prospect du CRM (comme dans ses listes), le nom pour un personnage.
+  function cleAvatar(A) { return A.modele ? A.modele.persona.nom : A.prospect ? (A.prospect.entreprise || A.prospect.contact) : 'Prospect'; }
   function sousProspect(A) { return A.modele ? A.modele.persona.poste + ' · ' + A.modele.persona.entreprise : A.prospect && A.prospect.contact ? A.prospect.entreprise || '' : ''; }
   function monNom() { var u = window.BS_SERVER && window.BS_SERVER.user; return (u && u.name) || 'Vous'; }
-  function bulle(m, nom, sous) {
+  function bulle(m, nom, sous, h) {
     var lui = m.de === 'prospect';
-    return '<div class="bsent-msgl ' + (lui ? 'lui' : 'moi') + '">' + (lui ? '<span class="bsent-av">' + esc(initiales(nom)) + '</span>' : '') +
+    return '<div class="bsent-msgl ' + (lui ? 'lui' : 'moi') + '">' + (lui ? '<span class="bsent-av bs-av" style="--h:' + h + '">' + esc(initiales(nom)) + '</span>' : '') +
       '<div class="bsent-msgc">' + (lui ? '<small><b>' + esc(nom) + '</b>' + (sous ? ' · ' + esc(sous) : '') + '</small>' : '') +
       '<div class="bsent-bulle ' + (lui ? 'lui' : 'moi') + '">' + esc(m.texte) + (m.t != null ? '<time>' + duree(m.t) + '</time>' : '') + '</div></div>' +
       (lui ? '' : '<span class="bsent-av moi">' + esc(initiales(monNom())) + '</span>') + '</div>';
@@ -522,9 +524,9 @@
   function majAppel() {
     var A = S.appel; if (!A || !racine) return;
     var fil = racine.querySelector('[data-z=fil]'); if (!fil) return;
-    var nom = nomProspect(A), sous = sousProspect(A);
-    fil.innerHTML = A.messages.map(function (m) { return bulle(m, nom, sous); }).join('') +
-      (A.etat === 'attente' ? '<div class="bsent-msgl lui"><span class="bsent-av">' + esc(initiales(nom)) + '</span><div class="bsent-bulle lui bsent-points"><span></span><span></span><span></span></div></div>' : '');
+    var nom = nomProspect(A), sous = sousProspect(A), h = teinte(cleAvatar(A));
+    fil.innerHTML = A.messages.map(function (m) { return bulle(m, nom, sous, h); }).join('') +
+      (A.etat === 'attente' ? '<div class="bsent-msgl lui"><span class="bsent-av bs-av" style="--h:' + h + '">' + esc(initiales(nom)) + '</span><div class="bsent-bulle lui bsent-points"><span></span><span></span><span></span></div></div>' : '');
     fil.scrollTop = fil.scrollHeight;
     var etat = racine.querySelector('[data-z=etat]');
     if (etat) { etat.textContent = A.etat === 'vendeur' && A.mode === 'voix' && A.ecoute ? 'À vous : parlez' : ETATS[A.etat] || ''; etat.className = 'bsent-etat ' + A.etat; }
@@ -749,7 +751,7 @@
     '.bsent-phrase{margin-top:12px;padding:10px 14px;border-left:3px solid var(--neon,var(--accent));background:var(--surface-2);border-radius:0 10px 10px 0;font-size:14px}' +
     '.bsent-h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:700;color:var(--text)}.bsent-h3>svg{width:18px;height:18px;color:var(--neon,var(--accent));flex:none}' +
     '.bsent-claude{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--text-3);border:1px solid var(--border);border-radius:7px;padding:2px 7px}.bsent-claude svg{width:12px;height:12px}' +
-    '.bsent-pp{display:flex;gap:12px;align-items:flex-start}.bsent-photo{width:64px;height:64px;flex:none;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;background:linear-gradient(135deg,#1d4ed8,#6366f1 60%,#0ea5e9)}' +
+    '.bsent-pp{display:flex;gap:12px;align-items:flex-start}.bsent-photo{width:64px;height:64px;flex:none;font-size:23px}' +
     '.bsent-pp>div{min-width:0;display:flex;flex-direction:column;gap:3px}.bsent-pp b{font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bsent-pp small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2)}.bsent-pp small svg{width:13px;height:13px;flex:none;color:var(--text-3)}' +
     '.bsent-fictif{font-style:normal;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--text-2)}' +
     '.bsent-jauge{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:12px;font-size:12.5px;color:var(--text-2)}.bsent-jauge b{color:var(--text)}.bsent-jauge i{grid-column:1/-1;height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden}.bsent-jauge s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#22c55e,#14b8a6)}' +
@@ -772,6 +774,8 @@
     var s = document.createElement('style'); s.id = 'bsent-css'; s.textContent = CSS; document.head.appendChild(s);
   }
 
+  // Teinte de l'avatar (style .bs-av de main.css) : même calcul que le reste du CRM, pour qu'un prospect garde sa couleur.
+  function teinte(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function initiales(t) { return String(t || '?').split(/\s+/).filter(function (x) { return /^[\p{L}\d]/u.test(x); }).slice(0, 2).map(function (x) { return x[0]; }).join('').toUpperCase() || '?'; }
   function li(x) { return '<li>' + esc(x) + '</li>'; }
   function classeNote(n) { return n >= 7 ? 'n-b' : n >= 5 ? 'n-m' : 'n-f'; }
@@ -805,7 +809,7 @@
   function carteProspect(p) {
     var on = S.sel.type === 'perso' && S.prospectId === p.id, nom = p.entreprise || p.contact;
     return '<button type="button" class="bsent-sc' + (on ? ' on' : '') + '" data-prospect="' + esc(p.id) + '" data-texte="' + esc([nom, p.secteur, p.ville].filter(Boolean).join(' ').toLowerCase()) + '"' + (on ? ' aria-current="true"' : '') + '>' +
-      '<span class="bsent-tuile" style="--t:#14b8a6">' + esc(initiales(nom)) + '</span><span class="bsent-sc-txt"><b>' + esc(nom) + '</b>' +
+      '<span class="bsent-tuile bs-av" style="--h:' + teinte(nom) + '">' + esc(initiales(nom)) + '</span><span class="bsent-sc-txt"><b>' + esc(nom) + '</b>' +
       '<span class="bsent-tags"><i>' + esc(STATUTS[p.statut] || 'nouveau') + '</i>' + (p.secteur ? '<i>' + esc(String(p.secteur).slice(0, 24)) + '</i>' : '') + '</span>' +
       '<small>' + esc(OBJ_COURT[objectifPour(p)] + (p.ville ? ' · ' + p.ville : '')) + '</small></span>' + IC.chevron + '</button>';
   }
@@ -939,7 +943,7 @@
     var h = '<section class="card bsent-p"><h3 class="bsent-h3">' + IC.profil + 'Profil du prospect</h3>';
     if (m) {
       var x = m.persona;
-      return h + '<div class="bsent-pp"><span class="bsent-photo">' + esc(initiales(x.nom)) + '</span><div><b>' + esc(x.nom) + '<i class="bsent-fictif" title="Personnage fictif créé pour l’entraînement">Fictif</i></b><small>' + esc(x.poste) + '</small>' +
+      return h + '<div class="bsent-pp"><span class="bsent-photo bs-av" style="--h:' + teinte(x.nom) + '">' + esc(initiales(x.nom)) + '</span><div><b>' + esc(x.nom) + '<i class="bsent-fictif" title="Personnage fictif créé pour l’entraînement">Fictif</i></b><small>' + esc(x.poste) + '</small>' +
         '<small>' + IC.batiment + esc(x.entreprise) + ' · <span>' + esc(x.taille) + '</span></small><small>' + IC.lieu + esc(x.ville) + '</small></div></div>' +
         jauge('Ouverture à l’appel', { facile: 75, normal: 50, difficile: 25 }[m.niveau]) +
         '<div class="bsent-traits">' + x.traits.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div></section>';
@@ -947,7 +951,7 @@
     if (p) {
       var sc = null, appels = (p.callLog || []).length;
       try { if (window.bsAujourdhui && window.bsAujourdhui.score) sc = window.bsAujourdhui.score(p); } catch (e) { sc = null; }
-      return h + '<div class="bsent-pp"><span class="bsent-photo">' + esc(initiales(p.entreprise || p.contact)) + '</span><div><b>' + esc(p.entreprise || p.contact) + '</b>' +
+      return h + '<div class="bsent-pp"><span class="bsent-photo bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.entreprise || p.contact)) + '</span><div><b>' + esc(p.entreprise || p.contact) + '</b>' +
         (p.contact && p.entreprise ? '<small>' + esc(p.contact) + '</small>' : '') + (p.secteur ? '<small>' + IC.batiment + esc(p.secteur) + '</small>' : '') + (p.ville ? '<small>' + IC.lieu + esc(p.ville) + '</small>' : '') + '</div></div>' +
         (typeof sc === 'number' ? jauge('Score IA du lead', sc) : '') +
         '<div class="bsent-traits"><span>' + esc(STATUTS[p.statut] || 'nouveau') + '</span><span>' + appels + ' appel' + (appels > 1 ? 's' : '') + '</span>' + (p.priorite === 'haute' ? '<span>Priorité haute</span>' : '') + '</div>' +

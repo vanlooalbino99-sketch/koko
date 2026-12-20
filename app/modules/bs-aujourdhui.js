@@ -197,7 +197,7 @@
       var p = x.p, st = STATUTS[p.statut] || { l: p.statut || '—', t: 'slate' };
       var sc = x.s >= 75 ? 'haut' : x.s >= 50 ? 'moyen' : 'bas';
       return '<tr data-fiche="' + esc(p.id) + '"><td class="bsaj-cc"><input type="checkbox" data-sel="' + esc(p.id) + '"' + (UI.sel[p.id] ? ' checked' : '') + ' aria-label="Sélectionner ' + esc(p.entreprise) + '"></td>' +
-        '<td><div class="bsaj-ent"><span class="bsaj-logo" style="--h:' + teinte(p.entreprise) + '">' + esc(initiales(p.entreprise || p.contact)) + '</span><span><b>' + esc(p.entreprise || p.contact) + '</b><small>' + esc(p.secteur || p.ville || '') + '</small></span></div></td>' +
+        '<td><div class="bsaj-ent"><span class="bsaj-logo bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.entreprise || p.contact)) + '</span><span><b>' + esc(p.entreprise || p.contact) + '</b><small>' + esc(p.secteur || p.ville || '') + '</small></span></div></td>' +
         '<td><div class="bsaj-ct"><b>' + esc(p.contact || '—') + '</b><small>' + esc(p.poste || p.ville || (PRIO[p.priorite] || '')) + '</small></div></td>' +
         '<td><span class="bsaj-statut tone-' + st.t + '">' + esc(st.l) + '</span></td>' +
         '<td><span class="bsaj-score ' + sc + '">' + x.s + '%</span></td>' +
@@ -460,7 +460,7 @@
       '.bsaj-ent b,.bsaj-ct b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}',
       '.bsaj-ent small,.bsaj-ct small{color:var(--text-3);font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}',
       '.bsaj-ent>span:last-child{display:flex;min-width:0}',
-      '.bsaj-logo{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:.82em;font-weight:800;color:hsl(var(--h) 80% 82%);background:linear-gradient(145deg,hsl(var(--h) 45% 32%),hsl(var(--h) 50% 22%));box-shadow:inset 0 0 0 1px hsl(var(--h) 50% 50%/.35)}',
+      '.bsaj-logo{flex:none;width:36px;height:36px;font-size:13px}',
       '.bsaj-statut{display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:7px;font-size:.88em;font-weight:650;white-space:nowrap;color:#fff;background:rgb(var(--t));box-shadow:0 4px 12px -6px rgb(var(--t))}',
       '.bsaj-score{font-weight:750;font-variant-numeric:tabular-nums}',
       '.bsaj-score.haut{color:var(--text)}.bsaj-score.moyen{color:var(--text-2)}.bsaj-score.bas{color:var(--text-3)}',

@@ -4,7 +4,7 @@
 export const ACCES = ['today', 'entrainement', 'agenda', 'prospects', 'leads', 'pipeline', 'tasks', 'telephone', 'mail', 'devis', 'clients', 'payments',
   'campagnes', 'modeles', 'contenu', 'sources',
   'assistants', 'automatisations',
-  'messages', 'groupes', 'visio', 'dashboard', 'reports', 'carte', 'visiteurs', 'marche', 'formations', 'tools',
+  'messages', 'groupes', 'visio', 'dashboard', 'reports', 'carte', 'visiteurs', 'comptes', 'marche', 'formations', 'tools',
   'settings.company', 'settings.goals', 'settings.data'];
 
 // Valeur enregistrée → liste (null = tout). Illisible : rien d'ouvert (fermé par prudence).

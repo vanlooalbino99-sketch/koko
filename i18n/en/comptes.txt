@@ -1,0 +1,51 @@
+# Comptes SaaS (bs-comptes) : comptes créés sur le SaaS, suspendus ou réactivés depuis le CRM.
+Comptes SaaS ⇒ SaaS accounts
+Comptes SaaS (suspendre, réactiver) ⇒ SaaS accounts (suspend, reactivate)
+Les comptes créés par vos prospects sur AI Closer Pro : suspendez ou réactivez l’accès en un clic ⇒ Accounts your prospects created on AI Closer Pro: suspend or reactivate access in one click
+Disponible dans la version équipe (serveur Blackstart) : les comptes créés sur votre SaaS, à suspendre ou réactiver. ⇒ Available in the team version (Blackstart server): the accounts created on your SaaS, to suspend or reactivate.
+Actualiser ⇒ Refresh
+Tous ⇒ All
+Actifs ⇒ Active
+Suspendus ⇒ Suspended
+Comptes ⇒ Accounts
+(recherche) ⇒ (search)
+Nom, e-mail ou espace… ⇒ Name, email or workspace…
+Chercher un compte ⇒ Find an account
+Lecture seule : seul un administrateur du CRM peut suspendre ou réactiver un compte. ⇒ Read only: only a CRM administrator can suspend or reactivate an account.
+Afficher plus ⇒ Show more
+Un compte suspendu ne peut plus se connecter au SaaS et ses sessions ouvertes sont coupées tout de suite. Ses données (simulations, scores) restent intactes et son abonnement éventuel n’est pas annulé : pensez à l’arrêter dans Stripe si besoin. ⇒ A suspended account can no longer log in to the SaaS and its open sessions are cut off right away. Its data (simulations, scores) stays intact and any subscription is not cancelled: stop it in Stripe if needed.
+Compte ⇒ Account
+Espace ⇒ Workspace
+Inscrit ⇒ Signed up
+Dernière connexion ⇒ Last login
+Simulations ⇒ Simulations
+Statut ⇒ Status
+Actif ⇒ Active
+Suspendu ⇒ Suspended
+Jamais ⇒ Never
+Éditeur ⇒ Publisher
+Compte de l’éditeur : il ne peut pas être suspendu ⇒ Publisher account: it cannot be suspended
+Suspendre ⇒ Suspend
+Réactiver ⇒ Reactivate
+Suspension… ⇒ Suspending…
+Réactivation… ⇒ Reactivating…
+Illimité ⇒ Unlimited
+Propriétaire ⇒ Owner
+Membre ⇒ Member
+Aucun compte suspendu ⇒ No suspended accounts
+Aucun compte pour l’instant ⇒ No accounts yet
+Tous les comptes du SaaS ont accès à l’application. ⇒ Every SaaS account has access to the app.
+Les comptes apparaissent ici dès l’inscription sur le SaaS. ⇒ Accounts appear here as soon as people sign up on the SaaS.
+Ses sessions ouvertes sont coupées tout de suite. ⇒ Their open sessions are cut off right away.
+Il ne peut plus se connecter : le SaaS lui affiche « compte suspendu ». ⇒ They can no longer log in: the SaaS shows them "account suspended".
+Ses données sont gardées : vous pouvez le réactiver à tout moment. ⇒ Their data is kept: you can reactivate them at any time.
+Motif (facultatif, gardé dans l’historique) ⇒ Reason (optional, kept in the history)
+Ex. : impayé, abus, demande du client… ⇒ E.g. unpaid, abuse, customer request…
+Annuler ⇒ Cancel
+Suspendre le compte ⇒ Suspend the account
+Lien avec le SaaS non configuré ⇒ Link with the SaaS not configured
+Le SaaS se réveille ⇒ The SaaS is waking up
+SaaS à mettre à jour ⇒ SaaS needs an update
+Clé refusée par le SaaS ⇒ Key refused by the SaaS
+Lecture impossible ⇒ Cannot read
+Réessayer ⇒ Try again

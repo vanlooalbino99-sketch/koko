@@ -25,6 +25,7 @@ import { iaRoutes } from './routes/ia.js';
 import { equipeRoutes } from './routes/equipe.js';
 import { paiementsRoutes } from './routes/paiements.js';
 import { visiteursRoutes } from './routes/visiteurs.js';
+import { comptesRoutes } from './routes/comptes.js';
 import { loginPage, safeReturn } from './pages.js';
 import { assemble } from '../../scripts/build.mjs';
 import { osmRoutes } from './osm.js';
@@ -91,6 +92,7 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use('/api/equipe', requireUser, express.json({ limit: '20kb' }), equipeRoutes({ db }));
   app.use('/api/paiements', requireAcces('payments'), paiementsRoutes({ db, dataDir, ...paiements }));
   app.use('/api/visiteurs', requireAcces('visiteurs'), visiteursRoutes(visiteurs));
+  app.use('/api/comptes-saas', requireAcces('comptes'), express.json({ limit: '5kb' }), comptesRoutes(visiteurs));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Adresse inconnue.' }));
   app.use('/ambiance', ambianceFiles({ store }));
 

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { audit } from '../audit.ts';
 import type { Db } from '../db/client.ts';
@@ -34,7 +34,7 @@ export type AuthContext = {
 };
 
 // Comptes de l'éditeur (page des coûts de la plateforme) : PLATFORM_ADMIN_EMAILS, séparés par des virgules.
-function platformAdminEmails(): string[] {
+export function platformAdminEmails(): string[] {
   return (process.env.PLATFORM_ADMIN_EMAILS ?? '')
     .split(',')
     .map((e) => e.trim().toLowerCase())
@@ -89,14 +89,24 @@ export async function signUp(
   }
 }
 
-export async function logIn(db: Db, email: string, password: string): Promise<{ token: string; userId: string } | null> {
+// null : e-mail ou mot de passe faux. { suspended: true } : bon mot de passe, mais compte suspendu depuis le CRM (dit
+// seulement après le bon mot de passe, pour ne pas révéler l'état d'un compte à qui ne connaît que l'e-mail).
+export async function logIn(
+  db: Db,
+  email: string,
+  password: string,
+): Promise<{ token: string; userId: string; suspended?: false } | { suspended: true; token?: undefined; userId?: undefined } | null> {
   const [user] = await db
-    .select({ id: users.id, passwordHash: users.passwordHash })
+    .select({ id: users.id, passwordHash: users.passwordHash, suspendedAt: users.suspendedAt })
     .from(users)
     .where(eq(users.email, email.trim().toLowerCase()))
     .limit(1);
   const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !valid) return null;
+  if (user.suspendedAt) {
+    await audit(db, { action: 'user.login_suspended', actorUserId: user.id, targetType: 'user', targetId: user.id });
+    return { suspended: true as const };
+  }
   // Espace actif : celui d'une équipe s'il y en a un (on y a été invité pour s'y entraîner), sinon le premier rejoint.
   const [membership] = await db
     .select({ organizationId: memberships.organizationId })
@@ -134,7 +144,8 @@ export async function getAuthContext(db: Db, token: string | undefined): Promise
     .innerJoin(organizations, eq(organizations.id, sessions.organizationId))
     // La session ne vaut que si le compte est toujours membre de l'organisation.
     .innerJoin(memberships, and(eq(memberships.userId, sessions.userId), eq(memberships.organizationId, sessions.organizationId)))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now)))
+    // Un compte suspendu n'a plus aucune session valable, même ouverte avant la suspension.
+    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now), isNull(users.suspendedAt)))
     .limit(1);
   if (!row) return null;
   return {

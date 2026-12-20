@@ -234,6 +234,7 @@ export const en: Dictionary = {
     toSignup: 'No account yet? Create one',
     toLogin: 'Already have an account? Log in',
     invalid: 'Incorrect email or password.',
+    suspended: 'This account is suspended. Contact us to reactivate it.',
     emailTaken: 'An account already exists with this email.',
     rateLimited: 'Too many attempts. Try again in 15 minutes.',
     terms: 'Your data is used only for your training.',

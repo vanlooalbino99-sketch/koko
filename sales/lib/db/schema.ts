@@ -36,6 +36,11 @@ export const users = pgTable(
     visitConsent: boolean('visit_consent'),
     visitConsentAt: timestamp('visit_consent_at', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    // Compte suspendu depuis le CRM (rubrique « Comptes SaaS ») : plus de connexion ni de session tant que la date
+    // est posée. Motif et auteur (nom du membre du CRM) gardés pour l'historique ; effacés à la réactivation.
+    suspendedAt: timestamp('suspended_at', { withTimezone: true }),
+    suspendedReason: text('suspended_reason'),
+    suspendedBy: text('suspended_by'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

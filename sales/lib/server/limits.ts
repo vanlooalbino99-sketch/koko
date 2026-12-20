@@ -19,6 +19,9 @@ export const LIMITS = {
   track: { limit: 600, windowMs: 10 * 60_000 },
   // Lecture des visites par le CRM (actualisation toutes les 10 secondes, plusieurs onglets).
   analyticsRead: { limit: 600, windowMs: 10 * 60_000 },
+  // Rubrique « Comptes SaaS » du CRM : liste (actualisée à la demande) et suspensions / réactivations.
+  accountsRead: { limit: 300, windowMs: 10 * 60_000 },
+  accountsWrite: { limit: 60, windowMs: 10 * 60_000 },
   // Réponse à la question sur le suivi des visites relié au compte (application, politique de cookies).
   visitConsent: { limit: 20, windowMs: 10 * 60_000 },
 } as const;

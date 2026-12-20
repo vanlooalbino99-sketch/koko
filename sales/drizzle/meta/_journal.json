@@ -134,6 +134,13 @@
       "when": 1797707882084,
       "tag": "0018_robots_meta",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797778341252,
+      "tag": "0019_suspension",
+      "breakpoints": true
     }
   ]
 }

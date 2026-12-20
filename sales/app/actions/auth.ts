@@ -54,6 +54,7 @@ export async function logInAction(_prev: FormState, formData: FormData): Promise
   }
   const session = await logIn(await getDb(), parsed.data.email, parsed.data.password);
   if (!session) return { error: t.auth.invalid, values: echo(formData, ['password']) };
+  if (session.suspended) return { error: t.auth.suspended, values: echo(formData, ['password']) };
   await clearDemoCookie();
   await setSessionCookie(session.token);
   redirect(safeNext(formData.get('next')) ?? '/dashboard');

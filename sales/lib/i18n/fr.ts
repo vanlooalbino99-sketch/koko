@@ -233,6 +233,7 @@ export const fr = {
     toSignup: 'Pas encore de compte ? Créer un compte',
     toLogin: 'Déjà un compte ? Se connecter',
     invalid: 'E-mail ou mot de passe incorrect.',
+    suspended: 'Ce compte est suspendu. Contactez-nous pour le réactiver.',
     emailTaken: 'Un compte existe déjà avec cet e-mail.',
     rateLimited: "Trop d'essais. Réessayez dans un quart d'heure.",
     terms: 'Vos données servent uniquement à votre entraînement.',

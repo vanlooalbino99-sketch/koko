@@ -55,7 +55,7 @@ fixés par téléphone) ne sont plus proposés ; un RDV déplacé ou annulé dan
 - **Horaires, durée des RDV, jours fermés, délai de prévenance** : `lib/slots.ts` (`booking`).
 - **Couleurs** : jetons en tête de `app/globals.css` (clair et sombre).
 - **E-mails** : gabarits dans `lib/email.ts`.
-- Mentions légales à compléter : `app/mentions-legales/page.tsx`.
+- **Mentions légales** : société éditrice dans `lib/site.ts` (`company`), textes et hébergeur dans `app/mentions-legales/page.tsx`.
 
 ## Organisation
 

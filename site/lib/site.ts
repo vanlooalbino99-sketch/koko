@@ -17,6 +17,14 @@ export const site = {
   locale: 'fr_FR',
 } as const;
 
+// Société éditrice du site (mentions légales), d'après ses statuts déposés au Nouveau-Mexique le 2 décembre 2026.
+export const company = {
+  legalName: 'BLACKSTART AI LLC',
+  state: 'Nouveau-Mexique',
+  entityId: '0008147625',
+  address: '8206 Louisiana Blvd NE, Ste A #11575, Albuquerque, NM 87113, États-Unis',
+} as const;
+
 export const nav = [
   { href: '/', label: 'Accueil' },
   { href: '/services', label: 'Services' },

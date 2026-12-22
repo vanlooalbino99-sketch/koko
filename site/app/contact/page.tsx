@@ -4,7 +4,7 @@ import { PageHero, Section } from '@/components/sections/section';
 import { ContactForm } from '@/components/forms/contact-form';
 import { Button } from '@/components/ui/button';
 import { pageMetadata } from '@/lib/seo';
-import { site } from '@/lib/site';
+import { company, companyAddress, site } from '@/lib/site';
 
 export const metadata = pageMetadata({
   title: 'Contact',
@@ -16,7 +16,7 @@ export default function ContactPage() {
   const infos = [
     { icon: Phone, label: 'Téléphone', value: site.phoneDisplay, href: `tel:${site.phone.replace(/\s/g, '')}` },
     { icon: Mail, label: 'E-mail', value: site.email, href: `mailto:${site.email}` },
-    { icon: MapPin, label: 'Adresse', value: `${site.address.street}, ${site.address.postalCode} ${site.address.city}` },
+    { icon: MapPin, label: 'Siège', value: `${company.legalName}, ${companyAddress}` },
     { icon: Clock, label: 'Horaires', value: site.hours },
   ];
   return (

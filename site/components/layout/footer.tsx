@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { Logo } from './logo';
-import { nav, services, site } from '@/lib/site';
+import { company, companyAddress, nav, services, site } from '@/lib/site';
 
 export function Footer() {
   return (
@@ -36,13 +36,13 @@ export function Footer() {
           <address className="space-y-2.5 text-sm text-muted-foreground not-italic">
             <a href={`tel:${site.phone.replace(/\s/g, '')}`} className="flex items-center gap-2 hover:text-foreground"><Phone className="size-4" aria-hidden />{site.phoneDisplay}</a>
             <a href={`mailto:${site.email}`} className="flex items-center gap-2 hover:text-foreground"><Mail className="size-4" aria-hidden />{site.email}</a>
-            <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />{site.address.street}, {site.address.postalCode} {site.address.city}</p>
+            <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{company.legalName}<br />{companyAddress}</span></p>
           </address>
         </div>
       </div>
       <div className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
-          <p>© {new Date().getFullYear()} {site.name}. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} {company.legalName}. Tous droits réservés.</p>
           <p className="flex gap-4">
             <span>{site.hours}</span>
             <Link href="/mentions-legales" className="hover:text-foreground">Mentions légales</Link>

@@ -1,6 +1,7 @@
 // Graphiques du rapport de session (clair, couleurs Blackstart), dessinés en SVG à partir des vraies données de l'appel.
 
 import { Bille } from '@/components/verre/bille';
+import { VerreCadre } from '@/components/verre/defs';
 import { LEVEL_COLORS, type Level } from '@/lib/analysis/levels';
 
 const VIOLET = '#5b2dff';
@@ -143,7 +144,10 @@ export function ScoreOverTime({
         </g>
       ))}
       <path d={area} fill="url(#sot-fill)" />
-      <path d={line} fill="none" stroke="url(#sot-line)" strokeWidth="6.5" strokeLinejoin="round" strokeLinecap="round" className="bs-verre-fin" />
+      <g className="bs-verre-fin">
+        <VerreCadre width={W} height={H} />
+        <path d={line} fill="none" stroke="url(#sot-line)" strokeWidth="6.5" strokeLinejoin="round" strokeLinecap="round" />
+      </g>
       {points.map((p, i) => (
         <g key={i}>
           {p.current && <Bille cx={x(i)} cy={y(p.score)} r={7.5} color="#e23bd2" />}

@@ -44,6 +44,12 @@ function Verre({ id, relief, bord, ombre }: { id: string; relief: number; bord: 
   );
 }
 
+// Cadre invisible, à poser dans un groupe .bs-verre-fin qui ne contient qu'une courbe. La zone d'un filtre est calculée sur
+// ce qu'il éclaire : une courbe toute plate (scores égaux, compte encore vide) n'a aucune hauteur et serait effacée.
+export function VerreCadre({ width, height }: { width: number; height: number }) {
+  return <rect width={width} height={height} fill="none" />;
+}
+
 export function VerreDefs() {
   return (
     <svg width="0" height="0" aria-hidden="true" focusable="false" className="pointer-events-none absolute size-0 overflow-hidden">

@@ -1105,12 +1105,15 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   await page.waitForTimeout(200);
   await oneCall.hover();
   await assert.doesNotReject(bubble.getByText('1 appel', { exact: true }).waitFor());
-  await page.locator('rect[data-tip^="Score moyen"]').first().hover();
+  const gauge = page.locator('rect[data-tip^="Score moyen"]').first();
+  await gauge.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await gauge.hover();
   await assert.doesNotReject(bubble.getByText('Score moyen').waitFor());
   assert.match(await bubble.innerText(), /\d+ \/ 100\s+sur \d+ appels notés/);
   await page.mouse.move(5, 5);
   await bubble.waitFor({ state: 'detached' });
-  await page.locator('rect[data-tip^="Score moyen"]').first().hover();
+  await gauge.hover();
   if (SHOTS) await page.screenshot({ path: join(SHOTS, '29d-bulle-graphique.png'), clip: { x: 0, y: 0, width: 1440, height: 680 } });
   await page.goto(`${BASE}/dashboard?period=7`);
   await assert.doesNotReject(page.locator('a[aria-current="true"][href="/dashboard?period=7"]').first().waitFor({ state: 'attached' }));

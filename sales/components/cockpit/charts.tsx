@@ -1,3 +1,4 @@
+import { VerreCadre } from '@/components/verre/defs';
 import { cn } from '@/lib/utils';
 
 // Graphiques du tableau de bord et du cockpit, dessinés en SVG sur fond clair avec les couleurs Blackstart (skill
@@ -185,6 +186,7 @@ export function DottedLine({ values, label, tip, tone = 'orange' }: { values: nu
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-[70px] w-full">
       <g className="bs-verre-fin">
+        <VerreCadre width={W} height={H} />
         <path d={smooth(pts)} fill="none" stroke={color} strokeWidth="4.4" strokeLinecap="round" className="bs-fade-once" />
       </g>
       {pts.map(([x, y], i) => (

@@ -783,7 +783,7 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   // L'appel raté apparaît dans l'historique, en échec, sans minute décomptée.
   await page.goto(`${BASE}/simulations`);
   await assert.doesNotReject(page.getByRole('link', { name: /plombier/ }).waitFor());
-  await assert.doesNotReject(page.getByText('Échouée', { exact: true }).waitFor());
+  await assert.doesNotReject(page.getByRole('cell', { name: 'Échouée', exact: true }).waitFor());
   await page.getByRole('link', { name: /plombier/ }).click();
   await assert.doesNotReject(page.getByText("L'appel n'a pas pu être enregistré. Aucune minute n'a été décomptée.").waitFor());
   await page.goto(`${BASE}/scenarios?language=fr`);
@@ -970,12 +970,12 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
 
   const overall = page.locator('section[aria-labelledby="report-title"]');
   assert.equal(await overall.getByText(String(report.expectedScore), { exact: true }).count(), 1, 'score global pondéré par le serveur');
-  // Portrait du prospect en tête du rapport : un cercle net de 60 px, jamais étiré en ovale par la rangée.
+  // Portrait du prospect en tête du rapport : un cercle net de 75 px dans l'anneau de sa voix, jamais étiré en ovale.
   const portrait = await page.locator('article > header img[src^="/faces/"]').evaluate((img: HTMLImageElement) => {
     const r = img.getBoundingClientRect();
     return { width: Math.round(r.width), height: Math.round(r.height), round: getComputedStyle(img).borderRadius !== '0px' };
   });
-  assert.deepEqual(portrait, { width: 60, height: 60, round: true }, 'portrait du prospect dans le rapport');
+  assert.deepEqual(portrait, { width: 75, height: 75, round: true }, 'portrait du prospect dans le rapport');
   await assert.doesNotReject(page.getByText('Décision repoussée').waitFor());
   await assert.doesNotReject(page.getByRole('img', { name: 'Compétences' }).waitFor());
   // Courbe et centile calculés sur les cinq séances précédentes, réellement enregistrées.

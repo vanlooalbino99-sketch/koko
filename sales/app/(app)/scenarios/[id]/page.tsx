@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { Archive, ArrowLeft, EyeOff, Lock, Pencil, Phone, PhoneIncoming, PhoneOutgoing, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
 import { archivePersonalScenarioAction } from '@/app/actions/generate';
 import { archiveScenarioAction } from '@/app/actions/scenarios';
-import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { VerreIcon } from '@/components/verre/icon';
 import { PortraitVoix } from '@/components/verre/portrait-voix';
 import { GenerateButton } from '@/components/scenarios/generate-button';
@@ -219,15 +218,12 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
         <div className="grid content-start gap-4">
           <Card className="grid gap-4">
             <CardTitle>{s.prospect}</CardTitle>
-            <div className="flex items-center gap-3">
-              {face ? <ProspectAvatar face={face} size={56} /> : null}
-              <div className="min-w-0">
-                <p className="font-display text-[19px] leading-tight font-bold tracking-[-0.03em]">{content.prospect.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {content.prospect.role} · {content.prospect.company}
-                  {content.prospect.companySize && ` · ${content.prospect.companySize}`}
-                </p>
-              </div>
+            <div>
+              <p className="font-display text-[19px] leading-tight font-bold tracking-[-0.03em]">{content.prospect.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {content.prospect.role} · {content.prospect.company}
+                {content.prospect.companySize && ` · ${content.prospect.companySize}`}
+              </p>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted-foreground">{s.personality}</dt>

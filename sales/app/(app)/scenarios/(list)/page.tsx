@@ -78,9 +78,9 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
         ))}
       </nav>
 
-      <form className="bs-panel grid gap-3 p-4 md:grid-cols-[1.5fr_1fr_1fr_1fr_auto]" role="search">
+      <form className="bs-panel grid gap-3 p-4 md:grid-cols-3 xl:grid-cols-[1.2fr_1fr_1fr_1.25fr_auto]" role="search">
         <input type="hidden" name="scope" value={scope} />
-        <div className="relative">
+        <div className="relative md:col-span-3 xl:col-span-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input name="q" type="search" defaultValue={filters.q} placeholder={t.nav.search} aria-label={t.nav.search} className="pl-9" />
         </div>

@@ -23,6 +23,8 @@ export const company = {
   state: 'Nouveau-Mexique',
   entityId: '0008147625',
   address: '8206 Louisiana Blvd NE, Ste A #11575, Albuquerque, NM 87113, États-Unis',
+  publisher: 'Albino Baby Vanloo',
+  email: 'vanlooalbino99@gmail.com',
 } as const;
 
 export const nav = [

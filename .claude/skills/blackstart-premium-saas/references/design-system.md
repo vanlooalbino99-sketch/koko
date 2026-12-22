@@ -27,6 +27,21 @@ tokens. Do not invent new hex values.
 Tints: use `color-mix(in srgb, var(--bs-blue) 10%, white)` for icon chips (10 %), selected rows (6 %),
 focus rings (35 %). Each KPI icon chip takes one accent: violet, green, blue, orange (in that order).
 
+### Blown glass (« verre soufflé », owner's request, 2026-12-22)
+
+The idea in one line: *a voice is a breath, and breath is what blows glass*. Surfaces stay calm and white; the richness
+lives in a few glass objects (icons, waves, charts). Everything is still. Files: `app/bs-verre.css`, `components/verre/*`,
+`lib/verre.ts`, images in `public/verre/v1` (rendered in 3D, cached one year: a new set goes in `v2`).
+
+- **Glass gradient** (icons, waves, brand charts): `#2457FF 0 · #4A35FF .22 · #A030FF .46 · #F547F0 .68 · #FF86B0 .86 · #FFBE86 1`.
+  `verreColor(t)` returns the colour at `t`.
+- **Chart series**, in this fixed order (colour-blind safe on white, checked): `#4A35FF`, `#F28A4E`, `#D63FC6`, `#0F9F70`,
+  `#2F9BF0`. Orange and light blue are under 3:1 on white: keep a visible label next to them.
+- **Levels** (Beginner to Pro): `#D63FC6`, `#4A35FF`, `#2F9BF0`, `#F28A4E`, always with the level's name.
+- **Light**: from the top left, everywhere (SVG filters, CSS tubes, canvas capsules, 3D renders).
+- **One face = one voice**: a prospect's portrait always sits in the glass ring of their voice (`PortraitVoix`).
+- The renders are white turned to alpha: only place them on white or very light surfaces.
+
 ### Gradients
 
 - **Headline**: `linear-gradient(90deg, #1B1F8F 0%, #3457F5 32%, #7138E8 56%, #D64DBB 80%, #F28A55 100%)`,
@@ -74,7 +89,7 @@ Card padding 20–24px (dashboard cards 16px). Gaps between cards 16px (dashboar
 - `--bs-shadow-md`: `0 12px 32px -12px rgb(23 23 43 / 0.14)` (card hover, dropdowns)
 - `--bs-shadow-lg`: `0 40px 100px -30px rgb(52 87 245 / 0.28), 0 18px 40px -20px rgb(23 23 43 / 0.18)` (dashboard preview, modals)
 - `--bs-shadow-cta`: `0 14px 30px -12px rgb(52 87 245 / 0.65)` (primary button)
-- Glass tiles: white 70 % + `backdrop-filter: blur(14px)`, 1px white border, `--bs-shadow-md`.
+- Clear plate over a picture (`bs-plaque`): white 80 to 94 % + `backdrop-filter: blur(16px)`, 1px white border, coloured soft shadow.
 
 ## Motion
 
@@ -84,6 +99,8 @@ Card padding 20–24px (dashboard cards 16px). Gaps between cards 16px (dashboar
   (The older dark-cockpit animations `bs-rise`, `bs-float`, `bs-twinkle`… were removed: use `bs-enter`,
   `bs-fade-once` and `bs-draw-once` only.)
 - Hover: buttons lift 1px + brighter shadow (150 ms); cards gain `--bs-shadow-md` and lift 2px (200 ms).
+- Two movements led by the user, not loops: the landing preview straightens while the page scrolls (`bs-scene`, CSS
+  `animation-timeline: view()`), and the call room ring follows the voices (`components/vox/voice-ring.tsx`).
 - **Never** infinite animations (no floating tiles, pulsing, shimmer loops). Skeletons may pulse only while loading.
   Only exceptions, the owner's own requests (2026-12-07): the dashboard dot wave (`ParticleWave`) undulates slowly
   and twinkles continuously like its first version (it stops off screen), and the landing audience strip

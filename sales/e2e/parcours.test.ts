@@ -15,6 +15,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import type { ClaudeAnalysis } from '../lib/analysis/schema.ts';
 import { getAuthContext, signUp as createAccount } from '../lib/auth/service.ts';
 import { connectPglite } from '../lib/db/client.ts';
+import { COMPANY, OPTIONAL_FIELDS, type CompanyField } from '../lib/legal/company.ts';
 import { eq } from 'drizzle-orm';
 import { billingAccounts, organizations, simulationAnalyses, simulations, users, type TranscriptTurn } from '../lib/db/schema.ts';
 import type { Skill } from '../lib/domain.ts';
@@ -1380,7 +1381,7 @@ test('cockpit de l\'éditeur : chiffres réels de la plateforme, comptes à surv
   await context.close();
 });
 
-test('pages légales : liens du pied de page et de l\'inscription, texte anglais, langue de l\'interface, champs à compléter', async () => {
+test('pages légales : liens du pied de page et de l\'inscription, texte anglais, langue de l\'interface, identité de la société', async () => {
   const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } });
   context.setDefaultTimeout(15_000);
   const page = await context.newPage();
@@ -1402,8 +1403,8 @@ test('pages légales : liens du pied de page et de l\'inscription, texte anglais
   }
   await assert.doesNotReject(page.getByRole('heading', { name: '11. Your rights (California and other U.S. states)' }).waitFor());
   await assert.doesNotReject(page.getByRole('heading', { name: '4. Visit measurement' }).waitFor());
-  // Les informations de la société encore inconnues restent visibles comme champs à compléter.
-  assert.ok((await page.locator('mark[data-legal-todo="email"]').count()) > 0);
+  // Sans représentant dans l'UE, son paragraphe n'est pas affiché.
+  assert.equal(await page.getByText('EU representative (Article 27 GDPR)', { exact: false }).count(), COMPANY.euRepresentative ? 1 : 0);
   await shot(page, '19-legal-privacy');
 
   // Onglets entre les documents et sommaire.
@@ -1420,6 +1421,15 @@ test('pages légales : liens du pied de page et de l\'inscription, texte anglais
   await page.getByRole('navigation', { name: 'Other documents' }).getByRole('link', { name: 'Legal Notice' }).click();
   await page.waitForURL(`${BASE}/legal/notice`);
   await assert.doesNotReject(page.getByRole('heading', { level: 2, name: 'Hosting' }).waitFor());
+  // Identité de la société : une information connue est affichée, une information inconnue reste signalée à compléter.
+  const notice = await page.locator('article').innerText();
+  for (const field of (Object.keys(COMPANY) as CompanyField[]).filter((name) => !OPTIONAL_FIELDS.has(name))) {
+    const value = COMPANY[field];
+    const todo = await page.locator(`mark[data-legal-todo="${field}"]`).count();
+    if (value) assert.ok(notice.includes(value) && todo === 0, `${field} absent des mentions légales`);
+    else assert.ok(todo > 0, `${field} inconnu mais non signalé`);
+  }
+  await shot(page, '19-legal-notice');
 
   // /legal mène aux mentions légales ; un document inconnu est une 404.
   await page.goto(`${BASE}/legal`);

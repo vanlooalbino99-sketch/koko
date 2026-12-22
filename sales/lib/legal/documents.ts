@@ -3,6 +3,8 @@
 // Sous-traitants cités : ceux réellement appelés par le code (Render, Supabase, ElevenLabs, Anthropic, Stripe).
 // Mesure des visites : lib/analytics (collecte), lib/analytics/measurement.ts (stockage du navigateur et interrupteur).
 
+import { COMPANY, OPTIONAL_FIELDS } from './company.ts';
+
 export const LEGAL_SLUGS = ['notice', 'terms', 'privacy', 'cookies'] as const;
 export type LegalSlug = (typeof LEGAL_SLUGS)[number];
 
@@ -29,7 +31,7 @@ const notice: LegalDocument = {
           ul: [
             'Registered name: {{legalName}}',
             'Legal form: limited liability company (LLC), State of {{state}}',
-            'State file number: {{fileNumber}}',
+            '{{state}} Secretary of State entity ID: {{entityId}}',
             'Business address: {{address}}',
             'Email: {{email}}',
           ],
@@ -436,4 +438,9 @@ export function tokenize(text: string): LegalToken[] {
   }
   if (last < text.length) out.push({ kind: 'text', value: text.slice(last) });
   return out;
+}
+
+// Un paragraphe qui cite un champ facultatif encore vide (représentant dans l'UE) n'est pas affiché.
+export function isParagraphShown(text: string, company: Record<string, string | null> = COMPANY): boolean {
+  return !tokenize(text).some((token) => token.kind === 'field' && OPTIONAL_FIELDS.has(token.name) && !company[token.name]);
 }

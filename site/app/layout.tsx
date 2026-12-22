@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: { default: `${site.name} · Assistant téléphonique IA pour entreprises locales`, template: `%s · ${site.name}` },
   description: site.description,
   applicationName: site.name,
-  keywords: ['assistant téléphonique IA', 'standard téléphonique', 'prise de rendez-vous automatique', 'agence IA', 'automatisation', 'Lyon'],
+  keywords: ['assistant téléphonique IA', 'standard téléphonique', 'prise de rendez-vous automatique', 'agence IA', 'automatisation'],
   authors: [{ name: site.name }],
   alternates: { canonical: '/' },
   openGraph: { type: 'website', locale: site.locale, url: '/', siteName: site.name, title: site.name, description: site.description },

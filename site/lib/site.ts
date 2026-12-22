@@ -11,21 +11,24 @@ export const site = {
   email: 'bonjour@blackstart.fr',
   phone: '+33 4 00 00 00 00',
   phoneDisplay: '04 00 00 00 00',
-  address: { street: '1 place de la République', postalCode: '69002', city: 'Lyon', country: 'FR' },
   hours: 'Du lundi au vendredi, 9 h – 18 h',
   socials: { linkedin: 'https://www.linkedin.com/company/blackstart-ai' },
   locale: 'fr_FR',
 } as const;
 
-// Société éditrice du site (mentions légales), d'après ses statuts déposés au Nouveau-Mexique le 2 décembre 2026.
+// Société éditrice du site (mentions légales, pied de page, Contact), d'après ses statuts déposés au
+// Nouveau-Mexique le 2 décembre 2026.
 export const company = {
   legalName: 'BLACKSTART AI LLC',
   state: 'Nouveau-Mexique',
   entityId: '0008147625',
-  address: '8206 Louisiana Blvd NE, Ste A #11575, Albuquerque, NM 87113, États-Unis',
+  address: { street: '8206 Louisiana Blvd NE, Ste A #11575', city: 'Albuquerque', region: 'NM', postalCode: '87113', country: 'États-Unis', countryCode: 'US' },
   publisher: 'Albino Baby Vanloo',
   email: 'vanlooalbino99@gmail.com',
 } as const;
+
+/** Siège de la société sur une ligne. */
+export const companyAddress = `${company.address.street}, ${company.address.city}, ${company.address.region} ${company.address.postalCode}, ${company.address.country}`;
 
 export const nav = [
   { href: '/', label: 'Accueil' },

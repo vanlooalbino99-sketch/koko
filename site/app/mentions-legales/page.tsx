@@ -1,5 +1,5 @@
 import { pageMetadata } from '@/lib/seo';
-import { company, site } from '@/lib/site';
+import { company, companyAddress, site } from '@/lib/site';
 
 export const metadata = pageMetadata({ title: 'Mentions légales et confidentialité', description: `Mentions légales et politique de confidentialité de ${site.name}.`, path: '/mentions-legales' });
 
@@ -15,7 +15,7 @@ export default function LegalPage() {
       <h2>Éditeur</h2>
       <p>Ce site est édité par {company.legalName} (nom commercial : {site.name}), société américaine de type LLC (limited liability company) constituée dans l’État du {company.state}, aux États-Unis.</p>
       <p>Entity ID au registre du {company.state} (Secretary of State) : {company.entityId}.</p>
-      <p>Siège : {company.address}.</p>
+      <p>Siège : {companyAddress}.</p>
       <p>Directeur de la publication : {company.publisher}.</p>
       <p>Contact : <a href={`mailto:${company.email}`} className="underline underline-offset-2">{company.email}</a></p>
       <h2>Hébergement</h2>

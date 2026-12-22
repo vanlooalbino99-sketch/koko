@@ -50,7 +50,7 @@ export default function AboutPage() {
         </div>
       </Section>
       <Section>
-        <SectionHeading eyebrow="Où nous trouver" title={`Basés à ${site.address.city}, présents partout en France`} intro="Les audits et le suivi se font par téléphone ou en visio. Nous nous déplaçons volontiers pour les installations en région lyonnaise." />
+        <SectionHeading eyebrow="Où nous trouver" title="Présents partout en France" intro="Les audits et le suivi se font par téléphone ou en visio." />
       </Section>
       <Cta />
     </>

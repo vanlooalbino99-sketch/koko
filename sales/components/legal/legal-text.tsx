@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { COMPANY, FIELD_LABELS, TODO_LABEL, type CompanyField } from '@/lib/legal/company';
-import { LEGAL_DOCUMENTS, isLegalSlug, tokenize, type LegalBlock } from '@/lib/legal/documents';
+import { LEGAL_DOCUMENTS, isLegalSlug, isParagraphShown, tokenize, type LegalBlock } from '@/lib/legal/documents';
 import { VisitConsentToggle } from './visit-consent-toggle';
 import { VisitMeasurementToggle } from './visit-measurement-toggle';
 
@@ -46,6 +46,7 @@ export function LegalInline({ text }: { text: string }) {
 
 export function LegalBlockView({ block }: { block: LegalBlock }) {
   if (typeof block === 'string') {
+    if (!isParagraphShown(block)) return null;
     return (
       <p>
         <LegalInline text={block} />

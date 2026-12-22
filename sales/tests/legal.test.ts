@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COMPANY, FIELD_LABELS } from '../lib/legal/company.ts';
-import { LEGAL_DOCUMENTS, LEGAL_SLUGS, isLegalSlug, tokenize, type LegalBlock } from '../lib/legal/documents.ts';
+import { LEGAL_DOCUMENTS, LEGAL_SLUGS, isLegalSlug, isParagraphShown, tokenize, type LegalBlock } from '../lib/legal/documents.ts';
 
 // Tous les textes d'un document, listes et tableaux compris.
 function texts(block: LegalBlock): string[] {
@@ -42,6 +42,13 @@ test('pages légales : le découpage garde le texte autour des jetons', () => {
     { kind: 'doc', slug: 'privacy' },
     { kind: 'text', value: '.' },
   ]);
+});
+
+test('pages légales : le représentant UE absent masque son paragraphe, un autre champ vide reste signalé', () => {
+  const text = LEGAL_DOCUMENTS.privacy.sections.flatMap((s) => s.blocks).find((b) => typeof b === 'string' && b.includes('{{euRepresentative}}')) as string;
+  assert.equal(isParagraphShown(text, { ...COMPANY, euRepresentative: null }), false);
+  assert.equal(isParagraphShown(text, { ...COMPANY, euRepresentative: 'Example SAS, Paris, France' }), true);
+  assert.equal(isParagraphShown('For any question, write to {{email}}.', { ...COMPANY, email: null }), true);
 });
 
 test('pages légales : les cookies listés correspondent à ceux posés par le code', async () => {

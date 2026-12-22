@@ -46,10 +46,11 @@ export function levelProgress(score: number): LevelProgress {
 }
 
 // Couleurs de chaque niveau : fond pastel et texte foncé lisibles sur blanc, teinte pleine pour les graphiques.
-export const LEVEL_COLORS: Record<Level, string> = { beginner: '#f28a55', intermediate: '#3457f5', expert: '#7138e8', pro: '#d64dbb' };
+// Teintes vérifiées pour les daltoniens (deutan, protan) dans l'ordre des niveaux ; le nom du niveau les accompagne toujours.
+export const LEVEL_COLORS: Record<Level, string> = { beginner: '#f28a4e', intermediate: '#2f9bf0', expert: '#4a35ff', pro: '#d63fc6' };
 export const LEVEL_TONE: Record<Level, string> = {
   beginner: 'border-[#f6d3bd] bg-[#fdf1e7] text-[#a8481a]',
-  intermediate: 'border-[#cdd6fd] bg-[#eef1ff] text-[#2741c9]',
-  expert: 'border-[#dacdfb] bg-[#f1ecfe] text-[#5a26c9]',
+  intermediate: 'border-[#c9e2fb] bg-[#ecf6ff] text-[#1560ad]',
+  expert: 'border-[#d3cdfd] bg-[#efedff] text-[#3d2bd6]',
   pro: 'border-[#f3c6e8] bg-[#fcebf7] text-[#a3268a]',
 };

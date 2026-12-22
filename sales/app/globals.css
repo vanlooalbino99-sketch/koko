@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './bs-light.css';
+@import './bs-verre.css';
 
 /* Jetons de base, clairs Blackstart (skill blackstart-premium-saas) : toute l'application est claire. Les écrans
    placent aussi leur racine dans .bs-light .bs-app-light (app/bs-light.css), qui reprend ces valeurs. Contrastes AA
@@ -72,25 +73,20 @@
     0 12px 26px -12px rgb(52 87 245 / 0.6);
 }
 
-/* Cadre du visualiseur : fond presque blanc, liseré dégradé bleu → rose. */
+/* Scène de l'appel : blanche et calme, un filet dégradé bleu → rose. Le portrait et l'anneau de verre font la couleur. */
 .vox-frame {
   border: 1px solid transparent;
   background:
-    linear-gradient(#fbfbfe, #fbfbfe) padding-box,
+    linear-gradient(180deg, #fff 0%, #fff 62%, #f8f8fd 100%) padding-box,
     linear-gradient(135deg, #c3cbff, #ececf3 40%, #ececf3 60%, #ecc9f0) border-box;
-  box-shadow: 0 30px 70px -44px rgb(52 87 245 / 0.4);
+  box-shadow: 0 34px 70px -46px rgb(70 50 210 / 0.5);
 }
 
-.vox-dots {
-  background-image: radial-gradient(circle, rgb(23 23 43 / 0.07) 1px, transparent 1.3px);
-  background-size: 7px 7px;
-  mask-image: radial-gradient(60% 75% at 50% 45%, #000 20%, transparent 80%);
-}
-
-.vox-glow {
-  background: radial-gradient(closest-side, rgb(113 56 232 / 0.2), rgb(52 87 245 / 0.08) 55%, transparent);
-  transform: scale(calc(0.85 + var(--level, 0) * 0.35));
-  transition: transform 120ms linear;
+/* Ombre de l'anneau sur le sol : il est posé dans la scène, il ne flotte pas. */
+.vox-sol {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(92 60 214 / 0.26), rgb(214 77 187 / 0.1) 60%, transparent);
+  filter: blur(9px);
 }
 
 /* Halo de la photo du prospect pendant l'appel : l'anneau blanc reste, la couleur s'élargit avec sa voix (--speak,
@@ -107,13 +103,6 @@
       0 0 0 4px #fff,
       0 0 0 9px rgb(var(--ring) / 0.35);
   }
-}
-
-.vox-talk-card {
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(113 56 232 / 0.12), transparent 60%),
-    radial-gradient(100% 80% at 100% 100%, rgb(52 87 245 / 0.08), transparent 65%),
-    #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

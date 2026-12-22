@@ -16,7 +16,7 @@ export default async function AccountPage() {
   const { t } = await getI18n();
   const st = t.settings;
   return (
-    <SettingsPanel title={st.accountTitle} subtitle={st.accountSubtitle}>
+    <SettingsPanel icon="key-round" title={st.accountTitle} subtitle={st.accountSubtitle}>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bs-line bg-bs-soft p-4">
         <p className="text-sm">
           <span className="block font-medium">{auth.user.name}</span>

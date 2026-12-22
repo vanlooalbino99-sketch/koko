@@ -14,6 +14,9 @@ The visual language comes from a bright, premium SaaS reference shot (white canv
 violet to pink to orange gradients, a large dashboard preview under a centred hero). The reference is a
 **composition source only**: never show its brand, logo, name or business copy. Everything is BlackStart.
 
+Its material is **blown glass** (2026-12-22): calm white surfaces, and a few rich glass objects rendered in 3D (icons, voice
+wave, portrait rings, chart tubes). The recipe is in design-system.md; reuse `components/verre/*` instead of drawing new effects.
+
 ## Read before you build
 
 | File | When |

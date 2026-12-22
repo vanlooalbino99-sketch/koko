@@ -1,11 +1,12 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Crown, Menu } from 'lucide-react';
+import { ArrowRight, Menu } from 'lucide-react';
 import { AccountMenu } from '@/components/shell/account-menu';
 import { NavLinks, type NavGroup } from '@/components/shell/nav-links';
 import { SearchBox } from '@/components/shell/search-box';
 import { TopActions } from '@/components/shell/top-actions';
 import { Wordmark } from '@/components/shell/wordmark';
+import { VerreIcon } from '@/components/verre/icon';
 import type { AuthContext } from '@/lib/auth/service';
 import { can, type Locale } from '@/lib/domain';
 import type { Dictionary } from '@/lib/i18n';
@@ -43,9 +44,7 @@ function PlanCard({ auth, t }: { auth: AuthContext; t: Dictionary }) {
   return (
     <div className="rounded-2xl bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)] p-4 ring-1 ring-[#e7e3fb]">
       <span className="flex items-center gap-3">
-        <span className="bs-chip" data-tone="violet">
-          <Crown className="size-4" aria-hidden="true" />
-        </span>
+        <VerreIcon name="crown" size={38} />
         <span className="min-w-0 leading-tight">
           <span className="block text-[12px] font-medium text-bs-ink-2">{t.nav.planLabel}</span>
           <span className="mt-0.5 block truncate text-[14px] font-semibold text-bs-ink">{plan}</span>

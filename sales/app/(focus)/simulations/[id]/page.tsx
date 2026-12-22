@@ -3,50 +3,34 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   BarChart3,
-  BrainCircuit,
   Check,
-  ClipboardList,
-  Clock,
-  DoorOpen,
-  Ear,
   FileText,
-  Filter,
-  Flag,
-  Gem,
-  Handshake,
-  Hourglass,
   Lightbulb,
   Loader2,
-  MessageCircleQuestion,
   MessageSquare,
   Mic,
   Phone,
   RefreshCw,
   Repeat,
   RotateCcw,
-  Search,
   ShieldAlert,
-  ShieldCheck,
   Sparkles,
   Target,
-  TrendingUp,
   Video,
   X,
-  Zap,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { regenerateAnalysisAction } from '@/app/actions/simulations';
 import { StatusBadge } from '@/app/(app)/simulations/status';
 import {
   ScoreDial,
   ScoreOverTime,
   SkillRadarLight,
-  Sparkline,
   TierDonut,
-  TrendGlyph,
-  Trophy,
 } from '@/components/report/charts';
 import { ScenarioCard } from '@/components/scenarios/scenario-card';
-import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
+import { ScoreTube, SKILL_ICONS } from '@/components/verre/competences';
+import { VerreIcon, type VerreName } from '@/components/verre/icon';
+import { PortraitVoix } from '@/components/verre/portrait-voix';
 import { ToneTag } from '@/components/vox/vox-screen';
 import { Badge } from '@/components/ui/badge';
 import { FormAlert } from '@/components/ui/field';
@@ -86,21 +70,6 @@ const TAB_ICONS: Record<Tab, typeof FileText> = {
   recording: Video,
 };
 
-const SKILL_ICONS: Record<Skill, typeof FileText> = {
-  opening: DoorOpen,
-  active_listening: Ear,
-  questioning: MessageCircleQuestion,
-  needs_discovery: Search,
-  qualification: Filter,
-  reformulation: Repeat,
-  value_proposition: Gem,
-  objection_handling: ShieldCheck,
-  silence_management: Hourglass,
-  negotiation: Handshake,
-  closing: Flag,
-  clarity: Sparkles,
-};
-
 const OUTCOME_TONE: Record<AnalysisResult['outcome'], string> = {
   next_step_won: 'border-teal/30 bg-teal/5 text-teal',
   postponed: 'border-warning/30 bg-warning/5 text-warning',
@@ -135,15 +104,33 @@ function clock(seconds: number) {
 
 function Panel({ title, className, children, actions }: { title?: string; className?: string; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <section className={cn('rounded-2xl border border-bs-line bg-white p-5 shadow-[0_1px_2px_rgb(23_23_43/0.04)]', className)}>
+    <section className={cn('rounded-[24px] border border-bs-line bg-white p-5 sm:p-6', className)}>
       {(title || actions) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          {title && <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>}
+          {title && <h2 className="font-display text-[20px] font-bold tracking-[-0.03em] text-bs-ink">{title}</h2>}
           {actions}
         </div>
       )}
       {children}
     </section>
+  );
+}
+
+// Repère chiffré du rapport : grande valeur, sa phrase, et son objet de verre.
+function Fact({ icon, label, text, children }: { icon: VerreName; label: string; text: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-2 border-bs-line p-5 not-last:border-r max-lg:nth-2:border-r-0 max-lg:nth-[-n+2]:border-b">
+      <div className="min-w-0">
+        <dt className="text-[13.5px] font-medium text-bs-ink">{label}</dt>
+        <dd>
+          {children !== undefined && children !== false && (
+            <span className="mt-1.5 block font-display text-[44px] leading-none font-bold tracking-[-0.05em] text-bs-ink tabular-nums">{children}</span>
+          )}
+          <span className="mt-2 block text-[12.5px] leading-snug text-bs-ink-2">{text}</span>
+        </dd>
+      </div>
+      <VerreIcon name={icon} size={52} className="-mt-1 -mr-1 max-sm:hidden" />
+    </div>
   );
 }
 
@@ -235,8 +222,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
     'bs-btn bs-btn-secondary h-10 px-3.5 text-[13.5px] disabled:pointer-events-none disabled:opacity-50';
 
   return (
-    <div className="bs-light bs-app-light min-h-dvh bg-bs-soft bg-[radial-gradient(70%_45%_at_50%_0%,#e9edff,transparent_70%),radial-gradient(35%_30%_at_100%_8%,#f5eaff,transparent_70%),radial-gradient(30%_25%_at_0%_20%,#fdeee6,transparent_70%)] px-2 py-3 sm:px-6 sm:py-8 print:bg-white print:bg-none print:p-0">
-      <article className="bs-enter relative mx-auto max-w-[1240px] rounded-[24px] border border-bs-line bg-white shadow-[0_40px_100px_-40px_rgb(52_87_245/0.35),0_18px_40px_-24px_rgb(23_23_43/0.16)] print:border-0 print:shadow-none">
+    <div className="bs-light bs-app-light min-h-dvh bg-bs-soft px-2 py-3 sm:px-6 sm:py-8 print:bg-white print:bg-none print:p-0">
+      <article className="bs-enter relative mx-auto max-w-[1240px] rounded-[32px] border border-bs-line bg-white shadow-[0_50px_110px_-70px_rgb(70_50_210/0.55)] print:border-0 print:shadow-none">
         <Link
           href="/simulations"
           aria-label={r.close}
@@ -247,20 +234,15 @@ export default async function SimulationPage({ params, searchParams }: Props) {
         </Link>
 
         <header className="flex flex-wrap items-start justify-between gap-4 px-5 pt-6 sm:px-7 sm:pt-7 lg:flex-nowrap">
-          <div className="flex min-w-0 flex-1 items-center gap-4">
-            {/* Portrait du prospect : cercle net, liseré blanc et léger halo de la marque, comme une photo posée. */}
+          <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:gap-4 lg:basis-0">
+            {/* Le prospect de l'appel, dans l'anneau de sa voix : le même que sur sa fiche et pendant l'appel. */}
             {sim.prospectFace ? (
-              <ProspectAvatar
-                face={sim.prospectFace}
-                size={60}
-                alt={sim.prospectName}
-                className="ring-[3px] shadow-[0_0_0_4px_rgb(113_56_232/0.14),0_14px_30px_-14px_rgb(23_23_43/0.55)]"
-              />
+              <PortraitVoix face={sim.prospectFace} seed={sim.prospectName} size={122} alt={sim.prospectName} className="-my-3 -ml-3 max-sm:-ml-4" />
             ) : (
-              <FileText className="size-6 shrink-0 text-foreground" aria-hidden="true" />
+              <VerreIcon name="file-text" size={64} />
             )}
             <div className="min-w-0">
-              <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-bs-ink">{r.title}</h1>
+              <h1 className="font-display text-[28px] leading-tight font-bold tracking-[-0.035em] text-bs-ink sm:text-[34px]">{r.title}</h1>
               <p className="mt-0.5 truncate text-sm text-muted-foreground" title={sim.scenarioTitle}>
                 {format(r.by, { name: auth.user.name, scenario: sim.scenarioTitle, date: formatDate(sim.createdAt, locale) })}
               </p>
@@ -424,102 +406,51 @@ export default async function SimulationPage({ params, searchParams }: Props) {
     const tiers = [...LEVELS].reverse().map((level) => ({ key: level, count: res.skills.filter((s) => levelOf(s.score) === level).length }));
     const total = res.skills.length;
     const insights = [
-      res.strengths[0] && { icon: TrendingUp, tone: 'bg-[#e7f6ef] text-[#12855a]', text: res.strengths[0] },
-      res.focusSkills.length > 0 && {
-        icon: Target,
-        tone: 'bg-[#fdf1e7] text-[#a8481a]',
-        text: format(r.insightFocus, { skills: res.focusSkills.map(skillLabel).join(', ') }),
-      },
-      res.improvements[0] && { icon: MessageSquare, tone: 'bg-[#f1ecfe] text-bs-violet', text: res.improvements[0].why },
-    ].filter(Boolean) as { icon: typeof FileText; tone: string; text: string }[];
-    const kpi = 'bs-panel bs-card-hover flex items-start justify-between gap-3 rounded-2xl p-5';
+      res.strengths[0] && { icon: 'trending-up', text: res.strengths[0] },
+      res.focusSkills.length > 0 && { icon: 'target', text: format(r.insightFocus, { skills: res.focusSkills.map(skillLabel).join(', ') }) },
+      res.improvements[0] && { icon: 'message-circle', text: res.improvements[0].why },
+    ].filter(Boolean) as { icon: VerreName; text: string }[];
     const durationText = current.durationSeconds != null ? clock(current.durationSeconds) : '—';
 
     return (
       <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.55fr_1fr_1fr_1fr_1fr]">
-          <section
-            aria-labelledby="report-title"
-            className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3457f5,#5b3df0_50%,#7138e8)] p-5 text-white shadow-[0_18px_36px_-16px_rgb(52_87_245/0.65)] sm:col-span-2 xl:col-span-1"
-          >
-            <span aria-hidden="true" className="absolute -top-10 -right-8 size-32 rounded-full bg-white/10" />
-            <h2 id="report-title" className="relative text-[15px] font-medium">
+        {/* Le verdict d'abord : la note dans son anneau de verre, le niveau et ce qui manque pour le suivant. */}
+        <div className="bs-verdict grid gap-x-12 gap-y-8 px-1 pt-2 pb-4 sm:px-4 lg:grid-cols-[auto_minmax(0,1fr)]">
+          <section aria-labelledby="report-title" className="grid content-center justify-items-center gap-4 text-center">
+            <h2 id="report-title" className="text-[15px] font-semibold text-bs-ink">
               {r.overall}
             </h2>
-            <div className="relative mt-3 flex items-center gap-3">
-              <div className="relative grid shrink-0 place-items-center" data-tip={`${t.charts.overall}\n${res.overallScore} / 100\n${format(r.levelBadge, { level: r.levels[levelOf(res.overallScore)] })}`}>
-                <ScoreDial score={res.overallScore} size={84} />
-                <span className="absolute grid justify-items-center leading-none">
-                  <span className="text-[24px] font-semibold tabular-nums">{res.overallScore}</span>
-                  <span className="mt-0.5 text-[10px] opacity-80">/100</span>
-                </span>
-              </div>
-              <div className="shrink-0">
-                <p className="text-[11px] font-medium tracking-[0.04em] uppercase opacity-85">{r.levelReached}</p>
-                <LevelBadge score={res.overallScore} labels={r.levels} size="md" className="mt-1 border-white/70 shadow-sm" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <Sparkline
-                  values={scored.map((s) => s.overallScore!)}
-                  tips={scored.map((s) => `${formatDate(s.createdAt, locale)}${s.id === current.id ? ` · ${t.charts.thisCall}` : ''}\n${s.overallScore} / 100`)}
-                />
-              </div>
+            <div className="relative grid place-items-center" data-tip={`${t.charts.overall}\n${res.overallScore} / 100\n${format(r.levelBadge, { level: r.levels[levelOf(res.overallScore)] })}`}>
+              <ScoreDial score={res.overallScore} />
+              <p className="absolute flex items-baseline font-display font-bold text-bs-ink tabular-nums">
+                <span className="text-[76px] leading-none tracking-[-0.06em]">{res.overallScore}</span>
+                <span className="ml-1 text-[17px] font-semibold text-bs-ink-2">/100</span>
+              </p>
             </div>
+            <LevelBadge score={res.overallScore} labels={r.levels} size="md" />
           </section>
-
-          <section className={kpi}>
-            <div>
-              <h2 className="text-sm font-medium text-primary">{r.percentile}</h2>
-              {benchmark.percentile !== null ? (
-                <>
-                  <p className="mt-2 text-[30px] leading-none font-semibold tabular-nums">
-                    {benchmark.percentile}
-                    <sup className="ml-0.5 text-[15px] font-semibold">{ordinal(benchmark.percentile, locale)}</sup>
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">{format(r.percentileText, { n: benchmark.percentile })}</p>
-                </>
-              ) : (
-                <p className="mt-2 text-xs text-muted-foreground">{format(r.percentileWaiting, { n: benchmark.n, min: BENCHMARK_MIN })}</p>
-              )}
-            </div>
-            <TrendGlyph />
-          </section>
-
-          <section className={kpi}>
-            <div>
-              <h2 className="text-sm font-medium text-teal">{r.strengthsCount}</h2>
-              <p className="mt-2 text-[30px] leading-none font-semibold tabular-nums">{strengths}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{r.strengthsText}</p>
-            </div>
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#e7f6ef] text-[#12855a]">
-              <ShieldCheck className="size-5" aria-hidden="true" />
-            </span>
-          </section>
-
-          <section className={kpi}>
-            <div>
-              <h2 className="text-sm font-medium">{r.improveCount}</h2>
-              <p className="mt-2 text-[30px] leading-none font-semibold tabular-nums">{weak}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{r.improveText}</p>
-            </div>
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#fdf1e7] text-[#c2581f]">
-              <Zap className="size-5" aria-hidden="true" />
-            </span>
-          </section>
-
-          <section className={kpi}>
-            <div>
-              <h2 className="text-sm font-medium">{r.duration}</h2>
-              <p className="mt-2 text-[30px] leading-none font-semibold tabular-nums">{durationText}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{r.durationUnit}</p>
-            </div>
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eef1ff] text-bs-blue">
-              <Clock className="size-5" aria-hidden="true" />
-            </span>
-          </section>
+          <LevelLadder score={res.overallScore} focus={res.focusSkills.map(skillLabel)} r={r} />
         </div>
 
-        <LevelLadder score={res.overallScore} focus={res.focusSkills.map(skillLabel)} r={r} />
+        <dl className="grid grid-cols-2 overflow-hidden rounded-[24px] border border-bs-line lg:grid-cols-4">
+          <Fact icon="chart-line" label={r.percentile} text={benchmark.percentile !== null ? format(r.percentileText, { n: benchmark.percentile }) : format(r.percentileWaiting, { n: benchmark.n, min: BENCHMARK_MIN })}>
+            {benchmark.percentile !== null && (
+              <>
+                {benchmark.percentile}
+                <sup className="ml-0.5 text-[0.42em] font-semibold tracking-normal">{ordinal(benchmark.percentile, locale)}</sup>
+              </>
+            )}
+          </Fact>
+          <Fact icon="shield-check" label={r.strengthsCount} text={r.strengthsText}>
+            {strengths}
+          </Fact>
+          <Fact icon="zap" label={r.improveCount} text={r.improveText}>
+            {weak}
+          </Fact>
+          <Fact icon="clock" label={r.duration} text={r.durationUnit}>
+            {durationText}
+          </Fact>
+        </dl>
 
         <div className="grid gap-4 lg:grid-cols-[1fr_1.25fr]">
           <Panel
@@ -556,40 +487,28 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           </Panel>
 
           <Panel title={r.breakdown}>
-            <div className="grid grid-cols-[minmax(0,1fr)_48px_112px] sm:grid-cols-[minmax(0,1fr)_56px_124px] items-center gap-x-4 pb-2 text-xs text-muted-foreground">
+            <div className="hidden grid-cols-[minmax(0,1fr)_56px_124px] items-center gap-x-4 pb-2 text-xs text-muted-foreground sm:grid">
               <span />
               <span className="text-right">{r.scoreCol}</span>
               <span>{r.feedbackCol}</span>
             </div>
             <ul className="grid gap-3.5">
-              {res.skills.map((s) => {
-                const Icon = SKILL_ICONS[s.skill as Skill] ?? Sparkles;
-                return (
-                  <li key={s.skill} className="grid grid-cols-[minmax(0,1fr)_48px_112px] sm:grid-cols-[minmax(0,1fr)_56px_124px] items-center gap-x-4">
+              {res.skills.map((s) => (
+                  <li key={s.skill} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[minmax(0,1fr)_56px_124px]">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={cn(
-                          'grid size-9 shrink-0 place-items-center rounded-lg',
-                          s.score >= 60 ? 'bg-[#e7f6ef] text-[#12855a]' : 'bg-[#f1ecfe] text-bs-violet',
-                        )}
-                      >
-                        <Icon className="size-[18px]" aria-hidden="true" />
-                      </span>
+                      <VerreIcon name={SKILL_ICONS[s.skill as Skill] ?? 'sparkles'} size={44} className="-my-1" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13.5px] font-medium">{skillLabel(s.skill)}</p>
-                        <div className="mt-1.5 h-[5px] rounded-full bg-[#ececf4]">
-                          <div
-                            className={cn('h-full rounded-full', s.score >= 60 ? 'bg-[linear-gradient(90deg,#16a36a,#34c58a)]' : 'bg-[linear-gradient(90deg,#3457f5,#7138e8)]')}
-                            style={{ width: `${s.score}%` }}
-                          />
-                        </div>
+                        <p className="truncate text-[14px] font-medium text-bs-ink">{skillLabel(s.skill)}</p>
+                        <ScoreTube score={s.score} className="mt-1.5" />
                       </div>
                     </div>
-                    <span className={cn('text-right text-sm font-semibold tabular-nums', s.score < 40 && 'text-destructive')}>{s.score}%</span>
-                    <LevelBadge score={s.score} labels={r.levels} className="justify-self-start" />
+                    {/* Sur téléphone, le niveau passe sous la note : le nom de la compétence reste entier. */}
+                    <div className="grid justify-items-end gap-1 sm:contents">
+                      <span className={cn('text-right font-display text-[17px] font-bold tracking-[-0.02em] tabular-nums', s.score < 40 && 'text-destructive')}>{s.score}%</span>
+                      <LevelBadge score={s.score} labels={r.levels} className="sm:justify-self-start" />
+                    </div>
                   </li>
-                );
-              })}
+              ))}
             </ul>
           </Panel>
         </div>
@@ -612,71 +531,64 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           </Panel>
 
           <Panel title={r.byCategory}>
-            <div className="flex items-center gap-4">
-              <div className="w-[42%] max-w-[150px] shrink-0">
-                <TierDonut segments={tiers} total={total} caption={r.totalSkills} labels={r.levelRange} />
+            <div className="@container">
+              <div className="flex flex-col items-center gap-5 @[330px]:flex-row @[330px]:gap-4">
+                <div className="w-[150px] shrink-0 @[330px]:w-[40%] @[330px]:max-w-[150px]">
+                  <TierDonut segments={tiers} total={total} caption={r.totalSkills} labels={r.levelRange} />
+                </div>
+                <ul className="grid w-full flex-1 gap-3 text-[12.5px] whitespace-nowrap">
+                  {tiers.map((tier) => (
+                    <li key={tier.key} className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2">
+                        <span aria-hidden="true" className="bs-bille size-3" style={{ ['--b' as string]: LEVEL_COLORS[tier.key] }} />
+                        {r.levelRange[tier.key]}
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        {tier.count} ({total ? Math.round((tier.count / total) * 100) : 0}%)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="grid flex-1 gap-3 text-[12.5px] whitespace-nowrap">
-                {tiers.map((tier) => (
-                  <li key={tier.key} className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2">
-                      <span aria-hidden="true" className="size-2.5 rounded-sm" style={{ background: LEVEL_COLORS[tier.key] }} />
-                      {r.levelRange[tier.key]}
-                    </span>
-                    <span className="font-medium tabular-nums">
-                      {tier.count} ({total ? Math.round((tier.count / total) * 100) : 0}%)
-                    </span>
-                  </li>
-                ))}
-              </ul>
             </div>
           </Panel>
 
           <Panel title={r.insights}>
-            <ul className="grid gap-2.5">
+            <ul className="grid gap-4">
               {insights.map((item, i) => (
-                <li key={i} className="flex items-start gap-3 rounded-xl bg-surface-2 p-3 text-[13.5px] leading-snug">
-                  <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg', item.tone)}>
-                    <item.icon className="size-[18px]" aria-hidden="true" />
-                  </span>
-                  <span className="pt-0.5">{item.text}</span>
+                <li key={i} className="flex items-start gap-3 text-[14.5px] leading-snug text-bs-ink">
+                  <VerreIcon name={item.icon} size={46} className="-mt-1.5" />
+                  <span className="pt-1">{item.text}</span>
                 </li>
               ))}
             </ul>
           </Panel>
         </div>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e7e3fb] bg-[linear-gradient(100deg,#f3f5ff,#f6f0ff_55%,#fdf2fa)] p-5">
-          <div className="flex max-w-3xl gap-3">
-            <ClipboardList className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden="true" />
+        <section className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[24px] bg-[linear-gradient(120deg,#eef1ff,#f7eeff_58%,#fff1f4)] p-6 ring-1 ring-[#e8e2fb] sm:flex-nowrap sm:p-8">
+          <div className="max-w-[62ch]">
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[17px] font-semibold">{r.summary}</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="font-display text-[26px] font-bold tracking-[-0.035em] text-bs-ink">{r.summary}</h2>
                 <Badge variant="outline" className={OUTCOME_TONE[res.outcome]}>
                   {r.outcome[res.outcome]}
                 </Badge>
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-bs-ink-2">{res.summary}</p>
-              <p className="mt-2 text-xs text-muted-foreground">{r.overallHint}</p>
+              <p className="mt-3 text-[16px] leading-relaxed text-bs-ink text-pretty">{res.summary}</p>
+              <p className="mt-3 text-[13px] text-bs-ink-2">{r.overallHint}</p>
             </div>
           </div>
-          <Trophy />
+          <VerreIcon name="trophy" size={190} className="bs-objet -my-6 max-sm:mx-auto" />
         </section>
 
         {res.prospectMemory?.trim() && (
-          <section aria-labelledby="prospect-memory" className="flex gap-3 rounded-2xl border border-bs-line bg-white p-5">
-            {current.prospectFace ? (
-              <ProspectAvatar face={current.prospectFace} size={44} />
-            ) : (
-              <span aria-hidden="true" className="vox-gradient grid size-9 shrink-0 place-items-center rounded-xl text-white">
-                <BrainCircuit className="size-[18px]" />
-              </span>
-            )}
+          <section aria-labelledby="prospect-memory" className="flex items-center gap-4 rounded-[24px] border border-bs-line bg-white p-5 sm:gap-6 sm:p-6 max-sm:flex-col max-sm:items-start">
+            {current.prospectFace ? <PortraitVoix face={current.prospectFace} seed={current.prospectName} size={132} className="-my-2 -ml-2" /> : <VerreIcon name="brain" size={72} />}
             <div className="min-w-0">
-              <h2 id="prospect-memory" className="text-[15px] font-semibold text-bs-ink">
+              <h2 id="prospect-memory" className="font-display text-[20px] font-bold tracking-[-0.03em] text-bs-ink">
                 {format(r.prospectMemory, { name: current.prospectName })}
               </h2>
-              <blockquote className="mt-1.5 text-sm leading-relaxed text-bs-ink-2 italic">« {res.prospectMemory.trim()} »</blockquote>
+              <blockquote className="mt-2 max-w-[68ch] text-[16px] leading-relaxed text-bs-ink italic">« {res.prospectMemory.trim()} »</blockquote>
               <p className="mt-2 text-xs text-muted-foreground">{format(r.prospectMemoryHint, { name: current.prospectName })}</p>
             </div>
           </section>
@@ -692,14 +604,15 @@ export default async function SimulationPage({ params, searchParams }: Props) {
         {res.skills.map((s) => (
           <Panel key={s.skill} className="grid content-start gap-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-semibold">{skillLabel(s.skill)}</h2>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                <span className="text-lg font-semibold text-foreground">{s.score}</span>/100 · {format(r.weight, { n: res.weights[s.skill] ?? 0 })}
+              <h2 className="flex items-center gap-2 font-display text-[19px] font-bold tracking-[-0.03em] text-bs-ink">
+                <VerreIcon name={SKILL_ICONS[s.skill as Skill] ?? 'sparkles'} size={44} className="-my-2 -ml-1" />
+                {skillLabel(s.skill)}
+              </h2>
+              <span className="text-sm text-bs-ink-2 tabular-nums">
+                <span className="font-display text-[28px] font-bold tracking-[-0.04em] text-bs-ink">{s.score}</span>/100 · {format(r.weight, { n: res.weights[s.skill] ?? 0 })}
               </span>
             </div>
-            <div className="h-[5px] rounded-full bg-[#ececf4]">
-              <div className={cn('h-full rounded-full', s.score >= 60 ? 'bg-[linear-gradient(90deg,#16a36a,#34c58a)]' : 'bg-[linear-gradient(90deg,#3457f5,#7138e8)]')} style={{ width: `${s.score}%` }} />
-            </div>
+            <ScoreTube score={s.score} />
             <p className="text-sm leading-relaxed text-muted-foreground">{s.justification}</p>
             {s.evidence.length > 0 && (
               <div className="grid gap-1.5">
@@ -851,9 +764,9 @@ export default async function SimulationPage({ params, searchParams }: Props) {
     const speech = speechReport(transcript, sim!.durationSeconds, language);
     const max = Math.max(1, ...speech.fillers.map((f) => f.count));
     const tile = (label: string, value: string, hint?: string) => (
-      <div className="rounded-2xl border border-border bg-white p-4">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="mt-1.5 text-[26px] leading-none font-semibold tabular-nums">{value}</p>
+      <div className="rounded-[24px] border border-bs-line bg-white p-5">
+        <p className="text-sm text-bs-ink-2">{label}</p>
+        <p className="mt-2 font-display text-[40px] leading-none font-bold tracking-[-0.045em] text-bs-ink tabular-nums">{value}</p>
         {hint && <p className="mt-2 text-xs text-muted-foreground">{hint}</p>}
       </div>
     );
@@ -876,8 +789,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
                   .map((f) => (
                     <li key={f.key} className="grid grid-cols-[120px_minmax(0,1fr)_32px] items-center gap-3 text-sm">
                       <span>{f.label}</span>
-                      <span aria-hidden="true" className="h-[6px] rounded-full bg-[#ececf4]">
-                        <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${(f.count / max) * 100}%` }} />
+                      <span aria-hidden="true" className="bs-tube" style={{ ['--v' as string]: `${(f.count / max) * 100}%`, ['--a' as string]: '#f5834a', ['--b' as string]: '#ff6fb0' }}>
+                        <span />
                       </span>
                       <span className="text-right tabular-nums">{f.count}</span>
                     </li>

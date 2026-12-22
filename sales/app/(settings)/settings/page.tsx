@@ -19,6 +19,7 @@ export default async function SettingsPage() {
   const st = t.settings;
   return (
     <SettingsPanel
+      icon="user-round"
       title={st.profileTitle}
       subtitle={st.profileText}
       actions={

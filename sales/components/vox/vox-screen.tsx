@@ -7,7 +7,6 @@ import {
   ArrowRight,
   AudioLines,
   Bookmark,
-  BrainCircuit,
   ChevronDown,
   ClipboardList,
   CreditCard,
@@ -52,8 +51,12 @@ import {
 } from '@/lib/live/speech';
 import { Wordmark } from '@/components/shell/wordmark';
 import { LiveFace } from '@/components/avatars/live-face';
+import { VerreIcon } from '@/components/verre/icon';
+import { RING_INNER, VoiceRing } from '@/components/vox/voice-ring';
 import { cn } from '@/lib/utils';
 import type { Tone } from '@/lib/voice/emotion';
+import { phrase, verreColor } from '@/lib/verre';
+import { drawCapsule, glassCapsule } from '@/lib/verre-canvas';
 
 // ─── Données de l'écran ──────────────────────────────────────────────────────
 
@@ -329,8 +332,8 @@ function Sidebar({ data, asked }: { data: VoxStatic; asked: number }) {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'relative z-10 size-[11px] rounded-full',
-                      done ? 'bg-bs-violet' : next ? 'border-[1.5px] border-bs-violet bg-white' : 'border border-[#cfc8ee] bg-white',
+                      'relative z-10 rounded-full',
+                      done ? 'bs-bille -my-[3px] size-[17px]' : next ? 'size-[11px] border-[1.5px] border-bs-violet bg-white' : 'size-[11px] border border-[#cfc8ee] bg-white',
                     )}
                   />
                   <span className={cn('text-[10px] tabular-nums', done || next ? 'font-semibold text-bs-ink' : 'text-bs-ink-3')}>Q{i + 1}</span>
@@ -410,29 +413,32 @@ function Brief({ data, live, on }: { data: VoxStatic; live: VoxLive; on: VoxHand
   const s = data.scenario;
   return (
     <section aria-labelledby="call-objective" className="shrink-0">
-      <div className="flex items-baseline justify-between gap-4 text-[14px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[14px] text-bs-ink-2">
         <p className="min-w-0 truncate">
-          {s.prospect.name}, {s.prospect.role} · {s.prospect.company}
+          <span className="font-semibold text-bs-ink">{s.prospect.name}</span>, {s.prospect.role} · {s.prospect.company}
         </p>
-        <p className="shrink-0">{format(c.estimate, { n: s.estimatedMinutes })}</p>
+        <ul className="flex flex-wrap items-center gap-1.5">
+          {s.chips.map((chip) => (
+            <li key={chip} className="rounded-full bg-white px-2.5 py-[5px] text-[12px] leading-none font-medium text-bs-ink ring-1 ring-bs-line">
+              {chip}
+            </li>
+          ))}
+          <li className="pl-1.5">{format(c.estimate, { n: s.estimatedMinutes })}</li>
+        </ul>
       </div>
-      <h1 id="call-objective" className="mt-2.5 text-[22px] leading-[1.35] font-semibold tracking-[-0.02em] text-balance text-bs-ink sm:text-[25px]">
+      <h1 id="call-objective" className="mt-2 max-w-[46ch] font-display text-[24px] leading-[1.14] font-bold tracking-[-0.032em] text-balance text-bs-ink sm:text-[30px]">
         {s.objective}
       </h1>
-      <ul className="mt-4 flex flex-wrap gap-2.5">
-        {s.chips.map((chip) => (
-          <li key={chip} className="rounded-full border border-bs-line bg-white px-3 py-[7px] text-[11px] leading-none font-semibold tracking-[0.06em] text-bs-ink-2 uppercase">
-            {chip}
-          </li>
-        ))}
-      </ul>
-      {s.warning && (
-        <p role="note" className="mt-3 rounded-xl border border-[#f6d4bd] bg-[#fdf1e7] px-3.5 py-2.5 text-[13px] text-[#7a3412]">
-          {s.warning}
-        </p>
-      )}
+      <div className={cn('grid gap-2.5', s.warning && data.memory && !data.drill && 'xl:grid-cols-2')}>
+        {s.warning && (
+          <p role="note" className="mt-3 flex items-center gap-2.5 rounded-2xl bg-[#fdf1e7] px-3.5 py-2.5 text-[13px] leading-snug text-[#7a3412] ring-1 ring-[#f6d4bd]">
+            <VerreIcon name="circle-alert" size={30} className="-my-1" />
+            {s.warning}
+          </p>
+        )}
+        {data.memory && !data.drill && <MemoryNote data={data} live={live} on={on} />}
+      </div>
       {data.drill && <DrillCard data={data} />}
-      {data.memory && !data.drill && <MemoryNote data={data} live={live} on={on} />}
     </section>
   );
 }
@@ -450,10 +456,8 @@ function MemoryNote({ data, live, on }: { data: VoxStatic; live: VoxLive; on: Vo
         ? format(m.off, { name })
         : format(calls === 1 ? m.one : m.many, { name, n: calls, when: when ?? '' });
   return (
-    <div role="note" aria-label={m.title} className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-bs-line bg-white px-3.5 py-2.5 text-[13px]">
-      <span aria-hidden="true" className={cn('grid size-7 shrink-0 place-items-center rounded-lg', kept && calls > 0 ? 'vox-gradient text-white' : 'bg-bs-soft text-bs-violet')}>
-        <BrainCircuit className="size-4" />
-      </span>
+    <div role="note" aria-label={m.title} className={cn('mt-3 flex items-center gap-x-3 gap-y-2 rounded-2xl bg-white px-3.5 py-2.5 text-[13px] leading-snug ring-1 ring-bs-line max-sm:flex-wrap', data.scenario.warning && 'xl:mt-3 max-xl:mt-0')}>
+      <VerreIcon name="brain" size={32} className={cn('-my-1', !(kept && calls > 0) && 'opacity-45 grayscale')} />
       <p className={cn('min-w-0 flex-1', kept ? 'text-bs-ink' : 'text-bs-ink-2')}>{text}</p>
       {calls > 0 && on.toggleMemory && (
         <button
@@ -499,96 +503,11 @@ function DrillCard({ data }: { data: VoxStatic }) {
   );
 }
 
-// Glyphe central : points et barres qui suivent le spectre de la voix qui parle.
-const GLYPH = [
-  { dot: 9, tone: 1 },
-  { dot: 11, tone: 0.72 },
-  { bar: 26, tone: 0.95 },
-  { bar: 44, tone: 0.62 },
-  { bar: 66, tone: 0.98 },
-  { bar: 44, tone: 0.62 },
-  { bar: 26, tone: 0.95 },
-  { dot: 11, tone: 0.72 },
-  { dot: 9, tone: 1 },
-] as const;
+// Couleurs de la piste : le vendeur en bleu, le prospect en rose. Un moment repéré garde ces couleurs, posé sur une
+// plage teintée et soulignée de son jugement (vert, orange, rouge).
+const VOICE_RGB = { s: [58, 72, 255], p: [236, 70, 220] } as const;
 
-// Couleur de chaque élément du glyphe : du bleu au rose Blackstart, en passant par le violet.
-const GLYPH_RGB = ['52 87 245', '72 76 242', '91 61 240', '104 58 236', '113 56 232', '140 62 222', '168 69 212', '192 73 198', '214 77 187'];
-
-// face : visage du prospect, posé au-dessus des barres (qui n'apparaissent alors que pendant l'appel).
-function Glyph({ meter, active, face }: { meter?: VoxMeter; active: boolean; face?: React.ReactNode }) {
-  const items = useRef<(HTMLSpanElement | null)[]>([]);
-  const halo = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!meter || !active) return;
-    let frame = 0;
-    const tick = () => {
-      const bins = meter.bins();
-      const level = Math.min(1, meter.level() * 2.2);
-      halo.current?.style.setProperty('--level', String(level));
-      const bands = [0, 0, 0, 0, 0];
-      if (bins && bins.length > 0) {
-        // Les fréquences de la voix occupent surtout le bas du spectre : on en garde le premier tiers.
-        const span = Math.max(5, Math.floor(bins.length / 3));
-        const step = Math.floor(span / 5);
-        for (let b = 0; b < 5; b++) {
-          let sum = 0;
-          for (let k = b * step; k < (b + 1) * step; k++) sum += bins[k] ?? 0;
-          bands[b] = Math.min(1, sum / step / 200);
-        }
-      } else {
-        bands.fill(level);
-      }
-      const order = [3, 1, 0, 2, 4]; // grave au centre, aigus vers l'extérieur
-      GLYPH.forEach((g, i) => {
-        const el = items.current[i];
-        if (!el) return;
-        if ('bar' in g) {
-          const v = bands[order[i - 2]];
-          el.style.height = `${Math.round(g.bar * (0.5 + v * 0.9))}px`;
-        } else {
-          el.style.transform = `scale(${1 + level * 0.35})`;
-        }
-      });
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [meter, active]);
-  const bars = (
-    <div aria-hidden="true" className={cn('relative flex items-center gap-[7px]', face && !active && 'hidden')}>
-      {GLYPH.map((g, i) => (
-        <span
-          key={i}
-          ref={(el) => {
-            items.current[i] = el;
-          }}
-          className="block rounded-full transition-[height] duration-75"
-          style={
-            'bar' in g
-              ? { width: 10, height: Math.round(g.bar * 0.62), background: `rgb(${GLYPH_RGB[i]} / ${g.tone})` }
-              : { width: g.dot, height: g.dot, background: `rgb(${GLYPH_RGB[i]} / ${g.tone})` }
-          }
-        />
-      ))}
-    </div>
-  );
-  return (
-    <>
-      <div ref={halo} aria-hidden="true" className="vox-glow pointer-events-none absolute top-1/2 left-1/2 size-[min(78%,560px)] -translate-x-1/2 -translate-y-[56%] rounded-full" />
-      {face ? (
-        <div className="relative flex flex-col items-center gap-4">
-          {face}
-          {bars}
-        </div>
-      ) : (
-        bars
-      )}
-    </>
-  );
-}
-
-// Bande de l'appel entier : amplitude, moments repérés (bons, à surveiller, à éviter) et marqueurs.
+// Piste de l'appel entier : une petite barre de verre par instant, moments repérés et marqueurs.
 function Waveform({ meter, signals, markers, elapsed }: { meter?: VoxMeter; signals: VoxSignal[]; markers: number[]; elapsed: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -603,44 +522,52 @@ function Waveform({ meter, signals, markers, elapsed }: { meter?: VoxMeter; sign
     const el = canvas.current;
     if (!el || width === 0) return;
     const H = 64;
-    const dpr = window.devicePixelRatio || 1;
+    const PITCH = 6;
+    const BAR = 3.5;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     el.width = width * dpr;
     el.height = H * dpr;
     const ctx = el.getContext('2d');
     if (!ctx) return;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, H);
+    const glass = { s: glassCapsule(BAR * dpr, VOICE_RGB.s), p: glassCapsule(BAR * dpr, VOICE_RGB.p) };
     const history = meter?.history() ?? [];
-    const slots = Math.floor((width - 16) / 4);
+    const slots = Math.floor((width - 16) / PITCH);
     const windowSec = Math.max(history.length * SAMPLE_SECONDS, slots * SAMPLE_SECONDS, elapsed);
     const perSlot = windowSec / slots;
     const x = (seconds: number) => 8 + (seconds / windowSec) * (width - 16);
-    const boxes = signals.map((s) => ({ x0: x(s.at) - 6, x1: Math.max(x(s.at) + 18, x(s.end) + 6), color: TONE[s.tone] }));
+    const boxes = signals.map((s) => ({ x0: x(s.at) - 6, x1: Math.max(x(s.at) + 18, x(s.end) + 6), tone: s.tone }));
     for (const b of boxes) {
-      ctx.fillStyle = `${b.color}1f`;
-      ctx.strokeStyle = `${b.color}99`;
-      ctx.lineWidth = 1;
+      ctx.fillStyle = `${TONE[b.tone]}14`;
       ctx.beginPath();
-      ctx.roundRect(b.x0 + 0.5, 4.5, b.x1 - b.x0, H - 9, 5);
+      ctx.roundRect(b.x0, 1, b.x1 - b.x0, H - 2, 8);
       ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = TONE[b.tone];
+      ctx.beginPath();
+      ctx.roundRect(b.x0 + 8, H - 4, Math.max(4, b.x1 - b.x0 - 16), 3, 1.5);
+      ctx.fill();
     }
     for (let i = 0; i < slots; i++) {
       const t0 = i * perSlot;
       const a = Math.floor(t0 / SAMPLE_SECONDS);
       const z = Math.max(a + 1, Math.floor((t0 + perSlot) / SAMPLE_SECONDS));
-      const px = 8 + i * 4 + 1;
+      const px = 8 + i * PITCH + (PITCH - BAR) / 2;
       let v = -1;
-      for (let k = a; k < z && k < history.length; k++) v = Math.max(v, history[k].v);
-      const box = boxes.find((b) => px >= b.x0 && px <= b.x1);
-      if (v < 0) {
-        ctx.fillStyle = 'rgb(23 23 43 / 0.12)';
-        ctx.fillRect(px, H / 2 - 1, 1.5, 2);
+      let who: WaveSample['who'] = '-';
+      for (let k = a; k < z && k < history.length; k++) {
+        if (history[k].v > v) v = history[k].v;
+        if (history[k].who !== '-') who = history[k].who;
+      }
+      if (v < 0 || (who === '-' && v < 0.03)) {
+        ctx.fillStyle = v < 0 ? 'rgb(23 23 43 / 0.12)' : 'rgb(23 23 43 / 0.24)';
+        ctx.beginPath();
+        ctx.arc(px + BAR / 2, H / 2, v < 0 ? 1.1 : 1.4, 0, Math.PI * 2);
+        ctx.fill();
         continue;
       }
-      const h = Math.max(3, Math.min(H - 16, 3 + Math.min(1, v * 2.4) * (H - 16)));
-      ctx.fillStyle = box ? box.color : 'rgb(91 61 240 / 0.5)';
-      ctx.fillRect(px, (H - h) / 2, 1.5, h);
+      const h = Math.max(BAR * 1.6, Math.min(H - 16, 4 + Math.min(1, v * 2.4) * (H - 18)));
+      drawCapsule(ctx, who === 'p' ? glass.p : glass.s, px, (H - h) / 2 - 1, h, BAR);
     }
     for (const m of markers) {
       const mx = x(m);
@@ -656,24 +583,26 @@ function Waveform({ meter, signals, markers, elapsed }: { meter?: VoxMeter; sign
   return <canvas ref={canvas} aria-hidden="true" className="block h-16 w-full" />;
 }
 
-// Photo du prospect au centre de l'appel : un halo suit sa voix, teinté par le ton de sa dernière réplique (rire,
-// colère, soupir…). Avant et après l'appel, sa photo seule.
-function ProspectFace({ face, live, meter }: { face: number; live: VoxLive; meter?: VoxMeter }) {
+// Portrait du prospect au centre de l'appel, dans l'anneau de verre qui suit la voix de celui qui parle. L'anneau et le
+// halo prennent la teinte du ton de sa dernière réplique (rire, colère, soupir…). Sans photo : ses initiales.
+function ProspectStage({ data, live, meter, small }: { data: VoxStatic; live: VoxLive; meter?: VoxMeter; small: boolean }) {
   const on = live.phase === 'live';
   const tone = on ? live.lines.findLast((l) => l.role === 'prospect')?.tones?.[0] : undefined;
+  const { face, name } = data.scenario.prospect;
+  // Le portrait occupe le cercle libre au centre de l'anneau, avec un peu d'air avant les premières barres.
+  const inset = { inset: `${((1 - RING_INNER * 0.93) / 2) * 100}%` };
   return (
-    <LiveFace
-      face={face}
-      tone={tone}
-      active={on}
-      speaking={live.isSpeaking}
-      level={meter?.level}
-      className={cn(
-        'size-[clamp(104px,19vh,168px)] shadow-[0_24px_48px_-22px_rgb(52_87_245/0.55)] ring-4 ring-white',
-        // Avant l'appel sur téléphone, une photo plus petite laisse la place au message.
-        (live.phase === 'idle' || live.phase === 'loading') && 'max-sm:size-[clamp(88px,13vh,120px)]',
+    <div className={cn('relative aspect-square shrink-0', small ? 'w-[clamp(168px,25vh,300px)] sm:w-[clamp(210px,33vh,340px)]' : 'w-[clamp(216px,35vh,380px)]')}>
+      <span aria-hidden="true" className="vox-sol absolute inset-x-[14%] -bottom-[5%] h-[12%]" />
+      <VoiceRing active={on} tone={tone} level={meter?.level} bins={meter?.bins} className="absolute inset-0 size-full" />
+      {face ? (
+        <LiveFace face={face} tone={tone} active={on} speaking={live.isSpeaking} level={meter?.level} className="absolute shadow-[0_26px_50px_-22px_rgb(52_40_160/0.6)] ring-4 ring-white" style={inset} />
+      ) : (
+        <span aria-hidden="true" className="absolute grid place-items-center rounded-full bg-white font-display text-[clamp(34px,6vh,60px)] font-bold tracking-[-0.04em] text-bs-ink shadow-[0_26px_50px_-22px_rgb(52_40_160/0.6)] ring-1 ring-bs-line" style={inset}>
+          {initials(name)}
+        </span>
       )}
-    />
+    </div>
   );
 }
 
@@ -718,10 +647,9 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
   const c = data.labels;
   const on = live.phase === 'live';
   const last = live.lines.at(-1);
-  const face = data.scenario.prospect.face;
-  // Avant l'appel, avec une photo : sur téléphone, le message passe sous la photo au lieu de la recouvrir
-  // et le cadre grandit pour tout montrer (piste son comprise).
-  const stacked = Boolean(face) && (live.phase === 'idle' || live.phase === 'loading');
+  // Avant l'appel : le message se lit à côté du portrait. Sur téléphone, il passe dessous et le cadre grandit pour
+  // tout montrer (piste son comprise).
+  const waiting = live.phase === 'idle' || live.phase === 'loading';
   const firstName = data.scenario.prospect.name.split(' ')[0];
   const mics = handlers.pickMic && live.mics ? live.mics : [];
   const picker = (id: string) =>
@@ -742,22 +670,18 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
     <section
       aria-label={c.live}
       className={cn(
-        'vox-frame relative mt-5 flex h-[clamp(320px,52vh,540px)] shrink-0 flex-col overflow-hidden rounded-xl',
-        stacked && 'max-sm:h-auto max-sm:min-h-[clamp(320px,52vh,540px)]',
+        'vox-frame relative mt-4 flex h-[clamp(340px,54vh,600px)] shrink-0 flex-col overflow-hidden rounded-[28px]',
+        waiting && 'max-sm:h-auto max-sm:min-h-[clamp(320px,52vh,540px)]',
       )}
     >
-      <div aria-hidden="true" className="vox-dots pointer-events-none absolute inset-0" />
-      <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 size-[300px] -translate-x-1/2 -translate-y-[56%] rounded-full border border-bs-violet/[0.12]" />
-      <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 size-[460px] -translate-x-1/2 -translate-y-[56%] rounded-full border border-bs-violet/[0.08]" />
-
-      <div className="relative flex items-start justify-between gap-3 px-4 pt-3.5 text-[12px] text-muted-foreground">
+      <div className="relative flex items-start justify-between gap-3 px-5 pt-4 text-[12.5px] font-medium text-bs-ink-2">
         <p role="status" aria-live="polite" className="flex min-h-5 items-center gap-2">
           {status && (
             <>
               {live.phase === 'starting' || live.phase === 'ending' ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <span aria-hidden="true" className={cn('size-2 rounded-full', live.isSpeaking ? 'bg-bs-blue' : 'bg-bs-green')} />
+                <span aria-hidden="true" className={cn('size-2 rounded-full', live.isSpeaking ? 'bg-[#e242d6]' : 'bg-[#3a48ff]')} />
               )}
               {status}
             </>
@@ -787,27 +711,23 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
 
       <div
         className={cn(
-          'relative grid flex-1 place-items-center',
-          stacked &&
-            cn(
-              'max-sm:flex max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-4 max-sm:py-3',
-              live.micIssue ? 'sm:pb-[clamp(112px,19vh,140px)]' : 'sm:pb-[clamp(64px,11vh,96px)]',
-            ),
+          'relative flex min-h-0 flex-1 items-center justify-center',
+          waiting && 'gap-8 px-5 max-sm:flex-col max-sm:gap-4 max-sm:py-3 sm:px-8 lg:gap-12',
         )}
       >
-        <Glyph meter={meter} active={on} face={face ? <ProspectFace face={face} live={live} meter={meter} /> : undefined} />
-        {!on && live.phase !== 'starting' && live.phase !== 'ending' && (
-          <div className={cn('absolute inset-x-4 bottom-4 grid justify-items-center gap-2 text-center', stacked && 'max-sm:static')}>
+        <ProspectStage data={data} live={live} meter={meter} small={waiting} />
+        {waiting && (
+          <div className="grid min-w-0 gap-2.5 max-sm:justify-items-center max-sm:text-center sm:max-w-[23rem]">
             {data.blocked ? (
-              <p role="alert" className="max-w-md rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
+              <p role="alert" className="max-w-md rounded-2xl border border-[#f6d4bd] bg-[#fdf1e7] px-4 py-3 text-[14px] leading-relaxed text-[#7a3412]">
                 {data.blocked.message}
               </p>
             ) : live.dropped ? (
               <>
-                <p role="alert" className="max-w-md text-[15px] text-balance">
+                <p role="alert" className="max-w-md font-display text-[22px] leading-tight font-bold tracking-[-0.025em] text-balance text-bs-ink">
                   {c.dropped}
                 </p>
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="flex flex-wrap gap-2 max-sm:justify-center">
                   <Link href={live.dropped.resumeHref} className="bs-btn bs-btn-primary h-9 px-3.5 text-[13.5px]">
                     {c.resume}
                   </Link>
@@ -817,11 +737,11 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
                 </div>
               </>
             ) : live.notice ? (
-              <p className="max-w-md text-[15px] text-balance">{live.notice}</p>
+              <p className="max-w-md font-display text-[22px] leading-tight font-bold tracking-[-0.025em] text-balance text-bs-ink">{live.notice}</p>
             ) : live.micIssue ? (
-              <div role="alert" className="grid max-w-xl justify-items-center gap-2 rounded-xl border border-[#f3c48f] bg-[#fff6ec] px-3.5 py-2.5 text-[13px] text-bs-ink">
+              <div role="alert" className="grid max-w-xl gap-2.5 rounded-2xl border border-[#f3c48f] bg-[#fff6ec] px-4 py-3.5 text-[13.5px] leading-relaxed text-bs-ink max-sm:justify-items-center">
                 <p className="text-balance">{live.micIssue === 'ended' ? c.micEnded : live.micIssue === 'muted' ? c.micMutedBySystem : c.micSilent}</p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 max-sm:justify-center">
                   {picker('micro-test')}
                   {handlers.forceStart && (
                     <button type="button" onClick={handlers.forceStart} className="bs-btn bs-btn-secondary h-8 px-3 text-[13px]">
@@ -832,11 +752,13 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
               </div>
             ) : (
               <>
-                <p className="text-[15px]">{format(data.scenario.inbound ? c.readyInbound : c.ready, { name: data.scenario.prospect.name })}</p>
+                <p className="font-display text-[clamp(20px,2.1vw,28px)] leading-[1.12] font-bold tracking-[-0.03em] text-balance text-bs-ink">
+                  {format(data.scenario.inbound ? c.readyInbound : c.ready, { name: data.scenario.prospect.name })}
+                </p>
                 {/* Appel entrant : la consigne du conseiller remplace l'aide sur le micro (même place, l'avatar reste dégagé). */}
-                <p className="max-w-md text-[13px] text-muted-foreground">{data.scenario.inbound ? c.inboundHint : c.micHint}</p>
+                <p className="max-w-md text-[14px] leading-relaxed text-bs-ink-2">{data.scenario.inbound ? c.inboundHint : c.micHint}</p>
                 {mics.length > 1 && picker('micro-appel')}
-                {data.remaining && <p className="text-[12px] text-muted-foreground">{data.remaining}</p>}
+                {data.remaining && <p className="text-[12.5px] text-bs-ink-2">{data.remaining}</p>}
               </>
             )}
             {live.error && !live.dropped && (
@@ -848,12 +770,22 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
         )}
       </div>
 
-      <div className="relative px-4 pb-4">
-        <div className="mb-2.5 flex items-center gap-3 text-[13px] text-muted-foreground">
-          <span className="w-12 shrink-0 tabular-nums">{mmss(live.elapsed)}</span>
+      <div className="relative px-5 pb-3">
+        <div className="mb-1 flex items-center gap-3 text-[13px] text-bs-ink-2">
+          <span className="flex shrink-0 items-center gap-3">
+            <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-bs-ink tabular-nums">{mmss(live.elapsed)}</span>
+            <span aria-hidden="true" className="hidden items-center gap-3 text-[12px] md:flex">
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-[#3a48ff]" /> {c.you}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full bg-[#e242d6]" /> {firstName}
+              </span>
+            </span>
+          </span>
           <p className="mx-auto min-w-0 max-w-[min(60%,32rem)]">
             {on && last && (
-              <span className="block truncate rounded-lg border border-bs-line bg-white/90 px-3 py-1.5 text-[12.5px] text-bs-ink shadow-[0_8px_20px_-12px_rgb(23_23_43/0.35)] backdrop-blur">
+              <span className="block truncate rounded-full bg-white px-4 py-2 text-[13px] text-bs-ink shadow-[0_0_0_1px_var(--color-bs-line),0_14px_26px_-16px_rgb(40_30_130/0.5)]">
                 {last.text}
               </span>
             )}
@@ -863,9 +795,7 @@ function Visualizer({ data, live, meter, handlers }: { data: VoxStatic; live: Vo
             {live.khz !== null && <> · {live.khz} kHz</>}
           </span>
         </div>
-        <div className="rounded-xl border border-bs-line bg-white/80">
-          <Waveform meter={meter} signals={live.signals} markers={live.markers} elapsed={live.elapsed} />
-        </div>
+        <Waveform meter={meter} signals={live.signals} markers={live.markers} elapsed={live.elapsed} />
       </div>
     </section>
   );
@@ -1144,6 +1074,31 @@ function Controls({ data, live, on }: { data: VoxStatic; live: VoxLive; on: VoxH
 
 // ─── Panneau de droite : performance en direct ───────────────────────────────
 
+// Pas encore de mesure : un trait fin, pas un gros tiret noir.
+function Attente() {
+  return <span className="font-normal text-[#c3c2d4]">–</span>;
+}
+
+const TALK_BARS = 34;
+const TALK_HEIGHTS = phrase(TALK_BARS, 2.4);
+
+// Votre part de parole, dessinée comme une voix : les barres de verre remplies sont le temps où vous parlez.
+function TalkWave({ ratio }: { ratio: number | null }) {
+  const filled = ratio === null ? 0 : Math.round((ratio / 100) * TALK_BARS);
+  const bar = (i: number, fill: string) => {
+    const h = 10 + TALK_HEIGHTS[i] * 34;
+    // Valeurs arrondies : le serveur et le navigateur n'ont pas le même dernier chiffre pour un sinus.
+    return <rect key={i} x={(i * 8.6 + 0.4).toFixed(1)} y={((46 - h) / 2).toFixed(1)} width="5.4" height={h.toFixed(1)} rx="2.7" fill={fill} />;
+  };
+  const all = Array.from({ length: TALK_BARS }, (_, i) => i);
+  return (
+    <svg viewBox="0 0 291 52" aria-hidden="true" className="mt-4 block h-auto w-full overflow-visible">
+      {all.filter((i) => i >= filled).map((i) => bar(i, '#e6e4f2'))}
+      <g className="bs-verre-fin">{all.filter((i) => i < filled).map((i) => bar(i, verreColor(i / (TALK_BARS - 1))))}</g>
+    </svg>
+  );
+}
+
 function Performance({ data, live }: { data: VoxStatic; live: VoxLive }) {
   const c = data.labels;
   const stats = live.stats;
@@ -1152,8 +1107,6 @@ function Performance({ data, live }: { data: VoxStatic; live: VoxLive }) {
   const tip = coachTip(stats);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const firstName = data.scenario.prospect.name.split(' ')[0];
-  const TICKS = 34;
-  const filled = ratio === null ? 0 : Math.round((ratio / 100) * TICKS);
   const max = Math.max(10, ...live.fillers.map((f) => f.count));
   const recent = live.signals.slice(-4).reverse();
   const markerLeft = wpm === null ? null : ((Math.min(PACE_TARGET.scaleMax, Math.max(PACE_TARGET.scaleMin, wpm)) - PACE_TARGET.scaleMin) / (PACE_TARGET.scaleMax - PACE_TARGET.scaleMin)) * 100;
@@ -1163,69 +1116,62 @@ function Performance({ data, live }: { data: VoxStatic; live: VoxLive }) {
   const tipId = `${tip.key}:${tip.value ?? ''}`;
   return (
     <aside aria-labelledby="perf-title" className="relative border-t border-bs-line bg-white px-5 pt-6 pb-6 lg:col-start-2 xl:col-start-3 xl:row-start-2 xl:overflow-y-auto xl:border-t-0 xl:border-l">
-      <h2 id="perf-title" className="text-[11px] font-semibold tracking-[0.08em] text-bs-ink-2 uppercase">
+      <h2 id="perf-title" className="font-display text-[20px] font-bold tracking-[-0.03em] text-bs-ink">
         {c.performance}
       </h2>
 
-      <section
-        className="vox-talk-card mt-4 rounded-2xl border border-[#e7e3fb] p-4"
-        aria-label={c.talkTime}
-        title={format(c.talkHint, { min: TALK_TARGET.min, max: TALK_TARGET.max })}
-      >
-        <div className="flex items-center justify-between text-[11.5px] tracking-[0.04em] uppercase">
-          <span className="text-foreground/75">{c.talkTime}</span>
-          <span className="font-mono text-[11px] text-foreground/80">{ratio === null ? c.talkBand.none : c.talkBand[talkBand(ratio)]}</span>
+      <section className="mt-5" aria-label={c.talkTime} title={format(c.talkHint, { min: TALK_TARGET.min, max: TALK_TARGET.max })}>
+        <div className="flex items-baseline justify-between gap-3 text-[13px]">
+          <span className="font-medium text-bs-ink">{c.talkTime}</span>
+          <span className="text-bs-ink-2">{ratio === null ? c.talkBand.none : c.talkBand[talkBand(ratio)]}</span>
         </div>
-        <p className="mt-2 font-display text-[40px] leading-none font-bold tracking-[-0.03em] text-bs-ink tabular-nums">{ratio === null ? '—' : `${ratio}%`}</p>
-        <div aria-hidden="true" className="mt-4 flex h-7 items-stretch justify-between">
-          {Array.from({ length: TICKS }, (_, i) => (
-            <span key={i} className={cn('w-[2px] rounded-full', i < filled ? 'bg-bs-violet' : 'bg-[#dcd8ee]')} />
-          ))}
-        </div>
+        <p className="mt-1 font-display text-[54px] leading-none font-bold tracking-[-0.05em] text-bs-ink tabular-nums">{ratio === null ? <Attente /> : `${ratio}%`}</p>
+        <TalkWave ratio={ratio} />
         <p className="sr-only">{format(c.talkHint, { min: TALK_TARGET.min, max: TALK_TARGET.max })}</p>
       </section>
 
-      <section className="mt-4 rounded-2xl border border-bs-line bg-white p-4 shadow-[0_1px_2px_rgb(23_23_43/0.04)]" aria-label={c.pace}>
-        <div className="flex items-center justify-between text-[11.5px] tracking-[0.04em] uppercase">
-          <span className="text-foreground/75">{c.pace}</span>
-          <span className="font-mono text-[11px] text-foreground/80">{wpm === null ? c.paceBand.none : c.paceBand[paceBand(wpm)]}</span>
+      <section className="mt-6 border-t border-bs-line pt-5" aria-label={c.pace}>
+        <div className="flex items-baseline justify-between gap-3 text-[13px]">
+          <span className="font-medium text-bs-ink">{c.pace}</span>
+          <span className="text-bs-ink-2">{wpm === null ? c.paceBand.none : c.paceBand[paceBand(wpm)]}</span>
         </div>
-        <p className="mt-2 flex items-baseline gap-1.5">
-          <span className="font-display text-[40px] leading-none font-bold tracking-[-0.03em] text-bs-ink tabular-nums">{wpm ?? '—'}</span>
-          <span className="text-[12px] text-muted-foreground">{c.paceUnit}</span>
+        <p className="mt-1 flex items-baseline gap-2">
+          <span className="font-display text-[54px] leading-none font-bold tracking-[-0.05em] text-bs-ink tabular-nums">{wpm ?? <Attente />}</span>
+          <span className="text-[13px] text-bs-ink-2">{c.paceUnit}</span>
         </p>
-        <div aria-hidden="true" className="relative mt-5 h-[4px] rounded-full bg-[#ececf4]">
-          <span className="absolute inset-y-0 rounded-full bg-bs-blue/25" style={{ left: `${bandLeft}%`, width: `${bandWidth}%` }} />
-          {markerLeft !== null && <span className="absolute -top-[4px] h-[12px] w-[3px] -translate-x-1/2 rounded-full bg-bs-violet" style={{ left: `${markerLeft}%` }} />}
+        {/* La zone conseillée est un tube de verre dans la rigole ; la bille est votre débit du moment. */}
+        <div aria-hidden="true" className="relative mt-5 h-[10px] rounded-full bg-[#ededf6] shadow-[inset_0_1px_2px_rgb(23_23_43/0.12)]">
+          <span className="bs-tube absolute inset-y-0" style={{ left: `${bandLeft}%`, width: `${bandWidth}%`, ['--v' as string]: '100%', ['--a' as string]: '#9db4ff', ['--b' as string]: '#c3a8ff' }}>
+            <span />
+          </span>
+          {markerLeft !== null && <span className="bs-bille absolute top-1/2 size-[22px] -translate-x-1/2 -translate-y-1/2" style={{ left: `${markerLeft}%` }} />}
         </div>
-        <div className="mt-2.5 flex justify-between text-[11.5px] text-muted-foreground tabular-nums">
+        <div className="mt-2.5 flex justify-between text-[12px] text-bs-ink-2 tabular-nums">
           <span>{PACE_TARGET.scaleMin}</span>
           <span>{format(c.paceTarget, { min: PACE_TARGET.min, max: PACE_TARGET.max })}</span>
           <span>{PACE_TARGET.scaleMax}</span>
         </div>
       </section>
 
-      <section className="mt-5" aria-labelledby="fillers-title">
-        <h3 id="fillers-title" className="text-[11px] font-semibold tracking-[0.08em] text-bs-ink-2 uppercase">
+      <section className="mt-6 border-t border-bs-line pt-5" aria-labelledby="fillers-title">
+        <h3 id="fillers-title" className="text-[13px] font-medium text-bs-ink">
           {c.fillersTitle}
         </h3>
         <ul className="mt-2.5 grid">
           {live.fillers.slice(0, 3).map((f) => (
             <li key={f.key} className="grid grid-cols-[minmax(0,1fr)_116px_22px] items-center gap-3 py-[6px] text-[14px]">
               <span className="truncate">{f.label}</span>
-              <span aria-hidden="true" className="h-[4px] rounded-full bg-[#ececf4]">
-                <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${Math.round((f.count / max) * 100)}%` }} />
+              <span aria-hidden="true" className="bs-tube bs-tube-fin" style={{ ['--v' as string]: `${Math.round((f.count / max) * 100)}%`, ['--a' as string]: '#f5834a', ['--b' as string]: '#ff6fb0' }}>
+                {f.count > 0 && <span />}
               </span>
-              <span className="text-right text-[12px] text-muted-foreground tabular-nums">{f.count}</span>
+              <span className="text-right text-[13px] font-semibold text-bs-ink tabular-nums">{f.count}</span>
             </li>
           ))}
         </ul>
       </section>
 
-      <div className="mt-3 border-t border-border" />
-
-      <section className="mt-5" aria-labelledby="signals-title">
-        <h3 id="signals-title" className="text-[11px] font-semibold tracking-[0.08em] text-bs-ink-2 uppercase">
+      <section className="mt-5 border-t border-bs-line pt-5" aria-labelledby="signals-title">
+        <h3 id="signals-title" className="text-[13px] font-medium text-bs-ink">
           {c.signalsTitle}
         </h3>
         <ol className="mt-2.5 grid" aria-live="polite">
@@ -1234,7 +1180,7 @@ function Performance({ data, live }: { data: VoxStatic; live: VoxLive }) {
             <li key={`${s.at}-${s.kind}-${i}`} className="grid grid-cols-[44px_auto_minmax(0,1fr)] items-baseline gap-x-2.5 py-[7px]">
               <span className="text-[12px] text-muted-foreground tabular-nums">{mmss(s.at)}</span>
               <span className="flex items-center gap-2 text-[14px]">
-                <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: TONE[s.tone] }} />
+                <span aria-hidden="true" className="bs-bille size-2.5" style={{ ['--b' as string]: TONE[s.tone] }} />
                 {c.signals[s.kind]}
               </span>
               <span className="truncate text-right text-[12px] text-muted-foreground">
@@ -1250,21 +1196,22 @@ function Performance({ data, live }: { data: VoxStatic; live: VoxLive }) {
       </section>
 
       {dismissed !== tipId && (
-        <section className="mt-4 rounded-2xl border border-bs-line bg-white p-4 shadow-[0_1px_2px_rgb(23_23_43/0.04)]" aria-labelledby="coach-title">
-          <h3 id="coach-title" className="text-[11.5px] tracking-[0.04em] text-foreground/75 uppercase">
+        <section className="mt-5 rounded-[20px] bg-[linear-gradient(140deg,#eef1ff,#f7eeff_58%,#fff1f4)] p-4 ring-1 ring-[#e8e2fb]" aria-labelledby="coach-title">
+          <h3 id="coach-title" className="flex items-center gap-2 font-display text-[17px] font-bold tracking-[-0.02em] text-bs-ink">
+            <VerreIcon name="lightbulb" size={44} className="-my-2 -ml-1.5" />
             {c.coachTitle}
           </h3>
-          <p className="mt-3 text-[14px] leading-[1.6] text-foreground/90" aria-live="polite">
+          <p className="mt-2 text-[14.5px] leading-[1.55] text-bs-ink" aria-live="polite">
             {tipText}
           </p>
-          <div className="mt-4 flex items-center justify-between border-t border-border pt-3.5">
-            <span className="text-[11px] tracking-[0.04em] text-muted-foreground uppercase">
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-[12.5px] text-bs-ink-2">
               {format(c.criterion, { name: c.criteria[tip.criterion] })}
             </span>
             <button
               type="button"
               onClick={() => setDismissed(tipId)}
-              className="h-8 rounded-lg border border-bs-line bg-white px-3 text-[11px] font-semibold tracking-[0.04em] uppercase hover:bg-bs-soft"
+              className="h-8 rounded-lg bg-white px-3 text-[12.5px] font-semibold text-bs-ink ring-1 ring-bs-line hover:bg-bs-soft"
             >
               {c.dismiss}
             </button>

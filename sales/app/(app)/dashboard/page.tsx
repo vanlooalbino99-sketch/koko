@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, CalendarCheck, CircleAlert, ClipboardList, Clock, Coins, Gauge as GaugeIcon, Mic, PhoneCall, Play, SlidersHorizontal, Sparkles, Target, Trophy } from 'lucide-react';
+import { ArrowRight, CircleAlert, Mic, Play, SlidersHorizontal, Target } from 'lucide-react';
 import { Change } from '@/components/cockpit/change';
 import { ParticleWave } from '@/components/cockpit/particle-wave';
 import {
@@ -19,11 +19,12 @@ import {
   SERIES_COLORS,
   TrendLine,
 } from '@/components/cockpit/charts';
-import { card, CardTitle, enter, KpiCard, LiveBadge, ViewAll } from '@/components/cockpit/panel';
+import { card, CardTitle, enter, KpiCard, LiveBadge, RankList, ViewAll } from '@/components/cockpit/panel';
 import { PeriodMenu } from '@/components/cockpit/period-menu';
 import { AiIntelligence } from '@/components/intelligence/ai-intelligence';
 import { GenerateButton } from '@/components/scenarios/generate-button';
 import { ScenarioCard } from '@/components/scenarios/scenario-card';
+import { CallPortrait } from '@/components/simulations/call-portrait';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { creditStatus } from '@/lib/billing/credits';
@@ -37,11 +38,12 @@ import { format, formatDate, timeAgo } from '@/lib/i18n';
 import { cardProspects, recommendScenarios } from '@/lib/scenarios/service';
 import { listPersonalScenarios } from '@/lib/scenarios/personalized';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
-import { syncPendingSimulations } from '@/lib/simulations/service';
+import { callProspects, syncPendingSimulations } from '@/lib/simulations/service';
 import { listMyMissions } from '@/lib/team/service';
 import { cn } from '@/lib/utils';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
 import { LevelBadge } from '@/components/report/level';
+import { VerreIcon } from '@/components/verre/icon';
 import { levelOf } from '@/lib/analysis/levels';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,6 +64,8 @@ const STATE_TONE: Record<SkillRow['state'], string> = { weak: LOW, progress: MID
 function scoreTone(score: number) {
   return score >= 75 ? GOOD : score >= 50 ? MID : LOW;
 }
+
+const STATUS_DOT = { green: '#0f9f70', pink: '#e5345a', blue: '#2457ff' } as const;
 
 // Pastille d'une simulation récente selon son statut.
 function statusTone(status: string) {
@@ -90,6 +94,12 @@ export default async function DashboardPage({ searchParams }: Props) {
   const [practice] = pulse.weakest
     ? await recommendScenarios(db, auth, { goals: [pulse.weakest.skill], experience: profile.experience }, locale, 1)
     : [];
+  // Portrait de la personne appelée, pour les derniers appels.
+  const callers = await callProspects(
+    db,
+    auth,
+    data.recent.map((s) => s.id),
+  );
   // Six scénarios « Créés pour vous » au plus : les derniers générés, puis la série du profil.
   const personalShown = personal.slice(0, 6);
   const prospects = await cardProspects(db, [...picks.map((p) => p.scenario), ...personalShown]);
@@ -151,8 +161,8 @@ export default async function DashboardPage({ searchParams }: Props) {
     <section id="pour-vous" aria-labelledby="personal-title" className="grid scroll-mt-24 gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="personal-title" className="flex items-center gap-2 font-display text-[22px] font-bold tracking-[-0.02em] text-bs-ink">
-            <Sparkles className="size-5 text-bs-violet" aria-hidden="true" /> {d.personalTitle}
+          <h2 id="personal-title" className="font-display text-[28px] font-bold tracking-[-0.03em] text-bs-ink">
+            {d.personalTitle}
           </h2>
           <p className="mt-0.5 text-[14px] text-bs-ink-2">{d.personalSubtitle}</p>
         </div>
@@ -166,9 +176,7 @@ export default async function DashboardPage({ searchParams }: Props) {
         </div>
       ) : (
         <div className="bs-card grid items-center gap-4 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-6 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <span className="grid size-12 place-items-center rounded-2xl bg-[linear-gradient(135deg,#3457f5,#7138e8_60%,#d64dbb)] text-white shadow-[0_14px_28px_-14px_rgb(113_56_232/0.8)]" aria-hidden="true">
-            <Sparkles className="size-6" />
-          </span>
+          <VerreIcon name="sparkles" size={84} className="-my-2" />
           <div className="min-w-0">
             <p className="text-[16px] font-semibold text-bs-ink">{d.personalEmptyTitle}</p>
             <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-bs-ink-2">{d.personalEmptyText}</p>
@@ -194,15 +202,26 @@ export default async function DashboardPage({ searchParams }: Props) {
 
   return (
     <div className="grid gap-5 lg:gap-6">
-      {/* Accueil : bonjour, résumé et action principale, comme l'en-tête de l'aperçu de l'accueil. */}
-      <div className="bs-enter flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{format(d.greeting, { name: firstName })}</h1>
-          <p className="mt-1 text-[15px] text-bs-ink-2">{d.subtitle}</p>
+      {/* Accueil : bonjour et action principale ; l'onde de verre monte derrière, la voix qu'on vient entraîner. */}
+      <div className="bs-accueil bs-enter">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/verre/v1/souffle-1200.webp"
+          srcSet="/verre/v1/souffle-1200.webp 1200w, /verre/v1/souffle-2400.webp 2400w"
+          sizes="(min-width: 1024px) 1120px, 900px"
+          width={2400}
+          height={900}
+          alt=""
+          decoding="async"
+          className="bs-accueil-onde"
+        />
+        <div className="relative min-w-0 max-w-[560px]">
+          <h1 className="font-display text-[34px] leading-[1.04] font-bold tracking-[-0.04em] text-bs-ink sm:text-[46px]">{format(d.greeting, { name: firstName })}</h1>
+          <p className="mt-2 max-w-[42ch] text-[16px] leading-relaxed text-bs-ink-2 text-pretty">{d.subtitle}</p>
+          <Link href="/scenarios" className="bs-btn bs-btn-primary mt-5">
+            <Play className="size-4 fill-current" aria-hidden="true" /> {d.intel.emptyCta}
+          </Link>
         </div>
-        <Link href="/scenarios" className="bs-btn bs-btn-primary">
-          <Play className="size-4 fill-current" aria-hidden="true" /> {d.intel.emptyCta}
-        </Link>
       </div>
 
       {!provider && (
@@ -217,7 +236,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <KpiCard
           title={d.kpiMinutes}
-          icon={Clock}
+          icon="clock"
           tone="violet"
           badge={<LiveBadge label={d.live} />}
           value={format(d.minutesValue, { n: n(pulse.minutes.value) })}
@@ -231,7 +250,7 @@ export default async function DashboardPage({ searchParams }: Props) {
 
         <KpiCard
           title={d.kpiCalls}
-          icon={PhoneCall}
+          icon="phone-call"
           tone="blue"
           value={n(pulse.calls.value)}
           delta={<Change value={pulse.calls.value} previous={pulse.calls.previous} label={vs} tag={tag} />}
@@ -242,7 +261,7 @@ export default async function DashboardPage({ searchParams }: Props) {
 
         <KpiCard
           title={d.kpiBest}
-          icon={Trophy}
+          icon="trophy"
           tone="green"
           value={pulse.best ?? d.none}
           delta={<p className="text-[12px] text-bs-ink-2">{format(d.bestHint, { n: pulse.score.n })}</p>}
@@ -259,7 +278,7 @@ export default async function DashboardPage({ searchParams }: Props) {
 
         <KpiCard
           title={d.kpiActiveDays}
-          icon={CalendarCheck}
+          icon="calendar-check"
           tone="orange"
           value={format(d.activeDaysValue, { n: pulse.activeDays.value, days })}
           delta={<p className="text-[12px] text-bs-ink-2">{d.activeDaysHint}</p>}
@@ -270,7 +289,7 @@ export default async function DashboardPage({ searchParams }: Props) {
 
         <KpiCard
           title={d.kpiCredits}
-          icon={Coins}
+          icon="coins"
           tone="pink"
           value={
             credits.unlimited || credits.callsLeft === null
@@ -293,7 +312,7 @@ export default async function DashboardPage({ searchParams }: Props) {
 
         <KpiCard
           title={d.kpiScore}
-          icon={GaugeIcon}
+          icon="gauge"
           tone="violet"
           value={
             pulse.score.value === null ? (
@@ -321,17 +340,17 @@ export default async function DashboardPage({ searchParams }: Props) {
 
       <div className="grid gap-4 xl:grid-cols-[1.15fr_1.45fr_1fr]">
         {/* Temps par type d'appel : anneau épais et légende. */}
-        <section className={card} style={enter(7)}>
+        <section className={cn(card, 'flex flex-col')} style={enter(7)}>
           <CardTitle action={periodPill}>{d.familiesTitle}</CardTitle>
-          <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-center">
-            <div className="w-[46%] max-w-[200px] shrink-0">
+          <div className="mt-5 grid flex-1 items-center gap-6 sm:max-xl:grid-cols-[200px_minmax(0,1fr)]">
+            <div className="mx-auto w-full max-w-[212px]">
               <Donut segments={familySegments} center={format(d.minutesValue, { n: n(familyTotal) })} caption={d.familiesTotal} format={tip.minutes} />
             </div>
             {familyTotal === 0 ? (
               <p className="text-[13.5px] text-bs-ink-2">{d.familiesEmpty}</p>
             ) : (
-              <ul className="grid w-full flex-1 gap-3.5 text-[13px]">
-                {familySegments.slice(0, 4).map((s) => (
+              <ul className="grid gap-x-5 gap-y-3 text-[13px] sm:grid-cols-2">
+                {familySegments.slice(0, 6).map((s) => (
                   <li key={s.label} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5">
                     <span aria-hidden="true" className="mt-1 size-2.5 rounded-full" style={{ background: s.color }} />
                     <span className="min-w-0">
@@ -392,6 +411,7 @@ export default async function DashboardPage({ searchParams }: Props) {
                   facets={facets.map((f) => ({ label: t.enums.skill[f.skill], value: f.value }))}
                   center={facetAverage}
                   caption={d.skillsCenter}
+                  names={false}
                   detail={(i) => tip.many(t.charts.ratings, facets[i].n)}
                 />
               </div>
@@ -419,22 +439,7 @@ export default async function DashboardPage({ searchParams }: Props) {
           {pulse.topScenarios.length === 0 ? (
             <p className="mt-3 text-[13.5px] text-bs-ink-2">{d.topEmpty}</p>
           ) : (
-            <>
-              <p className="mt-3 text-right text-[11.5px] font-medium text-bs-ink-2">{d.callsCol}</p>
-              <ul className="mt-1.5 grid gap-3.5">
-                {pulse.topScenarios.map((s) => (
-                  <li key={s.id} className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_36px] items-center gap-3 text-[13px]">
-                    <Link href={`/scenarios/${s.id}`} className="truncate font-medium text-bs-ink hover:text-bs-blue" title={s.title}>
-                      {s.title}
-                    </Link>
-                    <span aria-hidden="true" className="h-1.5 rounded-full bg-[#f0f0f6]">
-                      <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${(s.n / maxScenario) * 100}%` }} />
-                    </span>
-                    <span className="text-right font-semibold text-bs-ink tabular-nums">{n(s.n)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <RankList items={pulse.topScenarios.map((s) => ({ id: s.id, title: s.title, n: s.n, href: `/scenarios/${s.id}` }))} max={maxScenario} format={tip.calls} />
           )}
         </section>
 
@@ -444,12 +449,9 @@ export default async function DashboardPage({ searchParams }: Props) {
           {pulse.outcomes.length === 0 ? (
             <p className="mt-3 text-[13.5px] text-bs-ink-2">{d.outcomesEmpty}</p>
           ) : (
-            <>
-              <div className="mt-2">
-                <Bubbles items={pulse.outcomes.map((o) => ({ label: t.report.outcome[o.key], value: o.n }))} format={tip.calls} />
-              </div>
-              <p className="sr-only">{pulse.outcomes.map((o) => `${t.report.outcome[o.key]} : ${o.n}`).join(', ')}</p>
-            </>
+            <div className="mt-3">
+              <Bubbles items={pulse.outcomes.map((o) => ({ label: t.report.outcome[o.key], value: o.n }))} format={tip.calls} />
+            </div>
           )}
         </section>
 
@@ -471,14 +473,18 @@ export default async function DashboardPage({ searchParams }: Props) {
           ) : (
             <ul className="mt-2 divide-y divide-bs-line/80">
               {data.recent.slice(0, 5).map((s) => (
-                <li key={s.id} className="flex min-w-0 items-center gap-3 py-2.5">
-                  <span className="bs-chip" data-tone={statusTone(s.status)}>
-                    <Mic className="size-4" aria-hidden="true" />
+                <li key={s.id} className="flex min-w-0 items-center gap-2.5 py-1.5">
+                  <span className="relative -my-1 -ml-1.5 shrink-0">
+                    <CallPortrait prospect={callers.get(s.id)} size={60} />
+                    <span aria-hidden="true" className="absolute right-2 bottom-2 size-3 rounded-full ring-2 ring-white" style={{ background: STATUS_DOT[statusTone(s.status)] }} />
                   </span>
                   <Link href={`/simulations/${s.id}`} className="group min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold text-bs-ink group-hover:text-bs-blue">{s.title}</span>
-                    <span className="block truncate text-[12px] text-bs-ink-2">
-                      {t.enums.status[s.status as 'completed']} · {timeAgo(s.createdAt, now, tag)}
+                    <span className="block truncate text-[14px] font-semibold text-bs-ink group-hover:text-bs-blue">{callers.get(s.id)?.name ?? s.title}</span>
+                    <span className="block truncate text-[12.5px] text-bs-ink-2" title={s.title}>
+                      {/* Un appel terminé montre sa note à droite : son statut n'est lu que par les lecteurs d'écran. */}
+                      <span className={s.status === 'completed' ? 'sr-only' : undefined}>{t.enums.status[s.status as 'completed']} · </span>
+                      {timeAgo(s.createdAt, now, tag)}
+                      {callers.has(s.id) && ` · ${s.title}`}
                     </span>
                   </Link>
                   {s.overallScore !== null && (
@@ -495,54 +501,54 @@ export default async function DashboardPage({ searchParams }: Props) {
           )}
         </section>
 
-        {/* À retenir : carte en dégradé pastel, anneau décoratif fixe. */}
+        {/* À retenir : carte en dégradé pastel, objet de verre fixe. */}
         <section
-          className={cn(card, 'relative flex min-h-[220px] overflow-hidden border-[#e7e3fb] bg-[linear-gradient(150deg,#eef1ff,#f6eeff_55%,#fdf0f8)]')}
+          className={cn(card, '@container flex min-h-[220px] overflow-hidden border-[#e7e3fb] bg-[linear-gradient(150deg,#eef1ff,#f6eeff_55%,#fdf0f8)]')}
           style={enter(12)}
         >
-          <div className="relative z-10 flex min-w-0 flex-1 flex-col pr-2">
-            <h2 className="flex items-center gap-2.5 text-[15px] font-semibold text-bs-ink">
-              <span className="bs-chip" data-tone="violet">
-                <Sparkles className="size-4" aria-hidden="true" />
-              </span>
-              {d.insightTitle}
-            </h2>
-            <p className="mt-4 max-w-[34ch] text-[13.5px] leading-relaxed text-bs-ink">
-              {pulse.weakest
-                ? format(d.insightText, { skill: t.enums.skill[pulse.weakest.skill], score: pulse.weakest.value, n: pulse.weakest.n })
-                : d.insightWaiting}
-              {pulse.weakest && goals.has(pulse.weakest.skill) && ` ${d.insightGoal}`}
-            </p>
-            <Link
-              href={practice ? `/scenarios/${practice.scenario.id}` : '/scenarios'}
-              className="mt-auto inline-flex w-fit items-center gap-1.5 pt-4 text-[13px] font-semibold text-bs-blue hover:underline"
-            >
-              {practice ? d.insightLink : d.insightStart}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </Link>
+          <div className="flex w-full flex-col gap-4 @[430px]:flex-row">
+            <div className="flex min-w-0 flex-col @[430px]:flex-1">
+              <h2 className="flex items-center gap-2.5 font-display text-[18px] font-bold tracking-[-0.025em] text-bs-ink">
+                <VerreIcon name="sparkles" size={42} className="-my-1 -ml-1" />
+                {d.insightTitle}
+              </h2>
+              <p className="mt-3 max-w-[36ch] text-[15px] leading-relaxed text-bs-ink">
+                {pulse.weakest
+                  ? format(d.insightText, { skill: t.enums.skill[pulse.weakest.skill], score: pulse.weakest.value, n: pulse.weakest.n })
+                  : d.insightWaiting}
+                {pulse.weakest && goals.has(pulse.weakest.skill) && ` ${d.insightGoal}`}
+              </p>
+              <Link
+                href={practice ? `/scenarios/${practice.scenario.id}` : '/scenarios'}
+                className="mt-auto inline-flex w-fit items-center gap-1.5 pt-3 text-[13.5px] font-semibold text-bs-blue hover:underline"
+              >
+                {practice ? d.insightLink : d.insightStart}
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <GlassRing className="-mr-3 mt-auto -mb-3 h-auto w-[190px] shrink-0 self-end @[430px]:mt-0 @[430px]:mb-0 @[430px]:self-center" />
           </div>
-          <GlassRing className="h-auto w-[36%] max-w-[140px] shrink-0 self-center" />
         </section>
       </div>
 
       {/* Compétences à surveiller. */}
-      <section aria-labelledby="skills-title" className={cn(card, 'overflow-x-auto')} style={enter(12)}>
+      <section aria-labelledby="skills-title" className={cn(card, '@container overflow-x-auto')} style={enter(12)}>
         <CardTitle id="skills-title" action={pulse.skills.length > 0 && <ViewAll href="/simulations">{d.viewAll}</ViewAll>}>
           {d.skillsTable}
         </CardTitle>
         {pulse.skills.length === 0 ? (
           <p className="mt-3 text-[13.5px] text-bs-ink-2">{d.skillsTableEmpty}</p>
         ) : (
-          <table className="mt-3 w-full min-w-[760px] text-[13px]">
+          <table className="mt-3 w-full min-w-[660px] text-[13px]">
             <thead className="text-left text-[11px] tracking-[0.04em] text-bs-ink-2 uppercase">
               <tr className="border-b border-bs-line">
-                <th className="px-3 py-2.5 font-semibold">{d.cols.skill}</th>
-                <th className="py-2.5 font-semibold">{d.cols.score}</th>
-                <th className="py-2.5 font-semibold">{d.cols.trend}</th>
-                <th className="py-2.5 font-semibold">{d.cols.last}</th>
-                <th className="py-2.5 font-semibold">{d.cols.n}</th>
-                <th className="py-2.5 font-semibold">{d.cols.goal}</th>
-                <th className="py-2.5 font-semibold">{d.cols.state}</th>
+                <th className="py-2.5 pr-4 pl-3 align-bottom font-semibold">{d.cols.skill}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{d.cols.score}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{d.cols.trend}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{d.cols.last}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{d.cols.n}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{d.cols.goal}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{d.cols.state}</th>
               </tr>
             </thead>
             <tbody>
@@ -551,28 +557,28 @@ export default async function DashboardPage({ searchParams }: Props) {
                 const last = row.history[row.history.length - 1];
                 return (
                   <tr key={row.skill} className="border-b border-bs-line/70 last:border-b-0">
-                    <td className="px-3 py-3 font-medium text-bs-ink">{t.enums.skill[row.skill]}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4 pl-3 font-medium text-bs-ink">{t.enums.skill[row.skill]}</td>
+                    <td className="py-3 pr-4">
                       <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums', scoreTone(row.value))}>{row.value}</span>
                     </td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4">
                       <TrendLine
                         values={row.history}
                         tone={last > first ? 'up' : last < first ? 'down' : 'flat'}
                         tip={(i, v) => `${t.enums.skill[row.skill]} · ${tip.callsLabel(i, i)}\n${tip.score(v)}`}
                       />
                     </td>
-                    <td className="py-3 text-bs-ink-2">{timeAgo(row.last, now, tag)}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4 text-bs-ink-2">{timeAgo(row.last, now, tag)}</td>
+                    <td className="py-3 pr-4">
                       <span className="flex items-center gap-2.5">
-                        <span aria-hidden="true" className="h-1.5 w-20 rounded-full bg-[#f0f0f6]">
-                          <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${(row.n / maxEvaluations) * 100}%` }} />
+                        <span aria-hidden="true" className="bs-tube w-10 @[860px]:w-24" style={{ ['--v' as string]: `${(row.n / maxEvaluations) * 100}%` }}>
+                          <span />
                         </span>
                         <span className="font-medium text-bs-ink tabular-nums">{n(row.n)}</span>
                       </span>
                     </td>
-                    <td className="py-3 text-bs-ink-2">{goals.has(row.skill) ? d.yes : d.none}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4 text-bs-ink-2">{goals.has(row.skill) ? d.yes : d.none}</td>
+                    <td className="py-3 pr-4">
                       <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', STATE_TONE[row.state])}>{d.states[row.state]}</span>
                     </td>
                   </tr>
@@ -587,9 +593,7 @@ export default async function DashboardPage({ searchParams }: Props) {
         <section className={card} style={enter(12)}>
           <CardTitle>
             <span className="flex items-center gap-2.5">
-              <span className="bs-chip" data-tone="blue">
-                <ClipboardList className="size-4" aria-hidden="true" />
-              </span>
+              <VerreIcon name="clipboard-list" size={38} />
               {d.missionsTitle}
             </span>
           </CardTitle>
@@ -636,7 +640,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       <section aria-labelledby="reco" className="mt-2 grid gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="reco" className="font-display text-[22px] font-bold tracking-[-0.02em] text-bs-ink">
+            <h2 id="reco" className="font-display text-[28px] font-bold tracking-[-0.03em] text-bs-ink">
               {d.recommendedTitle}
             </h2>
             <p className="mt-0.5 text-[14px] text-bs-ink-2">{d.recommendedSubtitle}</p>

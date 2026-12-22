@@ -1,10 +1,11 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { Check, Loader2, PhoneIncoming, PhoneOutgoing, Shuffle, Sparkles } from 'lucide-react';
+import { Check, Loader2, Shuffle, Sparkles } from 'lucide-react';
 import { generateScenarioAction } from '@/app/actions/generate';
 import { Field, FormAlert } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
+import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import { initialFormState } from '@/lib/forms';
 import { cn } from '@/lib/utils';
 
@@ -87,12 +88,12 @@ export function GeneratorForm({
   }
 
   const directionCards = [
-    { value: 'random', label: labels.random, hint: labels.directionHints.random, Icon: Shuffle },
+    { value: 'random', label: labels.random, hint: labels.directionHints.random, icone: 'shuffle' as VerreName },
     ...directions.map((d) => ({
       value: d.value,
       label: d.label,
       hint: d.value === 'inbound' ? labels.directionHints.inbound : labels.directionHints.outbound,
-      Icon: d.value === 'inbound' ? PhoneIncoming : PhoneOutgoing,
+      icone: (d.value === 'inbound' ? 'phone-incoming' : 'phone-outgoing') as VerreName,
     })),
   ];
 
@@ -103,7 +104,7 @@ export function GeneratorForm({
       <fieldset className="grid gap-3">
         <legend className="mb-3 text-[15px] font-semibold text-bs-ink">{labels.directionLabel}</legend>
         <div className="grid gap-3 sm:grid-cols-3">
-          {directionCards.map(({ value, label, hint, Icon }) => {
+          {directionCards.map(({ value, label, hint, icone }) => {
             const on = direction === value;
             return (
               <label
@@ -114,12 +115,7 @@ export function GeneratorForm({
                 )}
               >
                 <input type="radio" name="direction" value={value} className="sr-only" checked={on} onChange={() => chooseDirection(value)} />
-                <span
-                  className={cn('grid size-9 shrink-0 place-items-center rounded-xl', on ? 'bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white' : 'bg-[#eef1ff] text-bs-blue')}
-                  aria-hidden="true"
-                >
-                  <Icon className="size-[18px]" />
-                </span>
+                <VerreIcon name={icone} size={56} className="-my-1.5 -ml-1.5" />
                 <span className="grid min-w-0 gap-0.5 sm:gap-2">
                   <span className={cn('block text-[14.5px] font-semibold', on ? 'text-bs-violet' : 'text-bs-ink')}>{label}</span>
                   <span className="block text-[13px] leading-snug text-bs-ink-2">{hint}</span>
@@ -188,9 +184,7 @@ export function GeneratorForm({
       {pending ? (
         <div role="status" aria-live="polite" className="grid gap-4 rounded-2xl border border-[#e4dafc] bg-[#f6f2ff] p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white" aria-hidden="true">
-              <Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
-            </span>
+            <Loader2 className="mt-0.5 size-6 shrink-0 animate-spin text-bs-violet motion-reduce:animate-none" aria-hidden="true" />
             <span>
               <span className="block text-[15px] font-semibold text-bs-ink">{labels.generating}</span>
               <span className="mt-0.5 block text-[13.5px] text-bs-ink-2">{labels.generatingHint}</span>

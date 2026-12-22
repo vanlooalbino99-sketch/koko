@@ -31,6 +31,9 @@ const config: NextConfig = {
       { source: '/faces/:version/:file(\\d+\\.webp)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       // Photos d'équipes de l'accueil (public/hero/v1) : même règle, nouvelle série = nouveau dossier.
       { source: '/hero/:version/:file([a-z0-9-]+\\.webp)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      // Verre soufflé (public/verre/v1 : ondes, et icônes dans i/) : même règle.
+      { source: '/verre/:version/:file([a-z0-9-]+\\.webp)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/verre/:version/i/:file([a-z0-9-]+\\.webp)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
 };

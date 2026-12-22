@@ -19,7 +19,7 @@ export function SettingsShell({ auth, t, locale, children }: { auth: AuthContext
     <AppShell auth={auth} t={t} locale={locale} actions={<LanguageSwitch locale={locale} label={t.common.language} />}>
       <div className="grid gap-6">
         <div className="bs-enter">
-          <p className="font-display text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{t.settings.title}</p>
+          <p className="font-display text-[32px] leading-[1.04] font-bold tracking-[-0.038em] text-balance text-bs-ink sm:text-[42px]">{t.settings.title}</p>
           <p className="mt-1.5 text-[15px] text-bs-ink-2">{t.settings.subtitle}</p>
         </div>
         <div className="grid items-start gap-5 lg:grid-cols-[236px_minmax(0,1fr)]">

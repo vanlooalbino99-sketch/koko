@@ -30,18 +30,20 @@ Vertical rhythm from the header bottom: 72px → badge → 28px → h1 (2 lines)
 - Two generated photos of smiling sales teams (no brand anywhere), files `public/hero/v1/equipe-{gauche,droite}-{640,1000,1400}.webp`
   (a new set goes in `v2`: the folder is cached one year, immutable). Component `HeroTeams` in `components/landing/hero.tsx`,
   classes `.bs-hero-team*` / `.bs-hero-veil` in `app/bs-light.css`. They are CSS backgrounds so only the visible layout downloads.
-- From 1280px: one group top-left and one top-right, boxes `min(35vw, 560px)` × 460px, faces above and around the title,
-  masked to fade toward the centre and the bottom; a soft light veil keeps the title and lead readable.
+- From 1280px: one group top-left and one top-right, boxes `min(28vw, 520px)` × `min(25.7vw, 460px)`, pushed 1.9vw outward,
+  so the faces stay above and beside the title and never under it, at every width; masked to fade toward the centre and the
+  bottom; a soft light veil keeps the title and lead readable. The title is `clamp(60px, 5vw, 74px)` there: check 1280, 1440,
+  1536 and 1920 when either changes.
 - Below 1280px: a 210/270px photo band above the badge (the two photos overlap in the middle with masks, no seam),
   the badge sits on its faded bottom edge.
 - Static: they only take part in the one-time entrance. Decorative: `aria-hidden`, no text inside.
 
-## Floating decorative tiles
+## Glass around the hero
 
-Four glass tiles, ~84px, radius 22, slightly rotated (-8° to +8°), placed outside the text column:
-top-left of the buttons (bar chart icon, violet), right of the lead (trend arrow, blue), right edge beside
-the preview (pie / conversion, orange+violet), left edge near the preview (AI sparkle). Hidden below 1024px.
-They are static (no float loop); they only take part in the one-time entrance.
+- The voice wave (`bs-onde`, `public/verre/v1/onde-{1600,3200}.webp`) runs edge to edge under the buttons; the dashboard
+  preview stands in front of it, slightly tilted, and straightens while the page scrolls.
+- Glass objects in the margins only, 124 to 138px, a few degrees of rotation, `aria-hidden`: chart left, trend right,
+  sparkles beside the preview, and one clear plate with the closing rate. Hidden below 1024px. They never float.
 
 ## Dashboard preview
 

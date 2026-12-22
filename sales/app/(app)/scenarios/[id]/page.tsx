@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Archive, ArrowLeft, EyeOff, Lock, Mic, Pencil, Phone, PhoneIncoming, PhoneOutgoing, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, EyeOff, Lock, Pencil, Phone, PhoneIncoming, PhoneOutgoing, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
 import { archivePersonalScenarioAction } from '@/app/actions/generate';
 import { archiveScenarioAction } from '@/app/actions/scenarios';
-import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
+import { VerreIcon } from '@/components/verre/icon';
+import { PortraitVoix } from '@/components/verre/portrait-voix';
 import { GenerateButton } from '@/components/scenarios/generate-button';
 import { DifficultyBadge } from '@/components/scenarios/scenario-card';
 import { Badge } from '@/components/ui/badge';
@@ -19,6 +20,7 @@ import { format } from '@/lib/i18n';
 import { getScenario } from '@/lib/scenarios/service';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
 import { voiceProviderFromEnv } from '@/lib/voice/provider';
+import { cn } from '@/lib/utils';
 import { ConfirmButton } from './confirm-button';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; generated?: string }> };
@@ -38,8 +40,8 @@ function List({ items }: { items: string[] }) {
   return (
     <ul className="grid gap-2">
       {items.map((item, i) => (
-        <li key={i} className="flex gap-2 text-sm">
-          <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-bs-violet" />
+        <li key={i} className="flex gap-3 text-[14.5px]">
+          <span aria-hidden="true" className="bs-bille mt-[7px] size-2 shrink-0" />
           {item}
         </li>
       ))}
@@ -49,9 +51,9 @@ function List({ items }: { items: string[] }) {
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-2">
-      <h3 className="text-[11px] font-semibold tracking-[0.08em] text-bs-ink-2 uppercase">{title}</h3>
-      <div className="text-sm leading-relaxed">{children}</div>
+    <div className="grid content-start gap-2">
+      <h3 className="text-[15px] font-semibold text-bs-ink">{title}</h3>
+      <div className="text-[14.5px] leading-relaxed text-bs-ink-2">{children}</div>
     </div>
   );
 }
@@ -75,61 +77,10 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
 
   return (
     <div className="grid gap-6">
-      <Link href="/scenarios" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden="true" /> {t.nav.scenarios}
-      </Link>
-      {saved === 'created' && <FormAlert tone="success" message={s.created} />}
-      {saved === 'updated' && <FormAlert tone="success" message={s.updated} />}
-      {generated === '1' && mine && (
-        <div className="bs-enter flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e4dafc] bg-[linear-gradient(120deg,#f3f0ff,#fbf2fb)] p-4 sm:p-5">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8_60%,#d64dbb)] text-white" aria-hidden="true">
-              <Sparkles className="size-5" />
-            </span>
-            <div className="min-w-0">
-              <p role="status" className="text-[15px] font-semibold text-bs-ink">
-                {t.generate.newTitle}
-              </p>
-              <p className="mt-0.5 text-[13.5px] text-bs-ink-2">{t.generate.newText}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-start gap-2">
-            <GenerateButton label={t.generate.another} pendingLabel={t.generate.generating} fields={fields} tone="secondary" />
-            <Link href={`/scenarios/generate${Object.keys(fields).length ? `?${new URLSearchParams(fields)}` : ''}`} className="bs-btn bs-btn-secondary">
-              <SlidersHorizontal className="size-4" aria-hidden="true" /> {t.generate.changeChoices}
-            </Link>
-          </div>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="border-[#dfe5ff] bg-[#eef1ff] font-semibold text-bs-blue">
-              {t.enums.family[scenario.family as Family]}
-            </Badge>
-            <DifficultyBadge difficulty={scenario.difficulty} t={t} />
-            <Badge variant="outline" className={scenario.direction === 'inbound' ? 'border-[#f3d5ec] bg-[#fdf0f9] font-semibold text-[#b03a98]' : 'border-[#dfe5ff] bg-white font-semibold text-bs-blue'}>
-              {scenario.direction === 'inbound' ? <PhoneIncoming aria-hidden="true" /> : <PhoneOutgoing aria-hidden="true" />}{' '}
-              {t.enums.direction[scenario.direction === 'inbound' ? 'inbound' : 'outbound']}
-            </Badge>
-            {mine ? (
-              <Badge variant="outline" className="border-[#f3d5ec] bg-[#fdf0f9] font-semibold text-[#b03a98]">
-                <Sparkles aria-hidden="true" /> {s.badgeForYou}
-              </Badge>
-            ) : (
-              <Badge variant="outline" className={detail.isPrivate ? 'border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet' : 'border-bs-line bg-white text-bs-ink-2'}>
-                {detail.isPrivate && <Lock aria-hidden="true" />} {detail.isPrivate ? s.badgePrivate : s.badgeCatalog}
-              </Badge>
-            )}
-            <span className="text-xs text-muted-foreground">
-              {format(s.version, { n: detail.version })} · {t.enums.language[scenario.language as 'fr' | 'en']} ·{' '}
-              {format(s.estimated, { n: scenario.estimatedMinutes })}
-            </span>
-          </div>
-          <h1 className="mt-3 text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{scenario.title}</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-bs-ink-2">{scenario.summary}</p>
-        </div>
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+        <Link href="/scenarios" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-bs-ink-2 hover:text-bs-ink">
+          <ArrowLeft className="size-4" aria-hidden="true" /> {t.nav.scenarios}
+        </Link>
         {detail.canEdit && (
           <div className="flex gap-2">
             <Button asChild variant="outline">
@@ -154,6 +105,73 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
           </form>
         )}
       </div>
+      {saved === 'created' && <FormAlert tone="success" message={s.created} />}
+      {saved === 'updated' && <FormAlert tone="success" message={s.updated} />}
+      {generated === '1' && mine && (
+        <div className="bs-enter flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e4dafc] bg-[linear-gradient(120deg,#f3f0ff,#fbf2fb)] p-4 sm:p-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <VerreIcon name="sparkles" size={52} className="-my-1.5" />
+            <div className="min-w-0">
+              <p role="status" className="text-[15px] font-semibold text-bs-ink">
+                {t.generate.newTitle}
+              </p>
+              <p className="mt-0.5 text-[13.5px] text-bs-ink-2">{t.generate.newText}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-start gap-2">
+            <GenerateButton label={t.generate.another} pendingLabel={t.generate.generating} fields={fields} tone="secondary" />
+            <Link href={`/scenarios/generate${Object.keys(fields).length ? `?${new URLSearchParams(fields)}` : ''}`} className="bs-btn bs-btn-secondary">
+              <SlidersHorizontal className="size-4" aria-hidden="true" /> {t.generate.changeChoices}
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* La personne à appeler d'abord : son portrait dans l'anneau de sa voix, la situation, et le bouton d'appel. */}
+      <section className="bs-panel relative grid items-center gap-x-10 gap-y-6 rounded-[28px] p-6 sm:p-8 lg:grid-cols-[auto_minmax(0,1fr)]">
+        {face ? <PortraitVoix face={face} seed={content.prospect.name} size={248} className="-m-3 max-sm:mx-auto" /> : null}
+        <div className={cn('min-w-0', !face && 'lg:col-span-2')}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="border-[#dfe5ff] bg-[#eef1ff] font-semibold text-bs-blue">
+              {t.enums.family[scenario.family as Family]}
+            </Badge>
+            <DifficultyBadge difficulty={scenario.difficulty} t={t} />
+            <Badge variant="outline" className={scenario.direction === 'inbound' ? 'border-[#f3d5ec] bg-[#fdf0f9] font-semibold text-[#b03a98]' : 'border-[#dfe5ff] bg-white font-semibold text-bs-blue'}>
+              {scenario.direction === 'inbound' ? <PhoneIncoming aria-hidden="true" /> : <PhoneOutgoing aria-hidden="true" />}{' '}
+              {t.enums.direction[scenario.direction === 'inbound' ? 'inbound' : 'outbound']}
+            </Badge>
+            {mine ? (
+              <Badge variant="outline" className="border-[#f3d5ec] bg-[#fdf0f9] font-semibold text-[#b03a98]">
+                <Sparkles aria-hidden="true" /> {s.badgeForYou}
+              </Badge>
+            ) : (
+              <Badge variant="outline" className={detail.isPrivate ? 'border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet' : 'border-bs-line bg-white text-bs-ink-2'}>
+                {detail.isPrivate && <Lock aria-hidden="true" />} {detail.isPrivate ? s.badgePrivate : s.badgeCatalog}
+              </Badge>
+            )}
+            <span className="text-[13px] text-bs-ink-2">
+              {format(s.version, { n: detail.version })} · {t.enums.language[scenario.language as 'fr' | 'en']} ·{' '}
+              {format(s.estimated, { n: scenario.estimatedMinutes })}
+            </span>
+          </div>
+          <h1 className="mt-4 max-w-[24ch] font-display text-[30px] leading-[1.04] font-bold tracking-[-0.038em] text-balance text-bs-ink sm:text-[42px]">{scenario.title}</h1>
+          <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-bs-ink-2 text-pretty">{scenario.summary}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            {scenario.status === 'active' &&
+              (voiceReady ? (
+                <Link href={`/scenarios/${scenario.id}/call`} className="bs-btn bs-btn-primary h-12 px-6 text-[16px]">
+                  <Phone className="size-[18px]" aria-hidden="true" /> {t.call.start}
+                </Link>
+              ) : (
+                // Sans clé, l'écran d'appel reste visible : il explique pourquoi l'appel ne peut pas démarrer.
+                <Link href={`/scenarios/${scenario.id}/call`} className="bs-btn bs-btn-secondary h-12 px-6 text-[16px]">
+                  <Phone className="size-[18px]" aria-hidden="true" /> {t.call.preview}
+                </Link>
+              ))}
+            <p className="max-w-[44ch] flex-1 basis-56 text-[13.5px] leading-snug text-bs-ink-2">{voiceReady ? s.startText : t.call.notConfigured}</p>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="grid content-start gap-4 lg:col-span-2">
@@ -198,41 +216,14 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
         </div>
 
         <div className="grid content-start gap-4">
-          <Card className="grid gap-4 border-[#e7e3fb] bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)]">
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white shadow-[0_10px_20px_-10px_rgb(52_87_245/0.7)]">
-                <Mic className="size-5" aria-hidden="true" />
-              </span>
-              <CardTitle>{s.startTitle}</CardTitle>
-            </div>
-            <p className="text-sm text-muted-foreground">{voiceReady ? s.startText : t.call.notConfigured}</p>
-            {scenario.status === 'active' &&
-              (voiceReady ? (
-                <Button asChild size="lg">
-                  <Link href={`/scenarios/${scenario.id}/call`}>
-                    <Phone /> {t.call.start}
-                  </Link>
-                </Button>
-              ) : (
-                // Sans clé, l'écran d'appel reste visible : il explique pourquoi l'appel ne peut pas démarrer.
-                <Button asChild size="lg" variant="outline">
-                  <Link href={`/scenarios/${scenario.id}/call`}>
-                    <Phone /> {t.call.preview}
-                  </Link>
-                </Button>
-              ))}
-          </Card>
           <Card className="grid gap-4">
             <CardTitle>{s.prospect}</CardTitle>
-            <div className="flex items-center gap-4">
-              {face ? <ProspectAvatar face={face} size={72} /> : null}
-              <div className="min-w-0">
-                <p className="font-medium">{content.prospect.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {content.prospect.role} · {content.prospect.company}
-                  {content.prospect.companySize && ` · ${content.prospect.companySize}`}
-                </p>
-              </div>
+            <div>
+              <p className="font-display text-[19px] leading-tight font-bold tracking-[-0.03em]">{content.prospect.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {content.prospect.role} · {content.prospect.company}
+                {content.prospect.companySize && ` · ${content.prospect.companySize}`}
+              </p>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted-foreground">{s.personality}</dt>
@@ -284,9 +275,9 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
                     <span>{t.enums.skill[k]}</span>
                     <span className="text-xs text-muted-foreground">{format(s.weight, { n: weights[k]! })}</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[#ececf4]">
-                    <div className="h-1.5 rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${(weights[k]! / 5) * 100}%` }} />
-                  </div>
+                  <span aria-hidden="true" className="bs-tube" style={{ ['--v' as string]: `${(weights[k]! / 5) * 100}%` }}>
+                    <span />
+                  </span>
                 </li>
               ))}
             </ul>

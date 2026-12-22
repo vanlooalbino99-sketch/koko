@@ -783,7 +783,7 @@ test('appel vocal : prospect créé côté serveur, échec de connexion géré, 
   // L'appel raté apparaît dans l'historique, en échec, sans minute décomptée.
   await page.goto(`${BASE}/simulations`);
   await assert.doesNotReject(page.getByRole('link', { name: /plombier/ }).waitFor());
-  await assert.doesNotReject(page.getByText('Échouée', { exact: true }).waitFor());
+  await assert.doesNotReject(page.getByRole('cell', { name: 'Échouée', exact: true }).waitFor());
   await page.getByRole('link', { name: /plombier/ }).click();
   await assert.doesNotReject(page.getByText("L'appel n'a pas pu être enregistré. Aucune minute n'a été décomptée.").waitFor());
   await page.goto(`${BASE}/scenarios?language=fr`);
@@ -970,12 +970,12 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
 
   const overall = page.locator('section[aria-labelledby="report-title"]');
   assert.equal(await overall.getByText(String(report.expectedScore), { exact: true }).count(), 1, 'score global pondéré par le serveur');
-  // Portrait du prospect en tête du rapport : un cercle net de 60 px, jamais étiré en ovale par la rangée.
+  // Portrait du prospect en tête du rapport : un cercle net de 75 px dans l'anneau de sa voix, jamais étiré en ovale.
   const portrait = await page.locator('article > header img[src^="/faces/"]').evaluate((img: HTMLImageElement) => {
     const r = img.getBoundingClientRect();
     return { width: Math.round(r.width), height: Math.round(r.height), round: getComputedStyle(img).borderRadius !== '0px' };
   });
-  assert.deepEqual(portrait, { width: 60, height: 60, round: true }, 'portrait du prospect dans le rapport');
+  assert.deepEqual(portrait, { width: 75, height: 75, round: true }, 'portrait du prospect dans le rapport');
   await assert.doesNotReject(page.getByText('Décision repoussée').waitFor());
   await assert.doesNotReject(page.getByRole('img', { name: 'Compétences' }).waitFor());
   // Courbe et centile calculés sur les cinq séances précédentes, réellement enregistrées.
@@ -1105,12 +1105,15 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
   await page.waitForTimeout(200);
   await oneCall.hover();
   await assert.doesNotReject(bubble.getByText('1 appel', { exact: true }).waitFor());
-  await page.locator('rect[data-tip^="Score moyen"]').first().hover();
+  const gauge = page.locator('rect[data-tip^="Score moyen"]').first();
+  await gauge.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await gauge.hover();
   await assert.doesNotReject(bubble.getByText('Score moyen').waitFor());
   assert.match(await bubble.innerText(), /\d+ \/ 100\s+sur \d+ appels notés/);
   await page.mouse.move(5, 5);
   await bubble.waitFor({ state: 'detached' });
-  await page.locator('rect[data-tip^="Score moyen"]').first().hover();
+  await gauge.hover();
   if (SHOTS) await page.screenshot({ path: join(SHOTS, '29d-bulle-graphique.png'), clip: { x: 0, y: 0, width: 1440, height: 680 } });
   await page.goto(`${BASE}/dashboard?period=7`);
   await assert.doesNotReject(page.locator('a[aria-current="true"][href="/dashboard?period=7"]').first().waitFor({ state: 'attached' }));

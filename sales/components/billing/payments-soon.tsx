@@ -1,5 +1,6 @@
 import { Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { VerreIcon } from '@/components/verre/icon';
 
 // Bandeau « Paiement en ligne bientôt disponible » (accueil et page Abonnement), tant que Stripe n'est pas branché.
 export function PaymentsSoonNotice({ title, text, className }: { title: string; text: string; className?: string }) {
@@ -11,9 +12,7 @@ export function PaymentsSoonNotice({ title, text, className }: { title: string; 
         className,
       )}
     >
-      <span className="bs-chip size-10 rounded-xl" data-tone="orange">
-        <Clock className="size-[18px]" aria-hidden="true" />
-      </span>
+      <VerreIcon name="clock" size={44} />
       <span className="grid gap-1">
         <span className="text-[15px] font-semibold text-bs-ink">{title}</span>
         <span className="text-[14px] leading-relaxed text-bs-ink-2">{text}</span>

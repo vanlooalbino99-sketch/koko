@@ -26,6 +26,7 @@ export function LiveFace({
   tone,
   level,
   className,
+  style,
 }: {
   face: number;
   active: boolean;
@@ -34,6 +35,7 @@ export function LiveFace({
   // Volume de la voix du prospect (0 à 1), lu à chaque image sans re-rendu React.
   level?: () => number;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   const ring = useRef<HTMLSpanElement>(null);
   const talking = useRef(speaking);
@@ -61,12 +63,12 @@ export function LiveFace({
   }, [active, level]);
 
   return (
-    <div aria-hidden="true" className={cn('relative rounded-full', className)}>
+    <div aria-hidden="true" className={cn('rounded-full', className)} style={style}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={faceUrl(face)}
         srcSet={faceSrcSet(face)}
-        sizes="168px"
+        sizes="220px"
         alt=""
         width={168}
         height={168}

@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, Mic, Trophy, Users } from 'lucide-react';
 import { changeRoleAction, deleteMissionAction, removeMemberAction, revokeInvitationAction } from '@/app/actions/team';
-import { SkillRadar } from '@/components/charts/skill-radar';
+import { SkillRadarLight } from '@/components/report/charts';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +10,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { FormAlert } from '@/components/ui/field';
 import { Select } from '@/components/ui/input';
 import { Kpi } from '@/components/ui/kpi';
+import { ScoreTube, SKILL_ICONS } from '@/components/verre/competences';
+import { VerreIcon } from '@/components/verre/icon';
 import { orgLimits } from '@/lib/billing/credits';
 import { seatsInUse } from '@/lib/billing/service';
 import { getDb } from '@/lib/server/db';
@@ -31,6 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return { title: t.team.title };
 }
+
+// Podium : or, argent, bronze, en billes de verre.
+const MEDALS: Record<number, string> = { 1: '#f0a91c', 2: '#9aa4b8', 3: '#c9793f' };
 
 const STATUS_TONE: Record<MissionStatus, string> = {
   todo: 'border-bs-line bg-bs-soft font-semibold text-bs-ink-2',
@@ -66,6 +70,7 @@ export default async function TeamPage({ searchParams }: Props) {
 
   return (
     <SettingsPanel
+      icon="users-round"
       title={tm.title}
       subtitle={format(tm.subtitle, { org: auth.organization.name, days: TEAM_PERIOD_DAYS })}
       actions={limits.teamSpace && <p className="text-sm text-muted-foreground tabular-nums">{format(tm.seats, { used: seats, total: limits.seats })}</p>}
@@ -75,10 +80,13 @@ export default async function TeamPage({ searchParams }: Props) {
       <FormAlert message={error} />
 
       {!limits.teamSpace && (
-        <Card className="flex flex-wrap items-center justify-between gap-4 border-[#e7e3fb] bg-[linear-gradient(120deg,#eef1ff,#f6eeff_55%,#fdf0f8)]">
-          <div className="max-w-2xl">
-            <CardTitle>{tm.upsellTitle}</CardTitle>
-            <CardDescription className="mt-1">{tm.upsellText}</CardDescription>
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-[#e7e3fb] sm:flex-nowrap bg-[linear-gradient(120deg,#eef1ff,#f6eeff_55%,#fdf0f8)]">
+          <div className="flex max-w-2xl items-center gap-3">
+            <VerreIcon name="crown" size={64} className="-my-2 -ml-2" />
+            <div>
+              <CardTitle>{tm.upsellTitle}</CardTitle>
+              <CardDescription className="mt-1">{tm.upsellText}</CardDescription>
+            </div>
           </div>
           <Button asChild>
             <Link href="/billing">{tm.upsellCta}</Link>
@@ -87,17 +95,15 @@ export default async function TeamPage({ searchParams }: Props) {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={<Mic className="size-4" />} label={tm.kpiCalls} value={totals.calls} tone="blue" />
-        <Kpi icon={<Clock className="size-4" />} label={tm.kpiMinutes} value={totals.minutes} tone="violet" />
+        <Kpi icon="mic" label={tm.kpiCalls} value={totals.calls} />
+        <Kpi icon="clock" label={tm.kpiMinutes} value={totals.minutes} />
         <Kpi
-          icon={<Trophy className="size-4" />}
-          tone="green"
+          icon="trophy"
           label={tm.kpiScore}
           value={totals.averageScore === null ? <span className="text-base font-normal text-muted-foreground">{t.dashboard.noScore}</span> : totals.averageScore}
         />
         <Kpi
-          icon={<Users className="size-4" />}
-          tone="orange"
+          icon="users"
           label={tm.kpiActive}
           value={totals.activeMembers}
           detail={format(tm.kpiActiveDetail, { n: overview.members.length })}
@@ -119,15 +125,10 @@ export default async function TeamPage({ searchParams }: Props) {
               <li key={member.id} className={cn('flex items-center gap-4 px-4 py-3 text-sm', member.id === auth.user.id && 'bg-[#f7f5ff]')}>
                 <span
                   className={cn(
-                    'grid size-9 shrink-0 place-items-center rounded-full font-display text-[15px] font-bold tabular-nums',
-                    rank === 1
-                      ? 'bg-[linear-gradient(135deg,#f7c948,#e8a317)] text-white shadow-[0_6px_16px_-6px_rgb(232_163_23/0.7)]'
-                      : rank === 2
-                        ? 'bg-[linear-gradient(135deg,#d9dde6,#a9b0bf)] text-white'
-                        : rank === 3
-                          ? 'bg-[linear-gradient(135deg,#e7a977,#b9713f)] text-white'
-                          : 'bg-bs-soft text-bs-ink ring-1 ring-bs-line',
+                    'grid size-11 shrink-0 place-items-center font-display text-[17px] font-bold tabular-nums',
+                    rank in MEDALS ? 'bs-bille text-white [text-shadow:0_1px_3px_rgb(40_20_0/0.55)]' : 'rounded-full bg-bs-soft text-bs-ink ring-1 ring-bs-line',
                   )}
+                  style={rank in MEDALS ? { ['--b' as string]: MEDALS[rank], display: 'grid' } : undefined}
                   aria-label={format(tm.leaderboardRank, { n: rank })}
                 >
                   {rank}
@@ -139,7 +140,7 @@ export default async function TeamPage({ searchParams }: Props) {
                   <span className="block text-xs text-bs-ink-2">{format(tm.leaderboardCalls, { n: member.calls })}</span>
                 </span>
                 <span className="text-right">
-                  <span className="block font-display text-[20px] leading-none font-bold text-bs-ink tabular-nums">{member.averageScore}</span>
+                  <span className="block font-display text-[26px] leading-none font-bold tracking-[-0.04em] text-bs-ink tabular-nums">{member.averageScore}</span>
                   <span className="text-[11.5px] text-bs-ink-2">{tm.colScore}</span>
                 </span>
               </li>
@@ -148,94 +149,116 @@ export default async function TeamPage({ searchParams }: Props) {
         )}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>{tm.membersTitle}</CardTitle>
-              <CardDescription className="mt-1">{tm.privacy}</CardDescription>
+      <Card>
+        <CardHeader>
+          <CardTitle>{tm.skillsTitle}</CardTitle>
+        </CardHeader>
+        {overview.skills.length >= 3 ? (
+          <div className="grid gap-6">
+            <div className="mx-auto w-full max-w-[600px]">
+              <SkillRadarLight
+                label={tm.skillsTitle}
+                axes={overview.skills.map((s) => ({ label: t.enums.skill[s.skill], score: s.score }))}
+                tips={overview.skills.map((s) => `${t.enums.skill[s.skill]}\n${s.score} / 100`)}
+              />
             </div>
-          </CardHeader>
-          <ul className="divide-y divide-bs-line overflow-hidden rounded-2xl border border-bs-line bg-white">
-            {overview.members.map((m) => {
-              const editable = canManageMember(actor, m);
-              return (
-                <li key={m.id} className="grid gap-3 px-4 py-3 text-sm" data-member={m.email}>
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <span className="min-w-0">
-                      <span className="block font-medium">
-                        {m.name} {m.id === auth.user.id && <span className="text-xs font-normal text-muted-foreground">({tm.you})</span>}
+            <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              {overview.skills
+                .toSorted((a, b) => b.score - a.score)
+                .map((s) => (
+                  <li key={s.skill} className="flex items-center gap-3">
+                    <VerreIcon name={SKILL_ICONS[s.skill]} size={40} className="-my-2" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3 text-[13.5px] font-medium text-bs-ink">
+                        <span className="truncate">{t.enums.skill[s.skill]}</span>
+                        <span className="font-display text-[15px] font-bold tracking-[-0.02em] tabular-nums">{s.score}</span>
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">{m.email}</span>
+                      <ScoreTube score={s.score} className="mt-1" />
                     </span>
-                    {editable && roles.length > 0 ? (
-                      <form action={changeRoleAction} className="flex items-center gap-2">
-                        <input type="hidden" name="user" value={m.id} />
-                        <Select name="role" defaultValue={m.role} aria-label={format(tm.roleLabel, { name: m.name })} className="h-9 w-40">
-                          {roles.map((r) => (
-                            <option key={r} value={r}>
-                              {t.enums.role[r]}
-                            </option>
-                          ))}
-                        </Select>
-                        <Button type="submit" variant="outline" size="sm">
-                          {tm.saveRole}
-                        </Button>
-                      </form>
-                    ) : (
-                      <Badge variant="outline">{t.enums.role[m.role]}</Badge>
-                    )}
-                  </div>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-5">
-                    <div>
-                      <dt className="text-muted-foreground">{tm.colCalls}</dt>
-                      <dd className="text-sm tabular-nums">{m.calls}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">{tm.colMinutes}</dt>
-                      <dd className="text-sm tabular-nums">{m.minutes}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">{tm.colScore}</dt>
-                      <dd className="text-sm tabular-nums">{m.averageScore ?? '—'}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">{tm.colWeakest}</dt>
-                      <dd className="text-sm">{m.weakestSkill ? `${t.enums.skill[m.weakestSkill.skill]} (${m.weakestSkill.score})` : '—'}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">{tm.colLast}</dt>
-                      <dd className="text-sm">{m.lastActivity ? formatDate(m.lastActivity, locale) : tm.never}</dd>
-                    </div>
-                  </dl>
-                  {editable && (
-                    <details className="group text-xs">
-                      <summary className="cursor-pointer list-none text-muted-foreground hover:text-destructive">{tm.remove}</summary>
-                      <form action={removeMemberAction} className="mt-2">
-                        <input type="hidden" name="user" value={m.id} />
-                        <Button type="submit" variant="outline" size="sm" className="border-destructive/40 text-destructive">
-                          {format(tm.removeLabel, { name: m.name })}
-                        </Button>
-                      </form>
-                    </details>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-[#dcdce8] bg-bs-soft px-4 py-8 text-center text-sm text-bs-ink-2">{tm.skillsEmpty}</p>
+        )}
+      </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{tm.skillsTitle}</CardTitle>
-          </CardHeader>
-          {overview.skills.length >= 3 ? (
-            <SkillRadar title={tm.skillsTitle} skills={overview.skills.map((s) => ({ label: t.enums.skill[s.skill], score: s.score }))} />
-          ) : (
-            <p className="rounded-2xl border border-dashed border-[#dcdce8] bg-bs-soft px-4 py-8 text-center text-sm text-bs-ink-2">{tm.skillsEmpty}</p>
-          )}
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>{tm.membersTitle}</CardTitle>
+            <CardDescription className="mt-1">{tm.privacy}</CardDescription>
+          </div>
+        </CardHeader>
+        <ul className="divide-y divide-bs-line overflow-hidden rounded-2xl border border-bs-line bg-white">
+          {overview.members.map((m) => {
+            const editable = canManageMember(actor, m);
+            return (
+              <li key={m.id} className="grid gap-3 px-4 py-3 text-sm" data-member={m.email}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <span className="min-w-0">
+                    <span className="block font-medium">
+                      {m.name} {m.id === auth.user.id && <span className="text-xs font-normal text-muted-foreground">({tm.you})</span>}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">{m.email}</span>
+                  </span>
+                  {editable && roles.length > 0 ? (
+                    <form action={changeRoleAction} className="flex items-center gap-2">
+                      <input type="hidden" name="user" value={m.id} />
+                      <Select name="role" defaultValue={m.role} aria-label={format(tm.roleLabel, { name: m.name })} className="h-9 w-40">
+                        {roles.map((r) => (
+                          <option key={r} value={r}>
+                            {t.enums.role[r]}
+                          </option>
+                        ))}
+                      </Select>
+                      <Button type="submit" variant="outline" size="sm">
+                        {tm.saveRole}
+                      </Button>
+                    </form>
+                  ) : (
+                    <Badge variant="outline">{t.enums.role[m.role]}</Badge>
+                  )}
+                </div>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-5">
+                  <div>
+                    <dt className="text-muted-foreground">{tm.colCalls}</dt>
+                    <dd className="text-sm tabular-nums">{m.calls}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">{tm.colMinutes}</dt>
+                    <dd className="text-sm tabular-nums">{m.minutes}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">{tm.colScore}</dt>
+                    <dd className="text-sm tabular-nums">{m.averageScore ?? '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">{tm.colWeakest}</dt>
+                    <dd className="text-sm">{m.weakestSkill ? `${t.enums.skill[m.weakestSkill.skill]} (${m.weakestSkill.score})` : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">{tm.colLast}</dt>
+                    <dd className="text-sm">{m.lastActivity ? formatDate(m.lastActivity, locale) : tm.never}</dd>
+                  </div>
+                </dl>
+                {editable && (
+                  <details className="group text-xs">
+                    <summary className="cursor-pointer list-none text-muted-foreground hover:text-destructive">{tm.remove}</summary>
+                    <form action={removeMemberAction} className="mt-2">
+                      <input type="hidden" name="user" value={m.id} />
+                      <Button type="submit" variant="outline" size="sm" className="border-destructive/40 text-destructive">
+                        {format(tm.removeLabel, { name: m.name })}
+                      </Button>
+                    </form>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
 
       {canInvite && limits.teamSpace && (
         <Card>

@@ -25,7 +25,7 @@ import { prospectVoiceId, usableVoices, type VoiceDefaults } from '../voice/voic
 import { isRefusedVoice, refuseVoice, voiceRejected } from '../voice/refused.ts';
 import { recallProspect, type ProspectRecall } from './memory.ts';
 import { VoiceProviderError, type AgentPayload, type ProviderConversation, type VoiceProvider } from '../voice/provider.ts';
-import { storedFaceId } from '../avatars/assign.ts';
+import { storedFaceId, storedFaceIds } from '../avatars/assign.ts';
 
 const ACTIVE = ['connecting', 'in_progress', 'processing'] as const;
 // Au-delà, une simulation jamais connectée ou jamais transcrite est considérée comme perdue.
@@ -513,4 +513,34 @@ export async function listSimulations(db: Db, auth: AuthContext, limit = 50) {
     .where(and(eq(simulations.userId, auth.user.id), eq(simulations.organizationId, auth.organization.id)))
     .orderBy(desc(simulations.createdAt))
     .limit(limit);
+}
+
+// Prospect de chaque appel d'une liste (nom et photo), lu dans la version du scénario jouée ce jour-là. Un prospect
+// illisible (ancienne version abîmée) manque simplement à la liste.
+export type CallProspect = { name: string; face: number | null };
+
+export async function callProspects(db: Db, auth: AuthContext, ids: string[]): Promise<Map<string, CallProspect>> {
+  const out = new Map<string, CallProspect>();
+  if (!ids.length) return out;
+  const rows = await db
+    .select({
+      id: simulations.id,
+      language: scenarios.language,
+      organizationId: scenarios.organizationId,
+      name: sql<string | null>`${scenarioVersions.content} -> 'prospect' ->> 'name'`,
+      prospect: sql<unknown>`${scenarioVersions.content} -> 'prospect'`,
+      context: sql<string | null>`${scenarioVersions.content} ->> 'context'`,
+    })
+    .from(simulations)
+    .innerJoin(scenarioVersions, eq(scenarioVersions.id, simulations.scenarioVersionId))
+    .innerJoin(scenarios, eq(scenarios.id, scenarioVersions.scenarioId))
+    .where(and(inArray(simulations.id, ids), eq(simulations.userId, auth.user.id), eq(simulations.organizationId, auth.organization.id)));
+  const faces = await storedFaceIds(
+    db,
+    rows.map((r) => ({ language: r.language, prospect: r.prospect, context: r.context, scope: r.organizationId })),
+  );
+  rows.forEach((r, i) => {
+    if (r.name) out.set(r.id, { name: r.name, face: faces[i] });
+  });
+  return out;
 }

@@ -153,20 +153,19 @@
     }
   }
 
-  /* Connexion : la voix vue de tout près, posée au bas du panneau, bord à bord. */
+  /* Connexion : la voix vue de tout près. La largeur est choisie pour que la plus haute colonne s'arrête sous le titre et
+     que toutes reposent juste au-dessus de la réplique du prospect, sans jamais être coupées, quel que soit l'écran. */
   .bs-orgue {
+    --largeur: min(48vw, calc((92vh - 240px - 2.94 * clamp(38px, 4vw, 60px)) / 0.6));
     position: absolute;
     right: 0;
-    bottom: -9%;
-    left: 0;
-    width: 100%;
+    bottom: calc(160px - 0.375 * var(--largeur));
+    width: var(--largeur);
     max-width: none;
-    height: 78%;
-    object-fit: cover;
-    object-position: 60% 100%;
+    height: auto;
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 24%);
-    mask-image: linear-gradient(180deg, transparent 0, #000 24%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 9%);
   }
 
   /* Objet de verre posé dans une composition : léger, avec une ombre colorée sur ce qu'il surplombe. */

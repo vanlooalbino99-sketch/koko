@@ -1,13 +1,16 @@
 'use client';
 
 import { useActionState, useLayoutEffect, useState } from 'react';
-import { Check, Loader2, PhoneIncoming, PhoneOutgoing, Repeat, Sparkles } from 'lucide-react';
+import { Check, Loader2, Sparkles } from 'lucide-react';
 import { saveOnboardingAction } from '@/app/actions/onboarding';
 import { Button } from '@/components/ui/button';
 import { Field, FormAlert } from '@/components/ui/field';
 import { Input, Textarea } from '@/components/ui/input';
+import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import { initialFormState } from '@/lib/forms';
 import { cn } from '@/lib/utils';
+
+const PERSONA_ICONS: Record<string, VerreName> = { freelance: 'user-round', closer: 'phone-call', team: 'users-round', agency: 'building' };
 
 type Option = { value: string; label: string; hint?: string };
 
@@ -88,7 +91,7 @@ export function OnboardingForm({
             <label
               key={p.value}
               className={cn(
-                'flex cursor-pointer gap-3 rounded-2xl border bg-white p-4 transition-[border-color,background-color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
+                'flex cursor-pointer items-center gap-3 rounded-2xl border bg-white p-4 transition-[border-color,background-color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
                 persona === p.value
                   ? 'border-bs-violet bg-[#f6f2ff] shadow-[0_10px_24px_-16px_rgb(113_56_232/0.6)]'
                   : 'border-bs-line hover:border-[#d9d3f5] hover:bg-bs-soft',
@@ -103,8 +106,9 @@ export function OnboardingForm({
                 checked={persona === p.value}
                 onChange={() => setPersona(p.value)}
               />
+              <VerreIcon name={PERSONA_ICONS[p.value] ?? 'user-round'} size={64} className="-my-2 -ml-1.5" />
               <span>
-                <span className={cn('block text-[14.5px] font-semibold', persona === p.value ? 'text-bs-violet' : 'text-bs-ink')}>{p.label}</span>
+                <span className={cn('block text-[16px] font-semibold', persona === p.value ? 'text-bs-violet' : 'text-bs-ink')}>{p.label}</span>
                 <span className="mt-0.5 block text-[13px] text-bs-ink-2">{p.hint}</span>
               </span>
             </label>
@@ -117,28 +121,21 @@ export function OnboardingForm({
         <legend className="mb-3 text-[15px] font-semibold text-bs-ink">{labels.directionQuestion}</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {directions.map((d) => {
-            const Icon = d.value === 'inbound' ? PhoneIncoming : d.value === 'both' ? Repeat : PhoneOutgoing;
             const on = direction === d.value;
             return (
               <label
                 key={d.value}
                 className={cn(
-                  'flex cursor-pointer flex-col gap-2 rounded-2xl border bg-white p-4 transition-[border-color,background-color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
+                  'flex cursor-pointer items-center gap-3 rounded-2xl border bg-white p-4 transition-[border-color,background-color,box-shadow] sm:flex-col sm:items-start sm:gap-2 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/40',
                   on ? 'border-bs-violet bg-[#f6f2ff] shadow-[0_10px_24px_-16px_rgb(113_56_232/0.6)]' : 'border-bs-line hover:border-[#d9d3f5] hover:bg-bs-soft',
                 )}
               >
                 <input type="radio" name="callDirection" value={d.value} className="sr-only" checked={on} onChange={() => setDirection(d.value)} />
-                <span
-                  className={cn(
-                    'grid size-9 place-items-center rounded-xl',
-                    on ? 'bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white' : 'bg-[#eef1ff] text-bs-blue',
-                  )}
-                  aria-hidden="true"
-                >
-                  <Icon className="size-[18px]" />
+                <VerreIcon name={d.value === 'inbound' ? 'phone-incoming' : d.value === 'both' ? 'repeat' : 'phone-outgoing'} size={56} className="-my-1.5 -ml-1.5" />
+                <span>
+                  <span className={cn('block text-[16px] font-semibold', on ? 'text-bs-violet' : 'text-bs-ink')}>{d.label}</span>
+                  <span className="mt-1 block text-[13px] leading-snug text-bs-ink-2">{d.hint}</span>
                 </span>
-                <span className={cn('block text-[14.5px] font-semibold', on ? 'text-bs-violet' : 'text-bs-ink')}>{d.label}</span>
-                <span className="block text-[13px] leading-snug text-bs-ink-2">{d.hint}</span>
               </label>
             );
           })}
@@ -230,9 +227,7 @@ export function OnboardingForm({
 
       {pending ? (
         <div role="status" className="flex items-start gap-3 rounded-2xl border border-[#e4dafc] bg-[#f6f2ff] p-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8)] text-white" aria-hidden="true">
-            <Loader2 className="size-[18px] animate-spin motion-reduce:animate-none" />
-          </span>
+          <Loader2 className="mt-0.5 size-6 shrink-0 animate-spin text-bs-violet motion-reduce:animate-none" aria-hidden="true" />
           <span>
             <span className="block text-[14.5px] font-semibold text-bs-ink">{labels.generating}</span>
             <span className="mt-0.5 block text-[13px] text-bs-ink-2">{labels.generatingHint}</span>

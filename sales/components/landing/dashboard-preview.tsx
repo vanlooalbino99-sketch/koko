@@ -1,24 +1,9 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import {
-  ArrowUp,
-  AudioLines,
-  Calendar,
-  ChartLine,
-  Clock,
-  Crown,
-  Gauge,
-  History,
-  LayoutDashboard,
-  Lightbulb,
-  Settings,
-  Sparkles,
-  Target,
-  TrendingUp,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowUp, AudioLines, Calendar, ChartLine, History, LayoutDashboard, Settings, Sparkles, Users, type LucideIcon } from 'lucide-react';
+import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
+import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import type { Dictionary } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { areaPath, project, smoothPath } from './chart-math';
@@ -31,12 +16,15 @@ type Preview = Dictionary['landing']['preview'];
 export type ChartPeriod = { points: { label: string; value: number; prev: number }[] };
 
 const NAV_ICONS: LucideIcon[] = [LayoutDashboard, AudioLines, Sparkles, ChartLine, History, Users, Settings];
-const KPI_ICONS: LucideIcon[] = [AudioLines, Target, Gauge, Clock];
+const KPI_ICONS: VerreName[] = ['audio-lines', 'target', 'gauge', 'clock'];
 const KPI_TONES = ['violet', 'green', 'blue', 'orange'] as const;
-const TONE_HEX: Record<(typeof KPI_TONES)[number], string> = { violet: '#7138e8', green: '#16a36a', blue: '#3457f5', orange: '#f28a55' };
-const SKILL_COLORS = ['#7138e8', '#3457f5', '#16a36a', '#f28a55'];
+const TONE_HEX: Record<(typeof KPI_TONES)[number], string> = { violet: '#7a35ff', green: '#0f9f70', blue: '#2457ff', orange: '#f28a4e' };
+// Ordre vérifié pour les daltoniens (skill dataviz) : deux anneaux voisins ne se confondent jamais.
+const SKILL_COLORS = ['#4a35ff', '#f28a4e', '#d63fc6', '#0f9f70'];
+// Portraits des prospects d'exemple (photos générées de public/faces/hd1), dans l'ordre de p.recent.
+const FACES = [1036, 1019, 1029, 1055];
 const LEVEL_TONES = ['violet', 'blue', 'pink', 'violet'] as const;
-const INSIGHT_ICONS: LucideIcon[] = [Target, TrendingUp, Lightbulb];
+const INSIGHT_ICONS: VerreName[] = ['target', 'trending-up', 'lightbulb'];
 const INSIGHT_TONES = ['pink', 'green', 'orange'] as const;
 
 export function DashboardPreview({ p, periods, sparks }: { p: Preview; periods: ChartPeriod[]; sparks: number[][] }) {
@@ -66,10 +54,8 @@ export function DashboardPreview({ p, periods, sparks }: { p: Preview; periods: 
           })}
         </ul>
         <div className="mt-auto rounded-2xl bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)] p-4 ring-1 ring-[#e7e3fb]">
-          <span className="bs-chip" data-tone="violet">
-            <Crown className="size-4" aria-hidden="true" />
-          </span>
-          <p className="mt-3 text-[13px] font-semibold text-bs-ink">{p.upgradeTitle}</p>
+          <VerreIcon name="crown" size={46} className="-ml-1" />
+          <p className="mt-2 text-[13px] font-semibold text-bs-ink">{p.upgradeTitle}</p>
           <p className="mt-1 text-[12px] leading-snug text-bs-ink-2">{p.upgradeText}</p>
         </div>
       </aside>
@@ -91,15 +77,12 @@ export function DashboardPreview({ p, periods, sparks }: { p: Preview; periods: 
 
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {p.kpis.map((kpi, i) => {
-            const Icon = KPI_ICONS[i] ?? Target;
             const tone = KPI_TONES[i] ?? 'violet';
             return (
               <li key={kpi.label} className="bs-panel bs-card-hover p-3.5 sm:p-4">
                 <span className="flex items-start justify-between gap-2">
                   <span className="text-[12px] leading-tight font-medium text-bs-ink-2 sm:text-[12.5px]">{kpi.label}</span>
-                  <span className="bs-chip" data-tone={tone}>
-                    <Icon className="size-4" aria-hidden="true" />
-                  </span>
+                  <VerreIcon name={KPI_ICONS[i] ?? 'target'} size={40} className="-mt-1.5 -mr-1.5" />
                 </span>
                 <span className="mt-1 block text-[21px] font-bold tracking-[-0.02em] text-bs-ink tabular-nums sm:text-[24px]">{kpi.value}</span>
                 <span className="mt-1 block text-[11.5px] leading-snug">
@@ -144,7 +127,7 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
         </linearGradient>
       </defs>
       <path d={areaPath(pts, 44)} fill={`url(#${id})`} className="bs-fade-once" />
-      <path d={smoothPath(pts)} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="bs-fade-once" />
+      <path d={smoothPath(pts)} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="bs-fade-once" />
     </svg>
   );
 }
@@ -215,7 +198,7 @@ function PerformanceChart({ p, periods }: { p: Preview; periods: ChartPeriod[] }
         <div className="flex items-center gap-4">
           <span className="hidden items-center gap-3 text-[11.5px] text-bs-ink-2 sm:flex">
             <span className="flex items-center gap-1.5">
-              <span className="h-[3px] w-3.5 rounded-full bg-bs-violet" />
+              <span className="h-1 w-4 rounded-full bg-[linear-gradient(90deg,#2457ff,#a030ff_50%,#ff86b0)]" />
               {p.chartLegend[0]}
             </span>
             <span className="flex items-center gap-1.5">
@@ -256,8 +239,8 @@ function PerformanceChart({ p, periods }: { p: Preview; periods: ChartPeriod[] }
         <svg viewBox={`0 0 ${CHART.w} ${CHART.h}`} width={CHART.w} height={CHART.h} className="block w-full" aria-hidden="true">
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#7138e8" stopOpacity="0.2" />
-              <stop offset="1" stopColor="#7138e8" stopOpacity="0" />
+              <stop offset="0" stopColor="#8a3bff" stopOpacity="0.2" />
+              <stop offset="1" stopColor="#8a3bff" stopOpacity="0" />
             </linearGradient>
           </defs>
           {Y_TICKS.map((tick) => {
@@ -280,20 +263,23 @@ function PerformanceChart({ p, periods }: { p: Preview; periods: ChartPeriod[] }
           )}
           <path d={smoothPath(prev)} fill="none" stroke="#c9c9d8" strokeWidth="1.6" strokeDasharray="5 5" />
           <path key={`a${period}`} d={areaPath(pts, CHART.bottom)} fill={`url(#${gradId})`} className="bs-fade-once" />
-          <path
-            key={`l${period}`}
-            d={smoothPath(pts)}
-            fill="none"
-            stroke="#7138e8"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            pathLength={1}
-            className="bs-draw-once"
-          />
+          {/* La courbe est un tube de verre : bleu au départ, pêche à l'arrivée. */}
+          <g className="bs-verre-fin">
+            <path
+              key={`l${period}`}
+              d={smoothPath(pts)}
+              fill="none"
+              stroke="url(#verre-marque)"
+              strokeWidth="5.5"
+              strokeLinecap="round"
+              pathLength={1}
+              className="bs-draw-once"
+            />
+          </g>
           {point && (
             <>
               <line x1={point.x} x2={point.x} y1={CHART.top} y2={CHART.bottom} stroke="#7138e8" strokeOpacity="0.35" strokeDasharray="3 4" />
-              <circle cx={point.x} cy={point.y} r="6.5" fill="#fff" stroke="#7138e8" strokeWidth="2.6" />
+              <circle cx={point.x} cy={point.y} r="7.5" fill="#fff" stroke="#7a35ff" strokeWidth="3" />
             </>
           )}
           <rect
@@ -327,38 +313,36 @@ function PerformanceChart({ p, periods }: { p: Preview; periods: ChartPeriod[] }
 
 function SkillsPanel({ p }: { p: Preview }) {
   const overall = Math.round(p.skills.reduce((sum, s) => sum + s.value, 0) / Math.max(1, p.skills.length));
-  const radii = [63, 52, 41, 30];
+  const radii = [62, 49, 36, 23];
   return (
     <section className="bs-panel min-w-0 p-4 sm:p-5">
       <h3 className="text-[14px] font-semibold text-bs-ink">{p.skillsTitle}</h3>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-4 lg:flex-col lg:items-stretch xl:flex-row xl:items-center">
-        <div className="relative mx-auto size-[140px] shrink-0">
-          <svg viewBox="0 0 140 140" className="size-full -rotate-90" aria-hidden="true">
+        <div className="relative mx-auto size-[156px] shrink-0">
+          <svg viewBox="0 0 140 140" className="size-full -rotate-90 overflow-visible" aria-hidden="true">
             {p.skills.map((s, i) => {
               const r = radii[i] ?? 20;
               const c = 2 * Math.PI * r;
               return (
                 <g key={s.label}>
-                  <circle cx="70" cy="70" r={r} fill="none" stroke="#f0f0f6" strokeWidth="7" />
+                  <circle cx="70" cy="70" r={r} fill="none" stroke="#ededf6" strokeWidth="9" />
                   <circle
                     cx="70"
                     cy="70"
                     r={r}
                     fill="none"
                     stroke={SKILL_COLORS[i]}
-                    strokeWidth="7"
+                    strokeWidth="9"
                     strokeLinecap="round"
                     strokeDasharray={`${(c * s.value) / 100} ${c}`}
+                    className="bs-verre-fin"
                   />
                 </g>
               );
             })}
           </svg>
-          <span className="absolute inset-0 grid place-items-center text-center">
-            <span>
-              <span className="block text-[20px] leading-none font-bold text-bs-ink tabular-nums">{overall}</span>
-              <span className="mt-0.5 block text-[10.5px] font-medium text-bs-ink-3">{p.overall}</span>
-            </span>
+          <span className="absolute inset-0 grid place-items-center text-[19px] leading-none font-bold text-bs-ink tabular-nums" title={p.overall}>
+            {overall}
           </span>
         </div>
         <ul className="grid min-w-[150px] flex-1 gap-2.5">
@@ -393,16 +377,7 @@ function RecentSimulations({ p }: { p: Preview }) {
         {p.recent.map((row, i) => (
           <li key={row.name} className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_64px_64px] items-center gap-x-3 border-b border-bs-line/70 py-2.5 last:border-b-0">
             <span className="flex min-w-0 items-center gap-2.5">
-              <span
-                className="grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
-                style={{ background: ['linear-gradient(135deg,#7138e8,#d64dbb)', 'linear-gradient(135deg,#3457f5,#7138e8)', 'linear-gradient(135deg,#f28a55,#d64dbb)', 'linear-gradient(135deg,#16a36a,#3457f5)'][i % 4] }}
-                aria-hidden="true"
-              >
-                {row.name
-                  .split(' ')
-                  .map((w) => w[0])
-                  .join('')}
-              </span>
+              <ProspectAvatar face={FACES[i % FACES.length]} size={36} />
               <span className="min-w-0">
                 <span className="block truncate text-[12.5px] font-semibold text-bs-ink">{row.name}</span>
                 <span className="block truncate text-[11.5px] text-bs-ink-2">{row.role}</span>
@@ -419,8 +394,8 @@ function RecentSimulations({ p }: { p: Preview }) {
             </span>
             <span className="text-right">
               <span className="text-[13px] font-bold text-bs-ink tabular-nums">{row.score}</span>
-              <span className="ml-auto mt-1 block h-1 w-12 rounded-full bg-[#f0f0f6]">
-                <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${row.score}%` }} />
+              <span className="bs-tube bs-tube-fin mt-1.5 ml-auto w-14" data-plein="marque" style={{ ['--v' as string]: `${row.score}%` }}>
+                <span />
               </span>
             </span>
             <span className="text-right text-[12px] text-bs-ink-2">{row.date}</span>
@@ -435,18 +410,15 @@ function Insights({ p }: { p: Preview }) {
   return (
     <section className="bs-panel min-w-0 p-4 sm:p-5">
       <h3 className="flex items-center gap-2 text-[14px] font-semibold text-bs-ink">
-        <Sparkles className="size-4 text-bs-violet" aria-hidden="true" />
+        <VerreIcon name="sparkles" size={26} />
         {p.insightsTitle}
       </h3>
       <ul className="mt-3 grid gap-2.5">
         {p.insights.map((item, i) => {
-          const Icon = INSIGHT_ICONS[i] ?? Lightbulb;
           const tone = INSIGHT_TONES[i] ?? 'violet';
           return (
             <li key={item.text} className="flex gap-3 rounded-xl bg-bs-soft p-3 ring-1 ring-bs-line/70">
-              <span className="bs-chip" data-tone={tone}>
-                <Icon className="size-4" aria-hidden="true" />
-              </span>
+              <VerreIcon name={INSIGHT_ICONS[i] ?? 'lightbulb'} size={36} className="-ml-0.5" />
               <span className="min-w-0">
                 <span data-tone={tone} className="text-[11px] font-bold tracking-wide uppercase" style={{ color: 'var(--tone)' }}>
                   {item.tag}

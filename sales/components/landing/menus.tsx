@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, ChevronDown, CircleHelp, CirclePlay, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { VerreIcon } from '@/components/verre/icon';
 
 // Menus de l'en-tête public : « Ressources » (liste déroulante) et le menu des petits écrans.
 // Ils se ferment au clic extérieur, avec Échap et quand on choisit un lien.
 
 export type ResourceItem = { href: string; title: string; text: string; icon: 'demo' | 'how' | 'faq' };
-const ICONS = { demo: CirclePlay, how: BookOpen, faq: CircleHelp } as const;
-const TONES = { demo: 'violet', how: 'blue', faq: 'pink' } as const;
+const ICONS = { demo: 'circle-play', how: 'library', faq: 'message-circle-question-mark' } as const;
 
 function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -40,13 +40,10 @@ function ResourceLinks({ items, onPick }: { items: ResourceItem[]; onPick: () =>
   return (
     <ul className="grid gap-1">
       {items.map((item) => {
-        const Icon = ICONS[item.icon];
         return (
           <li key={item.href}>
             <Link href={item.href} onClick={onPick} className="flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-bs-soft">
-              <span className="bs-chip mt-0.5" data-tone={TONES[item.icon]}>
-                <Icon className="size-4" aria-hidden="true" />
-              </span>
+              <VerreIcon name={ICONS[item.icon]} size={44} className="-my-0.5" />
               <span>
                 <span className="block text-[14.5px] font-semibold text-bs-ink">{item.title}</span>
                 <span className="mt-0.5 block text-[13px] leading-snug text-bs-ink-2">{item.text}</span>

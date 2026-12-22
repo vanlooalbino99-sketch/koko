@@ -5,6 +5,7 @@ import { Loader2, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FormAlert } from '@/components/ui/field';
 import { Input, Select, Textarea } from '@/components/ui/input';
+import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import { initialFormState, type FormState } from '@/lib/forms';
 import { AVATAR_CONTEXT_FIELDS, AvatarField, type AvatarContext } from './avatar-field';
 
@@ -80,9 +81,12 @@ export function ScenarioForm({
       )}
     </Field>
   );
-  const section = (title: string, children: React.ReactNode) => (
-    <fieldset className="grid gap-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
-      <legend className="px-1 text-sm font-semibold">{title}</legend>
+  const section = (icon: VerreName, title: string, children: React.ReactNode) => (
+    <fieldset className="bs-panel grid gap-4 rounded-[22px] p-5 sm:p-7">
+      <legend className="float-left mb-1 flex w-full items-center gap-3 font-display text-[24px] leading-[1.1] font-bold tracking-[-0.03em] text-bs-ink">
+        <VerreIcon name={icon} size={60} className="-my-1.5 -ml-2" />
+        {title}
+      </legend>
       {children}
     </fieldset>
   );
@@ -92,6 +96,7 @@ export function ScenarioForm({
       {id && <input type="hidden" name="$id" value={id} />}
       <FormAlert message={state.error} />
       {section(
+        'clipboard-list',
         labels.sectionGeneral,
         <>
           {text('title', labels.title, { max: 120, required: true })}
@@ -111,6 +116,7 @@ export function ScenarioForm({
         </>,
       )}
       {section(
+        'gem',
         labels.sectionOffer,
         <>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -121,6 +127,7 @@ export function ScenarioForm({
         </>,
       )}
       {section(
+        'user-round',
         labels.sectionProspect,
         <>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -147,6 +154,7 @@ export function ScenarioForm({
         </>,
       )}
       {section(
+        'lightbulb',
         labels.sectionSituation,
         <>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -159,6 +167,7 @@ export function ScenarioForm({
         </>,
       )}
       {section(
+        'target',
         labels.sectionEvaluation,
         <>
           <div className="grid gap-4 sm:grid-cols-2">

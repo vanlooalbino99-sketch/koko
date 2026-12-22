@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, PhoneIncoming, PhoneOutgoing, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, PhoneIncoming, PhoneOutgoing } from 'lucide-react';
 import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { FormAlert } from '@/components/ui/field';
+import { VerreIcon } from '@/components/verre/icon';
 import { CALL_DIRECTIONS, DIFFICULTIES, FAMILIES, LOCALES, isOneOf, type Difficulty, type Family } from '@/lib/domain';
 import { format } from '@/lib/i18n';
 import { familiesFor } from '@/lib/scenarios/frames';
@@ -56,10 +57,8 @@ export default async function GenerateScenarioPage({ searchParams }: { searchPar
         <ArrowLeft className="size-4" aria-hidden="true" /> {t.nav.scenarios}
       </Link>
       <div className="bs-enter">
-        <h1 className="flex items-center gap-2.5 text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,#3457f5,#7138e8_60%,#d64dbb)] text-white shadow-[0_12px_24px_-12px_rgb(113_56_232/0.8)]" aria-hidden="true">
-            <Sparkles className="size-5" />
-          </span>
+        <h1 className="flex items-center gap-2.5 font-display text-[32px] leading-[1.04] font-bold tracking-[-0.038em] text-balance text-bs-ink sm:text-[42px]">
+          <VerreIcon name="sparkles" size={76} className="-my-3 -ml-2" />
           {g.title}
         </h1>
         <p className="mt-2 max-w-2xl text-[15px] text-bs-ink-2">{g.subtitle}</p>
@@ -91,19 +90,20 @@ export default async function GenerateScenarioPage({ searchParams }: { searchPar
         <aside className="grid min-w-0 content-start gap-4" aria-label={g.recentTitle}>
           <div className="bs-card bs-enter min-w-0 p-5">
             <p className="text-[13px] font-semibold text-bs-ink-2">{g.quotaTitle}</p>
-            <p className="mt-1 text-[28px] leading-none font-bold tracking-[-0.02em] text-bs-ink">
+            <p className="mt-1.5 font-display text-[44px] leading-none font-bold tracking-[-0.045em] text-bs-ink">
               {quota.remaining}
-              <span className="text-[15px] font-semibold text-bs-ink-2"> / {quota.limit}</span>
+              <span className="text-[17px] font-semibold tracking-normal text-bs-ink-2"> / {quota.limit}</span>
             </p>
             <div
-              className="mt-3 h-1.5 rounded-full bg-[#ececf4]"
+              className="bs-tube mt-3"
               role="meter"
               aria-label={format(g.remaining, { n: quota.remaining, limit: quota.limit })}
               aria-valuemin={0}
               aria-valuemax={quota.limit}
               aria-valuenow={quota.remaining}
+              style={{ ['--v' as string]: `${100 - usedShare}%` }}
             >
-              <div className="h-1.5 rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${100 - usedShare}%` }} />
+              {quota.remaining > 0 && <span />}
             </div>
             <p className="mt-2.5 text-[12.5px] text-bs-ink-2">{g.quotaHint}</p>
           </div>
@@ -125,9 +125,7 @@ export default async function GenerateScenarioPage({ searchParams }: { searchPar
                         {prospect?.face ? (
                           <ProspectAvatar face={prospect.face} size={36} />
                         ) : (
-                          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f1ecfe] text-bs-violet" aria-hidden="true">
-                            <Sparkles className="size-4" />
-                          </span>
+                          <VerreIcon name="sparkles" size={36} />
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[13.5px] font-semibold text-bs-ink">{scenario.title}</span>
@@ -158,7 +156,7 @@ export default async function GenerateScenarioPage({ searchParams }: { searchPar
           </div>
 
           <p className="bs-enter flex min-w-0 items-start gap-2.5 rounded-2xl bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)] p-4 text-[13px] leading-relaxed text-bs-ink ring-1 ring-[#e7e3fb]">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-bs-violet" aria-hidden="true" /> {g.alwaysNew}
+            <VerreIcon name="shield-check" size={44} className="-my-1 -ml-1" /> {g.alwaysNew}
           </p>
         </aside>
       </div>

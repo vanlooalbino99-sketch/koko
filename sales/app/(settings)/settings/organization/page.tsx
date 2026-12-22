@@ -28,6 +28,7 @@ export default async function OrganizationPage({ searchParams }: { searchParams:
   const errorMessage = error && error in t.team.errors ? t.team.errors[error as TeamErrorCode] : undefined;
   return (
     <SettingsPanel
+      icon="building"
       title={st.organizationTitle}
       subtitle={st.organizationSubtitle}
       actions={

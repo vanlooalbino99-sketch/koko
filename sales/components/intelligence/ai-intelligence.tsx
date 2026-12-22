@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ArrowRight, CircleAlert, Dumbbell, Lightbulb, MessageSquareWarning, Play, RotateCcw, Sparkles, Target, TrendingUp } from 'lucide-react';
+import { ArrowRight, CircleAlert, Play, RotateCcw, TrendingUp } from 'lucide-react';
 import { enter } from '@/components/cockpit/panel';
+import { VerreIcon } from '@/components/verre/icon';
 import type { Intelligence } from '@/lib/dashboard/intelligence';
 import type { Locale } from '@/lib/domain';
 import { format, type Dictionary } from '@/lib/i18n';
@@ -11,33 +12,36 @@ import { IntelTabs } from './intel-tabs';
 // points forts et lacunes, puis les onglets (plan d'action, points forts, à améliorer, scores, objections).
 
 const panel = 'bs-panel min-w-0 rounded-[20px] p-5 sm:p-6';
-// Couleur de l'anneau et du libellé (version foncée, lisible sur blanc) selon la note.
+// Teintes de la barre et couleur du libellé (version foncée, lisible sur blanc) selon la note.
 const GRADES = [
-  { min: 80, key: 'excellent', ring: '#16a36a', text: '#12855a' },
-  { min: 65, key: 'good', ring: '#3457f5', text: '#2a47d1' },
-  { min: 50, key: 'fair', ring: '#f28a55', text: '#a8481a' },
-  { min: 0, key: 'low', ring: '#e5484d', text: '#c8304f' },
+  { min: 80, key: 'excellent', bar: ['#0f9f70', '#3ccf9a'], text: '#0f7a55' },
+  { min: 65, key: 'good', bar: ['#2457ff', '#7a5bff'], text: '#2a47d1' },
+  { min: 50, key: 'fair', bar: ['#f5834a', '#ffb27a'], text: '#a8481a' },
+  { min: 0, key: 'low', bar: ['#e5345a', '#ff86a6'], text: '#c8304f' },
 ] as const;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-function ScoreRing({ score, color }: { score: number; color: string }) {
-  const r = 52;
+// Anneau du score : un tube de verre qui se referme avec la note, du bleu à la pêche.
+function ScoreRing({ score }: { score: number }) {
+  const r = 58;
   const c = 2 * Math.PI * r;
   return (
-    <svg viewBox="0 0 128 128" className="size-[132px]" aria-hidden="true">
-      <circle cx="64" cy="64" r={r} fill="none" stroke="#ebe8f7" strokeWidth="10" />
-      <circle
-        cx="64"
-        cy="64"
-        r={r}
-        fill="none"
-        stroke={color}
-        strokeWidth="10"
-        strokeLinecap="round"
-        strokeDasharray={`${(score / 100) * c} ${c}`}
-        transform="rotate(-90 64 64)"
-        className="bs-fade-once"
-      />
+    <svg viewBox="0 0 144 144" className="size-[188px] overflow-visible" aria-hidden="true">
+      <circle cx="72" cy="72" r={r} fill="none" stroke="#ecebf6" strokeWidth="15" />
+      <g className="bs-verre">
+        <circle
+          cx="72"
+          cy="72"
+          r={r}
+          fill="none"
+          stroke="url(#verre-marque-biais)"
+          strokeWidth="15"
+          strokeLinecap="round"
+          strokeDasharray={`${(score / 100) * c} ${c}`}
+          transform="rotate(-90 72 72)"
+          className="bs-fade-once"
+        />
+      </g>
     </svg>
   );
 }
@@ -53,10 +57,8 @@ export function AiIntelligence({ intel, t, locale, voiceReady }: { intel: Intell
   const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${dec(Math.abs(v))}`;
 
   const heading = (
-    <h2 id="intel-title" className="flex items-center gap-3 font-display text-[22px] font-bold tracking-[-0.02em] text-bs-ink">
-      <span className="bs-chip" data-tone="violet">
-        <Sparkles className="size-4" aria-hidden="true" />
-      </span>
+    <h2 id="intel-title" className="flex items-center gap-2.5 font-display text-[28px] font-bold tracking-[-0.03em] text-bs-ink">
+      <VerreIcon name="sparkles" size={54} className="-ml-2" />
       {d.title}
     </h2>
   );
@@ -96,11 +98,11 @@ export function AiIntelligence({ intel, t, locale, voiceReady }: { intel: Intell
 
   const plan = (
     <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
-      <div className="rounded-2xl bg-[linear-gradient(135deg,#3457f5,#5b3df0_55%,#7138e8)] p-6 text-white shadow-[0_18px_40px_-18px_rgb(76_60_200/0.6)]">
-        <h3 className="flex items-center gap-2.5 font-display text-[20px] font-bold">
-          <Lightbulb className="size-6" aria-hidden="true" /> {d.coachingTitle}
+      <div className="rounded-[22px] bg-[linear-gradient(135deg,#eef1ff,#f7eeff_58%,#fff1f4)] p-6 ring-1 ring-[#e8e2fb]">
+        <h3 className="flex items-center gap-3 font-display text-[22px] font-bold tracking-[-0.025em] text-bs-ink">
+          <VerreIcon name="lightbulb" size={72} className="-my-3 -ml-2" /> {d.coachingTitle}
         </h3>
-        <div className="mt-4 grid gap-2.5 text-[14.5px] leading-relaxed text-white">
+        <div className="mt-4 grid gap-2.5 text-[15px] leading-relaxed text-bs-ink">
           {coaching.length ? coaching.map((p) => <p key={p}>{p}</p>) : <p>{d.noFocus}</p>}
         </div>
       </div>
@@ -196,8 +198,12 @@ export function AiIntelligence({ intel, t, locale, voiceReady }: { intel: Intell
               <td className="py-3 pr-3 font-medium text-bs-ink">{t.enums.skill[s.skill]}</td>
               <td className="py-3 pr-3">
                 <span className="flex items-center gap-2.5">
-                  <span aria-hidden="true" className="h-1.5 w-24 rounded-full bg-[#f0f0f6]">
-                    <span className="block h-full rounded-full" style={{ width: `${s.value}%`, background: GRADES.find((g) => s.value >= g.min)!.ring }} />
+                  <span
+                    aria-hidden="true"
+                    className="bs-tube w-28"
+                    style={{ ['--v' as string]: `${s.value}%`, ['--a' as string]: GRADES.find((g) => s.value >= g.min)!.bar[0], ['--b' as string]: GRADES.find((g) => s.value >= g.min)!.bar[1] }}
+                  >
+                    <span />
                   </span>
                   <span className="font-semibold text-bs-ink tabular-nums">{s.value}</span>
                 </span>
@@ -252,16 +258,16 @@ export function AiIntelligence({ intel, t, locale, voiceReady }: { intel: Intell
 
       <div className={cn(panel, 'grid gap-6')}>
         <div className="grid gap-6 md:grid-cols-[minmax(220px,0.62fr)_1.6fr] md:gap-8">
-          <div className="grid content-center justify-items-center gap-1 rounded-2xl bg-[linear-gradient(160deg,#f5f2ff,#fbf3fb_60%,#f3f5ff)] px-4 py-6 text-center ring-1 ring-[#ece6fb]">
+          <div className="grid content-center justify-items-center gap-1 px-4 py-4 text-center">
             <div
               className="relative"
               data-tip={intel.score === null ? undefined : `${t.charts.scoreAvg}\n${intel.score} / 100\n${format((locale === 'fr' ? intel.calls < 2 : intel.calls === 1) ? t.charts.scoredCalls.one : t.charts.scoredCalls.other, { n: intel.calls })}`}
             >
-              {intel.score !== null && <ScoreRing score={intel.score} color={grade.ring} />}
-              <p className="absolute inset-0 grid place-items-center text-[26px] font-bold text-bs-ink tabular-nums">
+              {intel.score !== null && <ScoreRing score={intel.score} />}
+              <p className="absolute inset-0 grid place-items-center font-display text-[46px] font-bold tracking-[-0.045em] text-bs-ink tabular-nums">
                 <span>
                   {intel.score ?? t.dashboard.none}
-                  <span className="text-[15px] font-semibold text-bs-ink-2">/100</span>
+                  <span className="text-[16px] font-semibold tracking-normal text-bs-ink-2">/100</span>
                 </span>
               </p>
             </div>
@@ -281,9 +287,7 @@ export function AiIntelligence({ intel, t, locale, voiceReady }: { intel: Intell
             <ul className="mt-4 grid gap-4 text-[14px] leading-snug">
               {intel.weakest && (
                 <li className="grid grid-cols-[auto_1fr] gap-3" data-intel-ligne="point-faible">
-                  <span className="bs-chip" data-tone="pink">
-                    <Target className="size-4" aria-hidden="true" />
-                  </span>
+                  <VerreIcon name="target" size={48} className="-mt-1" />
                   <span>
                     <span className="block font-medium text-bs-ink">
                       {format(intel.scope === 'week' ? d.weakest : d.weakestRecent, { skill: t.enums.skill[intel.weakest.skill] })}
@@ -294,9 +298,7 @@ export function AiIntelligence({ intel, t, locale, voiceReady }: { intel: Intell
               )}
               {intel.losing && (
                 <li className="grid grid-cols-[auto_1fr] gap-3" data-intel-ligne="objections">
-                  <span className="bs-chip" data-tone="orange">
-                    <MessageSquareWarning className="size-4" aria-hidden="true" />
-                  </span>
+                  <VerreIcon name="message-square-quote" size={48} className="-mt-1" />
                   <span>
                     <span className="block font-medium text-bs-ink">{format(d.losing, { kind: kind(intel.losing.kind) })}</span>
                     <span className="text-[13px] text-bs-ink-2">
@@ -308,9 +310,7 @@ export function AiIntelligence({ intel, t, locale, voiceReady }: { intel: Intell
               )}
               {ex && (
                 <li className="grid grid-cols-[auto_1fr] gap-3" data-intel-ligne="exercice">
-                  <span className="bs-chip" data-tone="violet">
-                    <Dumbbell className="size-4" aria-hidden="true" />
-                  </span>
+                  <VerreIcon name="dumbbell" size={48} className="-mt-1" />
                   <span>
                     <span className="block font-medium text-bs-ink">
                       {format(d.exercise, { personality: lower(t.enums.personality[ex.personality]), level: ex.level })}

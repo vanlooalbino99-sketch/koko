@@ -24,7 +24,7 @@ export default async function NewScenarioPage() {
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
       <div>
-        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{t.form.newTitle}</h1>
+        <h1 className="font-display text-[32px] leading-[1.04] font-bold tracking-[-0.038em] text-balance text-bs-ink sm:text-[42px]">{t.form.newTitle}</h1>
         <p className="mt-1.5 text-[15px] text-bs-ink-2">{t.form.newSubtitle}</p>
       </div>
       {can(auth.role, 'scenario:create') ? (

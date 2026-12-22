@@ -1,42 +1,19 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  AudioLines,
-  Database,
-  Drama,
-  FileText,
-  PackageOpen,
-  ShieldCheck,
-  Trophy,
-  Briefcase,
-  Building2,
-  ChartLine,
-  Check,
-  CirclePlay,
-  GraduationCap,
-  Headset,
-  Lightbulb,
-  Mic,
-  Plus,
-  SlidersHorizontal,
-  Sparkles,
-  Target,
-  UserRound,
-  UsersRound,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowRight, CirclePlay, Plus } from 'lucide-react';
 import { LegalLinks } from '@/components/legal/legal-page';
+import { VoixAnneau } from '@/components/verre/anneau';
+import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import type { Locale } from '@/lib/domain';
 import { planLimits } from '@/lib/billing/plans';
 import type { Dictionary } from '@/lib/i18n';
 import { format } from '@/lib/i18n/format';
 import { cn } from '@/lib/utils';
+import { FeatureGrid } from './features';
 import { LightLanguageSwitch } from './header';
 import { BsWordmark } from './mark';
 
-// Sections de l'accueil sous l'aperçu : public visé, simulation (composition de la seconde référence),
-// fonctionnalités, étapes, FAQ, appel à l'action final et pied de page.
+// Sections de l'accueil sous l'aperçu : public visé, simulation (le prospect et sa voix en verre soufflé),
+// fonctionnalités (components/landing/features.tsx), étapes, FAQ, appel à l'action final et pied de page.
 
 function SectionHeading({ eyebrow, title, subtitle, id, className }: { eyebrow: string; title: React.ReactNode; subtitle?: string; id: string; className?: string }) {
   return (
@@ -50,7 +27,7 @@ function SectionHeading({ eyebrow, title, subtitle, id, className }: { eyebrow: 
   );
 }
 
-const AUDIENCE_ICONS: LucideIcon[] = [Target, Headset, Briefcase, UsersRound, Building2, GraduationCap];
+const AUDIENCE_ICONS: VerreName[] = ['target', 'headset', 'briefcase', 'users-round', 'building', 'graduation-cap'];
 
 // Bande du public visé : elle défile vers la gauche sans fin (demande d'albino, 7 décembre). La liste est répétée
 // quatre fois pour que le défilement boucle sans trou, quelle que soit la largeur ; seule la première est lue par
@@ -68,13 +45,12 @@ export function Audience({ t }: { t: Dictionary }) {
           {Array.from({ length: AUDIENCE_COPIES }, (_, copy) => (
             <ul key={copy} className="bs-marquee-row" aria-hidden={copy > 0 ? true : undefined}>
               {l.audience.map((item, i) => {
-                const Icon = AUDIENCE_ICONS[i] ?? Target;
                 return (
                   <li
                     key={item}
-                    className="flex shrink-0 items-center gap-2.5 font-display text-[19px] font-semibold tracking-[-0.01em] whitespace-nowrap text-[#2b2b45]"
+                    className="flex shrink-0 items-center gap-2.5 font-display text-[20px] font-semibold tracking-[-0.015em] whitespace-nowrap text-bs-ink"
                   >
-                    <Icon className="size-[22px] text-[#5a5a78]" strokeWidth={2.2} aria-hidden="true" />
+                    <VerreIcon name={AUDIENCE_ICONS[i] ?? 'target'} size={42} eager />
                     {item}
                   </li>
                 );
@@ -87,78 +63,78 @@ export function Audience({ t }: { t: Dictionary }) {
   );
 }
 
+// Portrait du prospect de l'exemple (photo générée, public/faces/hd1).
+const SOPHIE = 1036;
+
+// L'appel : le prospect au centre, sa voix en couronne de verre autour de lui, et la conversation posée dessus.
 export function Simulation({ t }: { t: Dictionary }) {
   const s = t.landing.simulation;
   return (
-    <section aria-labelledby="simulation-title" className="mx-auto max-w-[1280px] px-4 sm:px-6">
-      <div className="bs-sim-panel relative overflow-hidden rounded-[32px] px-6 py-14 ring-1 ring-[#efe7fb] sm:px-12 lg:px-16 lg:py-20">
-        <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div>
-            <p className="bs-eyebrow">{s.eyebrow}</p>
-            <h2 id="simulation-title" className="mt-4 font-display text-[clamp(32px,3.8vw,48px)] leading-[1.08] font-bold tracking-[-0.03em] text-bs-ink text-balance">
-              {s.titleStart}
-              <span className="bs-accent-text">{s.titleAccent}</span>
-            </h2>
-            <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-bs-ink-2">{s.text}</p>
-            <ul className="mt-7 grid gap-3">
-              {s.points.map((point) => (
-                <li key={point} className="flex items-start gap-3 text-[15.5px] font-medium text-bs-ink">
-                  <span className="mt-0.5 grid size-[20px] shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#7138e8,#d64dbb)]">
-                    <Check className="size-3 text-white" strokeWidth={3} aria-hidden="true" />
-                  </span>
-                  {point}
-                </li>
-              ))}
-            </ul>
-            <Link href="/demo" className="bs-btn bs-btn-primary bs-btn-lg mt-9">
-              <CirclePlay className="size-5" aria-hidden="true" /> {s.cta}
-            </Link>
-          </div>
+    <section aria-labelledby="simulation-title" className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-6 lg:pt-14">
+      <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-10">
+        <div>
+          <p className="bs-eyebrow">{s.eyebrow}</p>
+          <h2 id="simulation-title" className="mt-4 font-display text-[clamp(34px,4.4vw,58px)] leading-[1.03] font-bold tracking-[-0.038em] text-bs-ink text-balance">
+            {s.titleStart}
+            <span className="bs-accent-text">{s.titleAccent}</span>
+          </h2>
+          <p className="mt-6 max-w-[500px] text-[17.5px] leading-relaxed text-bs-ink-2 text-pretty">{s.text}</p>
+          <ul className="mt-8 max-w-[500px] divide-y divide-bs-line border-y border-bs-line">
+            {s.points.map((point, i) => (
+              <li key={point} className="flex items-center gap-4 py-3.5 text-[16px] font-medium text-bs-ink">
+                <VerreIcon name={(['drama', 'gauge', 'message-square-quote'] as const)[i % 3]} size={44} className="-ml-1" />
+                {point}
+              </li>
+            ))}
+          </ul>
+          <Link href="/demo" className="bs-btn bs-btn-primary bs-btn-lg mt-9">
+            <CirclePlay className="size-5" aria-hidden="true" /> {s.cta}
+          </Link>
+        </div>
 
-          <div className="relative flex flex-col gap-5 lg:pl-6" aria-hidden="true">
-            <div className="bs-bubble max-w-[400px] self-start p-6 sm:w-[82%]">
-              <p className="bs-accent-text w-fit font-display text-[20px] font-semibold">{s.prospectName}</p>
-              <p className="mt-2 text-[16.5px] leading-snug text-bs-ink">{s.prospectLine}</p>
-            </div>
-            <div className="hidden items-end gap-1 pl-2 sm:flex">
-              <span className="mb-1 size-3 rounded-full bg-[#a845d4]" />
-              <span className="grid size-12 place-items-center rounded-full bg-[linear-gradient(135deg,#7138e8,#d64dbb)] shadow-[0_10px_24px_-8px_#a845d4]">
-                <Sparkles className="size-6 text-white" />
-              </span>
-            </div>
-            <div className="relative max-w-[410px] self-end sm:-mt-10 sm:w-[84%]">
-              <span className="absolute -top-5 -right-4 grid size-14 place-items-center rounded-full bg-[linear-gradient(135deg,#3457f5,#7138e8)] ring-4 ring-white">
-                <UserRound className="size-7 text-white" />
-              </span>
-              <div className="bs-bubble p-6 pr-10">
-                <p className="bs-accent-text w-fit font-display text-[20px] font-semibold">{s.repName}</p>
-                <p className="mt-2 text-[16.5px] leading-snug text-bs-ink">{s.repLine}</p>
-              </div>
-              <span className="mt-3 ml-auto flex w-fit items-center gap-2 rounded-full border border-[#e4d6f3] bg-white px-3 py-1.5 text-[12.5px] font-medium text-bs-ink">
-                <span className="size-2.5 rounded-full bg-bs-red" />
-                <span className="tabular-nums">0:24</span>
-                <span className="h-3.5 w-px bg-bs-line" />
-                {s.recording}
-              </span>
-            </div>
-            <div className="bs-glass flex max-w-[340px] items-start gap-3 self-start p-4 sm:-mt-4 sm:ml-6">
-              <span className="bs-chip" data-tone="orange">
-                <Lightbulb className="size-4" />
-              </span>
-              <span>
-                <span className="block text-[13px] font-semibold text-bs-ink">{s.hintTitle}</span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-bs-ink-2">{s.hint}</span>
-              </span>
-            </div>
+        {/* Sur téléphone, les bulles passent au-dessus et au-dessous du portrait : le visage reste entier. */}
+        <div className="relative mx-auto w-full max-w-[640px] pt-16 pb-24 sm:p-0" aria-hidden="true">
+          <div className="relative aspect-square w-full">
+            <VoixAnneau bars={84} inner={0.62} depart={0.6} className="absolute inset-0 size-full" />
+            <span className="absolute inset-[21.5%]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/faces/hd1/${SOPHIE}.webp`}
+                width={480}
+                height={480}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full rounded-full object-cover shadow-[0_0_0_7px_#fff,0_40px_70px_-30px_rgb(60_36_170/0.55)]"
+              />
+            </span>
+            <span className="bs-plaque absolute top-[66%] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap text-bs-ink sm:top-[73%]">
+              <span className="size-2.5 rounded-full bg-bs-red" />
+              <span className="tabular-nums">0:24</span>
+              <span className="h-3.5 w-px bg-bs-line" />
+              {s.recording}
+            </span>
           </div>
+          <span className="bs-plaque absolute top-0 right-0 sm:top-[3%] block w-[62%] max-w-[300px] rounded-br-md p-4 sm:p-5 lg:-right-2">
+            <span className="block text-[13px] font-semibold text-[#5a2fd0]">{s.prospectName}</span>
+            <span className="mt-1 block text-[15px] leading-snug text-bs-ink sm:text-[16.5px]">{s.prospectLine}</span>
+          </span>
+          <span className="bs-plaque absolute bottom-0 left-0 block sm:bottom-[1%] w-[66%] max-w-[330px] rounded-bl-md bg-[linear-gradient(135deg,#3b52ff,#6a35ff)] p-4 text-white sm:p-5 lg:-left-4">
+            <span className="block text-[13px] font-semibold text-white/85">{s.repName}</span>
+            <span className="mt-1 block text-[15px] leading-snug sm:text-[16.5px]">{s.repLine}</span>
+          </span>
+          <span className="bs-plaque absolute right-0 bottom-[17%] hidden max-w-[238px] items-start gap-2.5 p-3.5 pr-4 sm:flex lg:-right-3">
+            <VerreIcon name="lightbulb" size={40} className="-mt-0.5 -ml-1" />
+            <span>
+              <span className="block text-[13px] font-semibold text-bs-ink">{s.hintTitle}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-bs-ink-2">{s.hint}</span>
+            </span>
+          </span>
         </div>
       </div>
     </section>
   );
 }
-
-const FEATURE_ICONS: LucideIcon[] = [Mic, SlidersHorizontal, Sparkles, ChartLine, Zap, UsersRound];
-const FEATURE_TONES = ['violet', 'blue', 'pink', 'green', 'orange', 'violet'] as const;
 
 export function Features({ t }: { t: Dictionary }) {
   const l = t.landing;
@@ -175,26 +151,12 @@ export function Features({ t }: { t: Dictionary }) {
         }
         subtitle={l.featuresSubtitle}
       />
-      <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-        {l.features.map((f, i) => {
-          const Icon = FEATURE_ICONS[i] ?? Sparkles;
-          return (
-            <li key={f.title} className="bs-card bs-card-hover p-7">
-              <span className="bs-chip size-12 rounded-[14px]" data-tone={FEATURE_TONES[i] ?? 'violet'}>
-                <Icon className="size-[22px]" aria-hidden="true" />
-              </span>
-              <h3 className="mt-6 text-[18px] font-semibold tracking-[-0.01em] text-bs-ink">{f.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-bs-ink-2">{f.text}</p>
-            </li>
-          );
-        })}
-      </ul>
+      <FeatureGrid l={l} />
     </section>
   );
 }
 
-const CAPABILITY_ICONS: LucideIcon[] = [AudioLines, Drama, ShieldCheck, FileText, GraduationCap, Database, Trophy, Target];
-const CAPABILITY_TONES = ['violet', 'blue', 'pink', 'orange', 'green', 'blue', 'orange', 'violet'] as const;
+const CAPABILITY_ICONS: VerreName[] = ['audio-lines', 'drama', 'shield-check', 'file-text', 'graduation-cap', 'database', 'trophy', 'target'];
 
 // Fonctionnalités et leur intérêt commercial (tableau demandé par albino le 15/12/2026), puis « Bring Your Own
 // Product ». Ce qui n'est pas encore dans l'application porte la mention « Bientôt ».
@@ -214,48 +176,43 @@ export function Capabilities({ t }: { t: Dictionary }) {
           }
           subtitle={l.capabilitiesSubtitle}
         />
-        <div className="bs-card mt-14 overflow-hidden p-0">
+        <div className="bs-card mt-14 overflow-hidden rounded-[28px] p-0">
           <div className="hidden grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-6 border-b border-bs-line bg-white px-7 py-4 text-[12.5px] font-semibold tracking-[0.08em] text-bs-ink-2 uppercase sm:grid">
             <span>{l.capabilitiesFeature}</span>
             <span>{l.capabilitiesBenefit}</span>
           </div>
           <ul className="divide-y divide-bs-line bg-white">
             {l.capabilities.map((c, i) => {
-              const Icon = CAPABILITY_ICONS[i] ?? Sparkles;
               return (
-                <li key={c.title} className="grid items-center gap-2 px-7 py-5 transition-colors hover:bg-[#fafaff] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-6">
-                  <span className="flex items-center gap-3.5">
-                    <span className="bs-chip size-10 shrink-0 rounded-[12px]" data-tone={CAPABILITY_TONES[i] ?? 'violet'}>
-                      <Icon className="size-[19px]" aria-hidden="true" />
-                    </span>
-                    <span className="text-[16.5px] font-semibold tracking-[-0.01em] text-bs-ink">{c.title}</span>
+                <li key={c.title} className="grid items-center gap-1 px-5 py-3.5 transition-colors hover:bg-[#fafaff] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-6 sm:px-7">
+                  <span className="flex items-center gap-4">
+                    <VerreIcon name={CAPABILITY_ICONS[i] ?? 'sparkles'} size={54} />
+                    <span className="font-display text-[18.5px] font-semibold tracking-[-0.015em] text-bs-ink">{c.title}</span>
                     {c.soon && (
                       <span className="rounded-full bg-[#fff4e5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#a8481a] ring-1 ring-[#ffe1bf]">
                         {l.capabilitiesSoon}
                       </span>
                     )}
                   </span>
-                  <span className="pl-[54px] text-[15.5px] leading-relaxed text-bs-ink-2 sm:pl-0">{c.text}</span>
+                  <span className="pl-[70px] text-[16px] leading-relaxed text-bs-ink-2 sm:pl-0">{c.text}</span>
                 </li>
               );
             })}
           </ul>
         </div>
-        <div className="bs-gradient-border mt-6 grid gap-8 rounded-[24px] p-8 shadow-[0_30px_70px_-34px_rgb(113_56_232/0.45)] sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+        <div className="bs-card relative mt-6 grid gap-8 overflow-hidden rounded-[28px] p-7 sm:p-10 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-10 lg:pl-8">
+          <VerreIcon name="package-open" size={190} className="bs-objet -my-4 -ml-3 lg:my-0 lg:ml-0" />
           <div>
-            <span className="flex flex-wrap items-center gap-3">
-              <span className="grid size-12 place-items-center rounded-[14px] bg-[linear-gradient(135deg,#3457f5,#7138e8_60%,#d64dbb)] text-white shadow-[0_12px_24px_-12px_rgb(113_56_232/0.8)]">
-                <PackageOpen className="size-[22px]" aria-hidden="true" />
-              </span>
-              <span className="rounded-full bg-[#fff4e5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#a8481a] ring-1 ring-[#ffe1bf]">{l.capabilitiesSoon}</span>
-            </span>
-            <h3 className="mt-6 font-display text-[clamp(24px,3vw,34px)] leading-[1.1] font-bold tracking-[-0.03em] text-bs-ink">{l.byopTitle}</h3>
-            <p className="mt-3 text-[16px] leading-relaxed text-bs-ink-2">{l.byopText}</p>
+            <span className="rounded-full bg-[#fff4e5] px-2.5 py-1 text-[12px] font-semibold text-[#a8481a] ring-1 ring-[#ffe1bf]">{l.capabilitiesSoon}</span>
+            <h3 className="mt-4 font-display text-[clamp(26px,3vw,38px)] leading-[1.06] font-bold tracking-[-0.035em] text-bs-ink">{l.byopTitle}</h3>
+            <p className="mt-3 text-[16px] leading-relaxed text-bs-ink-2 text-pretty">{l.byopText}</p>
           </div>
-          <ol className="grid gap-3">
+          <ol className="relative grid gap-3 lg:pl-2">
             {l.byopSteps.map((step, i) => (
-              <li key={step} className="flex items-center gap-4 rounded-2xl bg-white px-5 py-4 ring-1 ring-bs-line">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#eef1ff] font-display text-[14px] font-bold text-bs-blue">{i + 1}</span>
+              <li key={step} className="flex items-center gap-4 rounded-2xl bg-bs-soft px-5 py-4 ring-1 ring-bs-line">
+                <span className="font-display text-[26px] leading-none font-bold tracking-[-0.04em] tabular-nums" style={{ color: ['#3b52ff', '#8a35f0', '#d63fb6'][i % 3] }}>
+                  {i + 1}
+                </span>
                 <span className="text-[15px] font-medium text-bs-ink">{step}</span>
               </li>
             ))}
@@ -266,22 +223,36 @@ export function Capabilities({ t }: { t: Dictionary }) {
   );
 }
 
+const STEP_ICONS: VerreName[] = ['user-round-search', 'mic', 'graduation-cap'];
+
+// Trois étapes enfilées sur un même tube de verre : le souffle entre bleu, il ressort pêche.
 export function Steps({ t }: { t: Dictionary }) {
   const l = t.landing;
   return (
-    <section id="comment-ca-marche" aria-labelledby="steps-title" className="scroll-mt-24 bg-bs-soft py-24 sm:py-28">
+    <section id="comment-ca-marche" aria-labelledby="steps-title" className="scroll-mt-24 overflow-hidden bg-bs-soft pt-6 pb-24 sm:pb-32">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
         <SectionHeading id="steps-title" eyebrow={l.stepsEyebrow} title={l.stepsTitle} />
-        <ol className="relative mt-14 grid gap-5 md:grid-cols-3 md:gap-6">
-          <span aria-hidden="true" className="absolute top-[52px] right-[16%] left-[16%] hidden border-t-2 border-dashed border-[#d9d4f3] md:block" />
-          {l.steps.map((step, i) => (
-            <li key={step.title} className="bs-card relative p-7">
-              <span className="bs-gradient-text block w-fit font-display text-[44px] leading-none font-extrabold tracking-[-0.04em]">0{i + 1}</span>
-              <h3 className="mt-5 text-[18px] font-semibold text-bs-ink">{step.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-bs-ink-2">{step.text}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="relative mt-12">
+          <svg viewBox="0 0 1600 200" aria-hidden="true" className="pointer-events-none absolute top-0 left-1/2 hidden h-[200px] w-[1600px] -translate-x-1/2 overflow-visible md:block">
+            <g className="bs-verre">
+              <path d="M-20 150 C120 150 190 100 385 100 S650 34 800 100 S1080 166 1215 100 S1480 50 1620 62" fill="none" stroke="url(#verre-marque)" strokeWidth="16" strokeLinecap="round" />
+            </g>
+          </svg>
+          <ol className="relative grid gap-12 md:grid-cols-3 md:gap-8">
+            {l.steps.map((step, i) => (
+              <li key={step.title} className="mx-auto max-w-[340px] text-center">
+                <span className="mx-auto grid size-[200px] place-items-center rounded-full bg-white shadow-[inset_0_0_0_1px_#ececf3,0_40px_70px_-40px_rgb(60_36_170/0.5)]">
+                  <VerreIcon name={STEP_ICONS[i] ?? 'sparkles'} size={148} />
+                </span>
+                <h3 className="mt-7 font-display text-[24px] leading-tight font-semibold tracking-[-0.025em] text-bs-ink">
+                  <span className="mr-2 text-[#8a35f0] tabular-nums">{i + 1}.</span>
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-[16px] leading-relaxed text-bs-ink-2 text-pretty">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );
@@ -299,9 +270,7 @@ export function Faq({ t }: { t: Dictionary }) {
             {l.faqTitle}
           </h2>
           <Link href="/demo" className="bs-card bs-card-hover mt-8 flex items-center gap-4 p-5">
-            <span className="bs-chip size-11 rounded-[12px]" data-tone="violet">
-              <CirclePlay className="size-5" aria-hidden="true" />
-            </span>
+            <VerreIcon name="circle-play" size={56} />
             <span className="flex-1">
               <span className="block text-[15.5px] font-semibold text-bs-ink">{l.nav.demo}</span>
               <span className="mt-0.5 block text-[14px] text-bs-ink-2">{l.nav.demoText}</span>
@@ -329,29 +298,37 @@ export function Faq({ t }: { t: Dictionary }) {
   );
 }
 
+// Appel final : l'onde de verre part basse sous le texte et monte vers la droite.
 export function CtaBand({ t, signedIn }: { t: Dictionary; signedIn: boolean }) {
   const l = t.landing;
   return (
-    <section aria-labelledby="cta-title" className="mx-auto max-w-[1280px] px-4 pb-24 sm:px-6">
-      <div className="bs-cta-band relative overflow-hidden rounded-[32px] px-6 py-16 text-center sm:px-16 sm:py-20">
-        <span aria-hidden="true" className="absolute -top-40 -left-24 size-[420px] rounded-full border border-white/15" />
-        <span aria-hidden="true" className="absolute -right-32 -bottom-48 size-[520px] rounded-full border border-white/15" />
-        <h2 id="cta-title" className="relative font-display text-[clamp(30px,4.4vw,54px)] leading-[1.06] font-bold tracking-[-0.03em] text-white text-balance">
-          {l.ctaTitle}
-        </h2>
-        <p className="relative mx-auto mt-4 max-w-[560px] text-[18px] text-white/90 text-balance">
-          {format(l.ctaText, { calls: planLimits('free').monthlyCalls ?? 0 })}
-        </p>
-        <div className="relative mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <Link
-            href={signedIn ? '/dashboard' : '/signup'}
-            className="bs-btn bs-btn-lg bg-white text-bs-ink shadow-[0_18px_40px_-16px_rgb(23_23_43/0.6)] hover:-translate-y-px hover:bg-[#fbfaff]"
-          >
-            {signedIn ? t.nav.dashboard : l.ctaPrimary} <ArrowRight className="size-[18px]" aria-hidden="true" />
-          </Link>
-          <Link href="/demo" className="bs-btn bs-btn-lg border border-white/45 text-white hover:-translate-y-px hover:bg-white/10">
-            <CirclePlay className="size-5" aria-hidden="true" /> {l.simulation.cta}
-          </Link>
+    <section aria-labelledby="cta-title" className="mx-auto max-w-[1360px] px-4 pb-24 sm:px-6">
+      <div className="relative overflow-hidden rounded-[36px] bg-white shadow-[inset_0_0_0_1px_#ececf3,0_60px_120px_-70px_rgb(70_40_200/0.55)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/verre/v1/souffle-1200.webp"
+          srcSet="/verre/v1/souffle-1200.webp 1200w, /verre/v1/souffle-2400.webp 2400w"
+          sizes="(min-width: 1360px) 1310px, max(100vw, 900px)"
+          width={2400}
+          height={900}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute right-0 bottom-0 w-[max(100%,740px)] max-w-none sm:w-[max(100%,900px)]"
+        />
+        <div className="relative px-6 pt-12 pb-[250px] sm:px-14 sm:pt-16 sm:pb-[300px] lg:max-w-[760px] lg:pb-[310px]">
+          <h2 id="cta-title" className="font-display text-[clamp(36px,5vw,68px)] leading-[1] font-bold tracking-[-0.045em] text-bs-ink text-balance">
+            {l.ctaTitle}
+          </h2>
+          <p className="mt-5 max-w-[480px] text-[18px] leading-relaxed text-bs-ink-2 text-pretty">{format(l.ctaText, { calls: planLimits('free').monthlyCalls ?? 0 })}</p>
+          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <Link href={signedIn ? '/dashboard' : '/signup'} className="bs-btn bs-btn-primary bs-btn-lg">
+              {signedIn ? t.nav.dashboard : l.ctaPrimary} <ArrowRight className="size-[18px]" aria-hidden="true" />
+            </Link>
+            <Link href="/demo" className="bs-btn bs-btn-secondary bs-btn-lg">
+              <CirclePlay className="size-5" aria-hidden="true" /> {l.simulation.cta}
+            </Link>
+          </div>
         </div>
       </div>
     </section>

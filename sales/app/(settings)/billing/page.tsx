@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
-import { Building2, Check, Clock, CreditCard, Gauge, PhoneCall, ReceiptText, Sparkles, Users } from 'lucide-react';
+import { Check, Clock, CreditCard, ReceiptText, Sparkles } from 'lucide-react';
 import { changeSubscriptionAction, openPortalAction, startCheckoutAction } from '@/app/actions/billing';
 import { PaymentsSoonNotice } from '@/components/billing/payments-soon';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { Badge } from '@/components/ui/badge';
 import { FormAlert } from '@/components/ui/field';
+import { VerreIcon } from '@/components/verre/icon';
+import { PLAN_ICONS } from '@/components/verre/plan';
 import { planFeatureList } from '@/lib/billing/display';
 import { clampTeamSeats, currencyFor, DEFAULT_PRICES, grantsAccess, perSeat, PLANS, RECOMMENDED_PLAN, TEAM_MIN_SEATS, teamMaxSeats, type PaidPlan, type Plan } from '@/lib/billing/plans';
 import { billingOverview, confirmCheckout } from '@/lib/billing/service';
@@ -180,6 +182,7 @@ export default async function BillingPage({ searchParams }: Props) {
 
   return (
     <SettingsPanel
+      icon="wallet"
       title={b.heading}
       subtitle={b.headingText}
       actions={
@@ -214,8 +217,9 @@ export default async function BillingPage({ searchParams }: Props) {
                   recommended ? 'bs-gradient-border shadow-[0_30px_70px_-34px_rgb(113_56_232/0.55)]' : 'bs-card',
                 )}
               >
+                <VerreIcon name={PLAN_ICONS[plan]} size={76} className="-mt-2 mb-1 -ml-2.5" />
                 <span className="flex items-center justify-between gap-2">
-                  <span className="text-[18px] font-semibold text-bs-ink">{t.enums.plan[plan]}</span>
+                  <span className="font-display text-[24px] font-bold tracking-[-0.03em] text-bs-ink">{t.enums.plan[plan]}</span>
                   {recommended && (
                     <span className="rounded-full bg-[linear-gradient(100deg,#3457f5,#7138e8)] px-2.5 py-1 text-[11.5px] font-semibold text-white">{b.recommended}</span>
                   )}
@@ -238,12 +242,10 @@ export default async function BillingPage({ searchParams }: Props) {
         <article id="enterprise" aria-label={b.enterprise.name} className="bs-card mt-4 grid gap-6 p-6 md:grid-cols-[1fr_minmax(0,24rem)]">
           <div className="grid content-start gap-3">
             <span className="flex items-center gap-3">
-              <span className="bs-chip" data-tone="blue">
-                <Building2 className="size-4" aria-hidden="true" />
-              </span>
-              <span className="text-[18px] font-semibold text-bs-ink">{b.enterprise.name}</span>
+              <VerreIcon name="building" size={76} className="-my-2 -ml-2.5" />
+              <span className="font-display text-[24px] font-bold tracking-[-0.03em] text-bs-ink">{b.enterprise.name}</span>
             </span>
-            <p className="font-display text-[34px] leading-none font-bold tracking-[-0.03em] text-bs-ink">{b.enterprise.price}</p>
+            <p className="font-display text-[42px] leading-none font-bold tracking-[-0.045em] text-bs-ink">{b.enterprise.price}</p>
             <p className="text-[14px] leading-relaxed text-bs-ink-2">{b.enterprise.description}</p>
             <ul className="mt-1 grid gap-3">
               {b.enterprise.features.map((f) => (
@@ -262,15 +264,13 @@ export default async function BillingPage({ searchParams }: Props) {
       </section>
 
       <section aria-labelledby="usage-title" className="grid gap-3">
-        <h2 id="usage-title" className="text-[16px] font-semibold text-bs-ink">
+        <h2 id="usage-title" className="font-display text-[24px] font-bold tracking-[-0.03em] text-bs-ink">
           {b.usageTitle}
         </h2>
         <div className="grid gap-4 lg:grid-cols-3">
           <div className={usageCard}>
             <p className={usageLabel}>
-              <span className="bs-chip" data-tone="violet">
-                <Gauge className="size-4" aria-hidden="true" />
-              </span>
+              <VerreIcon name="gauge" size={38} />
               {counted ? b.callsTitleMonth : b.creditsTitle}
             </p>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -283,20 +283,18 @@ export default async function BillingPage({ searchParams }: Props) {
             </div>
             {!credits.unlimited && (
               <div
-                className="h-2 rounded-full bg-[#e6e6f0]"
+                className="bs-tube"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={usedMax}
                 aria-valuenow={usedValue}
                 aria-label={counted ? b.callsTitleMonth : b.creditsTitle}
+                style={{
+                  ['--v' as string]: `${usedPct}%`,
+                  ...(usedPct >= 90 ? { ['--a' as string]: '#ff7a59', ['--b' as string]: '#e5284d' } : usedPct >= 70 ? { ['--a' as string]: '#ffb14a', ['--b' as string]: '#f2763b' } : {}),
+                }}
               >
-                <div
-                  className={cn(
-                    'h-2 rounded-full',
-                    usedPct >= 90 ? 'bg-[#e5484d]' : usedPct >= 70 ? 'bg-bs-orange' : 'bg-[linear-gradient(90deg,#3457f5,#7138e8)]',
-                  )}
-                  style={{ width: `${usedPct}%` }}
-                />
+                {usedPct > 0 && <span />}
               </div>
             )}
             <p className="text-[12.5px] leading-relaxed text-bs-ink-2">
@@ -310,9 +308,7 @@ export default async function BillingPage({ searchParams }: Props) {
 
           <div className={usageCard}>
             <p className={usageLabel}>
-              <span className="bs-chip" data-tone="blue">
-                <PhoneCall className="size-4" aria-hidden="true" />
-              </span>
+              <VerreIcon name="phone-call" size={38} />
               {b.callsTitle}
             </p>
             <p className="font-display text-[24px] font-bold tracking-[-0.02em] text-bs-ink tabular-nums">
@@ -321,9 +317,7 @@ export default async function BillingPage({ searchParams }: Props) {
             {credits.teamSpace && (
               <>
                 <p className={cn(usageLabel, 'mt-1')}>
-                  <span className="bs-chip" data-tone="green">
-                    <Users className="size-4" aria-hidden="true" />
-                  </span>
+                  <VerreIcon name="users" size={38} />
                   {b.seatsTitle}
                 </p>
                 <p className="text-[18px] font-semibold text-bs-ink tabular-nums">{format(b.seatsValue, { used: seatsInUse, total: credits.seats })}</p>
@@ -334,9 +328,7 @@ export default async function BillingPage({ searchParams }: Props) {
           <div className={usageCard}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className={usageLabel}>
-                <span className="bs-chip" data-tone="pink">
-                  <CreditCard className="size-4" aria-hidden="true" />
-                </span>
+                <VerreIcon name="credit-card" size={38} />
                 {b.subscriptionTitle}
               </p>
               <Badge variant="outline" className="border-[#e4dafc] bg-[#f4f0fe] font-semibold text-bs-violet">

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ArrowRight, Banknote, Building2, Gauge as GaugeIcon, Percent, Repeat, Sparkles, UserMinus } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Change } from '@/components/cockpit/change';
 import {
   AreaSpark,
@@ -21,8 +21,9 @@ import {
   rolling,
   TrendLine,
 } from '@/components/cockpit/charts';
-import { card, CardTitle, enter, KpiCard, LiveBadge, ViewAll } from '@/components/cockpit/panel';
+import { card, CardTitle, enter, KpiCard, LiveBadge, RankList, ViewAll } from '@/components/cockpit/panel';
 import { PeriodMenu } from '@/components/cockpit/period-menu';
+import { VerreIcon } from '@/components/verre/icon';
 import { platformReport } from '@/lib/billing/admin';
 import { recentQuoteRequests } from '@/lib/billing/quotes';
 import { cockpit, PERIODS, type Period, type RiskFactor } from '@/lib/billing/cockpit';
@@ -115,7 +116,7 @@ export default async function AdminPage({ searchParams }: Props) {
   return (
     <div className="grid gap-5 lg:gap-6">
       <div className="bs-enter">
-        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{a.title}</h1>
+        <h1 className="font-display text-[32px] leading-[1.04] font-bold tracking-[-0.038em] text-balance text-bs-ink sm:text-[42px]">{a.title}</h1>
         <p className="mt-1 text-[15px] text-bs-ink-2">{a.subtitle}</p>
       </div>
 
@@ -123,7 +124,7 @@ export default async function AdminPage({ searchParams }: Props) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <KpiCard
           title={a.revenue}
-          icon={Banknote}
+          icon="wallet"
           tone="violet"
           index={0}
           badge={<LiveBadge label={a.live} />}
@@ -143,7 +144,7 @@ export default async function AdminPage({ searchParams }: Props) {
 
         <KpiCard
           title={a.activeAccounts}
-          icon={Building2}
+          icon="building"
           tone="blue"
           index={1}
           value={n(c.activeAccounts.value)}
@@ -154,7 +155,7 @@ export default async function AdminPage({ searchParams }: Props) {
 
         <KpiCard
           title={a.mrr}
-          icon={Repeat}
+          icon="repeat"
           tone="green"
           index={2}
           value={money(c.mrr.value)}
@@ -171,7 +172,7 @@ export default async function AdminPage({ searchParams }: Props) {
 
         <KpiCard
           title={a.conversion}
-          icon={Percent}
+          icon="target"
           tone="orange"
           index={3}
           value={c.conversion.value === null ? a.none : pct(c.conversion.value)}
@@ -187,7 +188,7 @@ export default async function AdminPage({ searchParams }: Props) {
 
         <KpiCard
           title={a.churn}
-          icon={UserMinus}
+          icon="user-round-search"
           tone="pink"
           index={4}
           value={c.churn.value === null ? a.none : pct(c.churn.value)}
@@ -205,7 +206,7 @@ export default async function AdminPage({ searchParams }: Props) {
 
         <KpiCard
           title={a.score}
-          icon={GaugeIcon}
+          icon="gauge"
           tone="violet"
           index={5}
           value={c.score.value === null ? a.none : c.score.value}
@@ -220,16 +221,16 @@ export default async function AdminPage({ searchParams }: Props) {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.15fr_1.45fr_1fr]">
-        <section className={card} style={enter(6)}>
+        <section className={cn(card, 'flex flex-col')} style={enter(6)}>
           <CardTitle action={periodPill}>{a.mrrByPlan}</CardTitle>
-          <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row">
-            <div className="w-[46%] max-w-[200px] shrink-0">
+          <div className="mt-5 grid flex-1 items-center gap-6 sm:max-xl:grid-cols-[200px_minmax(0,1fr)]">
+            <div className="mx-auto w-full max-w-[212px]">
               <PlanDonut segments={mrrSegments} center={money(c.mrr.value)} caption={a.mrrTotal} labels={t.enums.plan} format={(v) => money(v)} />
             </div>
             {c.mrr.value === 0 ? (
-              <p className="text-[13.5px] text-bs-ink-2">{a.mrrEmpty}</p>
+              <p className="text-[13.5px] text-bs-ink-2 xl:text-center">{a.mrrEmpty}</p>
             ) : (
-              <ul className="grid w-full flex-1 gap-3.5 text-[13px]">
+              <ul className="grid gap-x-5 gap-y-3 text-[13px] sm:grid-cols-2">
                 {mrrSegments.map((s) => (
                   <li key={s.key} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5">
                     <span aria-hidden="true" className="mt-1 size-2.5 rounded-full" style={{ background: PLAN_COLORS[s.key] }} />
@@ -271,7 +272,7 @@ export default async function AdminPage({ searchParams }: Props) {
         <section className={card} style={enter(8)}>
           <CardTitle>{a.health}</CardTitle>
           <div className="mt-2 grid justify-items-center">
-            <HexHealth facets={c.facets.map((f) => ({ label: a.facets[f.key], value: f.value }))} center={c.health} caption={a.healthCenter} />
+            <HexHealth facets={c.facets.map((f) => ({ label: a.facets[f.key], value: f.value }))} center={c.health} caption={a.healthCenter} names={false} />
           </div>
           <ul className="mt-3 grid gap-2 text-[13px]">
             {c.facets.map((f, i) => (
@@ -293,22 +294,7 @@ export default async function AdminPage({ searchParams }: Props) {
           {c.topScenarios.length === 0 ? (
             <p className="mt-3 text-[13.5px] text-bs-ink-2">{a.empty}</p>
           ) : (
-            <>
-              <p className="mt-3 text-right text-[11.5px] font-medium text-bs-ink-2">{a.calls}</p>
-              <ul className="mt-1.5 grid gap-3.5">
-                {c.topScenarios.map((s) => (
-                  <li key={s.id} className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_40px] items-center gap-3 text-[13px]">
-                    <span className="truncate font-medium text-bs-ink" title={s.title}>
-                      {s.title}
-                    </span>
-                    <span aria-hidden="true" className="h-1.5 rounded-full bg-[#f0f0f6]">
-                      <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${(s.n / maxScenario) * 100}%` }} />
-                    </span>
-                    <span className="text-right font-semibold text-bs-ink tabular-nums">{n(s.n)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <RankList items={c.topScenarios.map((s) => ({ id: s.id, title: s.title, n: s.n }))} max={maxScenario} format={tip.calls} />
           )}
         </section>
 
@@ -317,10 +303,9 @@ export default async function AdminPage({ searchParams }: Props) {
           {c.families.length === 0 ? (
             <p className="mt-3 text-[13.5px] text-bs-ink-2">{a.empty}</p>
           ) : (
-            <>
+            <div className="mt-3">
               <Bubbles items={c.families.map((f) => ({ label: t.enums.family[f.family as Family] ?? f.family, value: f.n }))} format={tip.calls} />
-              <p className="sr-only">{c.families.map((f) => `${t.enums.family[f.family as Family] ?? f.family} : ${f.n}`).join(', ')}</p>
-            </>
+            </div>
           )}
         </section>
 
@@ -343,47 +328,47 @@ export default async function AdminPage({ searchParams }: Props) {
         </section>
 
         <section
-          className={cn(card, 'relative flex min-h-[220px] overflow-hidden border-[#e7e3fb] bg-[linear-gradient(150deg,#eef1ff,#f6eeff_55%,#fdf0f8)]')}
+          className={cn(card, '@container flex min-h-[220px] overflow-hidden border-[#e7e3fb] bg-[linear-gradient(150deg,#eef1ff,#f6eeff_55%,#fdf0f8)]')}
           style={enter(12)}
         >
-          <div className="relative z-10 flex min-w-0 flex-1 flex-col pr-2">
-            <h2 className="flex items-center gap-2.5 text-[15px] font-semibold text-bs-ink">
-              <span className="bs-chip" data-tone="violet">
-                <Sparkles className="size-4" aria-hidden="true" />
-              </span>
-              {a.insight}
-            </h2>
-            <p className="mt-4 max-w-[34ch] text-[13.5px] leading-relaxed text-bs-ink">
-              {c.insight.ready
-                ? format(a.insightText, { k: c.insight.threshold, a: c.insight.engagedRate, b: c.insight.othersRate })
-                : format(a.insightWaiting, { k: c.insight.threshold, min: c.insight.min, engaged: c.insight.engaged, others: c.insight.others })}
-            </p>
-            <a href="#risk-title" className="mt-auto inline-flex w-fit items-center gap-1.5 pt-4 text-[13px] font-semibold text-bs-blue hover:underline">
-              {a.insightLink}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </a>
+          <div className="flex w-full flex-col gap-4 @[430px]:flex-row">
+            <div className="flex min-w-0 flex-col @[430px]:flex-1">
+              <h2 className="flex items-center gap-2.5 font-display text-[18px] font-bold tracking-[-0.025em] text-bs-ink">
+                <VerreIcon name="sparkles" size={42} className="-my-1 -ml-1" />
+                {a.insight}
+              </h2>
+              <p className="mt-3 max-w-[36ch] text-[15px] leading-relaxed text-bs-ink">
+                {c.insight.ready
+                  ? format(a.insightText, { k: c.insight.threshold, a: c.insight.engagedRate, b: c.insight.othersRate })
+                  : format(a.insightWaiting, { k: c.insight.threshold, min: c.insight.min, engaged: c.insight.engaged, others: c.insight.others })}
+              </p>
+              <a href="#risk-title" className="mt-auto inline-flex w-fit items-center gap-1.5 pt-3 text-[13.5px] font-semibold text-bs-blue hover:underline">
+                {a.insightLink}
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </a>
+            </div>
+            <GlassRing className="-mr-3 mt-auto -mb-3 h-auto w-[190px] shrink-0 self-end @[430px]:mt-0 @[430px]:mb-0 @[430px]:self-center" />
           </div>
-          <GlassRing className="h-auto w-[36%] max-w-[140px] shrink-0 self-center" />
         </section>
       </div>
 
-      <section aria-labelledby="risk-title" className={cn(card, 'overflow-x-auto')} style={enter(12)}>
+      <section aria-labelledby="risk-title" className={cn(card, '@container overflow-x-auto')} style={enter(12)}>
         <CardTitle id="risk-title" action={!showAll && c.accounts.length > accounts.length && <ViewAll href={`/admin?period=${days}&accounts=all#risk-title`}>{a.viewAll}</ViewAll>}>
           {a.risk}
         </CardTitle>
         {accounts.length === 0 ? (
           <p className="mt-3 text-[13.5px] text-bs-ink-2">{a.riskEmpty}</p>
         ) : (
-          <table className="mt-3 w-full min-w-[800px] text-[13px]">
+          <table className="mt-3 w-full min-w-[680px] text-[13px]">
             <thead className="text-left text-[11px] tracking-[0.04em] text-bs-ink-2 uppercase">
               <tr className="border-b border-bs-line">
-                <th className="px-3 py-2.5 font-semibold">{a.cols.account}</th>
-                <th className="py-2.5 font-semibold">{a.cols.health}</th>
-                <th className="py-2.5 font-semibold">{a.cols.trend}</th>
-                <th className="py-2.5 font-semibold">{a.cols.last}</th>
-                <th className="py-2.5 font-semibold">{a.cols.usage}</th>
-                <th className="py-2.5 font-semibold">{a.cols.mrr}</th>
-                <th className="py-2.5 font-semibold">{a.cols.risk}</th>
+                <th className="py-2.5 pr-4 pl-3 align-bottom font-semibold">{a.cols.account}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.cols.health}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.cols.trend}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.cols.last}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.cols.usage}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.cols.mrr}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.cols.risk}</th>
               </tr>
             </thead>
             <tbody>
@@ -392,31 +377,31 @@ export default async function AdminPage({ searchParams }: Props) {
                 const earlier = row.weekly[2] + row.weekly[3];
                 return (
                   <tr key={row.id} className="border-b border-bs-line/70 last:border-b-0">
-                    <td className="max-w-[240px] truncate px-3 py-3 font-medium text-bs-ink">
+                    <td className="max-w-[240px] truncate py-3 pr-4 pl-3 font-medium text-bs-ink">
                       {row.name}
                       <span className="ml-2 text-[12px] font-normal text-bs-ink-2">{t.enums.plan[row.plan]}</span>
                     </td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4">
                       <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums', healthTone(row.health))}>{row.health}</span>
                     </td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4">
                       <TrendLine
                         values={rolling(row.daily, 7)}
                         tone={recent > earlier ? 'up' : recent < earlier ? 'down' : 'flat'}
                         tip={(i, v) => `${row.name} · ${tip.day(new Date(today - (row.daily.length - 1 - i) * DAY))}\n${format(t.charts.perDay, { n: tip.num.format(v) })}`}
                       />
                     </td>
-                    <td className="py-3 text-bs-ink-2">{ago(row.lastActivity)}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4 text-bs-ink-2">{ago(row.lastActivity)}</td>
+                    <td className="py-3 pr-4">
                       <span className="flex items-center gap-2.5">
-                        <span aria-hidden="true" className="h-1.5 w-20 rounded-full bg-[#f0f0f6]">
-                          <span className="block h-full rounded-full bg-[linear-gradient(90deg,#3457f5,#7138e8)]" style={{ width: `${row.usage}%` }} />
+                        <span aria-hidden="true" className="bs-tube w-10 @[860px]:w-24" style={{ ['--v' as string]: `${row.usage}%` }}>
+                          {row.usage > 0 && <span />}
                         </span>
                         <span className="font-medium text-bs-ink tabular-nums">{row.usage} %</span>
                       </span>
                     </td>
-                    <td className="py-3 text-bs-ink tabular-nums">{row.mrr ? money(row.mrr, row.currency) : a.none}</td>
-                    <td className="py-3">
+                    <td className="py-3 pr-4 text-bs-ink tabular-nums">{row.mrr ? money(row.mrr, row.currency) : a.none}</td>
+                    <td className="py-3 pr-4">
                       <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-semibold', RISK_TONE[row.risk])}>{a.risks[row.risk]}</span>
                     </td>
                   </tr>
@@ -432,28 +417,28 @@ export default async function AdminPage({ searchParams }: Props) {
         {quotes.length === 0 ? (
           <p className="mt-3 text-[13.5px] text-bs-ink-2">{a.quotes.empty}</p>
         ) : (
-          <table className="mt-3 w-full min-w-[720px] text-[13px]">
+          <table className="mt-3 w-full min-w-[660px] text-[13px]">
             <thead className="text-left text-[11px] tracking-[0.04em] text-bs-ink-2 uppercase">
               <tr className="border-b border-bs-line">
-                <th className="px-3 py-2.5 font-semibold">{a.quotes.company}</th>
-                <th className="py-2.5 font-semibold">{a.quotes.email}</th>
-                <th className="py-2.5 font-semibold">{a.quotes.seats}</th>
-                <th className="py-2.5 font-semibold">{a.quotes.message}</th>
-                <th className="py-2.5 font-semibold">{a.quotes.date}</th>
+                <th className="py-2.5 pr-4 pl-3 align-bottom font-semibold">{a.quotes.company}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.quotes.email}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.quotes.seats}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.quotes.message}</th>
+                <th className="py-2.5 pr-4 align-bottom font-semibold">{a.quotes.date}</th>
               </tr>
             </thead>
             <tbody>
               {quotes.map((q) => (
                 <tr key={q.id} className="border-b border-bs-line/70 align-top last:border-b-0">
-                  <td className="max-w-[200px] truncate px-3 py-3 font-medium text-bs-ink">{q.company}</td>
-                  <td className="py-3 text-bs-blue">
+                  <td className="max-w-[200px] truncate py-3 pr-4 pl-3 font-medium text-bs-ink">{q.company}</td>
+                  <td className="py-3 pr-4 text-bs-blue">
                     <a href={`mailto:${q.email}`} className="underline-offset-2 hover:underline">
                       {q.email}
                     </a>
                   </td>
-                  <td className="py-3 text-bs-ink tabular-nums">{n(q.seats)}</td>
+                  <td className="py-3 pr-4 text-bs-ink tabular-nums">{n(q.seats)}</td>
                   <td className="max-w-[320px] py-3 whitespace-pre-line text-bs-ink">{q.message || a.none}</td>
-                  <td className="py-3 text-bs-ink-2">{ago(q.createdAt)}</td>
+                  <td className="py-3 pr-4 text-bs-ink-2">{ago(q.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

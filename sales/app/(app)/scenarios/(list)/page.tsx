@@ -45,7 +45,7 @@ export default async function ScenariosPage({ searchParams }: { searchParams: Pr
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.025em] text-bs-ink sm:text-[32px]">{s.title}</h1>
+          <h1 className="font-display text-[32px] leading-[1.04] font-bold tracking-[-0.038em] text-balance text-bs-ink sm:text-[42px]">{s.title}</h1>
           <p className="mt-1.5 text-[15px] text-bs-ink-2">{s.subtitle}</p>
         </div>
         <Link href="/scenarios/generate" className="bs-btn bs-btn-secondary">

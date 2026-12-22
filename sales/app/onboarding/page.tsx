@@ -29,7 +29,7 @@ export default async function OnboardingPage() {
       <main className="mx-auto max-w-3xl px-4 pt-6 pb-20">
         <div className="bs-enter">
           <p className="bs-eyebrow">{t.common.appName}</p>
-          <h1 className="mt-3 text-[32px] leading-[1.1] font-bold tracking-[-0.03em] text-bs-ink sm:text-[40px]">{o.title}</h1>
+          <h1 className="mt-3 font-display text-[36px] leading-[1.02] font-bold tracking-[-0.042em] text-balance text-bs-ink sm:text-[56px]">{o.title}</h1>
           <p className="mt-3 text-[16px] leading-relaxed text-bs-ink-2">{o.subtitle}</p>
         </div>
         <OnboardingForm

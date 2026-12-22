@@ -248,15 +248,13 @@
     background: linear-gradient(90deg, rgb(52 87 245 / 0.13), rgb(113 56 232 / 0.16));
   }
 
-  /* Lumière de fond pastel de l'accroche (lilas et pêche à gauche, pervenche à droite). */
+  /* Lumière de fond de l'accroche : presque blanche, pour que les photos et le verre portent seuls la couleur. */
   .bs-hero-light {
     background:
-      radial-gradient(38% 32% at 0% 58%, rgb(233 190 247 / 0.75), transparent 70%),
-      radial-gradient(30% 26% at 4% 80%, rgb(255 214 190 / 0.7), transparent 70%),
-      radial-gradient(34% 34% at 100% 52%, rgb(178 190 255 / 0.85), transparent 70%),
-      radial-gradient(30% 24% at 96% 78%, rgb(206 190 255 / 0.55), transparent 70%),
-      radial-gradient(60% 40% at 50% 0%, rgb(243 241 255 / 0.9), transparent 75%),
-      #fbfbfe;
+      radial-gradient(46% 24% at 0% 60%, rgb(120 128 255 / 0.1), transparent 72%),
+      radial-gradient(46% 24% at 100% 60%, rgb(255 128 196 / 0.1), transparent 72%),
+      radial-gradient(60% 34% at 50% 0%, rgb(243 241 255 / 0.9), transparent 75%),
+      #fdfdff;
   }
   /* Photos d'équipes de l'accroche : images de fond (téléchargées seulement là où elles s'affichent), fondues
      dans le fond clair vers le centre et vers le bas. Fichiers versionnés dans public/hero/v1. */
@@ -346,13 +344,6 @@
     background:
       linear-gradient(#fff, #fff) padding-box,
       linear-gradient(135deg, #3457f5, #7138e8 50%, #d64dbb) border-box;
-  }
-
-  .bs-cta-band {
-    background:
-      radial-gradient(50% 80% at 100% 0%, rgb(242 138 85 / 0.45), transparent 70%),
-      radial-gradient(45% 70% at 0% 100%, rgb(214 77 187 / 0.4), transparent 70%),
-      linear-gradient(110deg, #3457f5 0%, #5b3df0 45%, #7138e8 70%, #b444c6 100%);
   }
 
   .bs-faq summary::-webkit-details-marker {

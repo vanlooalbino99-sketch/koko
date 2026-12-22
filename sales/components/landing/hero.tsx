@@ -3,10 +3,12 @@ import type { CSSProperties } from 'react';
 import { ArrowRight, Check, ChevronRight, Sparkles } from 'lucide-react';
 import type { Locale } from '@/lib/domain';
 import type { Dictionary } from '@/lib/i18n';
+import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import { DashboardPreview, type ChartPeriod } from './dashboard-preview';
 
 // Accueil, partie haute : composition centrée de la capture de référence (badge, titre en dégradé sur deux
-// lignes, deux boutons, trois garanties), tuiles en verre posées dans les marges, puis l'aperçu du tableau de bord.
+// lignes, deux boutons, trois garanties), objets de verre dans les marges, l'onde de voix en verre soufflé bord à
+// bord, puis l'aperçu du tableau de bord posé devant elle.
 
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
@@ -15,19 +17,11 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
   const startHref = signedIn ? '/dashboard' : '/signup';
   return (
     <section className="bs-hero-light relative overflow-hidden pb-20 sm:pb-28">
-      {/* Arcs très fins autour de l'aperçu, comme sur la référence. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden xl:block">
-        <span className="bs-arc" style={{ top: 560, width: 1560, height: 1560 }} />
-        <span className="bs-arc" style={{ top: 420, width: 2160, height: 2160 }} />
-      </div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-white" />
       <HeroTeams />
 
       <div className="relative mx-auto -mt-8 max-w-[1280px] px-4 sm:-mt-10 sm:px-6 xl:mt-0 xl:pt-[76px]">
-        <TileBars className="absolute top-[322px] left-[5%] hidden lg:block xl:top-[392px]" style={delay(620)} label={l.floating.analytics} />
-        <TileTrend className="absolute top-[282px] right-[5%] hidden lg:block xl:top-[352px]" style={delay(700)} label={l.floating.performance} />
-        <Twinkle className="absolute top-[280px] left-[13%] hidden lg:block xl:top-[350px]" />
-        <Twinkle className="absolute top-[398px] right-[15%] hidden scale-75 lg:block xl:top-[468px]" />
+        <Objet name="chart-column" size={132} rotate="-6deg" className="absolute top-[300px] left-[3%] hidden lg:block xl:top-[372px]" style={delay(620)} label={l.floating.analytics} />
+        <Objet name="trending-up" size={138} rotate="4deg" className="absolute top-[270px] right-[3%] hidden lg:block xl:top-[340px]" style={delay(700)} label={l.floating.performance} />
 
         <div className="mx-auto max-w-[1120px] text-center">
           <a href="#fonctionnalites" className="bs-pill bs-enter" style={delay(0)}>
@@ -35,7 +29,7 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
             {l.badge}
             <ChevronRight className="size-4 text-bs-violet" aria-hidden="true" />
           </a>
-          <h1 className="bs-enter mt-7 font-display text-[clamp(36px,5.6vw,74px)] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance" style={delay(80)}>
+          <h1 className="bs-enter mt-7 font-display text-[clamp(36px,5.6vw,74px)] leading-[1.05] xl:text-[clamp(60px,5vw,74px)] font-extrabold tracking-[-0.035em] text-balance" style={delay(80)}>
             <span className="bs-gradient-text mx-auto block w-fit pb-1">{l.titleLine1}</span>
             <span className="bs-gradient-text mx-auto block w-fit pb-1">{l.titleLine2}</span>
           </h1>
@@ -62,12 +56,20 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
           </ul>
         </div>
 
-        <div id="produit" className="relative mx-auto mt-14 max-w-[1080px] scroll-mt-28 sm:mt-[72px]">
-          {/* À gauche, la carte couvre la partie vide de la barre latérale ; à droite, la tuile reste dans la marge. */}
-          <TileConversion className="absolute top-[540px] -left-[96px] z-10 hidden xl:block" style={delay(760)} l={l.floating} />
-          <TileAi className="absolute top-[96px] -right-[64px] z-10 hidden xl:block" style={delay(840)} label={l.floating.ai} />
-          <div className="bs-preview-frame bs-enter" style={delay(420)} role="figure" aria-label={l.preview.label}>
-            <DashboardPreview p={l.preview} periods={chartPeriods(locale)} sparks={SPARKS} />
+        {/* L'onde de voix, bord à bord : elle sort de l'écran des deux côtés, l'aperçu est posé devant sa lumière. */}
+        <div aria-hidden="true" className="bs-onde bs-fade-once mt-2 sm:-mt-4 xl:-mt-[84px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/verre/v1/onde-1600.webp" srcSet="/verre/v1/onde-1600.webp 1600w, /verre/v1/onde-3200.webp 3200w" sizes="max(100vw, 1080px)" width={3200} height={1000} alt="" decoding="async" fetchPriority="high" />
+        </div>
+
+        <div id="produit" className="bs-scene relative mx-auto -mt-[clamp(24px,4.6vw,86px)] max-w-[1120px] scroll-mt-28">
+          {/* À gauche, la plaque couvre la partie vide de la barre latérale ; à droite, l'étoile reste dans la marge. */}
+          <PlaqueConversion className="absolute top-[560px] -left-[92px] z-10 hidden xl:block" style={delay(760)} l={l.floating} />
+          <Objet name="sparkles" size={124} rotate="6deg" className="absolute top-[250px] -right-[92px] z-10 hidden xl:block" style={delay(840)} label={l.floating.ai} />
+          <div className="bs-scene-plan">
+            <div className="bs-preview-frame bs-enter" style={delay(420)} role="figure" aria-label={l.preview.label}>
+              <DashboardPreview p={l.preview} periods={chartPeriods(locale)} sparks={SPARKS} />
+            </div>
           </div>
         </div>
       </div>
@@ -102,99 +104,38 @@ function chartPeriods(locale: Locale): ChartPeriod[] {
   ];
 }
 
-// Tuiles en verre : immobiles, elles n'entrent qu'une fois avec le reste de la page.
-type TileProps = { className?: string; style?: CSSProperties; label: string };
-
-function Tile({ className, style, label, rotate, children }: TileProps & { rotate: string; children: React.ReactNode }) {
+// Objets de verre soufflé posés dans les marges : immobiles, ils n'entrent qu'une fois avec le reste de la page.
+function Objet({ name, size, rotate, label, className, style }: { name: VerreName; size: number; rotate: string; label: string; className?: string; style?: CSSProperties }) {
   return (
     <div className={className} aria-hidden="true" title={label}>
       <div className="bs-enter" style={style}>
-        <div className="bs-glass grid size-[88px] place-items-center" style={{ transform: `rotate(${rotate})` }}>
-          {children}
+        <div style={{ transform: `rotate(${rotate})` }}>
+          <VerreIcon name={name} size={size} eager className="bs-objet" />
         </div>
       </div>
     </div>
   );
 }
 
-function TileBars(props: TileProps) {
-  return (
-    <Tile {...props} rotate="-8deg">
-      <svg viewBox="0 0 40 40" className="size-10">
-        <defs>
-          <linearGradient id="tile-bars" x1="0" y1="0" x2="0" y2="1">
-            <stop stopColor="#9b6bff" />
-            <stop offset="1" stopColor="#4f46e5" />
-          </linearGradient>
-        </defs>
-        <rect x="6" y="20" width="7" height="14" rx="2.5" fill="url(#tile-bars)" opacity="0.75" />
-        <rect x="16.5" y="13" width="7" height="21" rx="2.5" fill="url(#tile-bars)" opacity="0.88" />
-        <rect x="27" y="6" width="7" height="28" rx="2.5" fill="url(#tile-bars)" />
-      </svg>
-    </Tile>
-  );
-}
-
-function TileTrend(props: TileProps) {
-  return (
-    <Tile {...props} rotate="7deg">
-      <svg viewBox="0 0 40 40" className="size-10" fill="none">
-        <defs>
-          <linearGradient id="tile-trend" x1="0" y1="1" x2="1" y2="0">
-            <stop stopColor="#3457f5" />
-            <stop offset="1" stopColor="#7138e8" />
-          </linearGradient>
-        </defs>
-        <path d="M5 29 15.5 18.5l6.5 6.5L35 12" stroke="url(#tile-trend)" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M26 11.5h9.5V21" stroke="url(#tile-trend)" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </Tile>
-  );
-}
-
-function TileAi(props: TileProps) {
-  return (
-    <Tile {...props} rotate="-6deg">
-      <svg viewBox="0 0 40 40" className="size-10">
-        <defs>
-          <linearGradient id="tile-ai" x1="0" y1="0" x2="1" y2="1">
-            <stop stopColor="#7138e8" />
-            <stop offset="1" stopColor="#d64dbb" />
-          </linearGradient>
-        </defs>
-        <path d="M17 6c1.1 6.4 3.6 8.9 10 10-6.4 1.1-8.9 3.6-10 10-1.1-6.4-3.6-8.9-10-10 6.4-1.1 8.9-3.6 10-10Z" fill="url(#tile-ai)" />
-        <path d="M30 22c.6 3.4 1.9 4.7 5.3 5.3-3.4.6-4.7 1.9-5.3 5.3-.6-3.4-1.9-4.7-5.3-5.3 3.4-.6 4.7-1.9 5.3-5.3Z" fill="url(#tile-ai)" opacity="0.7" />
-      </svg>
-    </Tile>
-  );
-}
-
-function TileConversion({ className, style, l }: { className?: string; style?: CSSProperties; l: Dictionary['landing']['floating'] }) {
+// Taux de closing : une plaque claire avec son anneau en tubes de verre (données d'exemple, comme l'aperçu).
+function PlaqueConversion({ className, style, l }: { className?: string; style?: CSSProperties; l: Dictionary['landing']['floating'] }) {
+  const c = 2 * Math.PI * 24;
   return (
     <div className={className} aria-hidden="true">
       <div className="bs-enter" style={style}>
-        <div className="bs-glass w-[196px] -rotate-[5deg] p-4">
-          <div className="flex items-center gap-3">
-            <svg viewBox="0 0 36 36" className="size-11 shrink-0 -rotate-90">
-              <circle cx="18" cy="18" r="14" fill="none" stroke="#ede9fb" strokeWidth="7" />
-              <circle cx="18" cy="18" r="14" fill="none" stroke="#7138e8" strokeWidth="7" strokeDasharray={`${2 * Math.PI * 14 * 0.676} ${2 * Math.PI * 14}`} />
-              <circle
-                cx="18"
-                cy="18"
-                r="14"
-                fill="none"
-                stroke="#f28a55"
-                strokeWidth="7"
-                strokeDasharray={`${2 * Math.PI * 14 * 0.324} ${2 * Math.PI * 14}`}
-                strokeDashoffset={-2 * Math.PI * 14 * 0.676}
-              />
-            </svg>
-            <span>
-              <span className="block text-[11.5px] font-medium text-bs-ink-2">{l.closing}</span>
-              <span className="block text-[20px] leading-tight font-bold text-bs-ink tabular-nums">{l.closingValue}</span>
-            </span>
-          </div>
-          <span className="mt-2 block text-[11.5px] font-semibold text-bs-green">{l.closingDelta}</span>
+        <div className="bs-plaque flex w-[228px] -rotate-[4deg] items-center gap-4 p-4">
+          <svg viewBox="0 0 64 64" className="size-[60px] shrink-0 -rotate-90 overflow-visible">
+            <circle cx="32" cy="32" r="24" fill="none" stroke="#ecebf6" strokeWidth="10" />
+            <g className="bs-verre-fin" fill="none" strokeWidth="10" strokeLinecap="round">
+              <circle cx="32" cy="32" r="24" stroke="#ff9e74" strokeDasharray={`${c * 0.2} ${c}`} strokeDashoffset={-c * 0.72} />
+              <circle cx="32" cy="32" r="24" stroke="#5a35ff" strokeDasharray={`${c * 0.6} ${c}`} strokeDashoffset={-c * 0.03} />
+            </g>
+          </svg>
+          <span>
+            <span className="block text-[12px] font-medium text-bs-ink-2">{l.closing}</span>
+            <span className="block text-[23px] leading-tight font-bold tracking-[-0.02em] text-bs-ink tabular-nums">{l.closingValue}</span>
+            <span className="mt-0.5 block text-[11.5px] font-semibold text-[#12855a]">{l.closingDelta}</span>
+          </span>
         </div>
       </div>
     </div>
@@ -208,11 +149,12 @@ function TileConversion({ className, style, l }: { className?: string; style?: C
 function HeroTeams() {
   return (
     <>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 hidden h-[460px] xl:block">
-        <div className="bs-enter absolute inset-y-0 left-0 w-[min(35vw,560px)]" style={delay(60)}>
+      {/* Taille liée à la largeur de l'écran : les visages restent au-dessus et à côté du titre, jamais dessous. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 hidden h-[min(25.7vw,460px)] overflow-hidden xl:block">
+        <div className="bs-enter absolute inset-y-0 -left-[1.9vw] w-[min(28vw,520px)]" style={delay(60)}>
           <div className="bs-hero-team bs-hero-team-left size-full" />
         </div>
-        <div className="bs-enter absolute inset-y-0 right-0 w-[min(35vw,560px)]" style={delay(120)}>
+        <div className="bs-enter absolute inset-y-0 -right-[1.9vw] w-[min(28vw,520px)]" style={delay(120)}>
           <div className="bs-hero-team bs-hero-team-right size-full" />
         </div>
       </div>
@@ -223,14 +165,5 @@ function HeroTeams() {
         <div className="bs-hero-team bs-hero-team-right bs-hero-band-right absolute inset-y-0 right-0 w-[56%]" />
       </div>
     </>
-  );
-}
-
-// Petite étoile scintillante (fixe), comme les éclats de lumière de la référence.
-function Twinkle({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} width="22" height="22" aria-hidden="true">
-      <path d="M12 1c.7 6 4.9 10.3 11 11-6.1.7-10.3 4.9-11 11-.7-6.1-4.9-10.3-11-11C7.1 11.3 11.3 7 12 1Z" fill="#fff" style={{ filter: 'drop-shadow(0 0 6px rgb(168 139 255 / .9))' }} />
-    </svg>
   );
 }

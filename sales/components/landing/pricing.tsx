@@ -1,11 +1,14 @@
 import Link from 'next/link';
-import { Building2, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { PaymentsSoonNotice, PaymentsSoonStrip } from '@/components/billing/payments-soon';
+import { VerreIcon } from '@/components/verre/icon';
+import { PLAN_ICONS } from '@/components/verre/plan';
 import { planFeatureList } from '@/lib/billing/display';
 import { DEFAULT_PRICES, PAID_PLANS, RECOMMENDED_PLAN, currencyFor, perSeat, type Plan } from '@/lib/billing/plans';
 import type { Locale } from '@/lib/domain';
 import type { Dictionary } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+
 
 // Offres de l'accueil, en dollars : Free, Starter, Pro, Team (par utilisateur) et Enterprise sur devis. Noms,
 // montants et limites viennent de lib/billing/plans (jamais recopiés ici). Tant que le paiement en ligne n'est pas
@@ -26,7 +29,7 @@ export function Pricing({ t, locale, signedIn, paymentsOpen }: { t: Dictionary; 
   const plans: Plan[] = ['free', ...PAID_PLANS];
   // Même hauteur de description et de prix sur toutes les cartes : les montants restent alignés.
   const description = 'mt-1.5 min-h-[40px] text-[14px] leading-snug text-bs-ink-2';
-  const priceText = 'block font-display text-[40px] leading-none font-bold tracking-[-0.03em] text-bs-ink';
+  const priceText = 'block font-display text-[54px] leading-none font-bold tracking-[-0.05em] text-bs-ink tabular-nums';
   const unitText = 'mt-2 block text-[13.5px] font-medium text-bs-ink-2';
   return (
     <section id="tarifs" aria-labelledby="pricing-title" className="scroll-mt-24 bg-bs-soft py-24 sm:py-32">
@@ -55,17 +58,18 @@ export function Pricing({ t, locale, signedIn, paymentsOpen }: { t: Dictionary; 
               <div
                 key={plan}
                 className={cn(
-                  'relative flex flex-col rounded-[20px] p-7 lg:col-span-2 2xl:col-span-1',
+                  'relative flex flex-col rounded-[28px] p-7 pt-5 lg:col-span-2 2xl:col-span-1',
                   plan === 'premium' && 'lg:col-start-2 2xl:col-start-auto',
                   recommended ? 'bs-gradient-border shadow-[0_30px_70px_-34px_rgb(113_56_232/0.55)]' : 'bs-card',
                 )}
               >
-                <span className="flex h-8 items-center justify-between gap-2">
-                  <span className="text-[18px] font-semibold text-bs-ink">{t.enums.plan[plan]}</span>
+                <span className="flex items-start justify-between gap-2">
+                  <VerreIcon name={PLAN_ICONS[plan]} size={84} className="-ml-3" />
                   {recommended && (
-                    <span className="rounded-full bg-[linear-gradient(100deg,#3457f5,#7138e8)] px-2.5 py-1 text-[11.5px] font-semibold text-white">{b.recommended}</span>
+                    <span className="mt-3 rounded-full bg-[linear-gradient(100deg,#3457f5,#7138e8)] px-3 py-1.5 text-[12px] font-semibold text-white">{b.recommended}</span>
                   )}
                 </span>
+                <span className="mt-1 font-display text-[24px] font-semibold tracking-[-0.025em] text-bs-ink">{t.enums.plan[plan]}</span>
                 <span className={description}>{b.planDescription[plan]}</span>
                 <span className="mt-5 block">
                   <span className={priceText}>{plan === 'free' ? b.free : money(DEFAULT_PRICES[plan].amount)}</span>
@@ -86,16 +90,12 @@ export function Pricing({ t, locale, signedIn, paymentsOpen }: { t: Dictionary; 
               </div>
             );
           })}
-          <div className="bs-card relative flex flex-col rounded-[20px] p-7 md:col-span-2 lg:col-span-2 2xl:col-span-1">
-            <span className="flex h-8 items-center justify-between gap-2">
-              <span className="text-[18px] font-semibold text-bs-ink">{b.enterprise.name}</span>
-              <span className="bs-chip size-8 rounded-[10px]" data-tone="blue">
-                <Building2 className="size-4" aria-hidden="true" />
-              </span>
-            </span>
+          <div className="bs-card relative flex flex-col rounded-[28px] p-7 pt-5 md:col-span-2 lg:col-span-2 2xl:col-span-1">
+            <VerreIcon name="building" size={84} className="-ml-3" />
+            <span className="mt-1 font-display text-[24px] font-semibold tracking-[-0.025em] text-bs-ink">{b.enterprise.name}</span>
             <span className={description}>{b.enterprise.description}</span>
             <span className="mt-5 block">
-              <span className={cn(priceText, 'text-[30px] leading-[40px] whitespace-nowrap 2xl:text-[26px]')}>{b.enterprise.price}</span>
+              <span className={cn(priceText, 'text-[34px] leading-[54px] tracking-[-0.04em] whitespace-nowrap 2xl:text-[27px]')}>{b.enterprise.price}</span>
               <span className={unitText}>{b.enterprise.unit}</span>
             </span>
             <ul className="mt-6 flex-1 space-y-3 border-t border-bs-line pt-6">

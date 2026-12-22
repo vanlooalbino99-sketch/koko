@@ -118,8 +118,20 @@ export async function prospectFaceId(db: Db, language: Locale, prospect: FacePro
 // Visage d'un prospect lu dans le contenu JSON d'une version (fiche du scénario, rapport d'appel) ; null si le
 // contenu est illisible.
 export async function storedFaceId(db: Db, language: string, prospect: unknown, context?: unknown, scope: string | null = null): Promise<number | null> {
-  const request = storedFaceRequest(language, prospect, context, scope);
-  if (!request) return null;
-  const [faceId] = await resolveFaceIds(db, [request]);
+  const [faceId] = await storedFaceIds(db, [{ language, prospect, context, scope }]);
   return faceId ?? null;
+}
+
+// Pareil pour toute une liste (historique des appels), en une seule lecture ; l'ordre des lignes est gardé.
+export async function storedFaceIds(
+  db: Db,
+  rows: { language: string; prospect: unknown; context?: unknown; scope: string | null }[],
+): Promise<(number | null)[]> {
+  const requests = rows.map((r) => storedFaceRequest(r.language, r.prospect, r.context, r.scope));
+  const faces = await resolveFaceIds(
+    db,
+    requests.filter((r): r is FaceRequest => r !== null),
+  );
+  let next = 0;
+  return requests.map((r) => (r ? (faces[next++] ?? null) : null));
 }

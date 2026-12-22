@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { site } from './site';
+import { company, site } from './site';
 
 /** Métadonnées d'une page : titre, description, URL canonique, Open Graph et Twitter. */
 export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }): Metadata {
@@ -19,6 +19,7 @@ export function organizationJsonLd() {
     '@type': 'ProfessionalService',
     '@id': `${site.url}/#organisation`,
     name: site.name,
+    legalName: company.legalName,
     url: site.url,
     logo: `${site.url}/icon.svg`,
     image: `${site.url}/opengraph-image`,
@@ -27,10 +28,11 @@ export function organizationJsonLd() {
     telephone: site.phone,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: site.address.street,
-      postalCode: site.address.postalCode,
-      addressLocality: site.address.city,
-      addressCountry: site.address.country,
+      streetAddress: company.address.street,
+      postalCode: company.address.postalCode,
+      addressLocality: company.address.city,
+      addressRegion: company.address.region,
+      addressCountry: company.address.countryCode,
     },
     areaServed: 'FR',
     openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '09:00', closes: '18:00' }],

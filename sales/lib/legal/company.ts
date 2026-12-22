@@ -17,9 +17,9 @@ export const COMPANY: Record<CompanyField, string | null> = {
   // Adresse postale du siège (principal place of business), sur une ligne.
   address: '8206 Louisiana Blvd NE, Ste A #11575, Albuquerque, NM 87113, United States',
   // Adresse e-mail de contact pour les questions juridiques et les demandes sur les données personnelles.
-  email: null,
-  // Personne responsable de la publication (nom et fonction, par exemple « Jane Doe, Managing Member »).
-  publisher: null,
+  email: 'vanlooalbino99@gmail.com',
+  // Personne responsable de la publication (nom et fonction).
+  publisher: 'Albino Baby Vanloo, Member',
   // Représentant dans l'Union européenne (article 27 du RGPD), si la société en désigne un.
   euRepresentative: null,
 };

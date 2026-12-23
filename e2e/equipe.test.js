@@ -126,8 +126,8 @@ test('premier compte, données partagées et fusion entre deux sessions', async 
   await a.locator('.bsc-canvas').waitFor();
   // Les compteurs défilent depuis 0 : lire la valeur une fois l'animation terminée.
   const kpi = await (await a.waitForFunction(() => {
-    const b = document.querySelector('.bsc-kpi b');
-    return b && b.innerText.startsWith(b.dataset.count) && b.innerText;
+    const b = document.querySelector('.bsc-root .kpi-value');
+    return b && Number(b.innerText) >= 20 && b.innerText;
   }, null, { timeout: 10000 })).jsonValue();
   assert.match(kpi, /^\d+/);
   assert.ok(Number(kpi.match(/^\d+/)[0]) >= 20); // fiches de la démo, hors perdues et résiliées

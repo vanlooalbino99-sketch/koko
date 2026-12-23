@@ -123,6 +123,12 @@
   motif(/^(\d+) sur (\d+) jours$/, function (_, a, b) { return a + ' of ' + b + ' days'; });
   motif(/^(\d+) accepté sur (\d+) décidés?$/, function (_, a, b) { return a + ' accepted out of ' + b + ' decided'; });
   motif(/^Votre question à (.+)$/, function (_, x) { return 'Your question to ' + x; });
+  motif(/^Écouter (?:le son )?(.+)$/, function (_, x) { return 'Listen to ' + t(x); });
+  motif(/^vérifiée le (.+)$/, function (_, d) { return 'checked on ' + d; });
+  motif(/^Icône de « (.+) »$/, function (_, x) { return 'Icon of "' + t(x) + '"'; });
+  motif(/^Idées pour « (.+) »$/, function (_, x) { return 'Ideas for "' + t(x) + '"'; });
+  motif(/^Connecté à la version équipe(?: \(v(.+)\))?\.$/, function (_, v) { return 'Connected to the team version' + (v ? ' (v' + v + ')' : '') + '.'; });
+  motif(/^Trouvez le gérant, les dirigeants et les responsables de (.+) sur LinkedIn : ils arrivent ici, et le décideur devient le contact principal\.$/, function (_, x) { return 'Find the owner, directors and managers of ' + x + ' on LinkedIn: they appear here, and the decision maker becomes the main contact.'; });
   motif(/^Payée le (.+)$/, function (_, d) { return 'Paid on ' + d; });
   motif(/^dernière (\d.*)$/, function (_, d) { return 'last ' + d; });
   motif(/^(.+) \(vous\)$/, function (_, x) { return x + ' (you)'; });

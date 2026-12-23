@@ -1,5 +1,5 @@
-// Visuel « verre » du CRM (version équipe) : images 3D servies par le serveur, icônes de menu, bannière de la Terre,
-// fenêtres posées sur tout l'écran.
+// Apparence du CRM : menu clair, boutons simples, un personnage par rubrique, rien qui bouge au repos, fenêtres posées
+// sur tout l'écran.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
@@ -13,7 +13,7 @@ let server, base, dir, db, hub, browser, page;
 const errors = [];
 
 before(async () => {
-  dir = mkdtempSync(join(tmpdir(), 'bs-e2e-verre-'));
+  dir = mkdtempSync(join(tmpdir(), 'bs-e2e-apparence-'));
   const made = await createApp({ dataDir: dir });
   ({ db, hub } = made);
   await new Promise((res) => { server = made.app.listen(0, res); });
@@ -42,42 +42,59 @@ const ouvrir = async (id, attendu) => {
   await page.locator(attendu).first().waitFor();
 };
 
-test('chaque image en verre citée par les feuilles de style est servie par le serveur', async () => {
-  const urls = await page.evaluate(() => {
-    const vues = new Set();
-    const lire = (regles) => [...regles].forEach((r) => {
-      if (r.cssRules) lire(r.cssRules);
-      if (r.style) (r.cssText.match(/\/verre\/v\d+\/[\w/.-]+/g) || []).forEach((u) => vues.add(u));
-    });
-    [...document.styleSheets].forEach((f) => { try { lire(f.cssRules); } catch { /* feuille d'un autre site */ } });
-    return [...vues];
-  });
-  assert.ok(urls.length > 100, `${urls.length} images trouvées`);
-  const absentes = await page.evaluate(async (l) => {
-    const r = await Promise.all(l.map((u) => fetch(u).then((x) => (x.ok && /^image\//.test(x.headers.get('content-type')) ? '' : `${u} : ${x.status}`))));
-    return r.filter(Boolean);
-  }, urls);
-  assert.deepEqual(absentes, []);
+test('menu clair : la page ouverte est une pastille bleu nuit, texte et icône en blanc', async () => {
+  await ouvrir('prospects', '.sidebar .nav-item.active[data-nav=prospects]');
+  const lire = (sel) => page.locator(sel).evaluate((e) => { const p = getComputedStyle(e, '::before'); return { fond: p.backgroundColor, image: p.backgroundImage, texte: getComputedStyle(e).color, icone: getComputedStyle(e.querySelector('svg')).color }; });
+  // Le texte passe au blanc en douceur : on attend la couleur d'arrivée.
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.sidebar [data-nav=prospects]')).color === 'rgb(255, 255, 255)');
+  const ouverte = await lire('.sidebar [data-nav=prospects]'), repos = await lire('.sidebar [data-nav=pipeline]');
+  assert.deepEqual([ouverte.fond, ouverte.image, ouverte.icone], ['rgb(11, 28, 52)', 'none', 'rgb(255, 255, 255)']);
+  assert.notEqual(repos.texte, 'rgb(255, 255, 255)');
 });
 
-test('menu : icônes en verre, blanches sur la pilule bleue de la rubrique ouverte', async () => {
-  await ouvrir('prospects', '.sidebar .nav-item.active[data-nav=prospects]');
-  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-bsi-forme')), 'verre');
-  const fond = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).backgroundImage);
-  assert.match(await fond('.sidebar [data-nav=pipeline] svg'), /\/verre\/v1\/i\//, 'rubrique au repos : en couleur');
-  assert.match(await fond('.sidebar [data-nav=prospects] svg'), /\/verre\/v1\/n\//, 'rubrique ouverte : verre blanc');
+test('boutons simples : couleur unie, ni verre, ni reflet, ni ombre', async () => {
+  for (const [id, attendu] of [['today', '.auj-table'], ['prospects', '.table .avatar'], ['devis', 'main .btn'], ['campagnes', 'main .btn'], ['entrainement', 'main .btn'], ['formations', '.bsf-screen'], ['settings', '.sn-item']]) {
+    await ouvrir(id, attendu);
+    const fautes = await page.evaluate(() => [...document.querySelectorAll('.btn, .icon-btn')].filter((e) => e.getClientRects().length).map((e) => {
+      const s = getComputedStyle(e);
+      return s.backgroundImage !== 'none' || s.boxShadow !== 'none' || (s.backdropFilter || 'none') !== 'none' || s.filter !== 'none' ? `${e.className} « ${e.textContent.trim().slice(0, 30)} »` : '';
+    }).filter(Boolean));
+    assert.deepEqual(fautes, [], id);
+  }
+});
+
+test('un personnage par rubrique : il fait son geste à l’ouverture, puis reste immobile', async () => {
+  const dessin = () => page.evaluate(() => document.querySelector('.page-head .page-perso > svg').innerHTML);
+  await ouvrir('pipeline', '.page-perso[data-perso=pipeline] > svg');
+  const pose = await page.evaluate(() => { const t = document.createElement('div'); t.innerHTML = window.bsPortraits.svg('pipeline'); return t.firstChild.innerHTML; });
+  await page.waitForFunction((p) => document.querySelector('.page-head .page-perso > svg').innerHTML !== p, pose); // le geste joue
+  await page.waitForFunction((p) => document.querySelector('.page-head .page-perso > svg').innerHTML === p, pose); // puis la pose finale
+  await ouvrir('devis', '.page-perso[data-perso=devis] > svg');
+  assert.notEqual(await dessin(), pose, 'un autre geste pour une autre rubrique');
+  // Moins d'animations demandées : la pose finale tout de suite.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await ouvrir('pipeline', '.page-perso[data-perso=pipeline] > svg');
+  assert.equal(await dessin(), pose);
+  await page.emulateMedia({ reducedMotion: null });
 });
 
 test('au repos, rien ne bouge en continu', async () => {
   const enBoucle = () => page.evaluate(() => document.getAnimations()
     .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity)
     .map((a) => `${a.animationName} sur ${a.effect.target.className || a.effect.target.tagName}`));
-  for (const [id, attendu] of [['today', '.bsaj'], ['dashboard', '.funnel-bar'], ['pipeline', '.kb-card'], ['reports', '.bsr-ca-t']]) {
+  for (const [id, attendu] of [['today', '.auj-table'], ['dashboard', '.lignes-etapes .ligne'], ['pipeline', '.kb-card'], ['reports', '.rap-chiffres .kpi']]) {
     await ouvrir(id, attendu);
     let vus = await enBoucle();
     for (let i = 0; i < 40 && vus.length; i++) { await page.waitForTimeout(250); vus = await enBoucle(); } // chargement ou enregistrement en cours
     assert.deepEqual(vus, [], id);
   }
+});
+
+test('Rapports sur 12 mois : les mois sans appel n’arrêtent pas la page', async () => {
+  await ouvrir('reports', '.rap-chiffres .kpi');
+  await page.locator('.page-actions .seg', { hasText: '12 mois' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.rap-detail tbody tr').length === 12);
+  assert.deepEqual(errors, []);
 });
 
 test('Réglages › Équipe : l’organigramme couvre tout l’écran', async () => {

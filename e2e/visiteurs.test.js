@@ -124,8 +124,8 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   assert.match(await page.textContent('.bsv-sources'), /Google/);
   assert.match(await page.textContent('.bsv-repartition'), /France/);
   // Pages de la période, avec les personnes qui s'y trouvent en ce moment.
-  const accueil = page.locator('.bsv-pages .hbar', { hasText: 'Accueil' });
-  await accueil.locator('.hbar-value', { hasText: /^61\s*vues$/ }).waitFor(); // le nombre monte à l'ouverture
+  const accueil = page.locator('.bsv-pages .ligne', { hasText: 'Accueil' });
+  await accueil.locator(':scope > b', { hasText: /^61\s*vues$/ }).waitFor(); // le nombre monte à l'ouverture
   assert.equal(await accueil.locator('.bsv-ici').textContent(), '1');
   // La clé du SaaS ne quitte jamais le serveur du CRM.
   assert.ok(!(await page.content()).includes(KEY));

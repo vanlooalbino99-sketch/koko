@@ -1,5 +1,5 @@
-// Icônes deux tons : celles de l'interface (boutons, onglets…) suivent le style « Pleines » du menu, la sélection active
-// est une pilule bleue, et Réglages › Icônes du menu propose 2 405 icônes deux tons chargées à la demande.
+// Icônes : une seule famille au contour dans l'interface et le menu, une version « Deux tons » au choix, et
+// Réglages › Icônes du menu propose 2 405 icônes chargées à la demande.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
@@ -36,30 +36,34 @@ test('icônes deux tons : interface, sélection active et bibliothèque des Rég
   await page.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded);
   await page.evaluate(() => document.getElementById('splash')?.remove());
 
-  // Icônes de l'interface en deux tons (partie claire à opacité réduite), et retour aux traits avec le style « Traits ».
-  assert.match(await page.evaluate(() => window.bsIcones.plein('phone')), /opacity="\.4"/);
+  // Icônes de l'interface au contour : le fond clair est dans le dessin, le style « Deux tons » seul le montre.
+  assert.match(await page.evaluate(() => window.bsIcones.plein('phone')), /class="ph-ton"/);
+  const fond = () => page.locator('.sidebar .ph-ton').first().evaluate((e) => getComputedStyle(e).display);
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-bsi-forme')), 'trait');
+  assert.equal(await fond(), 'none');
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.locator('.sn-item', { hasText: 'Icônes du menu' }).click();
   const actif = page.locator('.sn-item.active');
-  assert.equal(await actif.evaluate((e) => getComputedStyle(e).color), 'rgb(255, 255, 255)');
-  assert.match(await actif.locator('svg').innerHTML(), /opacity/);
+  assert.equal(await actif.evaluate((e) => getComputedStyle(e).color), 'rgb(10, 86, 214)');
+  assert.equal(await actif.locator('svg .ph').count(), 1);
 
-  // Bibliothèque deux tons : chargée à la demande, recherche en français.
+  // Bibliothèque : chargée à la demande, recherche en français.
   await page.waitForFunction(() => window.bsIcones2Tons && document.querySelectorAll('.bsi-grid .bsi-ic').length > 5, null, { timeout: 20000 });
   assert.equal(Object.keys(await page.evaluate(() => window.bsIcones2Tons.d)).length, 2405);
   await page.fill('[data-q]', 'téléphone');
   await page.waitForFunction(() => document.querySelector('.bsi-grid .bsi-ic[data-ic^="ph-phone"], .bsi-grid .bsi-ic[data-ic^="ix-call"]'));
 
-  // Choisir une icône deux tons pour « Formations » : le menu change et garde le style en cours (« Verre 3D » par défaut).
+  // Choisir une icône pour « Formations » : le menu change et garde le style en cours (« Contour » par défaut).
   const nom = await page.locator('.bsi-grid .bsi-ic').first().getAttribute('data-ic');
   await page.locator('.bsi-grid .bsi-ic').first().click();
   await page.waitForFunction((n) => window.bsIcones.choix().formations === n, nom);
-  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-bsi-forme')), 'verre');
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-bsi-forme')), 'trait');
   const svgMenu = () => page.evaluate(() => document.querySelector('.sidebar [data-nav="formations"] svg').innerHTML);
   // (le navigateur réécrit les balises : on compare au même tracé passé par le navigateur)
   await page.waitForFunction((n) => {
     const t = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); t.innerHTML = window.bsIcones2Tons.d[n];
-    return document.querySelector('.sidebar [data-nav="formations"] svg').innerHTML === t.innerHTML;
+    const traces = (x) => [...x.querySelectorAll('path')].map((p) => p.getAttribute('d')).join('|');
+    return traces(t) && traces(document.querySelector('.sidebar [data-nav="formations"] svg')) === traces(t);
   }, nom);
 
   // Après rechargement, l'icône vient du cache de ce navigateur, sans recharger la bibliothèque.
@@ -70,19 +74,19 @@ test('icônes deux tons : interface, sélection active et bibliothèque des Rég
   await page.waitForFunction((s) => document.querySelector('.sidebar [data-nav="formations"] svg')?.innerHTML === s, avant);
   assert.equal(await page.evaluate(() => !!window.bsIcones2Tons), false);
 
-  // Le titre suit la page ouverte par un clic dans le menu, aussi quand l'icône du menu est personnalisée.
-  for (const [id, image] of [['formations', /circle-play/], ['pipeline', /square-kanban/], ['mail', /\/mail-/]]) {
+  // Le dessin du titre suit la page ouverte par un clic dans le menu, aussi quand l'icône du menu est personnalisée.
+  for (const id of ['formations', 'pipeline', 'mail']) {
     await page.click(`.sidebar [data-nav="${id}"]`);
     await page.locator(`.sidebar .nav-item.active[data-nav="${id}"]`).waitFor();
-    assert.match(await page.locator('.page-head-text').first().evaluate((e) => getComputedStyle(e, '::before').backgroundImage), image);
+    await page.locator(`.page-head .page-perso[data-perso="${id}"] > svg`).waitFor();
   }
 
-  // Style « Traits » : les icônes de l'interface repassent au trait.
+  // Style « Deux tons » : le fond clair des icônes apparaît.
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.locator('.sn-item', { hasText: 'Icônes du menu' }).click();
-  await page.getByRole('tab', { name: 'Traits', exact: true }).first().click();
-  await page.waitForFunction(() => document.documentElement.getAttribute('data-bsi-forme') === 'trait');
-  assert.equal(await page.evaluate(() => window.bsIcones.plein('phone')), '');
+  await page.getByRole('tab', { name: 'Deux tons', exact: true }).first().click();
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-bsi-forme') === 'duo');
+  assert.equal(await fond(), 'inline');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

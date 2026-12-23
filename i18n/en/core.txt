@@ -871,3 +871,4 @@ Prévue à ⇒ Due at
 Vos données sont sur le serveur de votre CRM, partagées avec l'équipe. Exportez-les quand vous voulez. ⇒ Your data is stored on your CRM server and shared with the team. Export it whenever you like.
 Application autonome : vos données restent sur votre appareil. ⇒ Standalone app: your data stays on your device.
 puis ⇒ then
+ou cliquez pour parcourir — séparateurs , ; ou tabulation ⇒ or click to browse (separators: comma, semicolon or tab)

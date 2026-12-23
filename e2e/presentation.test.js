@@ -33,7 +33,7 @@ before(async () => {
   await page.getByText('Charger la démo').first().click();
   await page.waitForFunction(() => window.__bsStore.get().prospects.length > 5);
   await page.evaluate(() => { document.getElementById('splash')?.remove(); location.hash = '#/dashboard'; });
-  await page.locator('#main .funnel-row').first().waitFor();
+  await page.locator('#main .lignes-etapes .ligne').first().waitFor();
 });
 after(async () => { await browser?.close(); hub?.close(); server?.close(); await db?.close(); rmSync(dir, { recursive: true, force: true }); });
 
@@ -55,7 +55,7 @@ test('« Présenter » : titre, chiffres de la page, un graphique par diapositiv
   await page.waitForFunction((l) => JSON.stringify([...document.querySelectorAll('#bs-pres .kpi-value')].map((x) => x.textContent)) === JSON.stringify(l), chiffres);
 
   const etapes = await pres().locator('.pres-etape').count();
-  const cartes = await page.locator('#main .card').evaluateAll((l) => l.filter((c) => c.querySelector('.chart svg, .funnel-row, .ring, .anneau:not(.vide)')).map((c) => c.querySelector('.card-title').textContent));
+  const cartes = await page.locator('#main .card').evaluateAll((l) => l.filter((c) => c.querySelector('.chart svg, .ring, .anneau:not(.vide), [data-pres-anim]')).map((c) => c.querySelector('.card-title').textContent));
   assert.equal(etapes, cartes.length + 3, 'titre, chiffres clés, graphiques, résumé');
   for (const nom of cartes) {
     await page.keyboard.press('ArrowRight');

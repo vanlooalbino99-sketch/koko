@@ -19,18 +19,14 @@
   var W = 1280, H = 720;
   var SEEN_KEY = 'bs_formations_vus', QUIZ_KEY = 'bs-formation-quiz', PREF_KEY = 'bs-formation-prefs-v2';
   var SERVER = !!window.BS_SERVER;
-  var C = { bg: '#0a1220', surf: '#0f1b2e', surf2: '#16233a', line: 'rgba(148,163,184,.18)', text: '#eaf1fb', text2: '#a9bfdd', text3: '#7d93b5',
-    acc: '#3b82f6', acc2: '#60a5fa', cyan: '#22d3ee', green: '#34d399', amber: '#fbbf24', rose: '#fb7185', violet: '#a78bfa', orange: '#fb923c' };
+  var C = { bg: '#081527', surf: '#0E1F38', surf2: '#132745', line: 'rgba(148,163,184,.18)', text: '#eaf1fb', text2: '#a9bfdd', text3: '#7d93b5',
+    acc: '#1465F0', acc2: '#5B9DFF', cyan: '#04CFFD', green: '#34d399', amber: '#fbbf24', rose: '#fb7185', violet: '#7E9BF2', orange: '#fb923c' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ic(name, size, color) {
-    var pl = window.bsIcones && window.bsIcones.plein && window.bsIcones.plein(name);
-    var lib = pl || EXTRA[name] || (window.bsIcones && window.bsIcones.svg ? window.bsIcones.svg(name) : '');
-    return '<svg width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" stroke="' + (color || 'currentColor') +
-      '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (lib || '<circle cx="12" cy="12" r="8"/>') + '</svg>';
+    var svg = window.bsCoquille.svg(name, size || 18);
+    return color ? svg.replace('<svg ', '<svg style="color:' + color + '" ') : svg;
   }
-  var EXTRA = { 'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>', zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>' };
-  var MUSIC_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
   function fmtTime(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function euro(v) { return Math.round(v).toLocaleString('fr-FR') + ' €'; }
   var EASE = 'cubic-bezier(.16,1,.3,1)', EASE_IO = 'cubic-bezier(.65,0,.35,1)', SPRING = 'cubic-bezier(.34,1.56,.64,1)';
@@ -201,7 +197,7 @@
           S.a(w, [{ opacity: 0 }, { opacity: 1 }], 900 + dl[i], 260, 'linear');
           S.spring(w, [{ transform: 'translateY(46px) rotate(5deg) scale(.9)' }, { transform: 'none' }], 900 + dl[i], { duree: .55, rebond: .4 });
         });
-        var line = S.el('', 'left:540px;top:446px;width:200px;height:3px', 'bsf-line');
+        var line = S.el('', 'left:540px;top:446px;width:200px;height:3px', 'bsf-trait');
         S.growX(line, 1500, 900);
         var chips = S.el((items || []).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join(''), 'left:0;top:478px;width:1280px', 'bsf-chips');
         var dc = cascade(chips.children.length, 140, 'center');
@@ -211,7 +207,7 @@
   }
   // Exemple concret animé : un membre de l'équipe, une petite histoire en étapes, et le résultat.
   // o : { titre, qui: [initiales, nom, rôle, couleur], intro, etapes: [[heure, icône, texte court, phrase dite]], fin: [icône, texte, phrase dite] }
-  var TEINTES = { bleu: ['#3b82f6', '#22d3ee'], violet: ['#8b5cf6', '#ec4899'], vert: ['#10b981', '#84cc16'], orange: ['#f97316', '#facc15'], rose: ['#f43f5e', '#a855f7'] };
+  var TEINTES = { bleu: ['#0468FF', '#04CFFD'], violet: ['#2A62EA', '#7E9BF2'], vert: ['#0EA894', '#04CFFD'], orange: ['#1981E4', '#7E9BF2'], rose: ['#0468FF', '#7E9BF2'] };
   function exempleScene(o) {
     var et = o.etapes, caps = [o.intro].concat(et.map(function (e) { return e[3]; })).concat(o.fin ? [o.fin[2]] : []);
     return {
@@ -800,7 +796,7 @@
                 S.a(tg.querySelector('i'), [{ transform: 'translateX(0)' }, { transform: 'translateX(20px)' }], at + 900, 300, SPRING);
               } else { tg.style.background = C.acc; tg.querySelector('i').style.transform = 'translateX(20px)'; }
             });
-            ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#f43f5e'].forEach(function (c, i) {
+            ['#0468FF', '#04CFFD', '#0EA894', '#7E9BF2', '#0B1C34'].forEach(function (c, i) {
               var dot = S.el('', 'left:' + (820 + (i % 3) * 64) + 'px;top:' + (150 + Math.floor(i / 3) * 64) + 'px;width:44px;height:44px;background:' + c, 'bsf-swatch');
               S.pop(dot, 1000 + i * 120);
             });
@@ -1248,7 +1244,7 @@
   ];
   // Tous les tutos (onglet « Tutos rapides ») : chaque scène sur la vraie interface, rangée par module.
   var TUTOS = [];
-  MODULES.forEach(function (m, i) { m.scenes.forEach(function (s) { if (s.tuto) TUTOS.push({ f: null, t: s.tuto, s: m.t, mod: i, quiz: [], scenes: [s] }); }); });
+  MODULES.forEach(function (m, i) { m.scenes.forEach(function (s) { if (s.tuto) TUTOS.push({ f: null, t: s.tuto, s: m.t, mod: i, quiz: [], scenes: [s], tutoSeul: true }); }); });
 
   // ================================================================== musique
   // Musique rigolote générée en direct (Web Audio) : marimba, ukulélé, basse qui rebondit, claquements de doigts,
@@ -1506,11 +1502,15 @@
   }
 
   // ================================================================== rubrique « Formations »
-  // Affiche du lecteur avant la lecture : la Terre du CRM et l'icône en verre du module.
-  var AFFICHES = ['rocket', 'crown', 'mic', 'users-round', 'radar', 'calendar-days', 'phone', 'file-text', 'megaphone', 'bot', 'messages-square', 'chart-line', 'settings'];
-  var LECTURE = '<svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2c0-1.2 1.3-1.9 2.3-1.3l10 6.5c.9.6.9 2 0 2.6l-10 6.5c-1 .6-2.3-.1-2.3-1.3z" fill="#fff"/></svg>';
-  function affiche(rang, titre, module) {
-    return '<div class="bsf-affiche" aria-hidden="true"><i style="background-image:url(/verre/v1/i/' + (AFFICHES[module] || 'circle-play') + (AFFICHES[module] ? '-384' : '-192') + '.webp)"></i><span>' + esc(rang) + '</span><b>' + esc(titre) + '</b></div>';
+  // Affiche avant la lecture : la page du CRM dont parle le module, et le bouton pour commencer.
+  var AFFICHES = ['accueil', 'ceo', 'simulations', 'prospects', 'leads', 'calendrier', 'telephone', 'devis', 'campagnes', 'assistants', 'messages', 'rapports', 'equipe'];
+  function affiche(rang, titre, m, module) {
+    var id = m.tutoSeul ? m.scenes[0].ecrans[0] : AFFICHES[module], ok = ecranOk(id) && ECRANS[id].w > 600;
+    return '<div class="bsf-affiche"><div class="bsf-aff-t"><span>' + esc(rang) + '</span><b>' + esc(titre) + '</b><button type="button" class="btn bsf-lire" data-act="play">' + ic('play', 16) + 'Lire</button></div>' +
+      (ok ? '<img class="bsf-aff-e" src="' + ecranUrl(id) + '" alt="">' : '') + '</div>';
+  }
+  function entete(icone, titre, sous) {
+    return '<header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic(icone, 28) + '</span><div><h2 class="card-title">' + titre + '</h2>' + (sous ? '<p class="card-sub">' + sous + '</p>' : '') + '</div></div></header>';
   }
   function monter(root) {
     if (!root || root.getAttribute('data-bsf')) return;
@@ -1529,37 +1529,37 @@
       var m = cur(), done = nbSeen(), T = tutos();
       root.innerHTML =
         '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Formations</h1><p class="page-sub">' + (TUTOS.length ? 'Le CRM de A à Z : motion design et tutos sur la vraie interface' : 'Le CRM expliqué en motion design, module par module') + '</p></div>' +
-        (TUTOS.length ? '<div class="seg bsf-modes" role="tablist"><button type="button" role="tab" class="seg-btn' + (T ? '' : ' active') + '" aria-selected="' + !T + '" data-mode="formation">' + ic('play', 14) + ' Formation complète</button>' +
-          '<button type="button" role="tab" class="seg-btn' + (T ? ' active' : '') + '" aria-selected="' + !!T + '" data-mode="tutos">' + ic('zap', 14) + ' Tutos rapides · ' + TUTOS.length + '</button></div>' : '') +
-        '<div class="bsf-progress"><strong>' + done + ' / ' + MODULES.length + '</strong> modules vus<span class="bsf-pbar"><i style="width:' + Math.round(done / MODULES.length * 100) + '%"></i></span>' +
-        (done === MODULES.length ? '<button type="button" class="btn btn-secondary btn-sm" data-act="cert">' + ic('award', 15) + ' Mon certificat</button>' : '') + '</div></div>' +
+        (TUTOS.length || done === MODULES.length ? '<div class="page-actions">' + (done === MODULES.length ? '<button type="button" class="btn btn-secondary" data-act="cert">' + ic('award', 16) + 'Mon certificat</button>' : '') +
+          (TUTOS.length ? '<div class="segmented" role="tablist"><button type="button" role="tab" class="seg' + (T ? '' : ' active') + '" aria-selected="' + !T + '" data-mode="formation">' + ic('play', 15) + 'Formation complète</button>' +
+          '<button type="button" role="tab" class="seg' + (T ? ' active' : '') + '" aria-selected="' + !!T + '" data-mode="tutos">' + ic('zap', 15) + 'Tutos rapides<span class="seg-count">' + TUTOS.length + '</span></button></div>' : '') + '</div>' : '') + '</div>' +
         '<div class="bsf-layout"><div class="card bsf-player">' +
-        '<div class="bsf-screen" tabindex="0" aria-label="Lecteur de la formation"><div class="bsf-stage"><div class="bsf-bgfx"><i></i><i></i><i></i></div></div>' + affiche(T ? 'Tuto ' + (ui.tidx + 1) + ' sur ' + TUTOS.length : 'Module ' + (ui.idx + 1) + ' sur ' + MODULES.length, m.t, T ? m.mod : ui.idx) + '<div class="bsf-cap" aria-live="polite"></div>' +
-        '<button type="button" class="bsf-bigplay" data-act="play" aria-label="Lecture">' + LECTURE + '</button><div class="bsf-over"></div></div>' +
-        '<div class="bsf-ctrl"><button type="button" class="bsf-cb-btn" data-act="toggle" aria-label="Lecture ou pause">' + ic('play', 18) + '</button>' +
+        '<div class="bsf-screen" tabindex="0" aria-label="Lecteur de la formation"><div class="bsf-stage"><div class="bsf-bgfx"><i></i><i></i><i></i></div></div>' + affiche(T ? 'Tuto ' + (ui.tidx + 1) + ' sur ' + TUTOS.length : 'Module ' + (ui.idx + 1) + ' sur ' + MODULES.length, m.t, m, T ? m.mod : ui.idx) + '<div class="bsf-cap" aria-live="polite"></div>' +
+        '<div class="bsf-over"></div></div>' +
+        '<div class="bsf-ctrl"><button type="button" class="icon-btn" data-act="toggle" aria-label="Lecture ou pause">' + ic('play', 18) + '</button>' +
         '<span class="bsf-time">0:00 / 0:00</span><div class="bsf-scrub" role="slider" aria-label="Avancement" tabindex="0"><div class="bsf-scrub-fill"></div><div class="bsf-scrub-chap"></div><div class="bsf-scrub-knob"></div></div>' +
-        '<button type="button" class="bsf-cb-btn txt" data-act="speed" title="Vitesse">' + prefs.vit + '×</button>' +
-        '<button type="button" class="bsf-cb-btn' + (prefs.st ? ' on' : '') + '" data-act="st" title="Sous-titres (C)">CC</button>' +
-        '<button type="button" class="bsf-cb-btn' + (prefs.voix ? ' on' : '') + '" data-act="voix" title="Voix off (V)">' + ic('mic', 17) + '</button>' +
-        '<button type="button" class="bsf-cb-btn' + (prefs.musique ? ' on' : '') + '" data-act="musique" title="Musique (M)" aria-label="Musique">' + MUSIC_ICON + '</button>' +
-        '<button type="button" class="bsf-cb-btn" data-act="full" title="Plein écran (F)">' + ic('fullscreen', 17) + '</button></div>' +
+        '<button type="button" class="icon-btn" data-act="speed" title="Vitesse">' + prefs.vit + '×</button>' +
+        '<button type="button" class="icon-btn' + (prefs.st ? ' on' : '') + '" data-act="st" aria-pressed="' + !!prefs.st + '" title="Sous-titres (C)">CC</button>' +
+        '<button type="button" class="icon-btn' + (prefs.voix ? ' on' : '') + '" data-act="voix" aria-pressed="' + !!prefs.voix + '" title="Voix off (V)">' + ic('mic', 17) + '</button>' +
+        '<button type="button" class="icon-btn' + (prefs.musique ? ' on' : '') + '" data-act="musique" aria-pressed="' + !!prefs.musique + '" title="Musique (M)" aria-label="Musique">' + ic('music', 17) + '</button>' +
+        '<button type="button" class="icon-btn" data-act="full" title="Plein écran (F)">' + ic('maximize', 17) + '</button></div>' +
         (T ? '<div class="bsf-meta"><div class="min-w-0"><div class="bsf-kick">Tuto ' + (ui.tidx + 1) + ' sur ' + TUTOS.length + ' · ' + esc(m.s) + ' · <span class="bsf-dur"></span></div><h2 class="bsf-title">' + esc(m.t) + '</h2><p class="bsf-sub">Sur la vraie interface du CRM</p></div>' +
-          '<div class="bsf-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="module">' + ic('play', 15) + ' Voir le module complet</button>' +
-          (ui.tidx < TUTOS.length - 1 ? '<button type="button" class="btn btn-primary btn-sm" data-act="next">Tuto suivant ' + ic('arrow-right', 15) + '</button>' : '') + '</div></div></div>' +
-          '<div class="card card-flush bsf-list bsf-tlist"><div class="bsf-tsearch"><input type="search" class="input" placeholder="Chercher un tuto…" aria-label="Chercher un tuto" value="' + esc(ui.q || '') + '"></div>' + TUTOS.map(function (tt, i) {
+          '<div class="bsf-actions"><button type="button" class="btn btn-secondary" data-act="module">Voir le module complet</button>' +
+          (ui.tidx < TUTOS.length - 1 ? '<button type="button" class="btn btn-primary" data-act="next">Tuto suivant' + ic('arrow-right', 16) + '</button>' : '') + '</div></div></div>' +
+          '<section class="card bsf-list bsf-tlist">' + entete('zap', 'Tutos rapides', 'Un geste du CRM par vidéo, sans quiz.') + '<div class="search bsf-tsearch">' + ic('search', 16) + '<input type="search" class="search-input" placeholder="Chercher un tuto…" aria-label="Chercher un tuto" value="' + esc(ui.q || '') + '"></div><div class="bsf-items">' + TUTOS.map(function (tt, i) {
             return (i === 0 || TUTOS[i - 1].mod !== tt.mod ? '<div class="bsf-tgroup" data-g="' + tt.mod + '">' + (tt.mod + 1) + '. ' + esc(MODULES[tt.mod].t) + '</div>' : '') +
-              '<button type="button" class="bsf-item bsf-titem' + (i === ui.tidx ? ' active' : '') + '" data-tuto="' + i + '" data-g="' + tt.mod + '"><span class="bsf-inum">' + ic(i === ui.tidx ? 'play' : 'zap', 14) + '</span>' +
-              '<span class="bsf-itxt"><span class="bsf-it">' + esc(tt.t) + (tt.scenes[0].nouveau ? ' <em class="bsf-new">Nouveau</em>' : '') + '</span><span class="bsf-is">' + esc(tt.scenes[0].captions[0]) + '</span></span></button>';
-          }).join('') + '</div></div>' :
+              '<button type="button" class="bsf-item bsf-titem' + (i === ui.tidx ? ' active' : '') + '" data-tuto="' + i + '" data-g="' + tt.mod + '"' + (i === ui.tidx ? ' aria-current="true"' : '') + '>' + ic('play', 18) +
+              '<span class="bsf-itxt"><span class="bsf-it"><span>' + esc(tt.t) + '</span>' + (tt.scenes[0].nouveau ? '<em class="badge tone-emerald">Nouveau</em>' : '') + '</span><span class="bsf-is">' + esc(tt.scenes[0].captions[0]) + '</span></span></button>';
+          }).join('') + '</div></section></div>' :
         '<div class="bsf-meta"><div class="min-w-0"><div class="bsf-kick">Module ' + (ui.idx + 1) + ' sur ' + MODULES.length + ' · <span class="bsf-dur"></span></div><h2 class="bsf-title">' + esc(m.t) + '</h2><p class="bsf-sub">' + esc(m.s) + '</p></div>' +
-        '<div class="bsf-actions">' + (seen.indexOf(m.f) < 0 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="seen">' + ic('check', 15) + ' Marquer comme vu</button>' : '') +
-        '<button type="button" class="btn btn-secondary btn-sm" data-act="quiz">' + ic('sparkles', 15) + ' Quiz' + (quiz[m.f] != null ? ' · ' + quiz[m.f] + '/3' : '') + '</button>' +
-        (ui.idx < MODULES.length - 1 ? '<button type="button" class="btn btn-primary btn-sm" data-act="next">Module suivant ' + ic('arrow-right', 15) + '</button>' : '') + '</div></div></div>' +
-        '<div class="card card-flush bsf-list">' + MODULES.map(function (mm, i) {
+        '<div class="bsf-actions">' + (seen.indexOf(m.f) < 0 ? '<button type="button" class="btn btn-ghost" data-act="seen">' + ic('check', 16) + 'Marquer comme vu</button>' : '') +
+        '<button type="button" class="btn btn-secondary" data-act="quiz"><span>Quiz</span>' + (quiz[m.f] != null ? '<span>' + quiz[m.f] + '/3</span>' : '') + '</button>' +
+        (ui.idx < MODULES.length - 1 ? '<button type="button" class="btn btn-primary" data-act="next">Module suivant' + ic('arrow-right', 16) + '</button>' : '') + '</div></div></div>' +
+        '<section class="card bsf-list">' + entete('graduation-cap', 'Modules', '<span class="bsf-fait"><b>' + done + ' / ' + MODULES.length + '</b> <span>modules vus</span></span>') +
+        '<div class="meter meter-accent"><span style="width:' + Math.round(done / MODULES.length * 100) + '%"></span></div><div class="bsf-items">' + MODULES.map(function (mm, i) {
           var v = seen.indexOf(mm.f) >= 0;
-          return '<button type="button" class="bsf-item' + (i === ui.idx ? ' active' : '') + (v ? ' done' : '') + '" data-mod="' + i + '"><span class="bsf-inum">' + (v ? ic('check', 15) : i + 1) + '</span>' +
-            '<span class="bsf-itxt"><span class="bsf-it">' + esc(mm.t) + '</span><span class="bsf-is">' + esc(mm.s) + (quiz[mm.f] != null ? ' · quiz ' + quiz[mm.f] + '/3' : '') + '</span></span>' + (i === ui.idx ? ic('play', 15) : '') + '</button>';
-        }).join('') + '</div></div>') + teamHtml() + voixHtml();
+          return '<button type="button" class="bsf-item' + (i === ui.idx ? ' active' : '') + (v ? ' done' : '') + '" data-mod="' + i + '"' + (i === ui.idx ? ' aria-current="true"' : '') + '><span class="bsf-inum">' + (v ? ic('check', 15) : i + 1) + '</span>' +
+            '<span class="bsf-itxt"><span class="bsf-it">' + esc(mm.t) + '</span><span class="bsf-is">' + esc(mm.s) + (quiz[mm.f] != null ? ' · quiz ' + quiz[mm.f] + '/3' : '') + '</span></span></button>';
+        }).join('') + '</div></section></div>') + teamHtml() + voixHtml();
       if (T) filtrer();
       precharger(m);
       var screen = root.querySelector('.bsf-screen');
@@ -1575,7 +1575,7 @@
           Array.prototype.forEach.call(root.querySelectorAll('.bsf-scrub-chap i'), function (c, k) { c.classList.toggle('on', k <= sc); });
         },
         onState: function (on) {
-          var b = root.querySelector('[data-act="toggle"]'); if (b) b.innerHTML = on ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : ic('play', 18);
+          var b = root.querySelector('[data-act="toggle"]'); if (b) b.innerHTML = ic(on ? 'pause' : 'play', 18);
           root.querySelector('.bsf-screen').classList.toggle('playing', on);
         },
         onEnd: function () { if (T) return; markSeen(m.f); openQuiz(true); },
@@ -1621,20 +1621,20 @@
       var body;
       if (!e.cle) {
         body = '<p class="bsf-vx-p">Collez votre clé ElevenLabs (elevenlabs.io › Developers › API Keys) : chaque phrase de la formation est lue une fois par une voix réaliste, puis gardée par le serveur pour toute l’équipe.</p>' +
-          '<div class="bsf-vx-row"><input type="password" class="input" data-vx="cle" placeholder="Clé ElevenLabs" autocomplete="off" aria-label="Clé ElevenLabs"><button type="button" class="btn btn-primary btn-sm" data-act="vx-cle">Brancher</button></div>';
+          '<div class="bsf-vx-row"><input type="password" class="input" data-vx="cle" placeholder="Clé ElevenLabs" autocomplete="off" aria-label="Clé ElevenLabs"><button type="button" class="btn btn-primary" data-act="vx-cle">Brancher</button></div>';
       } else {
         var cr = e.credits, opts = (vx.liste || []).map(function (v) {
           return '<option value="' + esc(v.id) + '"' + (e.voix && e.voix.voix === v.id ? ' selected' : '') + '>' + esc(v.nom) + (v.langue || v.accent ? ' · ' + esc(v.langue || v.accent) : '') + (v.genre ? ' · ' + esc(v.genre) : '') + '</option>';
         }).join('');
         body = '<div class="bsf-vx-row"><label class="bsf-vx-l">Voix</label><select class="input" data-vx="voix" aria-label="Voix de la formation">' + (opts || '<option>' + esc(e.voix && e.voix.nom || 'Chargement…') + '</option>') + '</select>' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-act="vx-ecouter">' + ic('play', 14) + ' Écouter</button></div>' +
-          '<div class="bsf-vx-prog"><span><b>' + n + ' / ' + tot + '</b> phrases lues par ElevenLabs' + (tr.reste ? ' · ' + tr.reste + ' en cours…' : '') + '</span><span class="bsf-pbar"><i style="width:' + Math.round(n / Math.max(1, tot) * 100) + '%"></i></span></div>' +
+          '<button type="button" class="btn btn-secondary" data-act="vx-ecouter">' + ic('play', 15) + 'Écouter</button></div>' +
+          '<div class="bsf-vx-prog"><span><b>' + n + ' / ' + tot + '</b> phrases lues par ElevenLabs' + (tr.reste ? ' · ' + tr.reste + ' en cours…' : '') + '</span><div class="meter meter-accent"><span style="width:' + Math.round(n / Math.max(1, tot) * 100) + '%"></span></div></div>' +
           (cr ? '<p class="bsf-vx-p">Crédits du mois : ' + Number(cr.utilises).toLocaleString('fr-FR') + ' / ' + Number(cr.limite).toLocaleString('fr-FR') + ' (plan ' + esc(cr.plan || '?') + ')' + (cr.renouvellement ? ', renouvelés le ' + new Date(cr.renouvellement * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '') + '. Modèle ' + esc(e.modele) + '.</p>' : e.creditsErreur ? '<p class="bsf-vx-p err">' + esc(e.creditsErreur) + '</p>' : '') +
           (tr.erreur ? '<p class="bsf-vx-p err">' + esc(tr.erreur) + '</p>' : '') +
-          '<div class="bsf-vx-row">' + (n < tot && !tr.reste ? '<button type="button" class="btn btn-primary btn-sm" data-act="vx-generer">' + ic('mic', 14) + (tr.erreur ? ' Reprendre' : ' Générer les voix manquantes') + '</button>' : '') +
-          (e.source === 'crm' ? '<button type="button" class="btn btn-ghost btn-sm" data-act="vx-retirer">Retirer la clé</button>' : '') + '</div>';
+          '<div class="bsf-vx-row">' + (n < tot && !tr.reste ? '<button type="button" class="btn btn-primary" data-act="vx-generer">' + ic('mic', 16) + (tr.erreur ? 'Reprendre' : 'Générer les voix manquantes') + '</button>' : '') +
+          (e.source === 'crm' ? '<button type="button" class="btn btn-ghost" data-act="vx-retirer">Retirer la clé</button>' : '') + '</div>';
       }
-      return '<section class="card bsf-vx-card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic('mic', 16) + '</span><div><h3 class="card-title">Voix off ElevenLabs</h3><p class="card-sub">Une voix réaliste pour toute la formation (visible par les administrateurs).</p></div></div></header>' +
+      return '<section class="card bsf-vx-card">' + entete('mic', 'Voix off ElevenLabs', 'Une voix réaliste pour toute la formation (visible par les administrateurs).') +
         body + (vx.msg ? '<p class="bsf-vx-p">' + (/…$/.test(vx.msg) ? BlackStartLoader.mini(vx.msg) : esc(vx.msg)) + '</p>' : '') + '</section>';
     }
     function majVoix() {
@@ -1669,13 +1669,13 @@
     }
     function teamHtml() {
       if (!SERVER || !team) return '';
-      return '<section class="card bsf-team-card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic('users', 16) + '</span><div><h3 class="card-title">Suivi de l’équipe</h3><p class="card-sub">Modules vus et score aux quiz, par membre (visible par les administrateurs).</p></div></div></header>' +
-        '<div class="table-wrap"><table class="table"><thead><tr><th>Membre</th>' + MODULES.map(function (m, i) { return '<th title="' + esc(m.t) + '" style="text-align:center">' + (i + 1) + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
+      return '<section class="card bsf-team-card">' + entete('users-round', 'Suivi de l’équipe', 'Modules vus et score aux quiz, par membre (visible par les administrateurs).') +
+        '<div class="table-wrap"><table class="table"><thead><tr><th>Membre</th>' + MODULES.map(function (m, i) { return '<th class="bsf-tc" title="' + esc(m.t) + '">' + (i + 1) + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
         team.map(function (u) {
           var n = 0;
           return '<tr><td><b>' + esc(u.name) + '</b></td>' + MODULES.map(function (m) {
             var x = (u.modules || {})[m.f]; if (x && x.vu) n++;
-            return '<td style="text-align:center">' + (x && x.vu ? '<span class="bsf-tv">' + ic('check', 13) + (x.quiz != null ? '<em>' + x.quiz + '/3</em>' : '') + '</span>' : '<span class="bsf-tn">·</span>') + '</td>';
+            return '<td class="bsf-tc">' + (x && x.vu ? '<span class="bsf-tv">' + ic('check', 13) + (x.quiz != null ? '<em>' + x.quiz + '/3</em>' : '') + '</span>' : '<span class="bsf-tn">·</span>') + '</td>';
           }).join('') + '<td><b>' + n + ' / ' + MODULES.length + '</b></td></tr>';
         }).join('') + '</tbody></table></div></section>';
     }
@@ -1690,17 +1690,17 @@
         var perfect = q.score === m.quiz.length;
         over.innerHTML = '<div class="bsf-quiz end"><div class="bsf-score' + (perfect ? ' ok' : '') + '">' + q.score + '<small>/' + m.quiz.length + '</small></div><h3>' + (perfect ? 'Parfait !' : q.score >= 2 ? 'Bien joué !' : 'À revoir un peu') + '</h3>' +
           '<p>' + (perfect ? 'Vous maîtrisez ce module.' : 'Revoyez les passages utiles : la barre de progression permet de sauter à chaque chapitre.') + '</p><div class="bsf-qa">' +
-          '<button type="button" class="btn btn-ghost btn-md" data-act="replay">' + ic('play', 15) + ' Revoir le module</button>' +
-          (ui.idx < MODULES.length - 1 ? '<button type="button" class="btn btn-primary btn-md" data-act="next">Module suivant ' + ic('arrow-right', 15) + '</button>' : nbSeen() === MODULES.length ? '<button type="button" class="btn btn-primary btn-md" data-act="cert">' + ic('award', 15) + ' Mon certificat</button>' : '<button type="button" class="btn btn-primary btn-md" data-act="close">Fermer</button>') + '</div></div>';
+          '<button type="button" class="btn btn-secondary" data-act="replay">Revoir le module</button>' +
+          (ui.idx < MODULES.length - 1 ? '<button type="button" class="btn btn-primary" data-act="next">Module suivant' + ic('arrow-right', 16) + '</button>' : nbSeen() === MODULES.length ? '<button type="button" class="btn btn-primary" data-act="cert">' + ic('award', 16) + 'Mon certificat</button>' : '<button type="button" class="btn btn-primary" data-act="close">Fermer</button>') + '</div></div>';
         burst(over, perfect);
         return;
       }
       var Q = m.quiz[q.i];
-      over.innerHTML = '<div class="bsf-quiz"><div class="bsf-qh"><span>Quiz · question ' + (q.i + 1) + ' sur ' + m.quiz.length + '</span><button type="button" data-act="close" aria-label="Fermer">×</button></div><h3>' + esc(Q[0]) + '</h3>' +
+      over.innerHTML = '<div class="bsf-quiz"><div class="bsf-qh"><span>Quiz · question ' + (q.i + 1) + ' sur ' + m.quiz.length + '</span><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">' + ic('x', 18) + '</button></div><h3>' + esc(Q[0]) + '</h3>' +
         '<div class="bsf-opts">' + Q[1].map(function (o, k) {
           var cls = q.picked == null ? '' : k === Q[2] ? ' good' : k === q.picked ? ' bad' : ' dim';
           return '<button type="button" class="bsf-opt' + cls + '" data-opt="' + k + '"' + (q.picked != null ? ' disabled' : '') + '><span>' + 'ABC'[k] + '</span>' + esc(o) + '</button>';
-        }).join('') + '</div>' + (q.picked != null ? '<div class="bsf-qa"><button type="button" class="btn btn-primary btn-md" data-act="qnext">' + (q.i + 1 < m.quiz.length ? 'Question suivante' : 'Voir mon score') + '</button></div>' : '') + '</div>';
+        }).join('') + '</div>' + (q.picked != null ? '<div class="bsf-qa"><button type="button" class="btn btn-primary" data-act="qnext">' + (q.i + 1 < m.quiz.length ? 'Question suivante' : 'Voir mon score') + '</button></div>' : '') + '</div>';
     }
     function burst(over, big) {
       for (var i = 0; i < (big ? 40 : 14); i++) {
@@ -1720,7 +1720,7 @@
       var avg = MODULES.reduce(function (s, m) { return s + (quiz[m.f] || 0); }, 0);
       over.innerHTML = '<div class="bsf-cert"><div class="bsf-cert-in"><span class="bsf-cert-k">Certificat de formation</span><h3>Blackstart CRM</h3><p>décerné à</p><div class="bsf-cert-n">' + esc(name || 'vous') + '</div>' +
         '<p>pour avoir suivi les ' + MODULES.length + ' modules de formation · quiz : ' + avg + ' / ' + (MODULES.length * 3) + '</p><em>' + new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + '</em></div>' +
-        '<div class="bsf-qa"><button type="button" class="btn btn-ghost btn-md" data-act="close">Fermer</button><button type="button" class="btn btn-primary btn-md" data-act="print">' + ic('printer', 15) + ' Imprimer</button></div></div>';
+        '<div class="bsf-qa"><button type="button" class="btn btn-secondary" data-act="close">Fermer</button><button type="button" class="btn btn-primary" data-act="print">' + ic('printer', 16) + 'Imprimer</button></div></div>';
       burst(over, true);
     }
     function closeOver() { ui.quiz = null; ui.cert = false; var o = root.querySelector('.bsf-over'); if (o) { o.classList.remove('on'); o.innerHTML = ''; } }
@@ -1736,12 +1736,12 @@
       var act = t.getAttribute('data-act');
       if (act === 'play' || act === 'toggle') { player.toggle(); root.querySelector('.bsf-screen').focus(); }
       else if (act === 'speed') { var sp = [1, 1.25, 1.5, .75]; prefs.vit = sp[(sp.indexOf(prefs.vit) + 1) % sp.length]; writeJson(PREF_KEY, prefs); t.textContent = prefs.vit + '×'; }
-      else if (act === 'st') { prefs.st = !prefs.st; writeJson(PREF_KEY, prefs); t.classList.toggle('on', prefs.st); player.refreshCaption(); }
+      else if (act === 'st') { prefs.st = !prefs.st; writeJson(PREF_KEY, prefs); t.classList.toggle('on', prefs.st); t.setAttribute('aria-pressed', prefs.st); player.refreshCaption(); }
       else if (act === 'voix') {
-        prefs.voix = !prefs.voix; writeJson(PREF_KEY, prefs); t.classList.toggle('on', prefs.voix);
+        prefs.voix = !prefs.voix; writeJson(PREF_KEY, prefs); t.classList.toggle('on', prefs.voix); t.setAttribute('aria-pressed', prefs.voix);
         if (!prefs.voix) player.stopVoice(); else player.refreshCaption();
       }
-      else if (act === 'musique') { prefs.musique = !prefs.musique; writeJson(PREF_KEY, prefs); t.classList.toggle('on', prefs.musique); player.musique(prefs.musique); }
+      else if (act === 'musique') { prefs.musique = !prefs.musique; writeJson(PREF_KEY, prefs); t.classList.toggle('on', prefs.musique); t.setAttribute('aria-pressed', prefs.musique); player.musique(prefs.musique); }
       else if (act === 'full') { var sc = root.querySelector('.bsf-player'); if (document.fullscreenElement) document.exitFullscreen(); else if (sc.requestFullscreen) sc.requestFullscreen().catch(function () {}); }
       else if (act === 'seen') { markSeen(MODULES[ui.idx].f); render(); }
       else if (act === 'next' && tutos()) { ui.tidx = Math.min(TUTOS.length - 1, ui.tidx + 1); render(); player.play(); }
@@ -1815,145 +1815,33 @@
   }
 
   // ================================================================== styles
-  var CERT_CSS = 'body{margin:0;display:grid;place-items:center;min-height:100vh;font-family:Inter,system-ui,sans-serif;background:#fff}.bsf-cert-in{width:760px;padding:56px;border:3px double #1d4ed8;border-radius:18px;text-align:center;color:#0b1220}.bsf-cert-k{letter-spacing:.3em;text-transform:uppercase;font-size:12px;color:#1d4ed8;font-weight:800}.bsf-cert-in h3{font-size:40px;margin:14px 0}.bsf-cert-n{font-size:34px;font-weight:800;margin:10px 0 16px;color:#1d4ed8}.bsf-cert-in p{color:#334155}.bsf-cert-in em{display:block;margin-top:24px;color:#64748b}';
+  var CERT_CSS = 'body{margin:0;display:grid;place-items:center;min-height:100vh;font-family:Inter,system-ui,sans-serif;background:#fff}.bsf-cert-in{width:760px;padding:56px;border:3px double #0B1C34;border-radius:18px;text-align:center;color:#0B1C34}.bsf-cert-k{letter-spacing:.3em;text-transform:uppercase;font-size:12px;color:#0A56D6;font-weight:800}.bsf-cert-in h3{font-size:40px;margin:14px 0}.bsf-cert-n{font-size:34px;font-weight:800;margin:10px 0 16px;color:#0468FF}.bsf-cert-in p{color:#334155}.bsf-cert-in em{display:block;margin-top:24px;color:#64748b}';
   var CSS = [
-    '.bsf-progress{display:flex;align-items:center;gap:10px;font-size:.9em;color:var(--text-2);flex-wrap:wrap}',
-    '.bsf-pbar{display:inline-block;width:110px;height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden}',
-    '.bsf-pbar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .6s}',
-    '.bsf-layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);margin-top:4px}',
-    '@media (min-width:1150px){.bsf-layout{grid-template-columns:minmax(0,1fr) 330px}.bsf-player{align-self:start}.bsf-list{height:0;min-height:100%;overflow-y:auto;scrollbar-width:thin}}',
-    '.bsf-player{padding:0;overflow:hidden}',
-    '.bsf-player:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#05080f;border-radius:0}',
-    '.bsf-player:fullscreen .bsf-meta{display:none}',
-    '.bsf-screen{position:relative;aspect-ratio:16/9;overflow:hidden;background:#060b16;outline:none;cursor:pointer;user-select:none}',
-    '.bsf-player:fullscreen .bsf-screen{max-height:calc(100vh - 60px);width:min(100vw,calc((100vh - 60px)*16/9));margin:0 auto}',
-    '.bsf-stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:' + C.text + ';background:radial-gradient(120% 100% at 50% 0%,#12213b,#0a1220 55%,#060b16)}',
-    '.bsf-bgfx{position:absolute;inset:0;--bsf-t:0}',
-    '.bsf-bgfx i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.35}',
-    '.bsf-bgfx i:nth-child(1){width:520px;height:520px;left:-120px;top:-160px;background:#1d4ed8;transform:translate(calc(sin(var(--bsf-t)*.3rad)*60px),calc(cos(var(--bsf-t)*.25rad)*40px))}',
-    '.bsf-bgfx i:nth-child(2){width:460px;height:460px;right:-120px;bottom:-140px;background:#7c3aed;opacity:.22;transform:translate(calc(cos(var(--bsf-t)*.22rad)*50px),calc(sin(var(--bsf-t)*.3rad)*40px))}',
-    '.bsf-bgfx i:nth-child(3){width:300px;height:300px;left:55%;top:40%;background:#0891b2;opacity:.16;transform:translate(calc(sin(var(--bsf-t)*.4rad)*80px),0)}',
-    '.bsf-layer{position:absolute;inset:0}',
-    '.bsf-el{position:absolute;box-sizing:border-box}',
-    // sous-titres
-    '.bsf-cap{position:absolute;left:50%;bottom:4.5%;transform:translate(-50%,8px);max-width:82%;padding:.55em 1.1em;border-radius:12px;background:rgb(3 7 15/.78);color:#fff;font-size:clamp(12px,1.7vw,19px);font-weight:600;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
-    '.bsf-cap.on{opacity:1;transform:translate(-50%,0)}',
-    // Affiche : même Terre que l'accueil du CRM, l'icône du module en grand, le titre en bas.
-    '.bsf-affiche{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:.35em;padding:clamp(16px,4.4%,38px);color:#fff;font-size:clamp(13px,1.5vw,17px);background:linear-gradient(0deg,rgb(3 6 20/.86) 0,rgb(3 6 20/0) 52%),url(/verre/v1/terre-nuit.webp) 72% 0/cover no-repeat #050a1c;transition:opacity .3s;pointer-events:none}',
-    '.bsf-affiche i{position:absolute;right:5%;top:8%;width:27%;aspect-ratio:1;background:center/contain no-repeat}',
-    '.bsf-affiche span{font-weight:600;color:#c9d6ff}.bsf-affiche b{max-width:72%;font-family:var(--display);font-size:2.05em;font-weight:700;letter-spacing:-.04em;line-height:1.08;text-wrap:balance}',
-    '.bsf-bigplay{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:0;display:grid;place-items:center;background:#fff;cursor:pointer;transition:opacity .3s,transform .3s;color:#0B1C34}',
-    '.bsf-bigplay:hover{background:#E8F0FF}.bsf-bigplay svg{display:block;margin-left:5px}',
-    '.bsf-screen.playing :is(.bsf-bigplay,.bsf-affiche),.bsf-screen.started :is(.bsf-bigplay,.bsf-affiche){opacity:0;pointer-events:none}.bsf-screen.playing .bsf-bigplay,.bsf-screen.started .bsf-bigplay{transform:scale(.8)}',
-    '@media (max-width:640px){.bsf-bigplay{width:64px;height:64px;margin:-54px 0 0 -32px}.bsf-bigplay svg{width:26px;height:26px}}',
-    // contrôles
-    '.bsf-ctrl{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:rgb(var(--text-rgb)/.02)}',
-    '.bsf-player:fullscreen .bsf-ctrl{background:#0b1220;border:0}',
-    '.bsf-cb-btn{min-width:34px;height:34px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700;padding:0 6px}',
-    '.bsf-cb-btn:hover{background:rgb(var(--text-rgb)/.08)}',
-    '.bsf-cb-btn.on{color:rgb(var(--accent-rgb));background:rgb(var(--accent-rgb)/.14)}',
-    '.bsf-time{font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums;min-width:86px}',
-    '.bsf-scrub{position:relative;flex:1;height:22px;cursor:pointer;touch-action:none}',
-    '.bsf-scrub::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:99px;background:rgb(var(--text-rgb)/.14)}',
-    '.bsf-scrub-fill{position:absolute;left:0;top:9px;height:4px;border-radius:99px;background:var(--accent)}',
-    '.bsf-scrub-chap i{position:absolute;top:6px;width:2px;height:10px;margin-left:-1px;border-radius:2px;background:rgb(var(--text-rgb)/.35)}',
-    '.bsf-scrub-chap i.on{background:#fff}',
-    '.bsf-scrub-knob{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgb(var(--accent-rgb)/.35)}',
-    // Sur téléphone, la barre d'avancement prend toute la largeur, au-dessus des boutons.
-    '@media (max-width:640px){.bsf-ctrl{flex-wrap:wrap;gap:2px 4px;padding:8px 12px 10px}.bsf-ctrl .bsf-scrub{order:-1;flex:1 0 100%;margin:0 4px}.bsf-ctrl .bsf-time{flex:1}}',
-    '.bsf-meta{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;padding:16px 18px 18px}',
-    '.bsf-kick{font-size:.78em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text,var(--text-2))}',
-    '.bsf-title{margin:4px 0;font-size:1.25em}',
-    '.bsf-sub{margin:0;color:var(--text-2);font-size:.92em}',
-    '.bsf-actions{display:flex;gap:8px;flex-wrap:wrap}',
-    '.bsf-list{display:flex;flex-direction:column;padding:6px}',
-    '.bsf-modes{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface-3);border:0}',
-    '.bsf-modes button{display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--text-2);font:inherit;font-size:.88em;font-weight:600;cursor:pointer;white-space:nowrap;height:30px}',
-    '.bsf-modes button.active{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border-2)}',
-    '.bsf-tsearch{padding:6px 6px 8px;position:sticky;top:0;z-index:1;background:inherit}.bsf-tsearch input{width:100%}',
-    '.bsf-tgroup{padding:12px 10px 4px;font-size:.72em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}',
-    '.bsf-titem .bsf-is{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}',
-    '.bsf-titem[hidden],.bsf-tgroup[hidden]{display:none}',
-    '.bsf-new{font-style:normal;font-size:.72em;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(16,185,129,.16);color:#10b981;margin-left:4px;vertical-align:1px}',
-    '.bsf-tlist{max-height:560px;overflow:auto}@media (min-width:1150px){.bsf-tlist{max-height:calc(100vh - 150px);position:sticky;top:12px}}',
-    '.bsf-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:12px;text-align:left;color:var(--text);background:none;border:0;cursor:pointer;font:inherit;transition:background .2s}',
-    '.bsf-item:hover{background:var(--surface-2)}',
-    '.bsf-item.active{background:var(--accent-soft)}',
-    '.bsf-inum{flex-shrink:0;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:.85em;background:var(--surface-3);color:var(--text-2)}',
-    '.bsf-item.active .bsf-inum{background:var(--accent);color:#fff}',
-    '.bsf-item.done .bsf-inum{background:rgba(16,185,129,.18);color:#10b981}',
-    '.bsf-itxt{display:flex;flex-direction:column;flex:1;min-width:0}',
-    '.bsf-it{font-weight:650;font-size:.92em;line-height:1.3}',
-    '.bsf-is{font-size:.78em;color:var(--text-3)}',
-    '.bsf-team-card{margin-top:16px}',
-    '.bsf-vx-card{margin-top:16px;display:flex;flex-direction:column;gap:10px}',
-    '.bsf-vx-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 18px}',
-    '.bsf-vx-row .input{flex:1 1 220px;max-width:420px}',
-    '.bsf-vx-l{font-size:13px;color:var(--text-2);min-width:42px}',
-    '.bsf-vx-p{margin:0;padding:0 18px;font-size:13px;color:var(--text-2)}',
-    '.bsf-vx-p.err{color:#f87171}',
-    '.bsf-vx-prog{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:0 18px;font-size:13px}',
-    '.bsf-vx-card>:last-child{margin-bottom:16px}',
-    '.bsf-tv{display:inline-flex;align-items:center;gap:3px;color:#10b981}',
-    '.bsf-tv em{font-style:normal;font-size:11px;color:var(--text-3)}',
-    '.bsf-tn{color:var(--text-3)}',
-    // quiz, certificat
-    '.bsf-over{position:absolute;inset:0;display:none;place-items:center;background:rgb(4 8 18/.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden;cursor:default}',
-    '.bsf-over.on{display:grid;animation:bsfIn .35s ease}',
-    '@keyframes bsfIn{from{opacity:0}}',
-    '.bsf-quiz,.bsf-cert{width:min(560px,88%);padding:22px 24px;border-radius:18px;background:rgb(15 27 46/.96);border:1px solid rgb(148 163 184/.2);color:#eaf1fb;box-shadow:0 30px 70px -20px #000;animation:bsfPop .45s cubic-bezier(.34,1.56,.64,1)}',
-    '@keyframes bsfPop{from{transform:scale(.9);opacity:0}}',
-    '.bsf-qh{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#93c5fd}',
-    '.bsf-qh button{border:0;background:none;color:#a9bfdd;font-size:22px;cursor:pointer;line-height:1}',
-    '.bsf-quiz h3{font-size:clamp(15px,2vw,20px);margin:10px 0 14px;line-height:1.35}',
-    '.bsf-opts{display:grid;gap:8px}',
-    '.bsf-opt{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid rgb(148 163 184/.22);background:rgb(255 255 255/.04);color:#eaf1fb;font:inherit;font-size:14px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}',
-    '.bsf-opt:hover:not(:disabled){background:rgb(59 130 246/.16);border-color:rgb(59 130 246/.6);transform:translateX(3px)}',
-    '.bsf-opt span{width:24px;height:24px;flex:none;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;background:rgb(255 255 255/.08)}',
-    '.bsf-opt.good{background:rgb(16 185 129/.2);border-color:#10b981}',
-    '.bsf-opt.good span{background:#10b981}',
-    '.bsf-opt.bad{background:rgb(244 63 94/.18);border-color:#f43f5e;animation:bsfShake .4s}',
-    '.bsf-opt.dim{opacity:.5}',
-    '@keyframes bsfShake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}',
-    '.bsf-qa{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}',
-    '.bsf-quiz.end{text-align:center}',
-    '.bsf-quiz.end .bsf-qa{justify-content:center}',
-    '.bsf-score{width:96px;height:96px;margin:4px auto 8px;border-radius:50%;display:grid;place-items:center;font-size:40px;font-weight:800;border:4px solid #f59e0b;color:#fbbf24}',
-    '.bsf-score.ok{border-color:#10b981;color:#34d399}',
-    '.bsf-score small{font-size:16px;margin-left:2px}',
-    '.bsf-quiz.end p{color:#a9bfdd;margin:4px 0 0}',
-    '.bsf-conf{position:absolute;width:9px;height:14px;border-radius:2px;pointer-events:none}',
-    '.bsf-cert-in{padding:22px;border:2px solid rgb(96 165 250/.5);border-radius:14px;text-align:center;background:radial-gradient(100% 80% at 50% 0,rgb(59 130 246/.18),transparent)}',
-    '.bsf-cert-k{font-size:11px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;color:#93c5fd}',
-    '.bsf-cert-in h3{font-size:clamp(20px,3vw,30px);margin:8px 0 4px}',
-    '.bsf-cert-in p{color:#a9bfdd;margin:6px 0;font-size:13.5px}',
-    '.bsf-cert-n{font-size:clamp(20px,3vw,30px);font-weight:800;background:linear-gradient(90deg,#60a5fa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}',
-    '.bsf-cert-in em{display:block;margin-top:10px;color:#7d93b5;font-size:12.5px}',
     // ----- éléments des scènes (dimensions en pixels de la scène 1280 × 720)
     '.bsf-stage svg{display:block}',
-    '.bsf-orb{border-radius:50%;background:radial-gradient(circle,rgb(59 130 246/.35),transparent 65%)}',
-    '.bsf-num{font:900 170px/1 Inter,system-ui,sans-serif;fill:#3b82f6;stroke:#93c5fd;stroke-width:2;stroke-dasharray:700;paint-order:stroke}',
+    '.bsf-orb{border-radius:50%;background:radial-gradient(circle,rgb(4 104 255/.32),transparent 65%)}',
+    '.bsf-num{font:900 170px/1 Inter,system-ui,sans-serif;fill:#0468FF;stroke:#5B9DFF;stroke-width:2;stroke-dasharray:700;paint-order:stroke}',
     '.bsf-kicker{text-align:center;font-size:15px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:#93c5fd}',
     '.bsf-bigtitle{text-align:center;font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1.1}',
     '.bsf-bigtitle span{display:inline-block}',
-    '.bsf-line{border-radius:3px;background:linear-gradient(90deg,#3b82f6,#22d3ee)}',
+    '.bsf-trait{border-radius:3px;background:#04CFFD}',
     '.bsf-chips{display:flex;justify-content:center;gap:12px}',
     '.bsf-ex-kick{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:rgb(250 204 21/.12);border:1px solid rgb(250 204 21/.35);color:#fde68a;font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}',
     '.bsf-ex-h{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1}',
-    '.bsf-ex-qui{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:26px;background:linear-gradient(160deg,rgb(255 255 255/.09),rgb(255 255 255/.02));border:1px solid rgb(148 163 184/.22);box-shadow:0 30px 60px -30px rgb(0 0 0/.7)}',
+    '.bsf-ex-qui{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:26px;background:#132745;border:1px solid rgb(148 163 184/.22)}',
     '.bsf-ex-qui b{font-size:24px;margin-top:10px}',
     '.bsf-ex-qui span{font-size:15px;color:' + C.text2 + '}',
-    '.bsf-ex-av{width:104px;height:104px;border-radius:30px;display:grid;place-items:center;font-size:38px;font-weight:800;color:#fff;box-shadow:0 18px 40px -12px rgb(59 130 246/.6)}',
+    '.bsf-ex-av{width:104px;height:104px;border-radius:30px;display:grid;place-items:center;font-size:38px;font-weight:800;color:#fff;}',
     '.bsf-ex-dot{display:grid;place-items:center;border-radius:14px;box-shadow:0 10px 24px -8px rgb(0 0 0/.6)}',
     '.bsf-ex-card{display:flex;flex-direction:column;gap:3px;padding:12px 18px;border-radius:16px;background:rgb(255 255 255/.06);border:1px solid rgb(148 163 184/.2)}',
     '.bsf-ex-card em{font-style:normal;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd}',
     '.bsf-ex-card span{font-size:20px;font-weight:600;line-height:1.3}',
-    '.bsf-ex-fin{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#34d399,#a3e635);color:#052e1b;font-size:19px;font-weight:800;box-shadow:0 20px 44px -16px rgb(52 211 153/.7)}',
+    '.bsf-ex-fin{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:18px;background:#34d399;color:#052e1b;font-size:19px;font-weight:800}',
     '.bsf-ex-spark{border-radius:50%}',
     '.bsf-chips span{padding:8px 16px;border-radius:99px;border:1px solid rgb(148 163 184/.25);background:rgb(255 255 255/.05);font-size:16px;font-weight:600;color:#cfe0f7}',
     '.bsf-recap-h{font-size:44px;font-weight:800;letter-spacing:-.02em}',
     '.bsf-recap{display:flex;align-items:center;gap:20px;font-size:26px;font-weight:600}',
-    '.bsf-check{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 8px 20px -6px #10b981}',
+    '.bsf-check{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:#0EA894}',
     '.bsf-check path{stroke-dasharray:1}',
     '.bsf-next{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:#93c5fd;padding:12px 20px;border-radius:14px;background:rgb(59 130 246/.14);border:1px solid rgb(59 130 246/.4)}',
     // fenêtre du CRM
@@ -1961,20 +1849,20 @@
     '.bsf-side{position:absolute;left:0;top:0;bottom:0;width:200px;padding:14px 10px;background:#0a1322;border-right:1px solid rgb(148 163 184/.12)}',
     '.bsf-brand{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.03em;margin:0 4px 10px}',
     '.bsf-brand i{font-style:normal;color:#60a5fa}',
-    '.bsf-bm{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(135deg,#3b82f6,#1d4ed8);font-size:13px}',
+    '.bsf-bm{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:#0468FF;font-size:13px}',
     '.bsf-nav{position:relative;display:flex;align-items:center;gap:9px;height:32px;padding:0 10px;margin-bottom:4px;border-radius:9px;color:#fff;font-size:13px;font-weight:600}',
     '.bsf-nav.on{background:rgb(59 130 246/.2)}',
-    '.bsf-nav.on::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:#3b82f6;box-shadow:0 0 10px #3b82f6}',
+    '.bsf-nav.on::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:#0468FF}',
     '.bsf-top{position:absolute;left:200px;right:0;top:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid rgb(148 163 184/.12)}',
     '.bsf-search{display:flex;align-items:center;gap:8px;width:330px;height:32px;padding:0 10px;border-radius:9px;background:rgb(255 255 255/.05);border:1px solid rgb(148 163 184/.15);color:#7d93b5;font-size:13px}',
     '.bsf-search kbd{margin-left:auto;font:600 11px Inter;padding:2px 6px;border-radius:5px;border:1px solid rgb(148 163 184/.3)}',
-    '.bsf-create{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:9px;background:linear-gradient(180deg,#4a8be0,#3b82f6);font-size:13px;font-weight:700}',
+    '.bsf-create{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:9px;background:#1465F0;font-size:13px;font-weight:700}',
     '.bsf-content{position:absolute;left:200px;top:52px;right:0;bottom:0}',
     '.bsf-h h3{margin:0;font-size:24px;letter-spacing:-.02em}',
     '.bsf-h p{margin:2px 0 0;color:#a9bfdd;font-size:13.5px}',
-    '.bsf-card{border-radius:16px;background:linear-gradient(180deg,#13223a,#0f1b2e);border:1px solid rgb(148 163 184/.16);box-shadow:0 20px 40px -24px #000;padding:18px}',
+    '.bsf-card{border-radius:16px;background:#0E1F38;border:1px solid rgb(148 163 184/.16);padding:18px}',
     '.bsf-cardt{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:12px}',
-    '.bsf-kpi{border-radius:14px;padding:16px;background:linear-gradient(180deg,#14243d,#0f1b2e);border:1px solid rgb(148 163 184/.16);display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}',
+    '.bsf-kpi{border-radius:14px;padding:16px;background:#0E1F38;border:1px solid rgb(148 163 184/.16);display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}',
     '.bsf-kpi b{font-size:36px;letter-spacing:-.03em}',
     '.bsf-kpi span{color:#a9bfdd;font-size:13px}',
     '.bsf-kpi.big{flex-direction:column}',
@@ -1998,7 +1886,7 @@
     '.bsf-ripple{border-radius:50%;border:3px solid #fff;opacity:0}',
     // Scènes « vraie interface »
     '.bsf-browser{border-radius:14px;overflow:hidden;background:#0b1424;box-shadow:0 30px 80px -20px rgb(0 0 0/.75),0 0 0 1px rgb(148 163 184/.22),0 0 60px -10px rgb(59 130 246/.35)}',
-    '.bsf-bbar{height:28px;display:flex;align-items:center;gap:7px;padding:0 12px;background:linear-gradient(#1b2840,#131e33);border-bottom:1px solid rgb(148 163 184/.16)}',
+    '.bsf-bbar{height:28px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#132745;border-bottom:1px solid rgb(148 163 184/.16)}',
     '.bsf-bbar>i{width:10px;height:10px;border-radius:50%;background:#f87171}.bsf-bbar>i:nth-child(2){background:#fbbf24}.bsf-bbar>i:nth-child(3){background:#34d399}',
     '.bsf-bbar>span{margin:0 auto;display:flex;align-items:center;gap:6px;padding:3px 14px;border-radius:7px;background:rgb(2 6 23/.45);color:#a9bfdd;font:500 11px/1.2 Inter,system-ui,sans-serif;transform:translateX(-24px)}',
     '.bsf-bview{position:relative;overflow:hidden}',
@@ -2007,12 +1895,12 @@
     '.bsf-browser.phone{border-radius:38px;padding:10px;background:#05080f;box-shadow:0 30px 80px -20px rgb(0 0 0/.8),0 0 0 2px #2a3550,0 0 60px -10px rgb(59 130 246/.4)}',
     '.bsf-browser.phone .bsf-bbar{display:none}.bsf-browser.phone .bsf-bview{border-radius:28px}',
     '.bsf-halo{border-radius:10px;border:2px solid #60a5fa;box-shadow:0 0 0 4000px rgb(2 6 23/.5),0 0 22px 4px rgb(96 165 250/.65),inset 0 0 18px rgb(96 165 250/.25);pointer-events:none;z-index:40}',
-    '.bsf-bulle{z-index:45;white-space:nowrap;padding:6px 11px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font:700 12px/1.25 Inter,system-ui,sans-serif;box-shadow:0 10px 24px -6px rgb(37 99 235/.7)}',
+    '.bsf-bulle{z-index:45;white-space:nowrap;padding:6px 11px;border-radius:9px;background:#0468FF;color:#fff;font:700 12px/1.25 Inter,system-ui,sans-serif;box-shadow:0 10px 24px -6px rgb(37 99 235/.7)}',
     '.bsf-bulle::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;background:#4f7cf6;transform:translateX(-50%) rotate(45deg);border-radius:2px}',
     '.bsf-bulle.up::before{top:auto;bottom:-5px;background:#5b72f3}',
     '.bsf-tutotag{z-index:60;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;background:rgb(2 6 23/.78);backdrop-filter:blur(8px);border:1px solid rgb(96 165 250/.45);color:#eaf1fb;font:700 14px/1.2 Inter,system-ui,sans-serif;box-shadow:0 12px 30px -8px rgb(0 0 0/.6)}',
     '.bsf-tutotag svg{color:#60a5fa}.bsf-tutotag span{padding:2px 7px;border-radius:6px;background:#3b82f6;color:#fff;font-size:10px;letter-spacing:.08em;text-transform:uppercase}',
-    '.bsf-key{min-width:70px;height:70px;padding:0 16px;border-radius:14px;display:grid;place-items:center;font-size:24px;font-weight:800;background:linear-gradient(180deg,#22314d,#16233a);border:1px solid rgb(148 163 184/.3);box-shadow:0 5px 0 #0b1426;z-index:40}',
+    '.bsf-key{min-width:70px;height:70px;padding:0 16px;border-radius:14px;display:grid;place-items:center;font-size:24px;font-weight:800;background:#16294A;border:1px solid rgb(148 163 184/.3);box-shadow:0 5px 0 #0b1426;z-index:40}',
     '.bsf-dim{background:rgb(3 7 15/.6)}',
     '.bsf-pal{border-radius:16px;background:#101d33;border:1px solid rgb(148 163 184/.25);box-shadow:0 40px 80px -20px #000;overflow:hidden;z-index:30}',
     '.bsf-pal-in{display:flex;align-items:center;gap:12px;height:62px;padding:0 18px;border-bottom:1px solid rgb(148 163 184/.15);font-size:22px;font-weight:600}',
@@ -2042,7 +1930,7 @@
     '.bsf-round.big{width:160px;height:160px;background:radial-gradient(circle,#1b3460,#101d33)}',
     '.bsf-live{margin-left:auto;color:#fb7185;font-weight:700;font-size:14px}',
     '.bsf-timer{font:800 28px Inter;font-variant-numeric:tabular-nums}',
-    '.bsf-callcard{border-radius:22px;padding:28px;background:linear-gradient(180deg,#14243d,#0d182b);border:1px solid rgb(148 163 184/.2);box-shadow:0 40px 80px -30px #000}',
+    '.bsf-callcard{border-radius:22px;padding:28px;background:#0E1F38;border:1px solid rgb(148 163 184/.2);box-shadow:0 40px 80px -30px #000}',
     '.bsf-call-h{display:flex;align-items:center;gap:16px}',
     '.bsf-call-h b{display:block;font-size:22px}',
     '.bsf-call-h span{color:#a9bfdd;font-size:14px}',
@@ -2076,7 +1964,7 @@
     '.bsf-map span{display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:9px;background:rgb(52 211 153/.12);color:#a7f3d0;font-size:13px;font-weight:700}',
     '.bsf-imp{display:grid;gap:8px;margin-top:16px}',
     '.bsf-imp i{display:block;height:30px;border-radius:8px;background:linear-gradient(90deg,rgb(255 255 255/.07),rgb(255 255 255/.02))}',
-    '.bsf-btn{display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;background:linear-gradient(180deg,#4a8be0,#3b82f6);font-weight:700;font-size:15px;z-index:20}',
+    '.bsf-btn{display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;background:#1465F0;font-weight:700;font-size:15px;z-index:20}',
     '.bsf-col{border-radius:16px;padding:12px;background:rgb(255 255 255/.03);border:1px solid rgb(148 163 184/.12)}',
     '.bsf-col-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}',
     '.bsf-col-h i{width:9px;height:9px;border-radius:50%}',
@@ -2121,12 +2009,12 @@
     '.bsf-funnel{display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-radius:16px;font-size:19px;font-weight:700;box-shadow:0 16px 30px -18px #000}',
     '.bsf-funnel b{font-size:30px;font-variant-numeric:tabular-nums}',
     '.bsf-rate{padding:6px 12px;border-radius:99px;background:rgb(255 255 255/.08);font-weight:800;font-size:15px;color:#cfe0f7}',
-    '.bsf-bar{border-radius:8px 8px 0 0;background:linear-gradient(180deg,#60a5fa,#2563eb)}',
+    '.bsf-bar{border-radius:8px 8px 0 0;background:#0468FF}',
     '.bsf-axis{text-align:center;color:#7d93b5;font-size:14px}',
     '.bsf-trendpill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:#101d33;border:1px solid rgb(251 191 36/.4);font-weight:700;font-size:15px;color:#fde68a}',
     '.bsf-trendpill i{width:16px;height:3px;border-radius:2px;transform:rotate(-30deg)}',
     '.bsf-wave{display:flex;align-items:center;gap:5px;height:130px;margin:26px 0 10px}',
-    '.bsf-wave i{display:block;width:7px;border-radius:4px;background:linear-gradient(180deg,#fb7185,#e11d48)}',
+    '.bsf-wave i{display:block;width:7px;border-radius:4px;background:#fb7185}',
     '.bsf-rec{color:#fb7185;font-weight:800}',
     '.bsf-rec em{font-style:normal;color:#fff;margin-left:6px;font-variant-numeric:tabular-nums}',
     '.bsf-mail{padding:12px;border-radius:10px;background:rgb(255 255 255/.04);margin-top:12px;font-size:15px}',
@@ -2160,11 +2048,11 @@
     '.bsf-form{position:absolute;left:440px;top:30px;width:500px;padding:24px;border-radius:16px;background:#0f1b2e;border:1px solid rgba(148,163,184,.18);display:flex;flex-direction:column;gap:8px}',
     '.bsf-form span{color:#a9bfdd;font-size:13px;font-weight:600}',
     '.bsf-form em{font-style:normal;height:44px;line-height:44px;padding:0 14px;border-radius:10px;background:#0a1220;border:1px solid rgba(148,163,184,.2);color:#eaf1fb;font-size:15px;margin-bottom:8px}',
-    '.bsf-cta{margin-top:12px;height:52px;border-radius:12px;background:linear-gradient(90deg,#3b82f6,#22d3ee);color:#fff;font-weight:800;font-size:16px;display:grid;place-items:center}',
+    '.bsf-cta{margin-top:12px;height:52px;border-radius:12px;background:#0468FF;color:#fff;font-weight:800;font-size:16px;display:grid;place-items:center}',
     '.bsf-ok{position:absolute;left:440px;top:330px;width:500px;padding:26px;border-radius:16px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.45);display:flex;flex-direction:column;align-items:center;gap:6px;color:#eaf1fb}',
     '.bsf-ok b{font-size:22px}.bsf-ok span{color:#6ee7b7;font-size:15px}',
     '.bsf-daycol{border-radius:14px;background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.12);padding:10px;color:#a9bfdd;font-size:13px}',
-    '.bsf-evt.new{padding:10px 12px;border-radius:12px;background:linear-gradient(160deg,rgba(167,139,250,.35),rgba(59,130,246,.25));border:1px solid #a78bfa;color:#fff;box-shadow:0 0 0 4px rgba(167,139,250,.15),0 20px 30px -12px #000}',
+    '.bsf-evt.new{padding:10px 12px;border-radius:12px;background:rgba(4,104,255,.3);border:1px solid #5B9DFF;color:#fff;box-shadow:0 0 0 4px rgba(91,157,255,.18)}',
     '.bsf-evt.new em{display:block;font-style:normal;font-size:11px;font-weight:800;color:#c4b5fd;text-transform:uppercase;letter-spacing:.06em}',
     '.bsf-evt.new b{display:block;font-size:14px;margin:2px 0}.bsf-evt.new span{font-size:12px;color:#dbeafe}',
     '.bsf-taskrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:#0f1b2e;border:1px solid rgba(96,165,250,.4);color:#eaf1fb}',
@@ -2174,7 +2062,7 @@
     '.bsf-globe svg{overflow:visible}',
     '.bsf-gkpi{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 26px}',
     '.bsf-gkpi span{color:#a9bfdd;font-size:15px;font-weight:600}.bsf-gkpi b{font-size:40px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}',
-    '.bsf-spot{padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,rgba(15,27,46,.95),rgba(8,16,32,.9));border:1px solid rgba(96,165,250,.4);color:#eaf1fb;box-shadow:0 24px 40px -18px #000}',
+    '.bsf-spot{padding:16px 18px;border-radius:16px;background:#0E1F38;border:1px solid rgba(96,165,250,.4);color:#eaf1fb;box-shadow:0 24px 40px -18px #000}',
     '.bsf-spot span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd}.bsf-spot b{display:block;font-size:26px}.bsf-spot p{margin:4px 0 0;color:#a9bfdd;font-size:14px}.bsf-spot strong{color:#6ee7b7}',
     '.bsf-person{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;background:#0f1b2e;border:1px solid rgba(148,163,184,.18);border-left:4px solid;color:#eaf1fb}',
     '.bsf-person .av{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#06101f;font-weight:900;font-size:16px}',

@@ -196,6 +196,29 @@
         pire && pire.n > 0 ? el('div', {}, ic('trendDown', 16), el('span', {}, 'Plus grosse perte :'), el('b', {}, pire.nom), el('small', {}, '−' + N.nombre(pire.n))) : null));
   }
 
+  /* ---------------- Le ballon de l'objectif ---------------- */
+  // Un personnage lance, l'autre attrape : le ballon avance d'un pas à chaque rendez-vous obtenu (modules/bs-personnages.js).
+  var ballonVu = 0;
+  function fois(b) { return b.id === 'week' ? 1 : b.id === 'month' ? SEMAINES : b.jours / 7; } // les objectifs sont réglés par semaine
+  function Passe(p) {
+    var but = Math.round((Number(p.reglages.targetRdvWeek) || 0) * fois(p.bornes)), fait = p.chiffres.rdv, reste = Math.max(0, but - fait), part = but ? Math.min(1, fait / but) : 0, dessin = N.useRef(null);
+    N.useEffect(function () {
+      var arrete = window.bsPersonnages.jouerPasse(dessin.current, { part: part, pas: but, depuis: ballonVu > part ? 0 : ballonVu, calme: C.calme() });
+      ballonVu = part;
+      return arrete;
+    }, [part, but]);
+    var appeler = N.autorise('today');
+    return el('section', { class: 'card tdb-passe', 'data-pres-skip': '' },
+      el('div', { class: 'tdb-passe-texte' },
+        el('span', { class: 'tdb-passe-nom' }, ic('target', 16), el('span', {}, 'Objectif de rendez-vous')),
+        el('h2', {}, !but ? 'Fixez un objectif, et lancez le ballon' : !reste ? 'Objectif attrapé !' : T(reste > 1 ? 'Encore {0} rendez-vous pour attraper votre objectif' : 'Encore {0} rendez-vous, et votre objectif est attrapé', reste)),
+        but ? el('p', {}, el('b', {}, N.nombre(fait) + ' / ' + N.nombre(but)), ' ', el('span', {}, p.bornes.nom)) : el('p', {}, 'Le ballon avance d’un pas à chaque rendez-vous obtenu.'),
+        el('div', { class: 'tdb-passe-actions' },
+          but && reste && appeler ? el(N.Bouton, { variant: 'primary', icon: 'phone', onClick: function () { N.aller('today'); } }, 'Passer mes appels') : null,
+          el(N.Bouton, { variant: but && reste && appeler ? 'ghost' : 'primary', onClick: modifierObjectifs }, !but ? 'Fixer un objectif' : reste ? 'Modifier l’objectif' : 'Viser plus haut'))),
+      el('svg', { ref: dessin, class: 'tdb-passe-dessin', role: 'img', 'aria-label': texte('{0} rendez-vous sur {1}', N.nombre(fait), N.nombre(but)), viewBox: '-30 -752 1200 790', preserveAspectRatio: 'xMidYMax meet' }));
+  }
+
   /* ---------------- Objectifs ---------------- */
   var ouvrirObjectifs = null;
   function modifierObjectifs() {
@@ -205,10 +228,9 @@
   function Objectifs(p) {
     var e = N.useState(false), ouvert = e[0], ouvrir = e[1], c = p.chiffres, s = p.reglages, b = p.bornes;
     N.useEffect(function () { ouvrirObjectifs = ouvrir; return function () { ouvrirObjectifs = null; }; }, []);
-    var fois = b.id === 'week' ? 1 : b.id === 'month' ? SEMAINES : b.jours / 7;
     var lignes = [
-      { cle: 'targetCallsWeek', nom: 'Appels', unite: 'appels', valeur: c.appels, but: Math.round((Number(s.targetCallsWeek) || 0) * fois), pas: 5, champ: 'Appels par semaine', couleur: 'var(--g-1)' },
-      { cle: 'targetRdvWeek', nom: 'RDV obtenus', unite: 'RDV', valeur: c.rdv, but: Math.round((Number(s.targetRdvWeek) || 0) * fois), pas: 1, champ: 'RDV par semaine', couleur: 'var(--g-3)' }
+      { cle: 'targetCallsWeek', nom: 'Appels', unite: 'appels', valeur: c.appels, but: Math.round((Number(s.targetCallsWeek) || 0) * fois(b)), pas: 5, champ: 'Appels par semaine', couleur: 'var(--g-1)' },
+      { cle: 'targetRdvWeek', nom: 'RDV obtenus', unite: 'RDV', valeur: c.rdv, but: Math.round((Number(s.targetRdvWeek) || 0) * fois(b)), pas: 1, champ: 'RDV par semaine', couleur: 'var(--g-3)' }
     ];
     var j = N.aujourdhui(), fin = b.id === 'week' ? N.ajouter(b.de, 4) : b.id === 'month' ? N.ajouter(cle(new Date(+j.slice(0, 4), +j.slice(5, 7), 1)), -1) : '', restants = 0;
     for (var d = j; fin && d <= fin; d = N.ajouter(d, 1)) if (dateDe(d).getDay() % 6) restants++;
@@ -360,6 +382,7 @@
         place ? null : periode,
         el(N.MenuDeroulant, { width: 240, trigger: el('button', { type: 'button', class: 'btn btn-secondary tdb-exporter', 'aria-label': 'Exporter' }, ic('download', 16), el('span', {}, 'Exporter')), items: exporter(b, r, liste) })),
 
+      el(Passe, { chiffres: cur, reglages: d.settings, bornes: b }),
       el('div', { class: 'tdb-chiffres' },
         chiffre('phone', 'Appels émis', 'appels', function () { return true; }, 'var(--g-1)', cur.appels ? minutes(cur.duree) + ' ' + K.mot('au total') : ''),
         chiffre('user-check', 'Contacts joints', 'contactsJoints', function (x) { return x.outcome !== 'injoignable'; }, 'var(--g-1)', texte('{0} de joignabilité', pc(cur.contactsJoints, cur.appels))),

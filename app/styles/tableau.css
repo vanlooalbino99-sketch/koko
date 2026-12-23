@@ -16,6 +16,22 @@
 .periode-dates { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface-2); border-left: 1px solid var(--border); }
 .periode-dates .btn { margin-top: auto; }
 
+/* ---- Le ballon de l'objectif ---- */
+.tdb-passe.card { display: grid; grid-template-columns: minmax(270px, 1fr) minmax(0, 1.25fr); align-items: center; gap: 12px 28px; padding: 6px 26px 0 24px; overflow: hidden; }
+.tdb-passe-texte { padding: 22px 0; min-width: 0; }
+.tdb-passe-nom { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-petit); font-weight: 600; color: var(--text-2); }
+.tdb-passe-nom .ic { color: var(--icone); }
+.tdb-passe h2 { margin: 8px 0 6px; font-size: clamp(18px, 1.9cqi, 22px); line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--titre); text-wrap: balance; }
+.tdb-passe p { margin: 0; font-size: var(--t-petit); color: var(--text-2); }
+.tdb-passe p b { font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
+.tdb-passe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.tdb-passe-dessin { display: block; width: 100%; height: 236px; align-self: end; }
+@container tdb (max-width: 700px) {
+  .tdb-passe.card { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 18px; gap: 0; }
+  .tdb-passe-dessin { order: -1; height: 190px; }
+  .tdb-passe-texte { padding: 14px 0 0; }
+}
+
 /* ---- Indicateurs ---- */
 .tdb-chiffres { display: grid; gap: var(--ecart); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 

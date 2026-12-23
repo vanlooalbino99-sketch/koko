@@ -2,7 +2,8 @@
  *
  * Le CRM est écrit en français. En anglais, ce module traduit l'affichage à la volée : chaque texte de la page
  * (et les attributs title, placeholder, aria-label, alt) est cherché dans le dictionnaire window.BS_EN
- * (modules/bs-langue-en.js, généré depuis i18n/en/*.tsv), puis dans quelques formes avec des nombres.
+ * (modules/bs-langue-en.js, généré depuis i18n/en/*.txt), puis dans quelques formes avec des nombres, et enfin avec ses
+ * nombres remplacés par {0}, {1}… (« 3 fiches sur 12 » est cherché sous la forme « {0} fiches sur {1} »).
  * Les textes saisis (champs, messages de la messagerie, corps des mails, notes) ne sont jamais touchés.
  * Le choix est gardé dans ce navigateur (localStorage « bs-langue ») ; changer de langue recharge la page.
  */
@@ -23,9 +24,12 @@
   var MOTIFS = [];
   function motif(re, f) { MOTIFS.push([re, f]); }
 
-  function brut(s) {
-    if (!D) return null;
-    s = s.replace(/[’‘]/g, "'");
+  // Signes des devises (bs-devise.js). Les montants arrivent déjà écrits dans la langue de l'interface ; ceux d'un texte
+  // enregistré en français (historique d'une fiche) sont convertis ici, sauf les signes d'une ou deux lettres.
+  var SIGNES = window.bsDevise.signes, SURS = SIGNES.split('|').filter(function (x) { return !/^[A-Z]{1,2}$/.test(x); }).join('|');
+
+  // Texte du dictionnaire, à la ponctuation près.
+  function connu(s) {
     var v = D[s];
     if (typeof v === 'string') return v;
     // Ponctuation à la française : « Statut : » → « Status: », « Chargement… »
@@ -34,7 +38,25 @@
     m = /^(.*?)(…|\.\.\.|\.)$/.exec(s);
     if (m && m[1] && typeof D[m[1]] === 'string') return D[m[1]] + m[2];
     m = /^([·•—–\-+(]\s*)(.+?)(\s*[)·•])?$/.exec(s);
-    if (m && typeof D[m[2]] === 'string') return m[1] + D[m[2]] + (m[3] || '');
+    return m && typeof D[m[2]] === 'string' ? m[1] + D[m[2]] + (m[3] || '') : null;
+  }
+  // Phrase avec des nombres, cherchée avec {0}, {1}… à leur place, l'unité (%, €) comprise ou non.
+  var CHIFFRE = '(?:(?:' + SIGNES + ')\\s?)?\\d+(?:[\\s.,:]\\d+)*(?:\\s?[kM](?![A-Za-z]))?';
+  var PLACES = [new RegExp(CHIFFRE + '(?:\\s?(?:%|' + SURS + ')(?![A-Za-z]))?', 'g'), new RegExp(CHIFFRE, 'g')];
+  function gabarit(s) {
+    if (!/\d/.test(s)) return null;
+    for (var i = 0; i < 2; i++) {
+      var v = [], r = connu(s.replace(PLACES[i], function (x) { return '{' + (v.push(x) - 1) + '}'; }));
+      if (r != null) return r.replace(/\{(\d+)\}/g, function (_, k) { return chiffres(v[k], true); });
+    }
+    return null;
+  }
+  function brut(s) {
+    if (!D) return null;
+    s = s.replace(/[’‘]/g, "'");
+    var v = connu(s);
+    if (v == null) v = gabarit(s);
+    if (v != null) return v;
     // Morceaux séparés par « · », « • » ou « — » : chacun traduit à part (noms et nombres gardés).
     var sep = / · | • | — | : /.exec(s) && s.split(/( · | • | — | : )/);
     if (sep && sep.length > 1) {
@@ -50,18 +72,20 @@
   }
   // Nombres à l'anglaise : « 1 234,5 € » → « €1,234.5 », « 34,8 % » → « 34.8% ». Le CRM sépare les milliers par une espace
   // insécable, que personne ne tape : un numéro de téléphone garde ses espaces.
-  var NOMBRE = /^[\d\s.,+\-−–%€×/()→↗↘≈<>:·]*(?:(?:[kM]\s?)?€)?(?:\/m(?:ois)?)?$/;
+  var NOMBRE = new RegExp('^(?:[\\d\\s.,+\\-−–%×/()→↗↘≈<>:·]|' + SIGNES + ')*(?:[kM]\\s?)?(?:' + SIGNES + ')?(?:/m(?:ois)?)?$');
+  var MONTANT = new RegExp('(\\d{1,3}(?:\\s\\d{3})+(?:\\.\\d+)?|\\d[\\d.,]*)\\s?([kM])?\\s?(' + SURS + ')(?![\\dA-Za-z])', 'g');
+  var PAR_MOIS = new RegExp('((?:' + SIGNES + ')\\s?[\\d.,]*\\d[kM]?)(\\s?/\\s?)(mois(?![a-z])|m$)', 'g');
+  function mensuel(s) { return s.replace(PAR_MOIS, function (_, n, barre, m) { return n + barre + (m === 'm' ? 'mo' : 'month'); }); }
   function chiffres(s, espaces) {
-    return s.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+    return mensuel(s.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
       .replace(espaces ? /(\d)\s(?=\d{3}(?!\d))/g : /(\d)[\u00a0\u202f](?=\d{3}(?!\d))/g, '$1,')
       .replace(/(\d)\s%/g, '$1%')
-      .replace(/(\d{1,3}(?:\s\d{3})+(?:\.\d+)?|\d[\d.,]*)\s?([kM])?\s?€/g, function (_, n, k) { return '€' + n.replace(/\s/g, ',') + (k || ''); })
-      .replace(/^(€[\d.,]+[kM]?)\/m$/, '$1/mo').replace(/(€[\d.,]+[kM]?)(\s?\/\s?)mois(?![a-z])/g, '$1$2month');
+      .replace(MONTANT, function (_, n, k, signe) { return window.bsDevise.avant(signe) + n.replace(/\s/g, ',') + (k || ''); }));
   }
   // Une somme au milieu d'un texte inconnu (« ARR 20 976 € ») prend quand même l'écriture anglaise.
-  var SOMME = /(^|[^\d.,])(\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s?([kM])?\s?€(\s?\/\s?mois(?![a-z]))?/g;
+  var SOMME = new RegExp('(^|[^\\d.,])(\\d{1,3}(?:\\s\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)\\s?([kM])?\\s?(' + SURS + ')(?![\\dA-Za-z])', 'g');
   function sommes(s) {
-    return s.replace(SOMME, function (_, avant, n, k, mois) { return avant + '€' + n.replace(/\s/g, ',').replace(/,(\d{1,2})$/, '.$1') + (k || '') + (mois ? mois.replace('mois', 'month') : ''); });
+    return mensuel(s.replace(SOMME, function (_, debut, n, k, signe) { return debut + window.bsDevise.avant(signe) + n.replace(/\s/g, ',').replace(/,(\d{1,2})$/, '.$1') + (k || ''); }));
   }
   function nombres(s) { return langue === 'en' && typeof s === 'string' && /\d/.test(s) && NOMBRE.test(s) ? chiffres(s) : s; }
 
@@ -81,7 +105,7 @@
 
   document.documentElement.lang = 'en';
   // Nombres suivis d'un mot connu : « 12 prospects », « 3 relance(s) en retard ».
-  motif(/^(\d[\d\s  .,]*)\s*(%|€)?\s+(.+)$/, function (_, n, u, reste) {
+  motif(new RegExp('^((?:' + SIGNES + ')?\\s?\\d[\\d\\s.,]*)\\s*(%|' + SURS + ')?\\s+(.+)$'), function (_, n, u, reste) {
     var r = brut(reste); return r == null ? null : n + (u || '') + ' ' + r;
   });
   // Texte connu suivi d'un nombre ou d'un compte entre parenthèses : « Clients (12) », « Relancer 3 ». Un numéro
@@ -127,7 +151,7 @@
   motif(/^(\d+ \/ \d+) (.+)$/, function (_, n, x) { var r = brut(x); return r == null ? null : n + ' ' + r; });
   motif(/^(\d+) j$/, function (_, n) { return n + ' d'; });
   motif(/^(\d+) derniers jours$/, function (_, n) { return 'Last ' + n + ' days'; });
-  motif(/^Objectif (\d[\d\s\u00a0\u202f.,]*(?:€|%)?)$/, function (_, x) { return 'Goal ' + x; });
+  motif(new RegExp('^Objectif ((?:' + SIGNES + ')?\\s?\\d[\\d\\s.,]*[kM]?\\s?(?:' + SURS + '|%)?)$'), function (_, x) { return 'Goal ' + x; });
   motif(/^(\S+) sur (\S+)$/, function (_, a, b) { return /\d/.test(a) && /\d/.test(b) ? a + ' of ' + b : null; });
   motif(/^(Module|Tuto) (\d+) sur (\d+)( ·)?$/, function (_, k, a, b, p) { return (k === 'Tuto' ? 'Tutorial ' : 'Module ') + a + ' of ' + b + (p || ''); });
   motif(/^depuis le (.+)$/, function (_, x) { return 'since ' + x; });

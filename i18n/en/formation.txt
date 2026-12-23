@@ -62,3 +62,77 @@ Bravo, vous connaissez maintenant tout le CRM ! ⇒ Well done, you now know the 
 Suivant : ⇒ Next:
 Formation terminée ⇒ Course completed
 Tuto ⇒ Tutorial
+{0} / {1} modules vus ⇒ {0} / {1} modules watched
+modules vus ⇒ modules watched
+Un geste du CRM par vidéo, sans quiz. ⇒ One CRM action per video, no quiz.
+Lire ⇒ Play
+# Titres de la Formation (bs-formation.js)
+Connexion, menu, recherche Ctrl K, bouton Créer, profil, anglais et mobile. ⇒ Signing in, menu, Ctrl K search, Create button, profile, English and mobile.
+Votre journée et la vue CEO ⇒ Your day and the CEO view
+Vue d'ensemble CEO, assistant IA, file d'appels, session, notes et résultat. ⇒ CEO overview, AI assistant, call queue, session, notes and outcome.
+S'entraîner avec les simulations IA ⇒ Practising with AI simulations
+Scénarios, fiche du prospect, appel simulé à la voix, note et recommandations. ⇒ Scenarios, prospect profile, simulated voice call, score and recommendations.
+Trouver de nouveaux clients ⇒ Finding new clients
+Générateur de leads Sirene, LinkedIn, suivi de niche et analyse du marché. ⇒ Sirene lead generator, LinkedIn, niche tracking and market analysis.
+Calendrier, pipeline et tâches ⇒ Calendar, pipeline and tasks
+Le nouveau calendrier jour, semaine, mois, le pipeline au glisser-déposer et les tâches. ⇒ The day, week and month calendar, the drag-and-drop pipeline and tasks.
+Téléphone et mail ⇒ Phone and email
+Ringover dans le CRM, appel en un clic, vos boîtes mail, envoyer depuis le CRM. ⇒ Ringover inside the CRM, one-click calls, your mailboxes, sending from the CRM.
+Devis, factures et paiements en ligne ⇒ Quotes, invoices and online payments
+Créer un devis, aperçu A4, facture, paiement par carte et PayPal, encaissements. ⇒ Creating a quote, A4 preview, invoice, card and PayPal payments, collections.
+Le marketing : campagnes, modèles et contenu ⇒ Marketing: campaigns, templates and content
+Séquences de mails, modèles de messages, calendrier de publications, sources et ROI. ⇒ Email sequences, message templates, publishing calendar, sources and ROI.
+Assistants IA et automatisations ⇒ AI assistants and automations
+Huit assistants experts, leurs compétences, et les règles qui travaillent pour vous. ⇒ Eight expert assistants, their skills, and the rules that work for you.
+Messagerie en trois colonnes, réactions, vocaux, pièces jointes, groupes et visio. ⇒ Three-column messaging, reactions, voice notes, attachments, groups and video calls.
+Analyse : rapports, clients et carte ⇒ Analytics: reports, clients and map
+Rapports animés, mode présentation, clients et MRR, tableau de bord, carte clients. ⇒ Animated reports, presentation mode, clients and MRR, dashboard, client map.
+Équipe, outils et réglages ⇒ Team, tools and settings
+Compte, organigramme, accès des membres, sauvegardes, enregistrements, sons, icônes et ambiance. ⇒ Account, org chart, member access, backups, recordings, sounds, icons and ambience.
+Se connecter ⇒ Signing in
+Se repérer dans le menu ⇒ Finding your way in the menu
+Tout trouver avec Ctrl K ⇒ Finding everything with Ctrl K
+Créer en un clic ⇒ Creating in one click
+Profil, déconnexion et anglais ⇒ Profile, sign-out and English
+Le CRM sur téléphone ⇒ The CRM on your phone
+La vue d'ensemble CEO ⇒ The CEO overview
+Poser une question à l'assistant ⇒ Asking the assistant a question
+L'écran Aujourd'hui du commercial ⇒ The salesperson's Today screen
+Lancer une session d'appels ⇒ Starting a call session
+Noter et clore un appel ⇒ Logging and closing a call
+Choisir un scénario ⇒ Choosing a scenario
+Le profil du prospect ⇒ The prospect's profile
+Passer l'appel simulé ⇒ Making the simulated call
+Lire sa note et progresser ⇒ Reading your score and improving
+Filtrer ses prospects ⇒ Filtering your prospects
+Ouvrir une fiche prospect ⇒ Opening a prospect record
+Créer et importer des prospects ⇒ Creating and importing prospects
+Vos contacts LinkedIn ⇒ Your LinkedIn contacts
+Mesurer son marché ⇒ Measuring your market
+Suivre sa niche ⇒ Tracking your niche
+Le calendrier ⇒ The calendar
+Le pipeline ⇒ The pipeline
+Les tâches ⇒ Tasks
+Connecter sa boîte mail ⇒ Connecting your mailbox
+Écrire un mail ⇒ Writing an email
+Aperçu, PDF et facture ⇒ Preview, PDF and invoice
+Le paiement en ligne ⇒ Online payment
+Les campagnes de mails ⇒ Email campaigns
+Les modèles de messages ⇒ Message templates
+Planifier ses publications ⇒ Scheduling your posts
+Les assistants IA ⇒ The AI assistants
+Les automatisations ⇒ Automations
+La messagerie en trois colonnes ⇒ Three-column messaging
+Ouvrir une pièce jointe en grand ⇒ Opening an attachment full size
+Les groupes ⇒ Groups
+Les rapports animés ⇒ Animated reports
+Le mode présentation ⇒ Presentation mode
+Le portefeuille clients ⇒ The client portfolio
+Le tableau de bord ⇒ The dashboard
+Mon compte et l'organigramme ⇒ My account and the org chart
+Inviter et choisir les accès ⇒ Inviting and choosing access
+Sauvegardes et versions ⇒ Backups and versions
+Écouter les enregistrements ⇒ Listening to recordings
+Vos propres sons MP3 ⇒ Your own MP3 sounds
+Icônes deux tons et ambiance ⇒ Icons and ambience
+Le suivi de la formation ⇒ Tracking the courses

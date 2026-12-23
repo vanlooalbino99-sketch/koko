@@ -99,3 +99,23 @@ appels ⇒ calls
 jour ⇒ day
 jours ⇒ days
 RDV ⇒ meetings
+Objectif de rendez-vous ⇒ Meeting target
+Encore {0} rendez-vous pour attraper votre objectif ⇒ {0} more meetings to catch your target
+Encore {0} rendez-vous, et votre objectif est attrapé ⇒ {0} more meeting and you catch your target
+Objectif attrapé ! ⇒ Target caught!
+Fixez un objectif, et lancez le ballon ⇒ Set a target and throw the ball
+Le ballon avance d'un pas à chaque rendez-vous obtenu. ⇒ The ball moves one step forward with every meeting booked.
+Passer mes appels ⇒ Make my calls
+Fixer un objectif ⇒ Set a target
+Modifier l'objectif ⇒ Change the target
+Viser plus haut ⇒ Aim higher
+{0} rendez-vous sur {1} ⇒ {0} meetings out of {1}
+vs. semaine précédente ⇒ vs. previous week
+vs. année précédente ⇒ vs. previous year
+vs. période précédente ⇒ vs. previous period
+De l'appel au client signé ⇒ From call to signed client
+{0} du départ ⇒ {0} of the start
+{0} arrêtés avant ⇒ {0} dropped out before
+par appel ⇒ per call
+Objectif {0} ⇒ Target {0}
+{0} de joignabilité ⇒ {0} reach rate

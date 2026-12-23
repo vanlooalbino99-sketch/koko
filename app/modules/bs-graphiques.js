@@ -102,7 +102,7 @@
     var ni = H.Ni(), etat = H.M(null), cle = H.M(function () { return cleUnique('ba'); })[0], W = ni[1], survol = etat[0], viser = etat[1], n = empile ? 1 : series.length;
     var valeur = function (d, k) { return num(d[series[k].key]); };
     var ecrit = function (d, k) { return series[k].fmt ? series[k].fmt(d[series[k].key]) : format(d[series[k].key]); };
-    var ecritLigne = function (d, l) { return l.fmt ? l.fmt(d[l.key]) : format(d[l.key]); };
+    var ecritLigne = function (d, l) { return d[l.key] == null ? '—' : l.fmt ? l.fmt(d[l.key]) : format(d[l.key]); };
     var total = function (d) { return series.reduce(function (s, x, k) { return s + valeur(d, k); }, 0); };
     var sommet = function (d) { return empile ? total(d) : Math.max.apply(null, series.map(function (s, k) { return valeur(d, k); })); };
     // La tendance d'un graphique empilé suit le total de chaque période.
@@ -170,7 +170,7 @@
         return e('g', { children: [
           i % saute === 0 && e('text', { x: f1(centre(i)), y: haut - 6, class: 'chart-axis' + (d.fort ? ' fort' : ''), 'text-anchor': 'middle', children: d.label }),
           e('rect', { x: f1(G + pas * i), y: T, width: f1(pas), height: ih, fill: 'transparent', tabIndex: 0,
-            'aria-label': (d.tipLabel || d.label) + ' : ' + series.map(function (s, k) { return s.label + ' ' + ecrit(d, k); }).concat(lignes.map(function (l) { return l.label + ' ' + ecritLigne(d, l); })).join(', '),
+            'aria-label': (d.tipLabel || d.label) + ' : ' + series.map(function (s, k) { return mot(s.label) + ' ' + ecrit(d, k); }).concat(lignes.map(function (l) { return mot(l.label) + ' ' + ecritLigne(d, l); })).join(', '),
             onMouseEnter: function () { viser(i); }, onFocus: function () { viser(i); }, onBlur: function () { viser(null); }, onTouchStart: function () { viser(i); } }),
         ] });
       }),
@@ -247,7 +247,7 @@
       children: [
         e('div', { class: 'piles-lignes', children: P.lignes.map(function (l, i) {
           var t = total(l);
-          return e('div', { class: 'pile', role: 'listitem', onMouseEnter: function () { viser(i); }, 'aria-label': l.label + ' : ' + series.map(function (s) { return s.label + ' ' + format(num(l.valeurs[s.key])); }).join(', '), children: [
+          return e('div', { class: 'pile', role: 'listitem', onMouseEnter: function () { viser(i); }, 'aria-label': l.label + ' : ' + series.map(function (s) { return mot(s.label) + ' ' + format(num(l.valeurs[s.key])); }).join(', '), children: [
             e('span', { class: 'pile-nom', children: [l.avant, e('span', { translate: 'no', children: l.label })] }),
             e('span', { class: 'pile-voie', children: [
               e('span', { class: 'pile-grille', 'aria-hidden': 'true', children: grads.map(function (v) { return e('i', { style: { left: v / ech.max * 100 + '%' } }); }) }),

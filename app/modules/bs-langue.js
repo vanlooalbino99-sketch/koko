@@ -123,6 +123,17 @@
   motif(/^(\d+) sur (\d+) jours$/, function (_, a, b) { return a + ' of ' + b + ' days'; });
   motif(/^(\d+) accepté sur (\d+) décidés?$/, function (_, a, b) { return a + ' accepted out of ' + b + ' decided'; });
   motif(/^Votre question à (.+)$/, function (_, x) { return 'Your question to ' + x; });
+  motif(/^Payée le (.+)$/, function (_, d) { return 'Paid on ' + d; });
+  motif(/^dernière (\d.*)$/, function (_, d) { return 'last ' + d; });
+  motif(/^(.+) \(vous\)$/, function (_, x) { return x + ' (you)'; });
+  motif(/^Suspendu le (.+?)(?: par (.+))?$/, function (_, d, x) { return 'Suspended on ' + d + (x ? ' by ' + x : ''); });
+  motif(/^(\d\d\/\d\d\/\d{4}) à (\d\d:\d\d)$/, function (_, d, h) { return d + ' at ' + h; });
+  motif(/^Aucun compte ne correspond à « (.+) »$/, function (_, x) { return 'No account matches "' + x + '"'; });
+  motif(/^Compte de (.+) (suspendu|réactivé)$/, function (_, x, k) { return x + "'s account " + (k === 'suspendu' ? 'suspended' : 'reactivated'); });
+  motif(/^Panier moyen (.+)$/, function (_, x) { return 'Average basket ' + t(x); });
+  motif(/^Mise à jour le (.+)$/, function (_, d) { return 'Updated on ' + d; });
+  motif(/^Marquer « (.+) » comme faite$/, function (_, x) { return 'Mark "' + t(x) + '" as done'; });
+  motif(/^Personne d'autre pour l'instant : les membres de « (.+) » sont prévenus et peuvent rejoindre\.$/, function (_, x) { return 'Nobody else for now: the members of "' + t(x) + '" have been notified and can join.'; });
   motif(/^Écrire à (.+?)(…)?$/, function (_, x, e) { return 'Write to ' + t(x) + (e || ''); });
   motif(/^Relancer le devis (\S+)$/, function (_, x) { return 'Chase quote ' + x; });
   motif(/^Relancer la facture (\S+)$/, function (_, x) { return 'Chase invoice ' + x; });

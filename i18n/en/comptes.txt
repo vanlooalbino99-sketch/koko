@@ -49,3 +49,10 @@ SaaS à mettre à jour ⇒ SaaS needs an update
 Clé refusée par le SaaS ⇒ Key refused by the SaaS
 Lecture impossible ⇒ Cannot read
 Réessayer ⇒ Try again
+créés sur AI Closer Pro ⇒ created on AI Closer Pro
+ont accès au SaaS ⇒ have access to the SaaS
+accès coupé ⇒ access blocked
+dans la recherche ⇒ in this search
+Comptes du SaaS ⇒ SaaS accounts
+{0} terminées ⇒ {0} completed
+Impayé ⇒ Unpaid

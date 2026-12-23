@@ -426,3 +426,14 @@ Refus ⇒ Refused
 Écrivez votre message… ⇒ Write your message…
 Points à retenir, décisions, suites à donner… ⇒ Key points, decisions, next steps…
 Notes sur ce prospect… ⇒ Notes on this prospect…
+Membre de l'équipe ⇒ Team member
+Canal de toute l'équipe ⇒ Whole team channel
+dans ce secteur ⇒ in this industry
+projet, hors abonnement ⇒ project, excluding subscription
+à renseigner ⇒ to fill in
+Qui fait quoi dans l'équipe, et qui dépend de qui. Postes et responsables se règlent dans Réglages › Équipe & compte. ⇒ Who does what on the team, and who reports to whom. Job titles and managers are set in Settings › Team & account.
+niveau ⇒ level
+niveaux ⇒ levels
+Détails de la conversation ⇒ Conversation details
+Fichiers partagés ⇒ Shared files
+Aucun fichier dans cette conversation. ⇒ No file in this conversation.

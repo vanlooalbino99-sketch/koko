@@ -119,3 +119,14 @@ Trésorerie, impayés, revenu récurrent, rentabilité, budget et conditions de 
 Accueil des nouveaux clients, score de santé, prévention des départs, bilans, avis et ventes additionnelles. ⇒ New client onboarding, health score, churn prevention, reviews, testimonials and upselling.
 6 compétences ⇒ 6 skills
 Méthode ⇒ Method
+Bonjour ! Je peux vous aider à : ⇒ Hello! I can help you:
+Posez votre question… ⇒ Ask your question…
+Une équipe de spécialistes à vos côtés : ils proposent, vous décidez de ce qui s'applique ⇒ A team of specialists by your side: they suggest, you decide what gets applied
+Pour que les assistants répondent, collez une fois votre clé IA dans Simulations IA. ⇒ For the assistants to answer, paste your AI key once in AI simulations.
+Les assistants répondront dès qu'un administrateur aura branché l'IA. ⇒ The assistants will answer as soon as an administrator has connected the AI.
+Voir la méthode ⇒ See the method
+Masquer la méthode ⇒ Hide the method
+Tout appliquer ⇒ Apply all
+Les administrateurs ont toujours accès. ⇒ Administrators always have access.
+L'IA n'est pas encore branchée. Collez votre clé IA dans Simulations IA (lien « Clé IA »), puis reposez votre question. ⇒ The AI isn't connected yet. Paste your AI key in AI simulations ("AI key" link), then ask again.
+L'IA n'est pas encore branchée : demandez à un administrateur de coller la clé IA dans Simulations IA. ⇒ The AI isn't connected yet: ask an administrator to paste the AI key in AI simulations.

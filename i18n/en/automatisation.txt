@@ -243,3 +243,19 @@ Tendance ⇒ Trend
 Tendances ⇒ Trends
 Zone teintée : marge d'incertitude de la tendance (± une erreur type). ⇒ Shaded area: the trend's margin of uncertainty (± one standard error).
 → stable ⇒ → steady
+Règles actives ⇒ Active rules
+{0} en pause ⇒ {0} paused
+Toutes en marche ⇒ All running
+Actions automatiques ⇒ Automatic actions
+cette semaine ⇒ this week
+Travail évité ⇒ Work saved
+{0} règles actives sur {1} ⇒ {0} active rules out of {1}
+{0} règle active sur {1} ⇒ {0} active rule out of {1}
+dernière à l'instant ⇒ last just now
+dernière il y a {0} min ⇒ last {0} min ago
+dernière il y a {0} h ⇒ last {0} h ago
+Votre assistant et vos séquences travaillent aussi pour vous ⇒ Your assistant and your sequences work for you too
+Chaque jour, à la première ouverture du CRM, l'assistant prépare votre journée : appels par priorité, relances et tâches à appliquer d'un clic. Réglage personnel ; il faut que l'IA soit branchée. ⇒ Every day, the first time you open the CRM, the assistant prepares your day: calls by priority, follow-ups and tasks to apply in one click. Personal setting; the AI must be connected.
+Ce que les règles ont fait ⇒ What the rules did
+tâche de relance ⇒ follow-up task
+tâche créée ⇒ task created

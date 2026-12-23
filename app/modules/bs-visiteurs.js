@@ -361,10 +361,17 @@
   }
 
   /* ---------------- En ce moment ---------------- */
+  function Dernieres(p) { // peu de monde en ligne : les dernières personnes venues complètent la liste
+    var l = (p.gens && p.gens.people || []).filter(function (x) { return !x.live; }).slice(0, p.n);
+    return l.length ? el('div', { class: 'bsv-derniers' }, el('h3', {}, 'Dernières visites'), l.map(function (x) {
+      return el('button', { key: x.key, type: 'button', class: 'bsv-dernier', onClick: function () { p.ouvrir(x.key); } }, el(Portrait, { user: x.user, size: 32 }),
+        el('span', { class: 'bsv-qui' }, el('b', { translate: x.user ? 'no' : undefined }, nomDe(x)), el('span', { class: 'bsv-meta' }, el(Ou, { o: x }), el('span', {}, nomPage(x.lastPath)))), el('time', {}, ilya(x.lastSeenAt)));
+    })) : null;
+  }
   function Maintenant(p) {
     var L = p.direct, l = L ? L.visitors.slice().sort(function (a, b) { return (b.user ? 1 : 0) - (a.user ? 1 : 0) || new Date(b.sessionStartedAt) - new Date(a.sessionStartedAt); }) : [];
     var arrives = {}; if (suivi) suivi.neuf.forEach(function (x) { if (x.arrive) arrives[x.v.id] = 1; });
-    var t = L && +new Date(L.at), derniers = (p.gens && p.gens.people || []).slice(0, 4);
+    var t = L && +new Date(L.at);
     return el(K.Carte, { titre: 'En ce moment', class: 'card-flush bsv-now', puce: L && L.total ? N.pluriel(L.total, 'personne') : null },
       !L ? el('div', { class: 'bsv-defile' }, el(Lignes, { n: 5 }))
         : l.length ? el('div', { class: 'bsv-defile', onMouseLeave: function () { p.viser(null); } }, l.slice(0, 60).map(function (v) {
@@ -377,13 +384,10 @@
               el('span', { class: 'bsv-meta' }, el(Ou, { o: v }), el('span', { class: 'bsv-app', title: a[0] }, ic(a[1], 13))),
               el('span', { class: 'bsv-meta' }, el('span', {}, N.pluriel(v.sessionPages, 'page')), v.source ? el('span', {}, v.source) : null, v.sessions > 1 ? el('span', {}, N.pluriel(v.sessions, 'visite')) : null)),
             el('time', { title: K.texte('Arrivée à {0}', heure(v.sessionStartedAt)) }, duree((t - new Date(v.sessionStartedAt)) / 1000)));
-        }))
+        }), l.length < 3 ? el(Dernieres, { key: 'd', gens: p.gens, n: 5 - l.length, ouvrir: p.ouvrir }) : null)
           : el('div', { class: 'bsv-defile' },
             el(N.Vide, { compact: true, icon: 'moon', title: 'Personne sur le SaaS pour l’instant', text: 'Chaque visiteur apparaît ici quelques secondes après son arrivée.' }),
-            derniers.length ? el('div', { class: 'bsv-derniers' }, el('h3', {}, 'Dernières visites'), derniers.map(function (x) {
-              return el('button', { key: x.key, type: 'button', class: 'bsv-dernier', onClick: function () { p.ouvrir(x.key); } }, el(Portrait, { user: x.user, size: 32 }),
-                el('span', { class: 'bsv-qui' }, el('b', { translate: x.user ? 'no' : undefined }, nomDe(x)), el('span', { class: 'bsv-meta' }, el(Ou, { o: x }), el('span', {}, nomPage(x.lastPath)))), el('time', {}, ilya(x.lastSeenAt)));
-            })) : null),
+            el(Dernieres, { gens: p.gens, n: 4, ouvrir: p.ouvrir })),
       el('p', { class: 'bsv-note' }, ic('shield', 14), el('span', {}, 'Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application.')));
   }
 

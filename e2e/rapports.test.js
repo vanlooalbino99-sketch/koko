@@ -103,8 +103,8 @@ test('Rapports : KPI, graphiques, info-bulle, période et export', async () => {
 
   // Mode présentation : un diapo par graphique du rapport, avec les chiffres clés.
   await page.locator('[data-act=presenter]').click();
-  await page.waitForSelector('#bs-pres .p-slide');
-  assert.ok(await page.locator('#bs-pres .p-seg').count() >= 6);
+  await page.waitForSelector('#bs-pres .pres-diapo');
+  assert.ok(await page.locator('#bs-pres .pres-etape').count() >= 6);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#bs-pres', { state: 'detached' });
   assert.deepEqual(errors, []);

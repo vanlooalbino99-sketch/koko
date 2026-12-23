@@ -191,7 +191,7 @@
     etapes.forEach(function (e, i) { if (i && etapes[i - 1].value) { var perdu = etapes[i - 1].value - e.value; if (!pire || perdu > pire.n) pire = { n: perdu, nom: e.label, avant: etapes[i - 1].label }; } });
     return el(Carte, { titre: 'Vos appels, étape par étape', puce: 'Entonnoir', class: 'tdb-etapes' },
       el(N.Entonnoir, { steps: etapes }),
-      el('div', { class: 'tdb-bilan' },
+      el('div', { class: 'tdb-bilan', 'data-pres-skip': '', 'data-pres-ins': JSON.stringify([{ k: 'Appels qui deviennent un client', v: pc(c.clients, c.appels), big: true }, { k: 'Contacts joints', v: pc(c.contactsJoints, c.appels) }].concat(pire && pire.n > 0 ? [{ k: 'Plus grosse perte', v: pire.nom + ' · −' + N.nombre(pire.n) }] : [])) },
         el('div', {}, ic('info', 16), el('span', {}, 'Appels qui deviennent un client :'), el('b', { class: c.clients ? 'text-good' : '' }, pc(c.clients, c.appels))),
         pire && pire.n > 0 ? el('div', {}, ic('trendDown', 16), el('span', {}, 'Plus grosse perte :'), el('b', {}, pire.nom), el('small', {}, '−' + N.nombre(pire.n))) : null));
   }
@@ -220,13 +220,13 @@
           el(N.AnneauObjectif, { value: l.valeur, max: l.but || 1, size: 112, stroke: 10, color: part >= 100 ? undefined : l.couleur, label: l.but ? part + ' %' : '—' }),
           el('strong', {}, l.nom), el('span', {}, l.valeur + ' / ' + l.but + ' ' + l.unite));
       })),
-      el('ul', { class: 'tdb-reste' }, lignes.map(function (l) {
+      el('ul', { class: 'tdb-reste', 'data-pres-skip': '', 'data-pres-ins': JSON.stringify(lignes.map(function (l) { var r = Math.max(0, l.but - l.valeur); return { k: l.nom, v: !l.but ? 'Aucun objectif' : !r ? 'Objectif atteint' : restants ? texte('encore {0}, soit {1} par jour', r, Math.ceil(r / restants)) : texte('{0} de moins que prévu', r), tone: l.but && !r ? 'up' : '' }; })) }, lignes.map(function (l) {
         var reste = Math.max(0, l.but - l.valeur);
         return el('li', { key: l.cle, class: l.but && !reste ? 'ok' : '', style: { '--c': l.but && !reste ? 'var(--good)' : l.couleur } }, el('span', {}, l.nom),
           !l.but ? el('b', {}, 'Aucun objectif') : !reste ? el('b', {}, ic('check', 14), 'Objectif atteint') : el('span', { class: 'tr-reste' }, restants ? T('encore {0}, soit {1} par jour', reste, Math.ceil(reste / restants)) : T('{0} de moins que prévu', reste)));
       })),
-      ouvert ? el('div', { class: 'tdb-regler' }, lignes.map(function (l) { return el(N.Champ, { key: l.cle, label: l.champ }, el(N.Pas, { value: Number(s[l.cle]) || 0, step: l.pas, onChange: regler(l.cle) })); })) : null,
-      el('div', { class: 'tdb-pied' }, el('button', { type: 'button', class: 'lien', 'aria-expanded': String(ouvert), onClick: function () { ouvrir(!ouvert); } }, el('span', {}, ouvert ? 'Terminé' : 'Modifier mes objectifs'), ic(ouvert ? 'check' : 'arrowRight', 14))));
+      ouvert ? el('div', { class: 'tdb-regler', 'data-pres-skip': '' }, lignes.map(function (l) { return el(N.Champ, { key: l.cle, label: l.champ }, el(N.Pas, { value: Number(s[l.cle]) || 0, step: l.pas, onChange: regler(l.cle) })); })) : null,
+      el('div', { class: 'tdb-pied', 'data-pres-skip': '' }, el('button', { type: 'button', class: 'lien', 'aria-expanded': String(ouvert), onClick: function () { ouvrir(!ouvert); } }, el('span', {}, ouvert ? 'Terminé' : 'Modifier mes objectifs'), ic(ouvert ? 'check' : 'arrowRight', 14))));
   }
 
   /* ---------------- Rythme des appels ---------------- */

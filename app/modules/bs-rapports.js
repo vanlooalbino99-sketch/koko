@@ -561,7 +561,7 @@
       var d = b.dataset;
       if (d.act === 'menu') { S.menu = !S.menu; dessiner(); return; }
       if (d.mois) { S.mois = Number(d.mois); S.menu = false; ecrire('bs-rapports-mois', S.mois); animerApres = true; dessiner(); return; }
-      if (d.act === 'presenter') { if (window.bsAnim && window.bsAnim.present) window.bsAnim.present(); return; }
+      if (d.act === 'presenter') { window.bsPresentation.ouvrir(); return; }
       if (d.act === 'export') { exporter(); return; }
       if (d.act === 'creneaux') { ev.preventDefault(); var c = racine.querySelector('#bsr-creneaux'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('vu'); setTimeout(function () { c.classList.remove('vu'); }, 1600); } return; }
       if (d.ev) { var id = d.ev.slice(2); if (d.ev[0] === 'p') ouvrir('prospect', { id: id }); else ouvrir('taskForm', { id: id }); return; }

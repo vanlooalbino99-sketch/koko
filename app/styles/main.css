@@ -639,6 +639,7 @@ input[type="date"].input, input[type="time"].input { min-width: 0; }
 .g-valeur { fill: var(--titre); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .g-bande { fill: rgb(var(--text-rgb) / 0.045); }
 .g-barres g { transition: opacity var(--vite); }
+.bs-cat { transform-box: fill-box; transform-origin: 50% 100%; } /* les barres poussent depuis l'axe (modules/bs-anim.js) */
 .g-barres .g-retrait { opacity: .42; }
 .g-trait { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 .g-point { stroke: var(--surface); stroke-width: 2.4; }

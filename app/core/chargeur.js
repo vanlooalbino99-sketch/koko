@@ -22,7 +22,7 @@
   function mot(cle) { return TEXTES[langue()][cle] || TEXTES.fr[cle] || cle; }
   function memoire(cle, valeur) { try { if (valeur === undefined) return sessionStorage.getItem(cle); if (valeur === null) sessionStorage.removeItem(cle); else sessionStorage.setItem(cle, valeur); } catch (e) { /* stockage bloqué */ } return null; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function calme() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-motion') === 'off'; } catch (e) { return false; } }
+  function calme() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-motion') === 'reduced'; } catch (e) { return false; } }
   function arret(couleur, position, opacite) { return '<stop offset="' + position + '" style="stop-color:var(--bscl-' + couleur + ')"' + (opacite == null ? '' : ' stop-opacity="' + opacite + '"') + '/>'; }
   var AXE = ' gradientUnits="userSpaceOnUse" x1="34" y1="262" x2="352" y2="52">';
 
@@ -179,5 +179,5 @@
     };
   })();
 
-  window.BlackStartLoader = { mini: mini, zone: zone, complet: complet, plein: plein, garder: garder, mot: mot, demarrage: demarrage };
+  window.BlackStartLoader = { dessin: dessin, mini: mini, zone: zone, complet: complet, plein: plein, garder: garder, mot: mot, demarrage: demarrage };
 })();

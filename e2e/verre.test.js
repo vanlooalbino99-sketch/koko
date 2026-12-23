@@ -1,5 +1,5 @@
 // Visuel « verre » du CRM (version équipe) : images 3D servies par le serveur, icônes de menu, bannière de la Terre,
-// présentation plein écran et fenêtres posées sur tout l'écran.
+// fenêtres posées sur tout l'écran.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
@@ -78,19 +78,6 @@ test('au repos, rien ne bouge en continu', async () => {
     for (let i = 0; i < 40 && vus.length; i++) { await page.waitForTimeout(250); vus = await enBoucle(); } // chargement ou enregistrement en cours
     assert.deepEqual(vus, [], id);
   }
-});
-
-test('Rapports › Présenter : la Terre en plein écran, au clavier, puis retour au CRM', async () => {
-  await ouvrir('reports', '.bsr-ca-t');
-  await page.getByRole('button', { name: /Présenter/ }).click();
-  const pres = page.locator('#bs-pres');
-  await pres.locator('.p-terre').waitFor();
-  assert.equal(await pres.getAttribute('data-type'), 'title');
-  assert.match(await pres.locator('.p-slide').first().textContent(), /Rapports/);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => document.querySelector('#bs-pres').dataset.type === 'kpis');
-  await page.keyboard.press('Escape');
-  await pres.waitFor({ state: 'detached' });
 });
 
 test('Réglages › Équipe : l’organigramme couvre tout l’écran', async () => {

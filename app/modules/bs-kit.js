@@ -13,13 +13,14 @@
 
   /* ---------------- Textes ---------------- */
   function mot(s) { return window.bsLangue ? window.bsLangue.t(s) : s; } // hors de la page : canevas, fichiers exportés
+  function valeur(v) { return window.bsLangue ? window.bsLangue.nombres(v) : v; } // « 34,8 % » dans l'écriture de la langue
   function phrase(modele) { // phrase traduite avec ses valeurs en gras : phrase('Il reste {0} appels', 12)
     var v = Array.prototype.slice.call(arguments, 1);
-    return mot(modele).split(/(\{\d\})/).map(function (m) { var k = /^\{(\d)\}$/.exec(m); return k ? el('strong', { translate: 'no' }, v[k[1]]) : m; });
+    return mot(modele).split(/(\{\d\})/).map(function (m) { var k = /^\{(\d)\}$/.exec(m); return k ? el('strong', { translate: 'no' }, valeur(v[k[1]])) : m; });
   }
   function texte(modele) { // la même phrase, sans mise en forme (infobulles)
     var v = Array.prototype.slice.call(arguments, 1);
-    return mot(modele).replace(/\{(\d)\}/g, function (_, k) { return v[k]; });
+    return mot(modele).replace(/\{(\d)\}/g, function (_, k) { return valeur(v[k]); });
   }
   function part(a, b) { return N.part(a, b).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %'; }
 

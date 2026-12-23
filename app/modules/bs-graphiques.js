@@ -89,6 +89,13 @@
       children: arrets.map(function (a) { return e('stop', { offset: a[0], style: { stopColor: a[1], stopOpacity: a[2] == null ? 1 : a[2] } }); }) });
   }
   function graduations(max, pas) { var l = []; for (var v = 0; v <= max + 1e-9; v += pas) l.push(v); return l; }
+  // Place de l'axe des valeurs, à gauche : celle de son plus long nombre.
+  var regle = null;
+  function marge(ech, format) {
+    regle = regle || document.createElement('canvas').getContext('2d');
+    regle.font = '11.5px Inter, sans-serif';
+    return Math.ceil(Math.max.apply(null, graduations(ech.max, ech.step).map(function (v) { return regle.measureText(String(format(v))).width; }))) + 14;
+  }
   function grille(e, valeurs, x1, x2, Y, format) {
     return valeurs.map(function (v) {
       return e('g', { children: [
@@ -117,8 +124,8 @@
     var record = -1;
     if (n === 1) data.forEach(function (d, i) { if (sommet(d) > 0 && (record < 0 || sommet(d) > sommet(data[record]))) record = i; });
 
-    var haut = (P.height || 200) + 14, G = 38, B = 26, T = tendance ? 46 : record >= 0 ? 24 : 10, ih = haut - B - T;
     var ech = H.zi(Math.max.apply(null, [objectif || 0].concat(data.map(sommet))));
+    var haut = (P.height || 200) + 14, G = marge(ech, format), B = 26, T = tendance ? 46 : record >= 0 ? 24 : 10, ih = haut - B - T;
     var pas = data.length ? Math.max(0, W - G - 4) / data.length : 0, lg = Math.min(pas * .56, n * 22 + (n - 1) * 2), lb = n ? (lg - (n - 1) * 2) / n : 0;
     var Y = function (v) { return T + ih - v / ech.max * ih; };
     var saute = pas < 26 ? Math.ceil(26 / Math.max(pas, 1)) : 1;
@@ -176,8 +183,8 @@
     var e = H.e, data = P.data, format = P.format || H.He, couleur = accent(P.color) ? 'var(--accent)' : P.color;
     var ni = H.Ni(), etat = H.M(null), cle = H.M(function () { return cleUnique('co'); })[0];
     var W = ni[1], survol = etat[0], viser = etat[1], n = data.length;
-    var haut = (P.height || 200) + 14, G = 42, D = 12, B = 26, T = 26, ih = haut - B - T, iw = Math.max(0, W - G - D);
     var ech = H.zi(Math.max.apply(null, data.map(function (d) { return num(d.value); })));
+    var haut = (P.height || 200) + 14, G = marge(ech, format), D = 12, B = 26, T = 26, ih = haut - B - T, iw = Math.max(0, W - G - D);
     var X = function (i) { return G + (n > 1 ? iw * i / (n - 1) : iw / 2); }, Y = function (v) { return T + ih - num(v) / ech.max * ih; };
     var pts = data.map(function (d, i) { return [X(i), Y(d.value)]; }), trait = courbe(pts), fin = pts[n - 1];
     var saute = n > 1 ? Math.ceil(38 / Math.max(iw / (n - 1), 1)) : 1;

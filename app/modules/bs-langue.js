@@ -48,17 +48,30 @@
     }
     return null;
   }
+  // Nombres à l'anglaise : « 1 234,5 € » → « €1,234.5 », « 34,8 % » → « 34.8% ». Le CRM sépare les milliers par une espace
+  // insécable, que personne ne tape : un numéro de téléphone garde ses espaces.
+  var NOMBRE = /^[\d\s.,+\-−–%€×/()→↗↘≈<>:·]*(?:(?:[kM]\s?)?€)?(?:\/m(?:ois)?)?$/;
+  function chiffres(s, espaces) {
+    return s.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+      .replace(espaces ? /(\d)\s(?=\d{3}(?!\d))/g : /(\d)[\u00a0\u202f](?=\d{3}(?!\d))/g, '$1,')
+      .replace(/(\d)\s%/g, '$1%')
+      .replace(/(\d{1,3}(?:\s\d{3})+(?:\.\d+)?|\d[\d.,]*)\s?([kM])?\s?€/g, function (_, n, k) { return '€' + n.replace(/\s/g, ',') + (k || ''); })
+      .replace(/^(€[\d.,]+[kM]?)\/m$/, '$1/mo');
+  }
+  function nombres(s) { return langue === 'en' && typeof s === 'string' && /\d/.test(s) && NOMBRE.test(s) ? chiffres(s) : s; }
+
   // Traduit un texte en gardant ses espaces autour ; renvoie le texte tel quel s'il est inconnu.
   function t(s) {
     if (langue !== 'en' || s == null) return s;
     s = String(s);
     var a = /^\s*/.exec(s)[0], z = /\s*$/.exec(s)[0];
     var c = s.slice(a.length, s.length - z.length);
-    if (!c || !/[A-Za-zÀ-ÿ]/.test(c) || c.indexOf('{{') >= 0) return s; // modèles de messages : texte de l'utilisateur
+    if (!c || c.indexOf('{{') >= 0) return s; // modèles de messages : texte de l'utilisateur
+    if (NOMBRE.test(c)) return /\d/.test(c) ? a + chiffres(c) + z : s;
     var r = brut(c.replace(/\s+/g, ' '));
-    return r == null ? s : a + r + z;
+    return r == null ? s : a + (/\d/.test(r) ? chiffres(r, /\d[\u00a0\u202f]\d{3}/.test(c)) : r) + z;
   }
-  window.bsLangue = { langue: langue, choisir: choisir, t: t, motif: motif };
+  window.bsLangue = { langue: langue, choisir: choisir, t: t, nombres: nombres, motif: motif };
   if (langue !== 'en') return;
 
   document.documentElement.lang = 'en';
@@ -120,7 +133,7 @@
     return 'In ' + n + ' ' + U[u];
   });
 
-  // Dates et heures en anglais (les montants gardent leur format).
+  // Dates et heures en anglais.
   var FR = /^fr(-|$)/i;
   function loc(l) { return (l == null || (typeof l === 'string' && FR.test(l)) || (Array.isArray(l) && FR.test(l[0] || ''))) ? 'en-GB' : l; }
   ['toLocaleDateString', 'toLocaleTimeString', 'toLocaleString'].forEach(function (k) {

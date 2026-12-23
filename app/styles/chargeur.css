@@ -34,7 +34,7 @@
 
 /* --- Zone : une page, un panneau ou une fenêtre qui attend ses données --- */
 /* Réponse immédiate : rien n'apparaît avant 160 ms, pour ne pas faire clignoter une page déjà prête. */
-.bscl-zone { display: grid; place-items: center; padding: 28px 16px; --bscl-k: .42; animation: bscl-parait .24s ease .16s both; }
+.bscl-zone { display: grid; grid-column: 1 / -1; place-items: center; padding: 28px 16px; --bscl-k: .42; animation: bscl-parait .24s ease .16s both; }
 
 .bscl-corps { position: relative; display: flex; flex-direction: column; align-items: center; }
 .bscl-cadre { width: calc(400px * var(--bscl-k)); height: calc(300px * var(--bscl-k)); }
@@ -75,6 +75,8 @@
 .bscl-jauge.inconnue i { width: 38%; right: auto; transform: none; transition: none; animation: bscl-va 1.7s cubic-bezier(.5, .05, .4, 1) infinite; }
 .bscl-texte { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 12.5px; font-weight: 500; letter-spacing: -.005em; }
 .bscl-pct { font-variant-numeric: tabular-nums; color: var(--bscl-encre); font-weight: 600; }
+.bscl-jauge.inconnue + .bscl-texte { justify-content: center; text-align: center; }
+.bscl-pct:empty { display: none; }
 .bscl-zone .bscl-suivi { width: auto; margin-top: 10px; }
 .bscl-zone .bscl-texte { justify-content: center; margin-top: 0; font-size: 13px; }
 
@@ -87,7 +89,10 @@
 /* --- Réduite : le symbole seul, pour un bouton, une ligne ou un chargement de fond --- */
 .bscl-mini { --bscl-m1: #245BDB; --bscl-m2: #00A6A6; display: inline-flex; align-items: center; gap: .6em; vertical-align: middle; font: inherit; color: inherit; }
 [data-scheme="dark"] .bscl-mini { --bscl-m1: #5B8CFF; --bscl-m2: #2DD4C8; }
-:is(.btn-primary, .btn-danger, .btn-success, button[type="submit"]:not(.btn)) .bscl-mini { --bscl-m1: #fff; --bscl-m2: #fff; }
+:is(.btn-primary, .btn-danger, .btn-success, .bsk-danger, button[type="submit"]:not(.btn)) .bscl-mini { --bscl-m1: #fff; --bscl-m2: #fff; }
+/* Un bouton qui travaille n'est pas un bouton éteint : son texte reste lisible, son icône laisse la place au symbole. */
+button:disabled:has(.bscl-mini) { opacity: 1; cursor: progress; }
+:is(button, .btn):has(.bscl-mini) > svg { display: none; }
 .bscl-mini svg { width: var(--bscl-t, 1.35em); height: auto; overflow: visible; flex: none; }
 .bscl-mini .bscl-m-piste { stroke: currentColor; opacity: .13; }
 .bscl-mini .bscl-m-masque { stroke-dasharray: 100 100; animation: bscl-m-trace 1.7s cubic-bezier(.55, .05, .25, 1) var(--bscl-d, 0s) infinite; }

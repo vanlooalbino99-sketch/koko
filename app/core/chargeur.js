@@ -11,9 +11,9 @@
 /* généré : fin */
   var TEXTES = {
     fr: { modules: 'Chargement des modules', donnees: 'Ouverture de votre espace', affichage: 'Préparation de l’écran', pret: 'C’est prêt', zone: 'Chargement…', nom: 'Chargement de Blackstart AI',
-      connexion: 'Connexion', serveur: 'Démarrage du serveur', reveil: 'Le serveur était en veille : jusqu’à une minute', long: 'Encore un peu de patience, le serveur termine son démarrage', coupe: 'Pas de connexion internet : reprise automatique' },
+      connexion: 'Connexion…', serveur: 'Démarrage du serveur', reveil: 'Le serveur était en veille : jusqu’à une minute', long: 'Encore un peu de patience, le serveur termine son démarrage', coupe: 'Pas de connexion internet : reprise automatique' },
     en: { modules: 'Loading modules', donnees: 'Opening your workspace', affichage: 'Preparing your screen', pret: 'Ready', zone: 'Loading…', nom: 'Loading Blackstart AI',
-      connexion: 'Signing in', serveur: 'Starting the server', reveil: 'The server was asleep: up to one minute', long: 'Almost there, the server is finishing its start', coupe: 'No internet connection: resuming automatically' }
+      connexion: 'Signing in…', serveur: 'Starting the server', reveil: 'The server was asleep: up to one minute', long: 'Almost there, the server is finishing its start', coupe: 'No internet connection: resuming automatically' }
   };
   var INTRO = 1720; // durée de l'introduction (ms)
   var RELAIS = 'bs-chargement', VUE = 'bs-introduction'; // mémoire de l'onglet : relais entre deux pages, introduction déjà vue

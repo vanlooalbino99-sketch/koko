@@ -349,17 +349,18 @@
     }).concat(style.forme === 'verre' ? reglesVerre() : []).join('\n');
   }
   // Menu et en-têtes de page en verre. Une couleur choisie (accent, multicolore, personnalisée ou par rubrique) teinte le
-  // verre neutre ; la page active est en verre blanc sur sa pastille. Une rubrique à l'icône personnalisée garde cette icône.
+  // verre neutre ; la page active est en verre blanc sur sa pastille. Une rubrique à l'icône personnalisée garde cette icône
+  // dans le menu ; le titre de sa page garde l'image en verre, sinon sa place resterait vide.
   function reglesVerre() {
     var css = [], menu = 'html[data-bsi-forme="verre"] :is(.sidebar,.bottom-nav) ';
     Object.keys(VERRE_NAV).forEach(function (id) {
+      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + VERRE_NAV[id] + '-192.webp)}');
       if (map[id]) return;
       var img = VERRE_NAV[id], z = menu + '[data-nav="' + id + '"]', c = teinte(id) || (style.couleur === 'accent' ? 'var(--accent)' : '');
       css.push(z + ' .ic{--u:url(' + VERRE_URL + (c ? 'n/' : 'i/') + img + '-64.webp)}');
       css.push(z + ' .ic,' + z + ' .ic:hover{background:var(--u) center/contain no-repeat}' + z + ' .ic>*{display:none}');
       if (c) css.push(z + ' .ic{--c:' + c + ';background:var(--u) center/contain no-repeat,linear-gradient(45deg,color-mix(in srgb,var(--c) 82%,#1b1464),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#fff));background-blend-mode:hard-light;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}');
       if (!style.teintes[id]) css.push(z + '.active .ic{--u:url(' + VERRE_URL + 'n/' + img + '-64.webp);background:var(--u) center/contain no-repeat;-webkit-mask:none;mask:none;filter:grayscale(1) contrast(.5) brightness(2.1)}');
-      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + img + '-192.webp)}');
     });
     // Téléphone : le bouton « Plus » n'a pas de rubrique à lui.
     var plus = 'html[data-bsi-forme="verre"] .bottom-nav .bn-item:not([data-nav])';

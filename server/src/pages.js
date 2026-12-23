@@ -245,7 +245,7 @@ BlackStartLoader.garder();</script>
     e.preventDefault();
     var data = {}; new FormData(f).forEach(function (v, k) { data[k] = v; });
     var btn = f.querySelector('button'), nom = btn.textContent; btn.disabled = true; err.textContent = '';
-    btn.innerHTML = BlackStartLoader.mini({ texte: nom });
+    btn.innerHTML = BlackStartLoader.mini(BlackStartLoader.mot('connexion'));
     function rendre() { btn.disabled = false; btn.textContent = nom; }
     fetch(${JSON.stringify(needsSetup ? '/api/auth/setup' : '/api/auth/login')}, {
       method: 'POST', credentials: 'same-origin',

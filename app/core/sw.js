@@ -2,7 +2,7 @@
    Il ne garde que cet écran, sans donnée : ni pages, ni scripts, ni réponses de l'API. Dès que le serveur répond, c'est
    toujours sa réponse qui s'affiche. EMPREINTE est remplacée par le serveur (server/src/ouverture.js). */
 'use strict';
-var CACHE = 'blackstart-ouverture-EMPREINTE', ECRAN = '/ouverture', PATIENCE = 2500;
+var CACHE = 'blackstart-ouverture-EMPREINTE', ECRAN = '/ouverture', PRET = '/ouverture/pret', PATIENCE = 4000;
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
@@ -23,7 +23,11 @@ function endormi(r) { return (r.status === 502 || r.status === 503 || r.status =
 
 function ouvrir(demande) {
   var reponse = fetch(demande).then(function (r) { return endormi(r) ? null : r; });
-  var delai = new Promise(function (ok) { setTimeout(ok, PATIENCE, null); });
+  // Marque laissée par l'écran d'ouverture : le serveur vient de lui répondre, on attend donc sa page, même si le réseau
+  // est lent. Sans elle, un réseau lent ferait tourner l'écran d'ouverture en boucle.
+  var delai = caches.open(CACHE).then(function (c) { return c.delete(PRET); }).then(function (pret) {
+    return new Promise(function (ok) { if (!pret) setTimeout(ok, PATIENCE, null); });
+  });
   return Promise.race([reponse, delai]).catch(function () { return null; }).then(function (r) {
     return r || caches.match(ECRAN).then(function (ecran) { return ecran || fetch(demande); });
   });

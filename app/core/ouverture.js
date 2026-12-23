@@ -15,7 +15,17 @@
     demande = true;
     fetch('/healthz', { cache: 'no-store', headers: { accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (r) { demande = false; if (r && r.ok) { parti = true; location.reload(); } }, function () { demande = false; });
+      .then(function (r) { demande = false; if (r && r.ok && !parti) { parti = true; prevenir().then(entrer); } }, function () { demande = false; });
+  }
+  function entrer() { if (location.pathname === '/ouverture') location.replace('/'); else location.reload(); }
+  // Le service worker lit cette marque : il attend alors la page du serveur, même sur un réseau lent (app/core/sw.js).
+  function prevenir() {
+    if (!window.caches) return Promise.resolve();
+    return caches.keys().then(function (cles) {
+      return Promise.all(cles.filter(function (c) { return c.indexOf('blackstart-ouverture-') === 0; }).map(function (c) {
+        return caches.open(c).then(function (x) { return x.put('/ouverture/pret', new Response('')); });
+      }));
+    }).catch(function () { /* stockage refusé : on recharge quand même */ });
   }
   dire(); demander();
   setInterval(function () { dire(); demander(); }, 2500);

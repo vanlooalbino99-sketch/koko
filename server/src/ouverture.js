@@ -39,7 +39,7 @@ export function ouvertureRoutes({ dev = false } = {}) {
   const r = Router();
   const fabriquer = () => {
     const page = ecran();
-    return { page, sw: lire('core/sw.js').replace('EMPREINTE', createHash('sha256').update(page).digest('hex').slice(0, 12)) };
+    return { page, sw: lire('core/sw.js').replace("'blackstart-ouverture-EMPREINTE'", `'blackstart-ouverture-${createHash('sha256').update(page).digest('hex').slice(0, 12)}'`) };
   };
   const pret = dev ? null : fabriquer();
   r.get('/ouverture', (_req, res) => res.set('Cache-Control', 'no-cache').type('html').send((pret || fabriquer()).page));

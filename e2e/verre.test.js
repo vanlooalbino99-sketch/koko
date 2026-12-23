@@ -68,6 +68,17 @@ test('menu : icônes en verre, blanches sur la pilule bleue de la rubrique ouver
   assert.match(await fond('.sidebar [data-nav=prospects] svg'), /\/verre\/v1\/n\//, 'rubrique ouverte : verre blanc');
 });
 
+test('au repos, rien ne bouge en continu', async () => {
+  const enBoucle = () => page.evaluate(() => document.getAnimations()
+    .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity)
+    .map((a) => `${a.animationName} sur ${a.effect.target.className || a.effect.target.tagName}`));
+  for (const [id, attendu] of [['today', '.bsaj'], ['dashboard', '.funnel-bar'], ['pipeline', '.kb-card'], ['reports', '.bsr-ca-t']]) {
+    await ouvrir(id, attendu);
+    for (let i = 0; i < 40 && (await enBoucle()).length; i++) await page.waitForTimeout(250); // un chargement peut finir de tourner
+    assert.deepEqual(await enBoucle(), [], id);
+  }
+});
+
 test('Rapports › Présenter : la Terre en plein écran, au clavier, puis retour au CRM', async () => {
   await ouvrir('reports', '.bsr-ca-t');
   await page.getByRole('button', { name: /Présenter/ }).click();

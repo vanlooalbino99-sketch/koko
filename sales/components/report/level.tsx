@@ -1,40 +1,16 @@
-import { Award, Crown, Sprout, TrendingUp, type LucideIcon } from 'lucide-react';
-import { LEVEL_COLORS, LEVEL_MIN, LEVEL_TONE, LEVELS, levelMax, levelOf, levelProgress, type Level } from '@/lib/analysis/levels';
+import { LEVEL_COLORS, LEVEL_GRADIENT, LEVEL_MIN, LEVELS, levelMax, levelOf, levelProgress, type Level } from '@/lib/analysis/levels';
 import { format, type Dictionary } from '@/lib/i18n';
-import { VerreIcon, type VerreName } from '@/components/verre/icon';
+import { BlackStartLevelBadge } from '@/components/niveaux/level-badge';
+import { LevelImage } from '@/components/niveaux/level-image';
 import { cn } from '@/lib/utils';
-
-export const LEVEL_ICONS: Record<Level, LucideIcon> = { beginner: Sprout, intermediate: TrendingUp, expert: Award, pro: Crown };
-
-// Objet de verre et teintes de chaque niveau : une pousse, une courbe qui monte, une médaille, une couronne.
-const LEVEL_VERRE: Record<Level, { objet: VerreName; tube: [string, string] }> = {
-  beginner: { objet: 'sprout', tube: ['#f5834a', '#ffb27a'] },
-  intermediate: { objet: 'trending-up', tube: ['#2f7bf5', '#5ab4ff'] },
-  expert: { objet: 'award', tube: ['#4a35ff', '#8a5bff'] },
-  pro: { objet: 'crown', tube: ['#c13be0', '#ff7ab8'] },
-};
 
 // Étiquette de niveau (Débutant, Intermédiaire, Expert, Pro) pour un score : tableaux, listes, rapport.
 export function LevelBadge({ score, labels, size = 'sm', className }: { score: number; labels: Record<Level, string>; size?: 'sm' | 'md'; className?: string }) {
   const level = levelOf(score);
-  const Icon = LEVEL_ICONS[level];
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border font-semibold whitespace-nowrap',
-        size === 'md' ? 'px-2.5 py-1 text-[12.5px]' : 'px-2 py-0.5 text-[11.5px]',
-        LEVEL_TONE[level],
-        className,
-      )}
-      data-level={level}
-    >
-      <Icon className={size === 'md' ? 'size-3.5' : 'size-3'} aria-hidden="true" />
-      {labels[level]}
-    </span>
-  );
+  return <BlackStartLevelBadge variant="pill" level={level} name={labels[level]} size={size} className={className} />;
 }
 
-// Niveau atteint : son objet de verre en grand, ce qui manque pour le suivant, et l'échelle de 0 à 100 où la bille
+// Niveau atteint : son image officielle en grand, ce qui manque pour le suivant, et l'échelle de 0 à 100 où la bille
 // marque le score. Rendu fixe : aucune animation en boucle.
 export function LevelLadder({ score, focus, r }: { score: number; focus: string[]; r: Dictionary['report'] }) {
   const p = levelProgress(score);
@@ -55,12 +31,12 @@ export function LevelLadder({ score, focus, r }: { score: number; focus: string[
             <span className="text-[14px] font-medium text-bs-ink-2">{format(r.levelOf, { rank: p.rank })}</span>
           </p>
           <p className="mt-3 max-w-[46ch] text-[15px] leading-snug text-bs-ink">{r.levelText[p.level]}</p>
-          <p className="mt-2 text-[15px] leading-snug font-semibold" style={{ color: p.next ? '#17172b' : '#a3268a' }}>
+          <p className="mt-2 text-[15px] leading-snug font-semibold" style={{ color: p.next ? '#17172b' : '#7d5508' }}>
             {nextText}
           </p>
           {howText && <p className="mt-1 max-w-[52ch] text-[14px] leading-snug text-bs-ink-2">{howText}</p>}
         </div>
-        <VerreIcon name={LEVEL_VERRE[p.level].objet} size={204} eager className="bs-objet -my-8 -mr-2 hidden h-auto max-w-[24vw] sm:block" />
+        <LevelImage level={p.level} size={168} eager className="-my-4 hidden max-w-[22vw] sm:block" />
       </div>
 
       <div className="min-w-0">
@@ -73,7 +49,7 @@ export function LevelLadder({ score, focus, r }: { score: number; focus: string[
               const max = levelMax(level);
               const width = max - min + 1;
               const fill = s >= max ? 100 : s < min ? 0 : ((s - min + 1) / width) * 100;
-              const [a, b] = LEVEL_VERRE[level].tube;
+              const [a, b] = LEVEL_GRADIENT[level];
               return (
                 <span
                   key={level}
@@ -98,7 +74,7 @@ export function LevelLadder({ score, focus, r }: { score: number; focus: string[
             const current = level === p.level;
             return (
               <li key={level} aria-current={current ? 'step' : undefined} className="flex min-w-0 items-center gap-2">
-                <VerreIcon name={LEVEL_VERRE[level].objet} size={40} className={cn(!reached && 'opacity-35 grayscale')} />
+                <LevelImage level={level} size={40} className={cn(!reached && 'bs-niveau-verrou')} />
                 <span className="min-w-0">
                   <span className={cn('block text-[14px] leading-tight break-words text-bs-ink', current ? 'font-bold' : 'font-medium')}>{r.levels[level]}</span>
                   <span className="block text-[12px] text-bs-ink-2 tabular-nums">{format(r.levelPoints, { min: LEVEL_MIN[level], max: levelMax(level) })}</span>

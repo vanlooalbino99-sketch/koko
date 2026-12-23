@@ -229,20 +229,20 @@ test('rapport : centile et moyennes du scénario seulement à partir de cinq aut
   assert.deepEqual(empty, { n: 0, percentile: null, skillAverages: {} });
 });
 
-test('niveaux : Débutant, Intermédiaire, Expert, Pro selon le score, avec les points qui manquent', () => {
-  assert.deepEqual(LEVELS, ['beginner', 'intermediate', 'expert', 'pro']);
+test('niveaux : Débutant, Intermédiaire, Pro, Expert selon le score, avec les points qui manquent', () => {
+  assert.deepEqual(LEVELS, ['beginner', 'intermediate', 'pro', 'expert']);
   assert.equal(levelOf(0), 'beginner');
   assert.equal(levelOf(49), 'beginner');
   assert.equal(levelOf(50), 'intermediate');
   assert.equal(levelOf(69), 'intermediate');
-  assert.equal(levelOf(70), 'expert');
-  assert.equal(levelOf(84), 'expert');
-  assert.equal(levelOf(85), 'pro');
-  assert.equal(levelOf(100), 'pro');
+  assert.equal(levelOf(70), 'pro');
+  assert.equal(levelOf(84), 'pro');
+  assert.equal(levelOf(85), 'expert');
+  assert.equal(levelOf(100), 'expert');
   assert.equal(levelOf(Number.NaN), 'beginner');
-  assert.deepEqual(levelProgress(64), { level: 'intermediate', rank: 2, next: 'expert', pointsToNext: 6, progress: 70 });
+  assert.deepEqual(levelProgress(64), { level: 'intermediate', rank: 2, next: 'pro', pointsToNext: 6, progress: 70 });
   assert.deepEqual(levelProgress(0), { level: 'beginner', rank: 1, next: 'intermediate', pointsToNext: 50, progress: 0 });
-  assert.deepEqual(levelProgress(85), { level: 'pro', rank: 4, next: null, pointsToNext: null, progress: 100 });
+  assert.deepEqual(levelProgress(85), { level: 'expert', rank: 4, next: null, pointsToNext: null, progress: 100 });
   assert.equal(levelProgress(84).pointsToNext, 1);
 });
 

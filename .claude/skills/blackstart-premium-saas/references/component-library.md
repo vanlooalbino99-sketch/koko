@@ -75,3 +75,17 @@ SVG cannot give cheaply; if Recharts is added, wrap it once in `components/chart
 | Notifications | (to build) | Dropdown from the bell + full list page; needs a real table before shipping |
 
 Do not ship a screen that fakes data it does not have: show an empty state with a clear next action.
+
+## Levels and progression (`components/niveaux/`, 2026-12-23)
+
+Four levels, in this order: Beginner (Débutant) → Intermediate → Pro (« Professionnel » in French) → Expert (gold
+crown, the top). Always show a level with its official image (`LevelImage`, files in `public/niveaux/v1`, cropped so
+the four weigh the same; bump `v1` if one changes), never an emoji or a Lucide icon.
+
+- `BlackStartLevelBadge` : `variant="pill"` for tables and reports (`LevelBadge` in `components/report/level.tsx`
+  wraps it for a call score), `variant="card"` for image + name + description + progress.
+- `BlackStartLevelCard`, `BlackStartLevelTimeline`, `BlackStartAchievements`, `BlackStartProgressBar`,
+  `BlackStartLevelUpModal` (opens only when the server rank is above the highest rank already shown in this browser).
+- Data: `lib/analysis/career.ts` (pure, tested in `tests/career.test.ts`) and `lib/dashboard/career.ts` (queries).
+  XP = sum of call scores; a level needs its XP and the average of the last 5 scored calls; a reached level stays.
+  No table stores levels: everything is recomputed from `simulations.overall_score`.

@@ -37,6 +37,10 @@ import { FormAlert } from '@/components/ui/field';
 import { BENCHMARK_MIN, scenarioBenchmark } from '@/lib/analysis/benchmark';
 import { LEVEL_COLORS, LEVELS, levelOf } from '@/lib/analysis/levels';
 import { LevelBadge, LevelLadder } from '@/components/report/level';
+import { BlackStartLevelBadge } from '@/components/niveaux/level-badge';
+import { BlackStartLevelUpModal } from '@/components/niveaux/level-up-modal';
+import { levelUpCopy } from '@/components/niveaux/copy';
+import { getCareer } from '@/lib/dashboard/career';
 import { analyzerFromEnv } from '@/lib/analysis/claude';
 import type { AnalysisResult } from '@/lib/analysis/schema';
 import { canReanalyze, getAnalysis, isUnavailable, unavailableDetail } from '@/lib/analysis/service';
@@ -216,6 +220,8 @@ export default async function SimulationPage({ params, searchParams }: Props) {
   const transcript = sim.transcript ?? [];
   const language = sim.scenarioLanguage as Locale;
   const skillLabel = (skill: string) => t.enums.skill[skill as Skill] ?? skill;
+  // Progression de la personne (niveau, XP) : seulement pour un appel noté, le sien.
+  const career = result && sim.overallScore !== null ? await getCareer(db, auth) : null;
   const href = (to: Tab) => (to === 'overview' ? `/simulations/${sim.id}` : `/simulations/${sim.id}?tab=${to}`);
 
   const button =
@@ -273,6 +279,10 @@ export default async function SimulationPage({ params, searchParams }: Props) {
             )}
           </div>
         </header>
+
+        {career && (
+          <BlackStartLevelUpModal userId={auth.user.id} level={career.level} rank={career.rank} copy={levelUpCopy(career, t, locale)} progressHref="/dashboard#progression" />
+        )}
 
         {sim.drill && (
           <p className="mx-5 mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-teal/30 bg-teal/10 px-4 py-2.5 text-sm sm:mx-7 print:hidden">
@@ -402,7 +412,7 @@ export default async function SimulationPage({ params, searchParams }: Props) {
       .reverse();
     const strengths = res.skills.filter((s) => s.score >= 70).length;
     const weak = res.skills.filter((s) => s.score < 50).length;
-    // Du plus haut au plus bas : Pro, Expert, Intermédiaire, Débutant.
+    // Du plus haut au plus bas : Expert, Pro, Intermédiaire, Débutant.
     const tiers = [...LEVELS].reverse().map((level) => ({ key: level, count: res.skills.filter((s) => levelOf(s.score) === level).length }));
     const total = res.skills.length;
     const insights = [
@@ -431,6 +441,32 @@ export default async function SimulationPage({ params, searchParams }: Props) {
           </section>
           <LevelLadder score={res.overallScore} focus={res.focusSkills.map(skillLabel)} r={r} />
         </div>
+
+        {career && (
+          <section
+            aria-label={t.career.title}
+            className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[24px] border border-bs-line bg-[linear-gradient(120deg,#fbfbfe,#f6f3ff)] p-4 sm:px-5"
+            data-testid="report-career"
+          >
+            <BlackStartLevelBadge
+              level={career.level}
+              name={t.career.names[career.level]}
+              description={career.next ? `${t.career.yourLevel} · ${format(t.career.progressTo, { level: t.career.names[career.next] })} · ${career.progress} %` : `${t.career.yourLevel} · ${t.career.topLevel}`}
+              progress={career.next ? career.progress : undefined}
+              progressLevel={career.next ?? career.level}
+              progressLabel={career.next ? format(t.career.progressTo, { level: t.career.names[career.next] }) : undefined}
+              size="sm"
+              className="min-w-[240px] flex-1"
+            />
+            <p className="text-[13.5px] font-semibold text-bs-ink tabular-nums">
+              {format(t.career.callXp, { n: res.overallScore })}
+              <span className="block text-[12.5px] font-normal text-bs-ink-2">{format(t.career.xp, { n: new Intl.NumberFormat(locale === 'fr' ? 'fr-FR' : 'en-GB').format(career.xp) })}</span>
+            </p>
+            <Link href="/dashboard#progression" className="bs-btn bs-btn-secondary h-10 px-3.5 text-[13.5px] print:hidden">
+              {t.career.viewProgress}
+            </Link>
+          </section>
+        )}
 
         <dl className="grid grid-cols-2 overflow-hidden rounded-[24px] border border-bs-line lg:grid-cols-4">
           <Fact icon="chart-line" label={r.percentile} text={benchmark.percentile !== null ? format(r.percentileText, { n: benchmark.percentile }) : format(r.percentileWaiting, { n: benchmark.n, min: BENCHMARK_MIN })}>

@@ -5,6 +5,10 @@ import { SettingsPanel } from '@/components/settings/settings-panel';
 import { Button } from '@/components/ui/button';
 import { format } from '@/lib/i18n';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
+import { getDb } from '@/lib/server/db';
+import { getCareer } from '@/lib/dashboard/career';
+import { BlackStartLevelCard } from '@/components/niveaux/level-card';
+import { BlackStartLevelTimeline } from '@/components/niveaux/level-timeline';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -13,8 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AccountPage() {
   const { auth } = await requireOnboarded();
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const st = t.settings;
+  const career = await getCareer(await getDb(), auth);
   return (
     <SettingsPanel icon="key-round" title={st.accountTitle} subtitle={st.accountSubtitle}>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-bs-line bg-bs-soft p-4">
@@ -28,6 +33,8 @@ export default async function AccountPage() {
           </Button>
         </form>
       </div>
+      <BlackStartLevelCard career={career} name={auth.user.name} t={t} locale={locale} id="compte-niveau" />
+      <BlackStartLevelTimeline career={career} t={t} locale={locale} />
     </SettingsPanel>
   );
 }

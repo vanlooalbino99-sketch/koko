@@ -111,6 +111,8 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 .btn-danger-ghost:hover:not(:disabled) { background: rgb(var(--bad-rgb) / 0.1); }
 .btn-success { background: #0B7F4E; color: #fff; box-shadow: 0 1px 2px rgb(11 127 78 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.14); }
 .btn-success:hover:not(:disabled) { background: #096841; }
+/* Bouton occupé : le symbole animé de la marque remplace l’icône (core/chargeur.js). */
+.btn-attente { display: contents; }
 
 .icon-btn { position: relative; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); color: var(--text-2); transition: background-color var(--vite), color var(--vite); flex-shrink: 0; }
 .icon-btn:hover:not(:disabled) { background: rgb(var(--text-rgb) / 0.055); color: var(--text); }

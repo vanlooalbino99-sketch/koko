@@ -4,7 +4,7 @@
 //    contenu (?v=…) et gardés par le navigateur. La page pèse quelques dizaines de Ko et s'affiche tout de suite.
 // Dans les deux cas, chaque script lu fait avancer la vraie progression du chargement (app/core/chargeur.js).
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +20,11 @@ const adressePolice = (nom) => `/app/polices/${nom}?v=${empreinte(police(nom))}`
 function polices(css, separe) {
   return css.replace(/url\("\.\.\/polices\/([\w-]+\.woff2)"\)/g, (_, nom) =>
     `url("${separe ? adressePolice(nom) : `data:font/woff2;base64,${police(nom).toString('base64')}`}")`);
+}
+
+/** Adresses versionnées des polices de la version serveur. */
+export function adressesPolices() {
+  return readdirSync(join(APP, 'polices')).filter((n) => n.endsWith('.woff2')).map(adressePolice);
 }
 
 /** Adresses des scripts de la version serveur (la page de connexion les demande d'avance). */

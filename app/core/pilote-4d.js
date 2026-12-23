@@ -43,13 +43,6 @@
   });
   setInterval(scheduleSync, 800);
 
-  /* Filet de sécurité : si l'écran de démarrage survit à une erreur
-     d'initialisation, il ne doit pas rester en travers de la page. */
-  setTimeout(function () {
-    var s = document.getElementById("splash");
-    if (s) { s.classList.add("hide"); setTimeout(function () { s.remove(); }, 600); }
-  }, 16000);
-
   /* -------------------------------------------------------------------
      2. Lumière ambiante : la nappe de fond suit le pointeur et le
      défilement, ce qui donne sa parallaxe au champ de profondeur.

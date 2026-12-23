@@ -263,7 +263,7 @@
     css.push('@media (prefers-reduced-motion:reduce){html[data-bsi-anim] button[data-nav] .ic,html[data-bsi-anim] [data-navsel] .ic{animation:none!important}}');
     css.push('html[data-motion="reduced"][data-bsi-anim] button[data-nav] .ic,html[data-motion="reduced"][data-bsi-anim] [data-navsel] .ic{animation:none!important}');
     st.textContent = css.join('\n');
-    (document.head || document.documentElement).appendChild(st);
+    document.head.insertBefore(st, document.getElementById('bs-main'));
   }
 
   function readStyle() { try { return cleanStyle(JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return cleanStyle({}); } }
@@ -293,7 +293,7 @@
     h.style.setProperty('--bsi-perso', style.perso);
     // Couleur choisie pour une rubrique : elle prime sur le style du menu, même sur la rubrique active.
     var el = document.getElementById('bs-icones-teintes');
-    if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; (document.head || document.documentElement).appendChild(el); }
+    if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; document.head.insertBefore(el, document.getElementById('bs-main')); }
     el.textContent = Object.keys(style.teintes).map(function (id) {
       return '[data-nav="' + id + '"]:not(.active) .ic{color:' + style.teintes[id] + '!important}';
     }).join('\n');
@@ -571,7 +571,8 @@
     function gridHtml(ro) {
       if (ui.src === 'deux' && !DEUX) {
         chargerDeux();
-        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'La bibliothèque principale est disponible dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque principale n’a pas pu être chargée (connexion ?). Le complément reste disponible.' : 'Chargement des 2 405 icônes…') + '</div>';
+        if (deuxEtat === 'charge') return BlackStartLoader.zone('Chargement des 2 405 icônes…');
+        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'La bibliothèque principale est disponible dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque principale n’a pas pu être chargée (connexion ?). Le complément reste disponible.' : '') + '</div>';
       }
       var names = list(), cur = map[ui.sel] || '';
       if (!names.length) return '<div class="bsi-empty">Aucune icône pour « ' + esc(ui.q) + ' ». Essayez un autre mot : formation, argent, équipe, fusée…</div>';

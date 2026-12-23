@@ -56,8 +56,8 @@ test('le CRM est servi avec la configuration du serveur', async () => {
   const r = await admin('GET', '/');
   assert.equal(r.status, 200);
   assert.match(r.text, /window\.BS_SERVER=\{"user":\{[^}]*"role":"admin"/);
-  assert.match(r.text, /<script id="bs-serveur">/);
-  assert.ok(r.text.indexOf('bs-serveur-conf') < r.text.indexOf('<script id="bs-serveur">'));
+  assert.match(r.text, /<script id="bs-serveur" src="\/app\/modules\/bs-serveur\.js\?v=\w+" defer/);
+  assert.ok(r.text.indexOf('bs-serveur-conf') < r.text.indexOf('<script id="bs-serveur"'));
 });
 
 test('sans en-tête de sécurité, une écriture est refusée (CSRF)', async () => {

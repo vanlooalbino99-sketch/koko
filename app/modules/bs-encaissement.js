@@ -183,7 +183,7 @@
     '.bsenc-lab{display:inline-flex;align-items:center;gap:8px}.bsenc-tool{background:none!important;padding:0!important;overflow:hidden}.bsenc-tool svg{display:block;width:100%;height:100%}';
   function css() { if (document.getElementById('bsenc-css')) return; var s = document.createElement('style'); s.id = 'bsenc-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  function bouton(form, libelle) { return '<button type="submit" class="btn btn-primary btn-sm"' + (S.envoi ? ' disabled' : '') + '>' + (S.envoi === form ? 'Vérification…' : libelle) + '</button>'; }
+  function bouton(form, libelle) { return '<button type="submit" class="btn btn-primary btn-sm"' + (S.envoi ? ' disabled' : '') + '>' + (S.envoi === form ? BlackStartLoader.mini('Vérification…') : libelle) + '</button>'; }
   // Factures à encaisser avec, pour chacune, le lien (copier) ou le bouton pour le créer.
   function lignes(ou, liens, min, creerLib) {
     var fs = aPayer();
@@ -192,13 +192,13 @@
       var l = liens[f.id], r = reste(f), cle = ou + ':' + f.id;
       return '<div class="bsenc-fact"><span>' + esc((f.numero || 'Facture') + ' · ' + (f.clientNom || 'Sans client')) + '</span><b>' + eur(r / 100) + '</b>' +
         (r < min ? '' : l ? '<a class="btn btn-ghost btn-sm" href="' + esc(l) + '" target="_blank" rel="noopener">Ouvrir</a><button type="button" class="btn btn-ghost btn-sm" data-copier="' + esc(cle) + '">' + (S.copie === cle ? 'Copié' : 'Copier le lien') + '</button>'
-          : '<button type="button" class="btn btn-secondary btn-sm" data-creer="' + esc(cle) + '"' + (S.encours[cle] ? ' disabled' : '') + '>' + (S.encours[cle] ? 'Création…' : creerLib) + '</button>') + '</div>';
+          : '<button type="button" class="btn btn-secondary btn-sm" data-creer="' + esc(cle) + '"' + (S.encours[cle] ? ' disabled' : '') + '>' + (S.encours[cle] ? BlackStartLoader.mini('Création…') : creerLib) + '</button>') + '</div>';
     }).join('');
   }
 
   function vueStripe() {
     var e = S.etat, st = e && e.stripe;
-    if (!e) return '<div class="bsenc-bloc">' + logo('stripe', 36) + '<div><b>Stripe</b><p>Chargement…</p></div></div>';
+    if (!e) return '<div class="bsenc-bloc">' + logo('stripe', 36) + '<div><b>Stripe</b><p>' + BlackStartLoader.mini('Chargement…') + '</p></div></div>';
     if (!st.connecte) {
       return '<div class="bsenc-bloc">' + logo('stripe', 36) + '<div><b>Stripe</b><p>Carte bancaire, Apple Pay, Google Pay (et PayPal si vous l’activez dans Stripe). Le lien de paiement s’ajoute sur chaque facture et dans le mail d’envoi, et la facture passe en « payée » toute seule.</p>' +
         (e.admin ? '<ol><li>Ouvrez votre compte sur <a href="https://dashboard.stripe.com/register" target="_blank" rel="noopener">dashboard.stripe.com</a> et activez-le.</li><li>Développeurs › Clés API : copiez la clé secrète (sk_live_…).</li><li>Collez-la ici. Elle est gardée chiffrée sur le serveur du CRM.</li></ol>' +
@@ -221,7 +221,7 @@
     var e = S.etat, st = e && e.paypal;
     var lien = ((store().companyInfo || {}).paymentLinks || {}).paypal || '';
     var me = /paypal\.me\//i.test(lien);
-    if (!e) return '<div class="bsenc-bloc">' + logo('paypal', 36) + '<div><b>PayPal</b><p>Chargement…</p></div></div>';
+    if (!e) return '<div class="bsenc-bloc">' + logo('paypal', 36) + '<div><b>PayPal</b><p>' + BlackStartLoader.mini('Chargement…') + '</p></div></div>';
     if (st && st.connecte) {
       var pp = window.BS_PAYPAL_LINKS || {};
       var sans = aPayer().filter(function (f) { return reste(f) >= 100 && !pp[f.id]; }).length;
@@ -254,7 +254,7 @@
     var tete = '<div class="bsenc-bloc">' + logo('mercury', 36) + '<div><b>Mercury</b> <span class="bsenc-ok">✓ connecté</span>' + (st.compte ? '<p>' + esc(st.compte) + ' · lecture seule</p>' : '');
     if (!e.admin) return tete + '<p>Les soldes et les virements sont visibles par les administrateurs.</p></div></div>';
     var m = S.merc;
-    if (!m) return tete + '<p>' + (S.mercErr ? esc(S.mercErr) : 'Chargement des comptes…') + '</p>' + (S.mercErr ? '<div class="bsenc-act"><button type="button" class="btn btn-ghost btn-sm" data-act="actualiser:mercury">Réessayer</button><button type="button" class="btn btn-ghost btn-sm" data-act="deconnecter:mercury">Déconnecter</button></div>' : '') + '</div></div>';
+    if (!m) return tete + '<p>' + (S.mercErr ? esc(S.mercErr) : BlackStartLoader.mini('Chargement des comptes…')) + '</p>' + (S.mercErr ? '<div class="bsenc-act"><button type="button" class="btn btn-ghost btn-sm" data-act="actualiser:mercury">Réessayer</button><button type="button" class="btn btn-ghost btn-sm" data-act="deconnecter:mercury">Déconnecter</button></div>' : '') + '</div></div>';
     var utilises = {};
     (store().factures || []).forEach(function (f) { if (f.mercuryTx) utilises[f.mercuryTx] = true; });
     var recus = (m.operations || []).filter(function (o) { return o.montant > 0 && !utilises[o.id]; });
@@ -273,7 +273,7 @@
           }).join('') + '</select><button type="button" class="btn btn-secondary btn-sm" data-rapprocher="' + esc(o.id) + '">Marquer payée</button>' : '') +
           (best ? '<span class="bsenc-why">Correspond à ' + esc(best.f.numero || 'la facture') + ' : ' + esc(best.pourquoi.join(', ')) + '</span>' : '') + '</div>';
       }).join('') : '<p>Aucun nouveau virement reçu.</p>') +
-      '<div class="bsenc-act"><button type="button" class="btn btn-ghost btn-sm" data-act="actualiser:mercury"' + (S.mercCharge ? ' disabled' : '') + '>' + (S.mercCharge ? 'Actualisation…' : 'Actualiser') + '</button>' +
+      '<div class="bsenc-act"><button type="button" class="btn btn-ghost btn-sm" data-act="actualiser:mercury"' + (S.mercCharge ? ' disabled' : '') + '>' + (S.mercCharge ? BlackStartLoader.mini('Actualisation…') : 'Actualiser') + '</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-act="deconnecter:mercury">Déconnecter</button></div>' +
       '<p style="font-size:12.5px;margin-top:6px">Montants en dollars, tels que Mercury les affiche.</p></div></div>';
   }

@@ -28,11 +28,13 @@
 #splash::before { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 42% at 50% 42%, #fff, rgb(255 255 255 / 0)); }
 [data-scheme="dark"] #splash::before { background: radial-gradient(50% 46% at 50% 40%, rgb(58 96 190 / .2), rgb(58 96 190 / 0)); }
 #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+#splash.arrive { animation: bscl-parait .2s ease both; }
 #splash .bscl-corps { transition: transform .3s cubic-bezier(.4, 0, 1, 1); }
 #splash.hide .bscl-corps { transform: translateY(-6px); }
 
 /* --- Zone : une page, un panneau ou une fenêtre qui attend ses données --- */
-.bscl-zone { display: grid; place-items: center; padding: 28px 16px; --bscl-k: .42; }
+/* Réponse immédiate : rien n'apparaît avant 160 ms, pour ne pas faire clignoter une page déjà prête. */
+.bscl-zone { display: grid; grid-column: 1 / -1; place-items: center; padding: 28px 16px; --bscl-k: .42; animation: bscl-parait .24s ease .16s both; }
 
 .bscl-corps { position: relative; display: flex; flex-direction: column; align-items: center; }
 .bscl-cadre { width: calc(400px * var(--bscl-k)); height: calc(300px * var(--bscl-k)); }
@@ -43,7 +45,7 @@
 /* Repère : une ligne de base et cinq barres, à peine posées. */
 .bscl-sol { left: 14px; top: 287.5px; width: 372px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--bscl-piste) 14%, var(--bscl-piste) 86%, transparent); animation: bscl-large .6s cubic-bezier(.2, .7, .2, 1) both; }
 .bscl-barre { width: 21px; border-radius: 5.5px 5.5px 1px 1px; background: linear-gradient(var(--bscl-barre1), var(--bscl-barre2)); transform-origin: 50% 100%; animation: bscl-monte .62s cubic-bezier(.2, .8, .2, 1) both; }
-.bscl-halo { left: 256px; top: -62px; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(closest-side, var(--bscl-halo), var(--bscl-halo2) 46%, transparent); animation: bscl-halo .7s cubic-bezier(.2, .7, .2, 1) 1.02s both; }
+.bscl-halo { left: 256px; top: -62px; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(closest-side, var(--bscl-halo), var(--bscl-halo2) 46%, transparent); }
 
 /* La courbe se découvre derrière un volet incliné ; l'intérieur recule d'autant, donc le dessin ne bouge pas. */
 .bscl-incline { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
@@ -52,7 +54,7 @@
 .bscl-droit { width: 400px; height: 300px; transform-origin: 0 0; }
 .bscl-tardif, .bscl-tardif > .bscl-contre { animation-delay: .34s; }
 /* Traînée lumineuse : la même courbe, éclairée, vue à travers une fenêtre douce qui suit la flèche. */
-.bscl-eclat { opacity: 0; animation: bscl-trainee calc(var(--bscl-trace) + .5s) linear .12s both; }
+.bscl-eclat { opacity: 0; }
 .bscl-eclat > .bscl-fen { -webkit-mask: linear-gradient(90deg, transparent calc(100% - 130px), #000 calc(100% - 40px), #000 calc(100% - 16px), transparent); mask: linear-gradient(90deg, transparent calc(100% - 130px), #000 calc(100% - 40px), #000 calc(100% - 16px), transparent); }
 .bscl-fleche { left: -24px; top: -32px; width: 80px; height: 64px; transform-origin: 24px 32px; animation: bscl-fleche var(--bscl-vol) linear .12s both; }
 .bscl-fleche svg { position: absolute; inset: 0; width: 80px; height: 64px; }
@@ -73,23 +75,28 @@
 .bscl-jauge.inconnue i { width: 38%; right: auto; transform: none; transition: none; animation: bscl-va 1.7s cubic-bezier(.5, .05, .4, 1) infinite; }
 .bscl-texte { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 12.5px; font-weight: 500; letter-spacing: -.005em; }
 .bscl-pct { font-variant-numeric: tabular-nums; color: var(--bscl-encre); font-weight: 600; }
+.bscl-jauge.inconnue + .bscl-texte { justify-content: center; text-align: center; }
+.bscl-pct:empty { display: none; }
 .bscl-zone .bscl-suivi { width: auto; margin-top: 10px; }
 .bscl-zone .bscl-texte { justify-content: center; margin-top: 0; font-size: 13px; }
 
-/* Attente : l'introduction ne rejoue jamais, une lumière parcourt seulement la courbe. */
-.bscl[data-etat="attente"] .bscl-eclat { animation: bscl-souffle 2.6s linear infinite; }
-.bscl[data-etat="attente"] .bscl-eclat > .bscl-fen { animation: bscl-passe 2.6s cubic-bezier(.45, .05, .3, 1) infinite; }
-.bscl[data-etat="attente"] .bscl-eclat .bscl-contre { animation: bscl-passe-contre 2.6s cubic-bezier(.45, .05, .3, 1) infinite; }
-.bscl[data-etat="attente"] .bscl-halo { animation: bscl-respire 2.6s ease-in-out infinite; }
+/* Attente : l'introduction ne rejoue jamais. Après elle (2,02 s), une lumière parcourt seulement la courbe. */
+.bscl-eclat { animation: bscl-trainee calc(var(--bscl-trace) + .5s) linear .12s both, bscl-souffle 2.6s linear 2.02s infinite; }
+.bscl-eclat > .bscl-fen { animation: bscl-volet var(--bscl-trace) linear .12s both, bscl-passe 2.6s cubic-bezier(.45, .05, .3, 1) 2.02s infinite; }
+.bscl-eclat .bscl-contre { animation: bscl-contre var(--bscl-trace) linear .12s both, bscl-passe-contre 2.6s cubic-bezier(.45, .05, .3, 1) 2.02s infinite; }
+.bscl-halo { animation: bscl-halo .7s cubic-bezier(.2, .7, .2, 1) 1.02s both, bscl-respire 2.6s ease-in-out 2.02s infinite; }
 
 /* --- Réduite : le symbole seul, pour un bouton, une ligne ou un chargement de fond --- */
 .bscl-mini { --bscl-m1: #245BDB; --bscl-m2: #00A6A6; display: inline-flex; align-items: center; gap: .6em; vertical-align: middle; font: inherit; color: inherit; }
 [data-scheme="dark"] .bscl-mini { --bscl-m1: #5B8CFF; --bscl-m2: #2DD4C8; }
-.btn-primary .bscl-mini, .btn-danger .bscl-mini, .btn-success .bscl-mini { --bscl-m1: #fff; --bscl-m2: #fff; }
+:is(.btn-primary, .btn-danger, .btn-success, .bsk-danger, button[type="submit"]:not(.btn)) .bscl-mini { --bscl-m1: #fff; --bscl-m2: #fff; }
+/* Un bouton qui travaille n'est pas un bouton éteint : son texte reste lisible, son icône laisse la place au symbole. */
+button:disabled:has(.bscl-mini) { opacity: 1; cursor: progress; }
+:is(button, .btn):has(.bscl-mini) > svg { display: none; }
 .bscl-mini svg { width: var(--bscl-t, 1.35em); height: auto; overflow: visible; flex: none; }
 .bscl-mini .bscl-m-piste { stroke: currentColor; opacity: .13; }
-.bscl-mini .bscl-m-masque { stroke-dasharray: 100 100; animation: bscl-m-trace 1.7s cubic-bezier(.55, .05, .25, 1) infinite; }
-.bscl-mini .bscl-m-fleche { transform-box: fill-box; transform-origin: 30% 70%; animation: bscl-m-fleche 1.7s linear infinite; }
+.bscl-mini .bscl-m-masque { stroke-dasharray: 100 100; animation: bscl-m-trace 1.7s cubic-bezier(.55, .05, .25, 1) var(--bscl-d, 0s) infinite; }
+.bscl-mini .bscl-m-fleche { transform-box: fill-box; transform-origin: 30% 70%; animation: bscl-m-fleche 1.7s linear var(--bscl-d, 0s) infinite; }
 
 @keyframes bscl-large { from { transform: scaleX(.2); opacity: 0; } }
 @keyframes bscl-monte { from { transform: scaleY(0); opacity: 0; } }

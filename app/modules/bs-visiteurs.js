@@ -292,8 +292,8 @@
     // ---------------------------------------------------------------- rendu
     function rendreStatut() {
       var el = $('.bsv-status');
-      if (ui.err) { el.className = 'bsv-status off'; el.innerHTML = '<i></i>' + (ui.err.code === 'reveil' ? 'Le SaaS se réveille…' : 'Hors ligne'); return; }
-      if (!ui.live) { el.className = 'bsv-status'; el.innerHTML = '<i></i>Connexion au SaaS…'; return; }
+      if (ui.err) { el.className = 'bsv-status off'; el.innerHTML = ui.err.code === 'reveil' ? BlackStartLoader.mini('Le SaaS se réveille…') : '<i></i>Hors ligne'; return; }
+      if (!ui.live) { el.className = 'bsv-status'; el.innerHTML = BlackStartLoader.mini('Connexion au SaaS…'); return; }
       el.className = 'bsv-status on';
       el.innerHTML = '<i></i>En direct · ' + heure(ui.live.at);
       el.title = 'Actualisé toutes les 10 secondes';
@@ -328,7 +328,7 @@
       var head = '<h3>' + ic('radio', 15) + ' En ce moment<span class="bsv-h3s">' + (L ? L.total + ' personne' + (L.total > 1 ? 's' : '') : '') + '</span></h3>';
       // Rappel : un client n'apparaît sous son nom que s'il a accepté le suivi dans l'application.
       var note = '<p class="bsv-nownote">' + ic('user-check', 13) + '<span>Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application.</span></p>';
-      if (!L) { el.innerHTML = head + '<div class="bsv-skel"></div><div class="bsv-skel"></div><div class="bsv-skel"></div>'; return; }
+      if (!L) { el.innerHTML = head + BlackStartLoader.zone('Recherche des visiteurs en ligne…'); return; }
       if (!L.visitors.length) { el.innerHTML = head + note + '<div class="bsv-empty">' + ic('moon', 22) + '<p>Personne sur le SaaS pour l’instant.</p><small>Chaque visiteur apparaît ici quelques secondes après son arrivée.</small></div>'; return; }
       var now = Date.parse(L.at);
       var list = L.visitors.slice().sort(function (a, b) { return (b.user ? 1 : 0) - (a.user ? 1 : 0) || Date.parse(b.sessionStartedAt) - Date.parse(a.sessionStartedAt); });
@@ -365,7 +365,7 @@
     function rendreCourbe() {
       var o = ui.ov, el = $('.bsv-chart');
       var titre = '<h3>' + ic('chart-column', 15) + (ui.periode === 1 ? ' Visiteurs heure par heure' : ' Visiteurs jour par jour') + '<span class="bsv-h3s">' + (o ? n(o.totals.visitors) + ' visiteurs · ' + n(o.totals.sessions) + ' visites' : '') + '</span></h3>';
-      if (!o) { el.innerHTML = titre + '<div class="bsv-skel tall"></div>'; return; }
+      if (!o) { el.innerHTML = titre + BlackStartLoader.zone('Chargement des visites…'); return; }
       // Toutes les heures (ou tous les jours) de la période, même sans visite.
       var by = {}; o.series.forEach(function (s) { by[s.day] = s; });
       var pts = [], start = new Date(o.from), end = new Date(o.to);
@@ -387,7 +387,7 @@
     function rendrePersonnes() {
       var el = $('.bsv-plist');
       Array.prototype.forEach.call(root.querySelectorAll('[data-kind]'), function (b) { var on = b.getAttribute('data-kind') === ui.kind; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
-      if (!ui.ppl) { el.innerHTML = '<div class="bsv-skel"></div><div class="bsv-skel"></div><div class="bsv-skel"></div>'; return; }
+      if (!ui.ppl) { el.innerHTML = BlackStartLoader.zone('Chargement des visiteurs…'); return; }
       if (!ui.ppl.length) { el.innerHTML = '<p class="bsv-none">' + (ui.q ? 'Personne ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucune visite enregistrée pour l’instant.') + '</p>'; return; }
       el.innerHTML = '<div class="bsv-table" role="table"><div class="bsv-tr th" role="row"><span>Personne</span><span>Lieu</span><span>Dernière visite</span><span>Visites</span><span>Pages</span><span>Venu par</span></div>' +
         ui.ppl.map(function (p) {
@@ -419,7 +419,7 @@
       var el = panel, h = ui.hist;
       var close = '<button type="button" class="bsv-x" data-act="fermer" aria-label="Fermer">' + ic('x', 18) + '</button>';
       if (ui.histErr) { el.innerHTML = close + '<p class="bsv-none">' + esc(ui.histErr) + '</p>'; return; }
-      if (!h) { el.innerHTML = close + '<div class="bsv-skel tall"></div><div class="bsv-skel"></div><div class="bsv-skel"></div>'; return; }
+      if (!h) { el.innerHTML = close + BlackStartLoader.zone('Chargement du parcours…'); return; }
       var u = h.user, dev = h.devices[0] || {}, crm = u && ficheCrm(u.email);
       var totS = h.devices.reduce(function (s, d) { return s + d.sessions; }, 0), totP = h.devices.reduce(function (s, d) { return s + d.pageviews; }, 0);
       var first = h.devices.reduce(function (m, d) { return !m || d.firstSeenAt < m.firstSeenAt ? d : m; }, null) || {};

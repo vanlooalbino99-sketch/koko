@@ -62,7 +62,7 @@
       '<small class="bsmk-vide">' + String(b.texte || '').length + ' caractères' + (b.type === 'linkedin' ? ' (invitation LinkedIn : 300 au plus)' : b.type === 'sms' ? ' (un SMS : 160)' : '') + '</small>' +
       '<div style="margin-top:8px">' + M.boutonsVariables() + '</div>' +
       '<div class="bsmk-act" style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="enregistrer">Enregistrer</button><button type="button" class="btn btn-ghost" data-act="annuler">Annuler</button>' +
-      (S.ia && S.ia.ia ? '<button type="button" class="btn btn-secondary" data-act="ia"' + (S.redaction ? ' disabled' : '') + '>' + (S.redaction ? 'Claude écrit…' : 'Rédiger avec Claude') + '</button>' : '') +
+      (S.ia && S.ia.ia ? '<button type="button" class="btn btn-secondary" data-act="ia"' + (S.redaction ? ' disabled' : '') + '>' + (S.redaction ? BlackStartLoader.mini('Claude écrit…') : 'Rédiger avec Claude') + '</button>' : '') +
       (modele(b.id) ? '<button type="button" class="btn btn-ghost" data-act="supprimer">Supprimer</button>' : '') + '</div>';
   }
   function carteUtiliser(m) {

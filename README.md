@@ -195,7 +195,14 @@ npm run dev        # serveur qui ré-assemble app/ à chaque chargement de page
 npm run build      # dist/Blackstart_CRM_App.html
 npm test           # API et fusion
 npm run test:e2e   # navigateur (installer d'abord : npx playwright install chromium)
+npm run chargeur   # redessine le chargement animé (courbe, flèche, nom) après un changement de géométrie
 ```
+
+**Chargement animé** (`app/core/chargeur.js`, `app/styles/chargeur.css`, `window.BlackStartLoader`). Une page qui attend
+affiche `BlackStartLoader.zone('Chargement des mails…')`, un bouton au travail `BlackStartLoader.mini('Envoi…')`. À
+l'ouverture, le pourcentage suit le vrai travail : scripts lus (70 %), données reçues (22 %), écran affiché. Quand la
+durée est inconnue, aucun chiffre n'est montré. Si l'hébergeur a endormi le serveur, le service worker
+(`app/core/sw.js`) affiche ce même chargement (`/ouverture`) dès la deuxième visite, puis le CRM s'ouvre seul.
 
 `app/core/app.min.js` est du code compilé (ses sources ne sont pas dans ce dépôt) : les nouveautés s'ajoutent de
 préférence dans `app/modules/`, branchées sur les points d'accroche prévus (`window.bsAmbiance`, `window.bsIcones`,

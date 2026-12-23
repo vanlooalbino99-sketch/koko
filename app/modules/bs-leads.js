@@ -489,7 +489,7 @@
           (l.email ? '<a href="mailto:' + esc(l.email) + '">' + ic('mail', 14) + esc(l.email) + '</a>' : '') +
           '<span class="bsl-src">Source : ' + esc(l.sources && l.sources.length ? l.sources.join(', ') : 'OpenStreetMap') + '</span></div>';
       } else if (!l.osmDone && (window.BS_SERVER || l.lat != null)) {
-        contact = '<div class="bsl-contact bsl-wait"><span class="bsl-spin"></span>Recherche du téléphone, du site et de l’email…</div>';
+        contact = '<div class="bsl-contact bsl-wait">' + BlackStartLoader.mini('Recherche du téléphone, du site et de l’email…') + '</div>';
       } else {
         contact = '<div class="bsl-contact bsl-none">' + ic('info', 14) + '<span>' + (l.osmKo ? (window.BS_SERVER ? 'La recherche des coordonnées n’a pas abouti.' : 'Les serveurs OpenStreetMap sont saturés pour l’instant.')
           : window.BS_SERVER ? 'Aucun téléphone public trouvé (OpenStreetMap, site internet). Essayez « Chercher le numéro ».' : 'Téléphone, site et email non publiés dans les sources ouvertes.') + '</span>' +
@@ -550,13 +550,13 @@
         '<label class="field bsl-zone"><span class="field-label">Zone</span><input class="input" name="zone" type="search" autocomplete="off" placeholder="Ville, code postal ou département (vide : toute la France)" value="' + esc(prefs.zone) + '"></label>' +
         '<label class="field"><span class="field-label">Rayon</span><span class="select-wrap"><select class="input select" name="rayon"' + (prefs.zone && !/^(\d{2}|2a|2b|97\d)$/i.test(prefs.zone.trim()) ? '' : ' disabled') + '>' + RAYONS.map(function (r) { return '<option value="' + r[0] + '"' + (prefs.rayon === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select><span class="select-caret">' + ic('chevron-down', 16) + '</span></span></label>' +
         '<label class="field"><span class="field-label">Taille</span><span class="select-wrap"><select class="input select" name="taille">' + TAILLES.map(function (t) { return '<option value="' + t.id + '"' + (prefs.taille === t.id ? ' selected' : '') + '>' + t.label + '</option>'; }).join('') + '</select><span class="select-caret">' + ic('chevron-down', 16) + '</span></span></label>' +
-        '</div><div class="bsl-go"><label class="bsl-waf">' + '<input type="checkbox" name="wa"' + (prefs.wa ? ' checked' : '') + '>' + icWa(15) + 'Seulement les leads avec WhatsApp</label><button type="button" class="btn btn-primary bsl-gen" data-act="gen"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '<span class="bsl-spin"></span>Recherche de nouveaux leads…' : ic('sparkles', 16) + (state.leads.length ? 'Générer d’autres leads' : 'Générer des leads')) + '</button>' +
+        '</div><div class="bsl-go"><label class="bsl-waf">' + '<input type="checkbox" name="wa"' + (prefs.wa ? ' checked' : '') + '>' + icWa(15) + 'Seulement les leads avec WhatsApp</label><button type="button" class="btn btn-primary bsl-gen" data-act="gen"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? BlackStartLoader.mini('Recherche de nouveaux leads…') : ic('sparkles', 16) + (state.leads.length ? 'Générer d’autres leads' : 'Générer des leads')) + '</button>' +
         (st ? '<span class="bsl-meta">' + esc(st.total ? st.total.toLocaleString('fr-FR') + ' entreprises trouvées · ' : '') + esc(st.zone || '') + ' · ' + plural(st.proposes || 0, 'lead proposé', 'leads proposés') + ' pour cette recherche' + (st.dejaCrm ? ' · ' + plural(st.dejaCrm, 'déjà au CRM ignoré', 'déjà au CRM ignorés') : '') + '</span>' : '') +
         '</div></section>' +
         (state.err ? '<div class="bsl-msg bad" role="alert">' + ic('triangle-alert', 16) + '<span>' + esc(state.err) + '</span></div>' : '') +
         (st && st.epuise && !state.busy ? '<div class="bsl-msg">' + ic('info', 16) + '<span>' + (state.leads.length ? 'Ce sont les derniers leads de cette recherche.' : 'Tous les leads de cette recherche vous ont déjà été proposés.') + ' Changez de métier, élargissez la zone, ou revoyez ceux que vous n’avez pas ajoutés.</span><button type="button" class="btn btn-secondary btn-sm" data-act="reset">Revoir les leads déjà proposés</button></div>' : '') +
-        (state.busy && !state.leads.length ? '<div class="bsl-list">' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<div class="card bsl-card bsl-skel" style="--i:' + i + '"><i></i><i></i><i></i><i></i></div>'; }).join('') + '</div>' : '') +
-        (state.leads.length ? '<div class="bsl-bar"><h2>' + plural(state.leads.length, 'nouveau lead', 'nouveaux leads') + (state.osmBusy ? '<small><span class="bsl-spin"></span>coordonnées en cours…</small>' : '') +
+        (state.busy && !state.leads.length ? '<div class="card bsl-attente">' + BlackStartLoader.zone('Recherche dans la base officielle des entreprises…') + '</div>' : '') +
+        (state.leads.length ? '<div class="bsl-bar"><h2>' + plural(state.leads.length, 'nouveau lead', 'nouveaux leads') + (state.osmBusy ? '<small>' + BlackStartLoader.mini('coordonnées en cours…') + '</small>' : '') +
           (nWa ? '<small class="bsl-wan">' + icWa(13) + plural(nWa, 'avec WhatsApp', 'avec WhatsApp') + '</small>' : '') +
           (nMasques ? '<small>' + plural(nMasques, 'masqué', 'masqués') + ' (sans WhatsApp)</small>' : '') + '</h2>' +
           (rest.length > 1 ? '<button type="button" class="btn btn-secondary btn-sm" data-act="all">' + ic('plus', 15) + 'Tout ajouter (' + rest.length + ')</button>' : '') + '</div>' +
@@ -715,12 +715,7 @@
     '.bsl-empty p{margin:0;max-width:440px;font-size:.9em}',
     '.bsl-note{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:.78em;line-height:1.5;color:var(--text-3)}',
     '.bsl-note svg{flex:none;margin-top:2px}',
-    '.bsl-spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:bslSpin .7s linear infinite;flex:none}',
-    '@keyframes bslSpin{to{transform:rotate(360deg)}}',
-    '.bsl-skel{min-height:230px;gap:14px}',
-    '.bsl-skel i{display:block;height:14px;border-radius:6px;background:linear-gradient(90deg,var(--surface-2),var(--surface-3),var(--surface-2));background-size:200% 100%;animation:bslSh 1.2s linear infinite}',
-    '.bsl-skel i:nth-child(1){width:60%;height:18px}.bsl-skel i:nth-child(2){width:85%}.bsl-skel i:nth-child(3){width:70%}.bsl-skel i:nth-child(4){width:100%;height:56px;margin-top:auto}',
-    '@keyframes bslSh{to{background-position:-200% 0}}',
+    '.bsl-attente{display:grid;place-items:center;min-height:260px}',
     '@media (max-width:900px){.bsl-grid{grid-template-columns:1fr 1fr}.bsl-zone{grid-column:1/-1;order:-1}}',
     '@media (max-width:560px){.bsl-grid{grid-template-columns:1fr}.bsl-form{padding:14px}.bsl-gen{width:100%;justify-content:center}.bsl-list{grid-template-columns:1fr}.bsl-act .btn{flex:1;justify-content:center}}',
   ].join('\n');

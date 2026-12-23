@@ -15,6 +15,7 @@
 
   function choisir(l) {
     try { localStorage.setItem(CLE, l === 'en' ? 'en' : 'fr'); } catch (e) { /* stockage bloqué */ }
+    if (window.BlackStartLoader && document.body) window.BlackStartLoader.plein(); // dans la langue choisie, le temps de recharger
     location.reload();
   }
   var D = null;
@@ -69,6 +70,8 @@
   motif(/^(.+?)\s*(\(\d[^)]*\)|\d[\d\s  .,]*)$/, function (_, debut, n) {
     var r = brut(debut); return r == null ? null : r + ' ' + n;
   });
+  // Texte connu suivi d'un avancement : « Analyse… 12/41 ».
+  motif(/^(.+?…) (\d+\/\d+)$/, function (_, debut, n) { var r = brut(debut); return r == null ? null : r + ' ' + n; });
   motif(/^(Bonjour|Bonsoir|Bon après-midi|Bonne nuit) ([^,.!?:;]{1,40})(,)?$/, function (_, b, x, v) { return D[b] + ' ' + x + (v || ''); });
   motif(/^Assistant IA - (.+)$/, function (_, x) { return 'AI assistant - ' + x; });
   motif(/^Sélectionner (.+)$/, function (_, x) { return 'Select ' + x; });

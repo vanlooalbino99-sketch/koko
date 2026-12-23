@@ -259,7 +259,7 @@
     if (!M.serveur) return h + '<p class="bsmk-txt">L’envoi des campagnes se fait avec la version équipe du CRM (serveur), depuis la rubrique Mail.</p></section>';
     if (e && (e.en || e.fait)) {
       var pc = e.total ? Math.round(e.fait / e.total * 100) : 100;
-      h += '<div class="bsmk-act" style="margin-bottom:10px"><div class="bsmk-bar" style="flex:1"><i style="width:' + pc + '%"></i></div><small>' + e.fait + '/' + e.total + (e.en ? ' · envoi en cours…' : ' · terminé') + ' · ' + e.ok + ' envoyé' + (e.ok > 1 ? 's' : '') + (e.erreurs.length ? ' · ' + e.erreurs.length + ' échec' + (e.erreurs.length > 1 ? 's' : '') : '') + '</small>' +
+      h += '<div class="bsmk-act" style="margin-bottom:10px"><div class="bsmk-bar" style="flex:1"><i style="width:' + pc + '%"></i></div><small>' + (e.en ? BlackStartLoader.mini({ taille: 20 }) + ' ' : '') + e.fait + '/' + e.total + (e.en ? ' · envoi en cours…' : ' · terminé') + ' · ' + e.ok + ' envoyé' + (e.ok > 1 ? 's' : '') + (e.erreurs.length ? ' · ' + e.erreurs.length + ' échec' + (e.erreurs.length > 1 ? 's' : '') : '') + '</small>' +
         (e.en ? '<button type="button" class="btn btn-ghost btn-sm" data-act="stop">Arrêter</button>' : '') + '</div>';
       if (e.erreurs.length) h += '<div class="bsmk-msg err" style="margin-bottom:10px">' + e.erreurs.slice(-5).map(function (x) { return esc(x.nom + ' : ' + x.t); }).join('<br>') + '</div>';
     }
@@ -322,7 +322,7 @@
       b.etapes.map(function (e, i) {
         return '<div>' + (i ? '<div class="bsmk-sep"></div>' : '') +
           '<div class="bsmk-act" style="justify-content:space-between"><b style="font-size:14px">Mail ' + (i + 1) + '</b><span class="bsmk-act">' +
-          (S.ia && S.ia.ia ? '<button type="button" class="btn btn-ghost btn-sm" data-ia="' + i + '"' + (S.redaction === i ? ' disabled' : '') + '>' + (S.redaction === i ? 'Claude écrit…' : 'Rédiger avec Claude') + '</button>' : '') +
+          (S.ia && S.ia.ia ? '<button type="button" class="btn btn-ghost btn-sm" data-ia="' + i + '"' + (S.redaction === i ? ' disabled' : '') + '>' + (S.redaction === i ? BlackStartLoader.mini('Claude écrit…') : 'Rédiger avec Claude') + '</button>' : '') +
           (b.etapes.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-retirer-etape="' + i + '">Retirer</button>' : '') + '</span></div>' +
           '<div class="bsmk-grid" style="grid-template-columns:110px 1fr;margin-top:8px"><label>Envoi à J+<input class="input" type="number" min="0" max="90" data-e="' + i + '" data-k="delai" value="' + esc(e.delai) + '"></label>' +
           '<label>Objet<input class="input" data-e="' + i + '" data-k="sujet" value="' + esc(e.sujet) + '"></label></div>' +

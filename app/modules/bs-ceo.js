@@ -122,7 +122,7 @@
       '<div class="bsceo-kpis">' + (d ? k.map(function (x) {
         return '<div class="bsceo-kpi" title="' + esc(x.t) + '"><span class="bsceo-kpi-ic">' + ic(x.i, 20) + '</span><div><small>' + esc(x.l) + '</small><b>' + x.v + x.e + '</b>' +
           (x.barre != null ? '<i class="bsceo-jauge"><i style="width:' + x.barre + '%"></i></i>' : '') + '<span>' + esc(x.s) + '</span></div></div>';
-      }).join('') : '<p class="bsceo-charge">' + (S.err ? esc(S.err) : 'Chargement des chiffres de l’équipe…') + '</p>') + '</div></section>';
+      }).join('') : '<p class="bsceo-charge">' + (S.err ? esc(S.err) : BlackStartLoader.mini({ texte: 'Chargement des chiffres de l’équipe…', taille: 26 })) + '</p>') + '</div></section>';
   }
 
   function zoneIA() {
@@ -226,7 +226,7 @@
     return '<div class="bsceo-tete">' + ic('activity', 18) + '<h2>Activité récente</h2></div>' +
       (l.length ? '<ul class="bsceo-act">' + l.map(function (a) {
         return '<li>' + avatar(a.m, 36) + '<div><b>' + esc(a.m.name) + '</b><span>' + esc(a.x) + (a.sous ? ' · ' + esc(a.sous) : '') + '</span><small>' + esc(ilya(a.t)) + '</small></div>' + (a.b ? '<em class="' + (a.bon ? 'bon' : '') + '">' + esc(a.b) + '</em>' : '') + '</li>';
-      }).join('') + '</ul>' : '<p class="bsceo-vide">' + (d ? 'Les simulations, formations et arrivées de l’équipe apparaîtront ici.' : 'Chargement…') + '</p>');
+      }).join('') + '</ul>' : d ? '<p class="bsceo-vide">Les simulations, formations et arrivées de l’équipe apparaîtront ici.</p>' : BlackStartLoader.zone('Chargement de l’activité…'));
   }
 
   function duree(s) { s = Math.round(s); return s >= 60 ? Math.floor(s / 60) + 'm ' + deux(s % 60) + 's' : s + 's'; }
@@ -283,7 +283,7 @@
       (l.length ? '<ul class="bsceo-dep">' + l.map(function (x) {
         return '<li><span class="bsceo-dep-ic" style="--c:' + x.c + '">' + ic(x.i, 18) + '</span><div><b>' + esc(x.k) + '</b><small>' + x.n + ' membre' + (x.n > 1 ? 's' : '') + '</small></div>' +
           '<i class="bsceo-barre"><i style="width:' + (x.v || 0) + '%"></i></i><strong>' + (x.v === null ? '–' : x.v + ' %') + '</strong>' + (x.v === null ? '<em class="bsceo-ev nul">&nbsp;</em>' : evol(x.v, x.av, true)) + '</li>';
-      }).join('') + '</ul><p class="bsceo-note">Score moyen des simulations par poste (organigramme).</p>' : '<p class="bsceo-vide">Chargement…</p>');
+      }).join('') + '</ul><p class="bsceo-note">Score moyen des simulations par poste (organigramme).</p>' : BlackStartLoader.zone('Chargement des départements…'));
   }
 
   function zoneObjectifs() {
@@ -329,7 +329,7 @@
         return '<div class="bsceo-membre">' + portrait(x.m, x.v) + '<div class="bsceo-membre-t"><b title="' + esc(x.m.name) + '">' + esc(x.m.name) + '</b><small>' + esc(x.m.poste || (x.m.role === 'admin' ? 'Administrateur' : 'Membre')) + '</small></div>' +
           '<div class="bsceo-membre-b">' + (x.v == null ? '<small>pas de simulation</small>' : '<b>' + x.v + '\u00a0%</b>' + evol(x.v, x.av, true)) + '</div>' +
           '<button type="button" class="bsceo-rond" ' + (moi ? 'data-act="organigramme" aria-label="Voir l’organigramme"' : 'data-ecrire="' + esc(x.m.id) + '" aria-label="Écrire à ' + esc(x.m.name) + '"') + '>' + ic('ceo-fleche', 14) + '</button></div>';
-      }).join('') + '</div>' : '<p class="bsceo-vide">Chargement…</p>');
+      }).join('') + '</div>' : BlackStartLoader.zone('Chargement de l’équipe…'));
   }
 
   function zoneOffre() {

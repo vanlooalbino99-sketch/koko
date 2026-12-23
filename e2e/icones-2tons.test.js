@@ -70,6 +70,13 @@ test('icônes deux tons : interface, sélection active et bibliothèque des Rég
   await page.waitForFunction((s) => document.querySelector('.sidebar [data-nav="formations"] svg')?.innerHTML === s, avant);
   assert.equal(await page.evaluate(() => !!window.bsIcones2Tons), false);
 
+  // Le titre suit la page ouverte par un clic dans le menu, aussi quand l'icône du menu est personnalisée.
+  for (const [id, image] of [['formations', /circle-play/], ['pipeline', /square-kanban/], ['mail', /\/mail-/]]) {
+    await page.click(`.sidebar [data-nav="${id}"]`);
+    await page.locator(`.sidebar .nav-item.active[data-nav="${id}"]`).waitFor();
+    assert.match(await page.locator('.page-head-text').first().evaluate((e) => getComputedStyle(e, '::before').backgroundImage), image);
+  }
+
   // Style « Traits » : les icônes de l'interface repassent au trait.
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.locator('.sn-item', { hasText: 'Icônes du menu' }).click();

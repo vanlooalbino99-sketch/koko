@@ -526,7 +526,8 @@
     var fil = racine.querySelector('[data-z=fil]'); if (!fil) return;
     var nom = nomProspect(A), sous = sousProspect(A), h = teinte(cleAvatar(A));
     fil.innerHTML = A.messages.map(function (m) { return bulle(m, nom, sous, h); }).join('') +
-      (A.etat === 'attente' ? '<div class="bsent-msgl lui"><span class="bsent-av bs-av" style="--h:' + h + '">' + esc(initiales(nom)) + '</span><div class="bsent-bulle lui bsent-points"><span></span><span></span><span></span></div></div>' : '');
+      (A.etat === 'attente' ? '<div class="bsent-msgl lui"><span class="bsent-av bs-av" style="--h:' + h + '">' + esc(initiales(nom)) + '</span><div class="bsent-bulle lui bsent-points"><span></span><span></span><span></span></div></div>' : '') +
+      (A.etat === 'notation' ? BlackStartLoader.zone('Claude note votre appel…') : '');
     fil.scrollTop = fil.scrollHeight;
     var etat = racine.querySelector('[data-z=etat]');
     if (etat) { etat.textContent = A.etat === 'vendeur' && A.mode === 'voix' && A.ecoute ? 'À vous : parlez' : ETATS[A.etat] || ''; etat.className = 'bsent-etat ' + A.etat; }
@@ -594,7 +595,7 @@
     var auto = S.vxAuto && S.vxAuto[genre] && S.vxAuto[genre][0], id = S.vxChoix[genre] || (auto && auto.id);
     if (!id) { S.vxMsg = { k: 'warn', t: 'Aucune voix à écouter : ajoutez des voix à votre compte ElevenLabs.' }; rendre(); return; }
     if (essai) { try { essai.pause(); } catch (e) { /* déjà arrêté */ } }
-    var avant = bouton.innerHTML; bouton.disabled = true; bouton.textContent = 'Lecture…';
+    var avant = bouton.innerHTML; bouton.disabled = true; bouton.innerHTML = BlackStartLoader.mini('Lecture…');
     function remettre() { bouton.disabled = false; bouton.innerHTML = avant; }
     fetch('/api/ia/voix/echantillon', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' }, body: JSON.stringify({ voix: id }) })
       .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error || 'Erreur ' + r.status); }); return r.blob(); })
@@ -1004,13 +1005,13 @@
     if (S.ia) {
       if (!S.admin || S.source !== 'crm') return S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '';
       return (S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '') +
-        (S.voirCle ? '<div class="bsent-cle"><form data-form="cle"><input class="input" type="password" name="cle" placeholder="Nouvelle clé sk-ant-…" autocomplete="off" aria-label="Clé Claude"><button type="submit" class="btn btn-secondary btn-sm"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? 'Vérification…' : 'Remplacer') + '</button><button type="button" class="btn btn-ghost btn-sm" data-act="retirer-cle">Retirer la clé</button></form></div>' : '');
+        (S.voirCle ? '<div class="bsent-cle"><form data-form="cle"><input class="input" type="password" name="cle" placeholder="Nouvelle clé sk-ant-…" autocomplete="off" aria-label="Clé Claude"><button type="submit" class="btn btn-secondary btn-sm"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? BlackStartLoader.mini('Vérification…') : 'Remplacer') + '</button><button type="button" class="btn btn-ghost btn-sm" data-act="retirer-cle">Retirer la clé</button></form></div>' : '');
     }
     if (!S.admin) return '<div class="bsent-msg">Mode sans IA : le prospect enchaîne les objections du script. Pour un vrai prospect qui vous répond, demandez à un administrateur de brancher Claude ici.</div>';
     return '<div class="bsent-cle"><b>Brancher Claude (une fois pour toute l’équipe)</b><ol>' +
       '<li>Créez un compte sur <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> et ajoutez du crédit (rubrique Billing ; 5 $ suffisent pour commencer).</li>' +
       '<li>Rubrique API Keys : « Create Key », puis copiez la clé (elle commence par sk-ant-).</li><li>Collez-la ici. Elle est gardée chiffrée sur le serveur du CRM.</li></ol>' +
-      '<form data-form="cle"><input class="input" type="password" name="cle" placeholder="sk-ant-…" autocomplete="off" aria-label="Clé Claude"><button type="submit" class="btn btn-primary btn-sm"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? 'Vérification…' : 'Brancher Claude') + '</button></form>' +
+      '<form data-form="cle"><input class="input" type="password" name="cle" placeholder="sk-ant-…" autocomplete="off" aria-label="Clé Claude"><button type="submit" class="btn btn-primary btn-sm"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? BlackStartLoader.mini('Vérification…') : 'Brancher Claude') + '</button></form>' +
       '<p class="bsent-txt" style="margin:8px 0 0;font-size:12.5px">Comptez environ 15 à 20 centimes par simulation de 5 minutes. En attendant, le simulateur marche sans IA.</p>' +
       (S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '') + '</div>';
   }
@@ -1065,7 +1066,7 @@
         '<li>Copiez-la tout de suite : elle commence par sk_ et ne s’affiche qu’une fois.</li>' +
         '<li>Collez-la ici. Elle est gardée chiffrée sur le serveur du CRM et sert aussi à la voix off de la formation.</li></ol>' +
         '<form data-form="vx-cle" class="bsent-vx-row"><input class="input" type="password" name="vxcle" placeholder="sk_…" autocomplete="off" aria-label="Clé ElevenLabs">' +
-        '<button type="submit" class="btn btn-primary btn-sm"' + (S.vxEnvoi ? ' disabled' : '') + '>' + (S.vxEnvoi ? 'Vérification…' : x.cle ? 'Remplacer la clé' : 'Brancher ElevenLabs') + '</button>' +
+        '<button type="submit" class="btn btn-primary btn-sm"' + (S.vxEnvoi ? ' disabled' : '') + '>' + (S.vxEnvoi ? BlackStartLoader.mini('Vérification…') : x.cle ? 'Remplacer la clé' : 'Brancher ElevenLabs') + '</button>' +
         (S.vxCle ? '<button type="button" class="btn btn-ghost btn-sm" data-act="vx-annuler">Annuler</button>' : '') + '</form>';
     } else if (S.vxOuvert) {
       var plan = x.credits && x.credits.plan ? String(x.credits.plan) : '';

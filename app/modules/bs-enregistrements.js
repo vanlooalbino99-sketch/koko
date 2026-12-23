@@ -102,8 +102,8 @@
         '<p class="bse-enr-hint">' + (admin ? 'Les enregistrements faits par chaque membre arrivent ici tout seuls.' : 'Vos nouveaux enregistrements partent aussi sur le serveur : les administrateurs de l’équipe peuvent les écouter.') + '</p>' +
         (st.attente ? '<div class="bse-enr-h"><span class="bse-enr-hint" style="flex:1">' + st.attente + ' enregistrement' + (st.attente > 1 ? 's' : '') + ' de cet appareil pas encore sur le serveur.</span>' +
           '<button type="button" class="btn btn-secondary btn-sm" data-enr-envoyer>Les envoyer</button></div>' : '') +
-        (st.msg ? '<div class="bse-enr-msg ' + st.msg.k + '">' + esc(st.msg.t) + '</div>' : '') +
-        (st.liste === null ? '<p class="bse-enr-hint">Chargement…</p>' : lignes || '<p class="bse-enr-hint">Aucun enregistrement sur le serveur' + (admin && st.membre ? ' pour ce membre' : '') + '.</p>') + '</div>';
+        (st.msg ? '<div class="bse-enr-msg ' + st.msg.k + '">' + (st.msg.attente ? BlackStartLoader.mini(st.msg.t) : esc(st.msg.t)) + '</div>' : '') +
+        (st.liste === null ? BlackStartLoader.zone('Chargement des enregistrements…') : lignes || '<p class="bse-enr-hint">Aucun enregistrement sur le serveur' + (admin && st.membre ? ' pour ce membre' : '') + '.</p>') + '</div>';
     }
 
     el.addEventListener('click', function (e) {
@@ -111,7 +111,7 @@
       if (!b) return;
       if (b.hasAttribute('data-enr-play')) { st.joue = b.getAttribute('data-enr-play'); rendre(); return; }
       if (b.hasAttribute('data-enr-envoyer')) {
-        st.msg = { t: 'Envoi en cours…', k: '' }; rendre();
+        st.msg = { t: 'Envoi en cours…', k: '', attente: true }; rendre();
         rattraper(true).then(function (n) { st.msg = { t: n + ' enregistrement' + (n > 1 ? 's envoyés' : ' envoyé') + ' au serveur.', k: 'ok' }; charger(); });
         return;
       }

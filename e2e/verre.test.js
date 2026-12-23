@@ -85,7 +85,12 @@ test('Réglages › Équipe : l’organigramme couvre tout l’écran', async ()
   await ouvrir('settings', '.sn-item');
   await page.locator('.sn-item', { hasText: 'Équipe' }).click();
   await page.getByText('Voir l’organigramme').click();
-  const cadre = await page.locator('.bsm-overlay').evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
-  assert.deepEqual(cadre, [0, 0, 1440, 900]);
+  // La page se redessine quand la liste de l'équipe arrive : on attend la fenêtre en place, pas sa première version.
+  await page.waitForFunction(() => {
+    const r = document.querySelector('.bsm-overlay')?.getBoundingClientRect();
+    return r && r.x === 0 && r.y === 0 && r.width === innerWidth && r.height === innerHeight;
+  });
+  await page.getByRole('button', { name: 'Fermer' }).last().click();
+  await page.locator('.bsm-overlay').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
 });

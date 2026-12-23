@@ -502,9 +502,9 @@
       '.bsi-row.sel .bsi-cur{background:var(--accent);border-color:transparent;color:#fff}',
       '.bsi-lab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.bsi-mod{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgb(var(--accent-rgb)/.16);color:rgb(var(--accent-rgb))}',
-      '.bsi-pick{min-width:0;border:1px solid var(--border);border-radius:16px;padding:16px;background:linear-gradient(180deg,rgb(var(--text-rgb)/.035),transparent 60%)}',
+      '.bsi-pick{min-width:0;border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;background:var(--surface-2)}',
       '.bsi-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}',
-      '.bsi-big{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:16px;color:#fff;background:radial-gradient(120% 100% at 30% 15%,color-mix(in srgb,rgb(var(--accent-rgb)) 55%,#fff),rgb(var(--accent-rgb)) 45%,color-mix(in srgb,rgb(var(--accent-rgb)) 55%,#000));box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 10px 24px -10px rgb(var(--accent-rgb)/.9)}',
+      '.bsi-big{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:14px;color:var(--sur-plein);background:var(--plein)}',
       '.bsi-ht{flex:1;min-width:200px}',
       '.bsi-ht b{display:block;font-size:15.5px;color:var(--text);line-height:1.3}',
       '.bsi-ht span{font-size:13px;color:var(--text-3)}',
@@ -606,7 +606,7 @@
         return '<button type="button" role="tab" aria-selected="' + on + '" class="seg' + (on ? ' active' : '') + '" data-src="' + o[0] + '"><span>' + o[1] + '</span><span class="seg-count">' + o[2].toLocaleString('fr-FR') + '</span></button>';
       }).join('') + '</div>';
       var right = '<div class="bsi-pick">' +
-        '<div class="bsi-head"><span class="bsi-big"' + (teinte(ui.sel) ? ' style="color:' + teinte(ui.sel) + ';background:radial-gradient(120% 100% at 30% 15%,#2a3448,#0b111c)"' : '') + '>' + icon(current(ui.sel), 30) + '</span><div class="bsi-ht"><b>Icône de « ' + esc(selNav.label) + ' »</b><span>' + (map[ui.sel] ? 'Icône choisie : ' + esc(nomLisible(map[ui.sel])) : 'Icône d’origine') + '</span></div>' +
+        '<div class="bsi-head"><span class="bsi-big"' + (teinte(ui.sel) ? ' style="color:' + teinte(ui.sel) + ';background:#0B1C34"' : '') + '>' + icon(current(ui.sel), 30) + '</span><div class="bsi-ht"><b>Icône de « ' + esc(selNav.label) + ' »</b><span>' + (map[ui.sel] ? 'Icône choisie : ' + esc(nomLisible(map[ui.sel])) : 'Icône d’origine') + '</span></div>' +
         (map[ui.sel] && !ro ? '<button type="button" class="btn btn-secondary btn-md" data-act="reset">Remettre l’icône d’origine</button>' : '') + '</div>' +
         colorRow(ro) +
         '<div class="bsi-tools">' + srcs + '<div class="search"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner('search') + '</svg>' +

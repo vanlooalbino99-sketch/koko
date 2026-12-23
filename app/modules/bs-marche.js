@@ -484,7 +484,7 @@
     });
   }
   var CSS = [
-    '.bsmar{display:flex;flex-direction:column;gap:16px}',
+    '.bsmar{display:flex;flex-direction:column;gap:16px}.bsmar>.page-head{margin-bottom:4px}',
     '.bsmar-tabs{align-self:flex-start;max-width:100%;overflow-x:auto}.bsmar-tabs .seg{display:inline-flex;align-items:center;gap:6px}',
     '.bsmar-card>.card-head{align-items:center}',
     '.bsmar-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.bsmar-form .field{flex:1 1 200px;min-width:0;margin:0}.bsmar-form .field:nth-child(2){flex:0 1 200px}',

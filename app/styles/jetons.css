@@ -271,3 +271,7 @@
 [data-scheme="dark"] .tone-cyan { --tt: #67E8F9; }
 [data-scheme="dark"] .tone-pink { --tt: #7CE4FF; }
 [data-scheme="dark"] .tone-plum { --t: 227 236 250; --tt: #E3ECFA; }
+
+/* Un autre thème choisi dans Réglages › Apparence : icônes, première couleur des graphiques et boutons suivent son accent. */
+html[data-theme]:not([data-theme="blackstart"]) { --icone: var(--accent-text); --g-1: var(--accent); }
+html[data-theme][data-scheme="dark"]:not([data-theme="blackstart"]) { --plein: var(--accent); --plein-survol: var(--accent-hover); --sur-plein: var(--on-accent); }

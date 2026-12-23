@@ -80,7 +80,7 @@
     '#bs-tel-btn.on{display:inline-flex}#bs-tel-btn.appel{background:#ef4444;animation:bstelpouls 1.2s infinite}#bs-tel-btn i{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--bg,#111)}#bs-tel-btn.pret i{background:#22c55e}' +
     '@keyframes bstelpouls{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}50%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}' +
     '@media (max-width:1023px){#bs-tel-btn{right:auto;left:16px;bottom:calc(80px + env(safe-area-inset-bottom))}#bs-tel{right:0;bottom:0;left:0;top:0;width:auto;height:auto;border-radius:0;border:0}}' +
-    '.bstel-root{display:flex;flex-direction:column;gap:16px}' +
+    '.bstel-root{display:flex;flex-direction:column;gap:16px}.bstel-root>.page-head{margin-bottom:4px}' +
     '.bstel-card>.card-head{align-items:center}' +
     '.bstel-fh{display:flex;align-items:center;gap:12px}.bstel-logo{display:inline-flex;width:44px;height:44px;flex:none;border-radius:12px;overflow:hidden}.bstel-logo svg{width:100%;height:100%}' +
     '.bstel-txt{margin:0;font-size:14px;line-height:1.5;color:var(--text-2)}.bstel-txt b{color:var(--text)}' +

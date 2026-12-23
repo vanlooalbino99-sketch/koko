@@ -153,7 +153,7 @@ test('du bouton au CRM : notés, entreprise vérifiée, ajoutés comme prospects
   await crm.fill('input[name="li-secteurs"]', 'plombier, plomberie, chauffage');
   await crm.fill('input[name="li-zone"]', 'Lyon');
   await crm.locator('input[name="li-zone"]').dispatchEvent('change');
-  const lienIn = await crm.locator('a.bsli-in').getAttribute('href');
+  const lienIn = await crm.locator('a[data-li-lien="linkedin"]').getAttribute('href');
   assert.match(decodeURIComponent(lienIn), /^https:\/\/www\.linkedin\.com\/search\/results\/people\/\?keywords=\(gérant OR fondateur .*\) \(plombier OR plomberie OR chauffage\) Lyon/);
   assert.match(decodeURIComponent(await crm.locator('a', { hasText: 'Google' }).getAttribute('href')), /site:linkedin\.com\/in .*"Lyon"/);
   const favori = await crm.locator('.bsli-bouton').getAttribute('href');

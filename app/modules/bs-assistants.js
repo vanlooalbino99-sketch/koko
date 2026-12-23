@@ -23,16 +23,7 @@
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jour(d) { d = d || new Date(); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
   function euros(n) { return (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
-  var EXTRA = {
-    'ia-send': '<path d="M3.7 3.2 21 12 3.7 20.8a.5.5 0 0 1-.7-.6L5.6 12 3 3.8a.5.5 0 0 1 .7-.6Z"/><path d="M5.6 12H12"/>',
-    'chev-down': '<path d="m6 9 6 6 6-6"/>',
-  };
-  function ic(name, size) {
-    var pl = window.bsIcones && window.bsIcones.plein && window.bsIcones.plein(name);
-    var hs = window.__bsHs ? window.__bsHs() : null;
-    var inner = pl || EXTRA[name] || (window.bsIcones && window.bsIcones.svg(name)) || (hs && hs[name]) || '';
-    return '<svg class="ic" width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
-  }
+  function ic(nom, taille, classe) { return window.bsCoquille.svg(nom, taille || 16, classe); }
   function api(method, path, body) {
     return fetch(API + path, { method: method, credentials: 'same-origin', headers: Object.assign({ 'X-Requested-With': 'blackstart' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { if (!r.ok) { var e = new Error(b.error || 'Le serveur ne répond pas : réessayez.'); e.code = b.code; e.status = r.status; throw e; } return b; }); });
@@ -248,10 +239,10 @@
     var restant = m.actions.filter(function (a) { return !a.fait && a.type !== 'email' && !decrire(m, a).manque; }).length;
     return '<div class="bsas-actions">' + m.actions.map(function (a, ai) {
       var d = decrire(m, a);
-      return '<div class="bsas-action' + (a.fait ? ' fait' : '') + '"><span class="bsas-action-ic">' + ic(d.i, 15) + '</span><div class="bsas-action-t"><b>' + esc(d.t) + '</b>' + (d.d ? '<small>' + esc(d.d) + '</small>' : '') + '</div>' +
+      return '<div class="bsas-action' + (a.fait ? ' fait' : '') + '">' + ic(d.i, 20) + '<div class="bsas-action-t"><b>' + esc(d.t) + '</b>' + (d.d ? '<small>' + esc(d.d) + '</small>' : '') + '</div>' +
         (a.fait && !d.mail ? '<span class="bsas-ok">' + ic('check', 14) + 'Fait</span>'
-          : '<button type="button" data-appliquer="' + mi + ':' + ai + '"' + (d.manque ? ' disabled title="Il manque une information"' : '') + '>' + (d.mail ? 'Ouvrir dans Mail' : 'Appliquer') + '</button>') + '</div>';
-    }).join('') + (restant > 1 ? '<button type="button" class="bsas-tout" data-tout-appliquer="' + mi + '">Tout appliquer (' + restant + ')</button>' : '') + '</div>';
+          : '<button type="button" class="btn btn-secondary btn-sm" data-appliquer="' + mi + ':' + ai + '"' + (d.manque ? ' disabled title="Il manque une information"' : '') + '>' + (d.mail ? 'Ouvrir dans Mail' : 'Appliquer') + '</button>') + '</div>';
+    }).join('') + (restant > 1 ? '<button type="button" class="btn btn-primary btn-sm" data-tout-appliquer="' + mi + '"><span>Tout appliquer</span><span>(' + restant + ')</span></button>' : '') + '</div>';
   }
 
   // Texte de Claude → HTML simple : gras, listes, paragraphes.
@@ -284,9 +275,7 @@
   ];
   function nomCourt(a) { return a.id === 'membre' ? (prenom() || 'Blackstart') + ' 2.0' : a.nom; }
 
-  // Une teinte par assistant ; celui de toute l'équipe porte le violet de la marque.
-  function ton(a) { return 'tone-' + ({ blue: 'violet', violet: 'indigo' }[a.couleur] || a.couleur); }
-  function pastille(a, taille) { return '<span class="bsas-pastille ' + ton(a) + '">' + ic(a.id === 'membre' ? 'bot' : a.icone, taille || 18) + '</span>'; }
+  function visage(a, taille) { return ic(a.id === 'membre' ? 'bot' : a.icone, taille || 24, 'bsas-visage'); }
 
   function panneau(el, o) {
     o = o || {};
@@ -310,12 +299,12 @@
       el.__bsasVu = true;
       var a = choisi(), l = S.liste || [];
       if (a && ui.pour !== a.id) { ui.pour = a.id; ui.comps = false; ui.methode = -1; ui.amorce = null; }
-      function seul(texte) { el.innerHTML = '<section class="card bsas-card"><div class="bsas-tete"><span class="bsas-pastille tone-violet">' + ic('bot', 20) + '</span><div class="bsas-t"><b>Assistant IA</b><span>' + texte + '</span></div></div></section>'; return true; }
+      function seul(texte) { el.innerHTML = '<section class="card bsas-card"><div class="bsas-tete">' + ic('bot', 28, 'bsas-visage') + '<div class="bsas-t"><b>Assistant IA</b><span>' + texte + '</span></div></div></section>'; return true; }
       if (!S.liste) return seul(BlackStartLoader.mini('Chargement…'));
       if (!a) return seul(esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'L’assistant IA fonctionne avec la version en ligne du CRM.')));
       var msgs = messages(a.id), occupe = !!S.envoi[a.id], membre = a.id === 'membre', grand = !!o.detaille;
       var intro = msgs.length ? '' : grand
-        ? '<div class="bsas-bulle bsas-intro">' + pastille(a, 26) + '<h3>' + esc(nomCourt(a)) + '</h3><p>' + esc(a.description) + '</p></div>'
+        ? '<div class="bsas-bulle bsas-intro">' + visage(a, 44) + '<h3>' + esc(nomCourt(a)) + '</h3><p>' + esc(a.description) + '</p></div>'
         : '<div class="bsas-bulle bsas-intro">' + (membre ? '<p>Bonjour ! Je peux vous aider à :</p><ul class="bsas-aides">' + AIDES.map(function (x, i) { return '<li><button type="button" data-aide="' + i + '">' + ic(x.i, 15) + '<span>' + esc(x.t) + '</span>' + ic('arrow-right', 14) + '</button></li>'; }).join('') + '</ul>' : '<p>' + esc(a.description) + '</p>') + '</div>';
       var conv = msgs.map(function (m, mi) {
         return '<div class="bsas-bulle ' + (m.de === 'moi' ? 'moi' : 'ia') + (m.info ? ' info' : '') + '">' + (m.comp ? '<span class="bsas-tag">' + ic('zap', 12) + esc(m.comp.titre) + '</span>' : '') +
@@ -323,7 +312,7 @@
       }).join('');
       var comps = a.competences || [], voirComps = comps.length && (!msgs.length || ui.comps);
       var missions = !voirComps ? '' : grand
-        ? '<div class="bsas-comp-l"><h4>' + comps.length + ' compétences</h4>' + comps.map(function (c, i) {
+        ? '<div class="bsas-comp-l"><h4>' + comps.length + (comps.length > 1 ? ' compétences' : ' compétence') + '</h4>' + comps.map(function (c, i) {
           return '<div class="bsas-comp-r' + (ui.methode === i ? ' ouvert' : '') + '"><button type="button" class="bsas-comp-go" data-comp="' + i + '"><b>' + esc(c.titre) + '</b><small>' + esc(c.resume) + '</small></button>' +
             '<button type="button" class="lien bsas-comp-m" data-methode="' + i + '" aria-expanded="' + (ui.methode === i) + '">' + (ui.methode === i ? 'Masquer la méthode' : 'Voir la méthode') + '</button>' + (ui.methode === i ? '<p>' + esc(c.methode) + '</p>' : '') + '</div>';
         }).join('') + '</div>'
@@ -332,15 +321,15 @@
         ? '<div class="bsas-sugg">' + a.suggestions.map(function (s, i) { return '<button type="button" class="chip" data-sugg="' + i + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
       if (o.sansMenu) l = [a];
       var menu = ui.menu ? '<div class="menu bsas-menu" role="menu">' + l.map(function (x) {
-        return '<button type="button" role="menuitem" data-choisir="' + esc(x.id) + '" class="' + (x.id === a.id ? 'on' : '') + '">' + pastille(x, 15) + '<span><b>' + esc(nomCourt(x)) + '</b><small>' + esc(x.titre) + '</small></span>' + (x.id === a.id ? ic('check', 15) : '') + '</button>';
+        return '<button type="button" role="menuitem" data-choisir="' + esc(x.id) + '" class="' + (x.id === a.id ? 'on' : '') + '">' + visage(x, 22) + '<span><b>' + esc(nomCourt(x)) + '</b><small>' + esc(x.titre) + '</small></span>' + (x.id === a.id ? ic('check', 15) : '') + '</button>';
       }).join('') + (o.lienPage !== false ? '<a href="#/assistants" class="bsas-menu-tout">Toute l’équipe IA' + ic('arrow-right', 14) + '</a>' : '') + '</div>' : '';
       var garde = el.querySelector('.bsas-champ'), brouillon = garde ? garde.value : '', focus = garde && document.activeElement === garde;
-      var acces = grand && a.acces && USER && USER.role === 'admin' ? '<button type="button" class="btn btn-secondary btn-sm" data-acces="' + esc(a.id) + '" title="' + esc(compteAcces(a)) + '">' + ic('users', 14) + '<span>Gérer l’accès</span></button>' : '';
-      el.innerHTML = '<section class="card bsas-card ' + ton(a) + (grand ? ' grand' : '') + '" aria-label="' + esc(nomCourt(a)) + '">' +
-        '<div class="bsas-tete">' + pastille(a, 20) + '<div class="bsas-t"><b>' + esc(nomCourt(a)) + '</b><span>' + (membre && !grand ? 'Votre assistant IA' : esc(a.titre)) + '</span></div>' + acces +
-        (l.length > 1 ? '<button type="button" class="btn btn-secondary btn-sm bsas-choix" data-act="menu" aria-haspopup="menu" aria-expanded="' + ui.menu + '"><span>Changer</span>' + ic('chev-down', 14) + '</button>' : '') + menu + '</div>' +
+      var acces = grand && a.acces && USER && USER.role === 'admin' ? '<button type="button" class="btn btn-secondary btn-sm" data-acces="' + esc(a.id) + '" title="' + esc(compteAcces(a)) + '">' + ic('users', 15) + '<span>Gérer l’accès</span></button>' : '';
+      el.innerHTML = '<section class="card bsas-card' + (grand ? ' grand' : '') + '" aria-label="' + esc(nomCourt(a)) + '">' +
+        '<div class="bsas-tete">' + visage(a, 28) + '<div class="bsas-t"><b>' + esc(nomCourt(a)) + '</b><span>' + (membre && !grand ? 'Votre assistant IA' : esc(a.titre)) + '</span></div>' + acces +
+        (l.length > 1 ? '<button type="button" class="btn btn-secondary btn-sm bsas-choix" data-act="menu" aria-haspopup="menu" aria-expanded="' + ui.menu + '"><span>Changer</span>' + ic('chevB', 14) + '</button>' : '') + menu + '</div>' +
         '<div class="bsas-fil">' + intro + conv + (occupe ? '<div class="bsas-bulle ia bsas-ecrit">' + BlackStartLoader.mini({ texte: 'Réflexion en cours…', taille: 24 }) + '</div>' : '') + (grand ? missions + sugg : '') + '</div>' + (grand ? '' : missions + sugg) +
-        '<form class="bsas-form" autocomplete="off"><input class="bsas-champ" placeholder="Posez votre question…" maxlength="2000" aria-label="Votre question à ' + esc(nomCourt(a)) + '"><button type="submit" class="btn btn-primary btn-icon-only" aria-label="Envoyer"' + (occupe ? ' disabled' : '') + '>' + ic('ia-send', 17) + '</button></form>' +
+        '<form class="bsas-form" autocomplete="off"><input class="bsas-champ" placeholder="Posez votre question…" maxlength="2000" aria-label="Votre question à ' + esc(nomCourt(a)) + '"><button type="submit" class="btn btn-primary btn-icon-only" aria-label="Envoyer"' + (occupe ? ' disabled' : '') + '>' + ic('send', 17) + '</button></form>' +
         (msgs.length ? '<div class="bsas-pied">' + (comps.length ? '<button type="button" data-act="comps" aria-expanded="' + !!ui.comps + '">' + (ui.comps ? 'Masquer les compétences' : 'Compétences') + '</button>' : '') +
           '<button type="button" data-act="effacer">Nouvelle conversation</button></div>' : '') + '</section>';
       var champ = el.querySelector('.bsas-champ');
@@ -400,11 +389,11 @@
       ? '<p class="bsasp-vide">' + esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'Les assistants IA fonctionnent avec la version en ligne du CRM.')) + '</p>'
       : l.map(function (a) {
         var on = cur && cur.id === a.id, n = messages(a.id).length;
-        return '<button type="button" class="bsasp-carte' + (on ? ' on' : '') + '" data-ouvrir-ia="' + esc(a.id) + '" aria-pressed="' + !!on + '">' + pastille(a, 19) +
+        return '<button type="button" class="bsasp-carte' + (on ? ' on' : '') + '" data-ouvrir-ia="' + esc(a.id) + '" aria-pressed="' + !!on + '">' + visage(a, 24) +
           '<span class="bsasp-c-t"><b>' + esc(nomCourt(a)) + '</b><small>' + esc(a.titre) + '</small></span>' +
           (n ? '<span class="bsasp-c-n" title="Conversation en cours">' + ic('message-square', 14) + '</span>' : '') + '</button>';
       }).join('');
-    var bandeau = S.ia === false && CONF ? '<div class="callout tone-violet bsasp-bandeau">' + ic('info', 16) + '<span>' + (estAdmin ? 'Pour que les assistants répondent, collez une fois votre clé IA dans Simulations IA.' : 'Les assistants répondront dès qu’un administrateur aura branché l’IA.') + '</span>' +
+    var bandeau = S.ia === false && CONF ? '<div class="callout tone-accent bsasp-bandeau">' + ic('info', 16) + '<span>' + (estAdmin ? 'Pour que les assistants répondent, collez une fois votre clé IA dans Simulations IA.' : 'Les assistants répondront dès qu’un administrateur aura branché l’IA.') + '</span>' +
       (estAdmin ? '<a class="lien" href="#/entrainement"><span>Ouvrir Simulations IA</span>' + ic('arrow-right', 14) + '</a>' : '') + '</div>' : '';
     var garde = el.querySelector('[data-z=chat]');
     if (!garde) {
@@ -428,10 +417,11 @@
           var adm = u.role === 'admin', on = adm || P.brouillon.tous || P.brouillon.membres.indexOf(u.id) >= 0;
           return '<label class="bsasp-m"><input type="checkbox" data-membre="' + esc(u.id) + '"' + (on ? ' checked' : '') + (adm || P.brouillon.tous ? ' disabled' : '') + '><span><b>' + esc(u.name) + '</b><small>' + esc(adm ? 'Administrateur : toujours accès' : (u.poste || 'Membre')) + '</small></span></label>';
         }).join('') + '</div>';
-    return '<div class="bsasp-fond" data-fermer-acces><form class="bsasp-modal" role="dialog" aria-modal="true" aria-label="Accès à ' + esc(nomCourt(a)) + '">' +
-      '<h2>' + pastille(a, 17) + '<span>Accès à ' + esc(nomCourt(a)) + '</span></h2><p>Choisissez qui peut utiliser cet assistant. Les administrateurs ont toujours accès à toute l’équipe IA.</p>' +
-      (P.err ? '<div class="bsasp-err">' + esc(P.err) + '</div>' : '') + corps +
-      '<div class="bsasp-pied"><button type="button" class="btn btn-secondary btn-md" data-fermer-acces>Annuler</button><button type="submit" class="btn btn-primary btn-md"' + (P.enreg || !membres ? ' disabled' : '') + '>Enregistrer</button></div></form></div>';
+    return '<div class="overlay overlay-modal" data-fermer-acces><form class="modal modal-sm bsasp-modal" role="dialog" aria-modal="true" aria-labelledby="bsasp-mt">' +
+      '<header class="modal-head"><div class="modal-head-text"><span class="modal-icon">' + ic('users', 19) + '</span><div class="min-w-0"><h2 class="modal-title" id="bsasp-mt"><span>Accès à</span> <span>' + esc(nomCourt(a)) + '</span></h2><p class="modal-sub">Les administrateurs ont toujours accès.</p></div></div>' +
+      '<button type="button" class="icon-btn" data-fermer-acces aria-label="Fermer">' + ic('x', 18) + '</button></header><div class="modal-body">' +
+      (P.err ? '<div class="bsasp-err" role="alert">' + esc(P.err) + '</div>' : '') + corps + '</div>' +
+      '<footer class="modal-foot"><button type="button" class="btn btn-secondary" data-fermer-acces>Annuler</button><button type="submit" class="btn btn-primary"' + (P.enreg || !membres ? ' disabled' : '') + '>Enregistrer</button></footer></form></div>';
   }
   function ouvrirAcces(id) {
     var a = assistant(id); if (!a || !a.acces) return;

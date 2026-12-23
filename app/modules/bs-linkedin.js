@@ -945,7 +945,7 @@
       }).join('') + '</ul>' : '<p class="bsli-ct-vide">Trouvez le gérant, les dirigeants et les responsables de ' + esc(p.entreprise) + ' sur LinkedIn : ils arrivent ici, et le décideur devient le contact principal.</p>') +
       (recus.length ? '<div class="bsli-ct-recus">' + ic('user-search', 15) + '<span>' + pluriel(recus.length, 'personne', 'personnes') + ' de cette entreprise ' + (recus.length > 1 ? 'sont' : 'est') + ' déjà dans vos leads LinkedIn : ' +
         esc(recus.slice(0, 3).map(function (l) { return l.nom; }).join(', ')) + (recus.length > 3 ? '…' : '') + '</span><button type="button" class="btn btn-secondary btn-sm" data-ct-recus>Ajouter</button></div>' : '') +
-      '<div class="bsli-ct-go"><a class="btn btn-sm bsli-in" href="' + esc(lienContacts(p, 'linkedin')) + '" target="_blank" rel="noopener noreferrer" data-ct-chercher="linkedin">' + LOGO.replace('width="18" height="18"', 'width="15" height="15"') + 'Trouver les décideurs sur LinkedIn</a>' +
+      '<div class="bsli-ct-go"><a class="btn btn-secondary btn-sm" href="' + esc(lienContacts(p, 'linkedin')) + '" target="_blank" rel="noopener noreferrer" data-ct-chercher="linkedin">' + LOGO.replace('width="18" height="18"', 'width="15" height="15"') + 'Trouver les décideurs sur LinkedIn</a>' +
       '<a class="btn btn-ghost btn-sm" href="' + esc(lienContacts(p, 'google')) + '" target="_blank" rel="noopener noreferrer" data-ct-chercher="google">' + ic('search', 14) + 'Via Google</a></div>' +
       (enCours ? '<p class="bsli-ct-aide on">' + ic('bookmark', 14) + '<span>Sur la page LinkedIn, cliquez sur votre favori <b>« Envoyer au CRM »</b> : les personnes de ' + esc(p.entreprise) + ' arrivent dans cette fiche. Page suivante, nouveau clic.</span></p>'
         : '<p class="bsli-ct-aide">' + ic('info', 14) + '<span>Il faut le bouton « Envoyer au CRM » dans vos favoris. <button type="button" class="bsli-ct-lien" data-ct-installer>L’installer</button></span></p>');
@@ -1078,7 +1078,7 @@
         '<div class="bsli-grid">' + champ('postes', 'Postes visés', c.postes, 'gérant, fondateur, dirigeant…') + champ('secteurs', 'Métiers ou secteurs', c.secteurs, 'plombier, plomberie…') + champ('zone', 'Zone', c.zone, 'Lyon, Villeurbanne… (vide : toute la France)') + '</div>' +
         (UI.cibleOuverte ? '<div class="bsli-grid one">' + champ('exclure', 'À écarter', c.exclure, 'étudiant, stagiaire…') + '</div>' : '') +
         '<div class="bsli-go">' +
-        '<a class="btn btn-primary bsli-in" data-li-lien="linkedin" href="' + esc(lienRecherche('linkedin', c)) + '" target="_blank" rel="noopener noreferrer">' + LOGO + 'Chercher sur LinkedIn</a>' +
+        '<a class="btn btn-primary" data-li-lien="linkedin" href="' + esc(lienRecherche('linkedin', c)) + '" target="_blank" rel="noopener noreferrer">' + LOGO + 'Chercher sur LinkedIn</a>' +
         '<a class="btn btn-secondary" data-li-lien="salesnav" href="' + esc(lienRecherche('salesnav', c)) + '" target="_blank" rel="noopener noreferrer">Sales Navigator</a>' +
         '<a class="btn btn-secondary" data-li-lien="google" href="' + esc(lienRecherche('google', c)) + '" target="_blank" rel="noopener noreferrer">' + ic('search', 15) + 'Google</a>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-li-act="cible">' + (UI.cibleOuverte ? 'Moins de critères' : 'Exclusions') + '</button>' +
@@ -1279,8 +1279,6 @@
     '.bsli-grid.one{grid-template-columns:1fr}',
     '.bsli-go{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border)}',
     '.bsli-go .btn{gap:8px}',
-    '.bsli-in{background:#0a66c2;border-color:#0a66c2;color:#fff}',
-    '.bsli-in:hover{background:#004182;border-color:#004182}',
     '.bsli-bouton-l{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-left:38px}',
     '.bsli-bouton{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:9px;background:var(--plein);color:var(--sur-plein)!important;font-weight:600;text-decoration:none;cursor:grab;user-select:none}',
     '.bsli-bouton:active{cursor:grabbing}',

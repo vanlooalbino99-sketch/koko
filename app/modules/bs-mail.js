@@ -441,7 +441,7 @@
     } catch (e) { /* l'historique de la fiche est un plus */ }
   }
 
-  var CSS = '.bsmail-root{display:flex;flex-direction:column;gap:16px}' +
+  var CSS = '.bsmail-root{display:flex;flex-direction:column;gap:16px}.bsmail-root>.page-head{margin-bottom:4px}' +
     '.bsmail-tabs{display:flex;gap:6px;flex-wrap:wrap}.bsmail-tab{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}' +
     '.bsmail-tab.on{background:var(--accent-soft);border-color:rgb(var(--accent-rgb)/.4);color:var(--accent-text)}' +
     '.bsmail-card>.card-head{align-items:center}' +

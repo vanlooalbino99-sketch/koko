@@ -162,8 +162,7 @@
   // ---------------------------------------------------------------- affichage
   var CSS = '.bsmk-root{display:flex;flex-direction:column;gap:16px;min-width:0}' +
     '.bsmk-card{padding-bottom:16px;min-width:0}.bsmk-card>.card-head{align-items:center}' +
-    '.bsmk-tabs{display:flex;gap:6px;flex-wrap:wrap}.bsmk-tab{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}' +
-    '.bsmk-tab.on{background:var(--vs-ba);border-color:transparent;color:#fff}' +
+    '.bsmk-root>.page-head{margin-bottom:4px}.bsmk-tabs{display:flex;gap:6px;flex-wrap:wrap}' +
     '.bsmk-msg{border-radius:10px;padding:10px 14px;font-size:14px;background:var(--surface-2);border:1px solid var(--border);line-height:1.45}' +
     '.bsmk-msg.ok{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}.bsmk-msg.err{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.1)}.bsmk-msg.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}' +
     '.bsmk-msg a{color:var(--accent-text);font-weight:600}' +
@@ -174,18 +173,16 @@
     '.bsmk-txt{margin:0;font-size:14px;line-height:1.5;color:var(--text-2)}' +
     '.bsmk-area{display:block;box-sizing:border-box;width:100%;min-height:150px;resize:vertical;line-height:1.5;font-size:14px}' +
     '.bsmk-vars{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--text-3)}.bsmk-vars button{border:1px dashed var(--border-2,var(--border));background:var(--surface-2);color:var(--text-2);border-radius:8px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer}' +
-    '.bsmk-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' +
     '.bsmk-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;min-width:0}.bsmk-row:last-child{border-bottom:0}' +
     '.bsmk-row .bsmk-t{flex:1;min-width:0}.bsmk-row .bsmk-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsmk-row .bsmk-t small{color:var(--text-3);display:block;overflow:hidden;text-overflow:ellipsis}' +
     '.bsmk-apercu{border:1px solid var(--border);border-radius:12px;background:var(--surface-2);padding:12px 14px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}' +
     '.bsmk-apercu b{display:block;margin-bottom:6px}' +
     '.bsmk-sep{height:1px;background:var(--border);margin:14px 0}' +
     '.bsmk-h4{margin:14px 0 8px;font-size:14px;font-weight:700;color:var(--text)}' +
-    '.bsmk-tbl{width:100%;border-collapse:collapse;font-size:13.5px}.bsmk-tbl th{font-size:12px;font-weight:600;color:var(--text-2);text-align:right;padding:8px 6px;border-bottom:1px solid var(--border);white-space:nowrap}' +
+    '.bsmk-tbl{width:100%;border-collapse:collapse;font-size:13.5px}.bsmk-tbl th{font-size:12px;font-weight:600;color:var(--text-2);text-align:right;padding:8px 6px;border-bottom:1px solid var(--border);white-space:nowrap}.bsmk-tbl th::first-letter{text-transform:uppercase}' +
     '.bsmk-tbl td{padding:9px 6px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}.bsmk-tbl th:first-child,.bsmk-tbl td:first-child{text-align:left}.bsmk-tbl tr:last-child td{border-bottom:0}' +
     '.bsmk-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}' +
-    '.bsmk-bar{height:8px;border-radius:99px;background:var(--surface-3,var(--surface-2));overflow:hidden;min-width:60px}.bsmk-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}' +
-    '@media (max-width:760px){.bsmk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+    '.bsmk-bar{height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden;min-width:60px}.bsmk-bar i{display:block;height:100%;border-radius:99px;background:var(--g-1)}' +
     '@media (max-width:640px){.bsmk-act .btn{flex:1 1 auto}.bsmk-row{flex-wrap:wrap}}';
   function css() {
     if (document.getElementById('bsmk-css')) return;
@@ -197,9 +194,7 @@
   }
   function tuile(nom) { return window.bsIcones && window.bsIcones.tuile ? window.bsIcones.tuile(nom) : ''; }
   function kpi(label, valeur, sous, icone) {
-    return '<div class="kpi" data-kpi="' + esc(label) + '"><div class="kpi-top"><span class="kpi-label">' + esc(label) + '</span>' +
-      (icone && window.bsIcones && window.bsIcones.icon ? '<span class="kpi-icon">' + window.bsIcones.icon(icone, 16) + '</span>' : '') + '</div><div class="kpi-value">' + esc(valeur) + '</div>' +
-      (sous ? '<div class="kpi-sub">' + esc(sous) + '</div>' : '') + '</div>';
+    return window.bsCoquille.kpi({ cle: esc(label), label: esc(label), valeur: esc(valeur), sub: esc(sous || ''), icone: icone });
   }
   function message(m) { return m ? '<div class="bsmk-msg ' + (m.k || '') + '">' + esc(m.t) + (m.lien ? ' <a href="' + esc(m.lien) + '">' + esc(m.lienTexte || 'Ouvrir') + '</a>' : '') + '</div>' : ''; }
   function boutonsVariables(cible) {

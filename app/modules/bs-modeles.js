@@ -100,7 +100,7 @@
     var h = M.tete('Modèles', 'Vos messages prêts à l’emploi : choisissez un prospect, le texte se remplit tout seul.', '<button type="button" class="btn btn-primary" data-act="nouveau">Nouveau modèle</button>') + M.message(S.msg);
     if (S.edition === 'nouveau') h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('file-pen-line') + '<div><h3 class="card-title">Nouveau modèle</h3></div></div></header>' + carteEdition(S.brouillon) + '</section>';
     h += '<div class="bsmk-act" style="justify-content:space-between"><div class="bsmk-tabs">' + [['tous', 'Tous', l.length]].concat(Object.keys(TYPES).map(function (k) { return [k, TYPES[k][0], compte[k] || 0]; })).map(function (t) {
-      return '<button type="button" class="bsmk-tab' + (S.filtre === t[0] ? ' on' : '') + '" data-filtre="' + t[0] + '">' + esc(t[1]) + ' (' + t[2] + ')</button>';
+      return '<button type="button" class="chip' + (S.filtre === t[0] ? ' active' : '') + '" data-filtre="' + t[0] + '">' + esc(t[1]) + '<span class="chip-count">' + t[2] + '</span></button>';
     }).join('') + '</div><input class="input bsmd-cherche" type="search" name="recherche" placeholder="Rechercher un modèle" value="' + esc(S.recherche) + '"></div>';
     if (!vis.length) h += '<p class="bsmk-vide">Aucun modèle ici pour le moment.</p>';
     h += '<div class="bsmd-grille">' + vis.map(function (m) {

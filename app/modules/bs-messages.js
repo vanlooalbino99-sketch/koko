@@ -7,8 +7,8 @@
  *   à travailler dans le CRM pendant la réunion.
  * - Trois entrées dans le menu (section « Équipe ») : Messages (Équipe + messages directs), Groupes et Visio
  *   (salle de réunion). Compteurs : window.__bsY.bsMsg, bsGrp (non-lus) et bsVisio (visios en cours).
- * - Un message ou une visio
- *   qui arrive ailleurs dans le CRM s'annonce par une petite carte en bas de l'écran.
+ * - Un message ou une visio qui arrive ailleurs dans le CRM s'annonce par une petite carte en haut de l'écran.
+ * Styles : app/styles/messages.css.
  */
 (function () {
   'use strict';
@@ -26,45 +26,6 @@
 
   // ------------------------------------------------------------------ outils
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  // Icônes absentes de l'interface et de la bibliothèque (tracés Lucide).
-  var EXTRA = {
-    micOff: '<path d="m2 2 20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>',
-    videoOff: '<path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.25-3.06a.5.5 0 0 1 .75.43v8.2"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/>',
-    maximize: '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/>',
-    minimize: '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/>',
-    organi: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>',
-    trombone: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
-    sourire: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/>',
-    doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
-    telecharger: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
-    chevG: '<path d="m15 18-6-6 6-6"/>',
-    chevD: '<path d="m9 18 6-6-6-6"/>',
-    chevB: '<path d="m6 9 6 6 6-6"/>',
-    lecture: '<polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/>',
-    note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-    micro: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/>',
-    tel: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
-    camera: '<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
-    points: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
-    plusRond: '<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>',
-    trier: '<path d="M3 6h18"/><path d="M6 12h12"/><path d="M10 18h4"/>',
-    texte: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 9h8M12 9v8"/>',
-    modele: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
-    epingle: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
-    etoile: '<path d="M11.5 2.9a.6.6 0 0 1 1 0l2.6 5.3 5.8.8a.6.6 0 0 1 .3 1l-4.2 4.1 1 5.8a.6.6 0 0 1-.8.6L12 17.8l-5.2 2.7a.6.6 0 0 1-.8-.6l1-5.8-4.2-4.1a.6.6 0 0 1 .3-1l5.8-.8z"/>',
-    crayon: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-    mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
-    lieu: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
-    horloge: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
-    batiment: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
-    tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
-    contact: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16a3 3 0 0 1 4 0"/>',
-    calendrier: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-    coche: '<path d="M20 6 9 17l-5-5"/>',
-    lien: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-    pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
-    stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
-  };
   // Sélecteur d'émojis : une sélection courante, par thème.
   var EMOJIS = [
     ['Smileys', '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 🤗 🤔 🤨 😐 😶 🙄 😏 😬 😌 😴 🤤 😷 🤒 🤯 😳 🥺 😢 😭 😤 😡 🤬 😱 😨 😰 🙃 🤫 🤭 🫡'],
@@ -73,13 +34,7 @@
     ['Travail', '✅ ☑️ ❌ ⚠️ ❗ ❓ 📌 📎 📝 📄 📊 📈 📉 💼 📅 📆 ⏰ ⏳ 📞 ☎️ 📱 💻 🖥️ 📧 📩 💡 🔔 🔑 🔒 🏆 🎯 🚀 💰 💶 💳 🧾 🏠 🏢 🔧 🛠️'],
     ['Fête', '🎉 🎊 🎁 🥂 🍾 🍕 ☕ 🍰 🌞 🌈 ⚡ 🌍'],
   ];
-  function ic(name, size) {
-    var pl = window.bsIcones && window.bsIcones.plein && window.bsIcones.plein(name);
-    var lib = EXTRA[name] || (window.bsIcones && window.bsIcones.svg(name));
-    var hs = window.__bsHs ? window.__bsHs() : null;
-    var inner = pl || (hs && hs[name]) || lib || '';
-    return '<svg class="ic" width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
-  }
+  function ic(nom, taille, classe) { return window.bsCoquille.svg(nom, taille || 16, classe); }
   function api(method, path, body) {
     var o = { method: method, credentials: 'same-origin', headers: { 'X-Requested-With': 'blackstart' } };
     if (body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
@@ -105,7 +60,7 @@
   function convIcon(c) {
     if (c.kind === 'direct') { var o = autre(c); return avatar(o, nomDe(o)); }
     if (c.kind === 'groupe' && c.photo) return '<span class="bsm-av ph gph" style="--ph:url(&quot;' + esc(photoGroupe(c)) + '&quot;)" role="img" aria-label="' + esc(c.name) + '"></span>';
-    return '<span class="bsm-av bsm-av-grp ' + (c.kind === 'equipe' ? 'eq' : '') + '" style="--h:' + teinte(c.id) + '">' + ic(c.kind === 'equipe' ? 'users' : 'messages-square', 17) + '</span>';
+    return '<span class="bsm-av bsm-av-grp">' + ic(c.kind === 'equipe' ? 'users-round' : 'messages-square', 20) + '</span>';
   }
   function photoGroupe(c) { return API + '/groupes/' + encodeURIComponent(c.id) + '/photo?v=' + encodeURIComponent(c.photo); }
   // Image de groupe : recadrée au carré et réduite à 320 px dans le navigateur (le serveur ne garde qu'une petite image).
@@ -235,7 +190,7 @@
     if (g === 'video') return '<a class="bsm-img bsm-vid" href="' + url + '"' + voir + ' aria-label="Lire la vidéo ' + esc(f.name) + '"><video src="' + url + '#t=0.1" preload="metadata" muted playsinline></video><span class="bsm-play">' + ic('lecture', 22) + '</span></a>';
     var ext = (f.name.split('.').pop() || '').slice(0, 4).toUpperCase();
     return '<a class="bsm-doc" href="' + url + (g === 'pdf' || g === 'audio' ? '' : '?telecharger') + '"' + voir + '>' +
-      '<span class="bsm-doc-ic">' + ic(g === 'audio' ? 'note' : 'doc', 18) + '<i>' + esc(ext) + '</i></span><span class="bsm-doc-t"><b>' + esc(f.name) + '</b><small>' + taillef(f.size) + '</small></span>' + ic(g === 'autre' ? 'telecharger' : 'maximize', 16) + '</a>';
+      '<span class="bsm-doc-ic">' + ic(g === 'audio' ? 'music' : 'doc', 18) + '<i>' + esc(ext) + '</i></span><span class="bsm-doc-t"><b>' + esc(f.name) + '</b><small>' + taillef(f.size) + '</small></span>' + ic(g === 'autre' ? 'telecharger' : 'maximize', 16) + '</a>';
   }
 
   // ------------------------------------------------------------------ visionneuse des pièces jointes
@@ -250,9 +205,9 @@
       var url = API + '/fichiers/' + encodeURIComponent(f.id), g = genre(f.mime);
       if (g === 'image') return '<img class="bsv-img" src="' + url + '" alt="' + esc(f.name) + '" data-vue="zoom">';
       if (g === 'video') return '<video class="bsv-media" src="' + url + '" controls autoplay playsinline></video>';
-      if (g === 'audio') return '<div class="bsv-carte">' + ic('note', 54) + '<b>' + esc(f.name) + '</b><audio src="' + url + '" controls autoplay></audio></div>';
+      if (g === 'audio') return '<div class="bsv-carte">' + ic('music', 46) + '<b>' + esc(f.name) + '</b><audio src="' + url + '" controls autoplay></audio></div>';
       if (g === 'pdf') return '<iframe class="bsv-pdf" src="' + url + '" title="' + esc(f.name) + '"></iframe>';
-      return '<div class="bsv-carte">' + ic('doc', 54) + '<b>' + esc(f.name) + '</b><small>' + taillef(f.size) + '</small><p>Pas d’aperçu pour ce type de fichier.</p>' +
+      return '<div class="bsv-carte">' + ic('doc', 46) + '<b>' + esc(f.name) + '</b><small>' + taillef(f.size) + '</small><p>Pas d’aperçu pour ce type de fichier.</p>' +
         '<a class="btn btn-primary btn-md" href="' + url + '?telecharger" download="' + esc(f.name) + '">' + ic('telecharger', 16) + 'Télécharger</a></div>';
     }
     function arreter() { if (el) [].forEach.call(el.querySelectorAll('video,audio'), function (m) { try { m.pause(); } catch (e) {} }); }
@@ -260,7 +215,7 @@
       var p = liste[i], f = p.f, url = API + '/fichiers/' + encodeURIComponent(f.id);
       arreter();
       el.classList.remove('zoom');
-      el.innerHTML = '<div class="bsv-haut"><div class="bsv-titre"><b>' + esc(f.name) + '</b><small>' + esc([p.auteur, jour(p.at) + ' ' + heure(p.at), taillef(f.size)].filter(Boolean).join(' · ')) +
+      el.innerHTML = '<div class="bsv-haut"><div class="bsv-titre"><b>' + esc(f.name) + '</b><small>' + esc([p.auteur, trad(jour(p.at)) + ' ' + heure(p.at), taillef(f.size)].filter(Boolean).join(' · ')) +
         (liste.length > 1 ? ' · ' + (i + 1) + ' / ' + liste.length : '') + '</small></div>' +
         '<a class="bsv-btn" href="' + url + '?telecharger" download="' + esc(f.name) + '" title="Télécharger" aria-label="Télécharger">' + ic('telecharger', 20) + '</a>' +
         '<button type="button" class="bsv-btn" data-vue="fermer" title="Fermer (Échap)" aria-label="Fermer">' + ic('x', 22) + '</button></div>' +
@@ -578,7 +533,6 @@
   function carte(o) {
     if (visible() && !o.force) { if (o.icone !== 'video') return null; }
     if (document.hidden && !o.sonne) { if (!o.envoye) enAttente.push(o); return { fermer: function () {} }; }
-    ensureCss();
     if (o.son) Sonnerie.message();
     var wrap = document.getElementById('bsm-cartes');
     if (!wrap) { wrap = document.createElement('div'); wrap.id = 'bsm-cartes'; wrap.setAttribute('role', 'status'); wrap.setAttribute('aria-live', 'polite'); document.body.appendChild(wrap); }
@@ -843,7 +797,6 @@
   function rendre(enBas) {
     var root = S.root;
     if (!root || !document.body.contains(root)) return;
-    ensureCss();
     if (!serveur()) {
       root.innerHTML = '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Messages</h1><p class="page-sub">Discutez et faites vos réunions en visio avec l’équipe, sans quitter le CRM.</p></div></div>' +
         '<section class="card bsm-vide">' + ic('message-circle', 28) + '<h2>Disponible dans la version équipe</h2><p>La messagerie et la visio relient les membres d’une même équipe : elles fonctionnent quand le CRM est ouvert depuis le serveur de l’équipe, avec un compte.</p></section>';
@@ -892,22 +845,22 @@
     items.sort(function (a, b) { return (!!pins[b.id]) - (!!pins[a.id]) || (S.tri === 'nonlus' ? (b.unread > 0) - (a.unread > 0) : 0) || ordre[a.id] - ordre[b.id]; });
     var nTout = tous.reduce(function (n, c) { return n + (c.unread || 0); }, 0), nNonLus = tous.filter(VUES.nonlus).length;
     var puces = grp ? '' : '<div class="bsm-vues" role="group" aria-label="Afficher">' + [['tout', 'Tout', nTout], ['nonlus', 'Non lus', nNonLus], ['epingles', 'Épinglés', 0], ['favoris', 'Favoris', 0]].map(function (v) {
-      return '<button type="button" class="bsm-vue' + (vue === v[0] ? ' on' : '') + '" data-vue="' + v[0] + '" aria-pressed="' + (vue === v[0]) + '">' + v[1] + (v[2] ? '<i>' + v[2] + '</i>' : '') + '</button>';
-    }).join('') + '<button type="button" class="bsm-tri' + (S.tri === 'nonlus' ? ' on' : '') + '" data-act="tri" title="' + (S.tri === 'nonlus' ? 'Tri : non lus d’abord' : 'Tri : plus récents d’abord') + '" aria-label="Changer le tri">' + ic('trier', 17) + '</button></div>';
+      return '<button type="button" class="chip' + (vue === v[0] ? ' active' : '') + '" data-vue="' + v[0] + '" aria-pressed="' + (vue === v[0]) + '">' + v[1] + (v[2] ? '<span class="chip-count">' + v[2] + '</span>' : '') + '</button>';
+    }).join('') + '</div>', tri = grp ? '' : '<button type="button" class="icon-btn icon-btn-secondary bsm-tri' + (S.tri === 'nonlus' ? ' on' : '') + '" data-act="tri" title="' + (S.tri === 'nonlus' ? 'Tri : non lus d’abord' : 'Tri : plus récents d’abord') + '" aria-label="Changer le tri">' + ic('trier', 17) + '</button>';
     var ligne = function (c) {
-      var l = c.last, apercu = l ? (l.kind === 'texte' ? (l.userId === S.me ? 'Vous : ' : (c.kind === 'direct' ? '' : l.author.split(' ')[0] + ' : ')) + resume(l) : l.body) : (c.kind === 'direct' ? 'Démarrez la conversation' : 'Aucun message');
+      var l = c.last, texteLibre = !!l && l.kind === 'texte', qui = !texteLibre ? '' : l.userId === S.me ? trad('Vous') : c.kind === 'direct' ? '' : l.author.split(' ')[0];
+      var apercu = texteLibre ? (qui ? qui + (window.bsLangue && window.bsLangue.langue === 'en' ? ': ' : ' : ') : '') + resume(l) : l ? l.body : c.kind === 'direct' ? 'Démarrez la conversation' : 'Aucun message';
       var live = c.call && c.call.length, nbm = c.kind === 'equipe' ? S.users.length : (c.members || []).length;
       return '<button type="button" class="bsm-conv' + (c.id === S.actif ? ' on' : '') + (c.unread ? ' nl' : '') + '" data-conv="' + esc(c.id) + '">' + convIcon(c) +
         '<span class="bsm-conv-t"><span class="bsm-conv-l1"><b>' + esc(titre(c)) + '</b>' + (pins[c.id] ? '<span class="bsm-pin" title="Épinglée">' + ic('epingle', 12) + '</span>' : '') + (favs[c.id] ? '<span class="bsm-fav" title="Favori">' + ic('etoile', 12) + '</span>' : '') + '<time>' + esc(quand(l && l.at)) + '</time></span>' +
         (c.kind !== 'direct' && c.id === S.actif ? '<span class="bsm-conv-m">' + nbm + ' membre' + (nbm > 1 ? 's' : '') + ' • ' + (c.kind === 'equipe' ? 'Canal d’équipe' : 'Groupe') + '</span>' : '') +
-        '<span class="bsm-conv-l2"><span>' + (live ? '<em class="bsm-live">' + ic('video', 12) + ' Visio en cours</em>' : esc(apercu)) + '</span>' + (c.unread ? '<i class="bsm-nl">' + c.unread + '</i>' : '') + '</span></span></button>';
+        '<span class="bsm-conv-l2"><span' + (texteLibre && !live ? ' data-brut' : '') + '>' + (live ? '<em class="bsm-live">' + ic('video', 12) + ' Visio en cours</em>' : esc(apercu)) + '</span>' + (c.unread ? '<i class="bsm-nl">' + c.unread + '</i>' : '') + '</span></span></button>';
     };
-    var gr = items.filter(function (c) { return c.kind === 'groupe'; });
     var enLigne = S.users.filter(function (u) { return u.id !== S.me && S.online.indexOf(u.id) >= 0; });
-    return '<aside class="bsm-side card"><div class="bsm-side-head"><div><h1 class="page-title">' + (grp ? 'Groupes' : 'Messages') + '</h1>' + (grp ? '<p class="page-sub">' + gr.length + ' groupe' + (gr.length > 1 ? 's' : '') + '</p>' : '') + '</div>' +
+    return '<aside class="bsm-side card"><div class="bsm-side-head"><div class="bsm-side-t">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">' + (grp ? 'Groupes' : 'Messages') + '</h1></div>' +
       '<div class="bsm-side-act">' + (grp ? '<button type="button" class="btn btn-primary btn-sm" data-act="groupe">' + ic('plus', 14) + 'Nouveau groupe</button>'
         : '<button type="button" class="btn btn-primary btn-sm" data-act="direct">' + ic('plus', 14) + 'Nouveau message</button>') + '</div></div>' +
-      puces + '<label class="bsm-search">' + ic('search', 15) + '<input name="bsm-filtre" placeholder="' + (grp ? 'Rechercher un groupe…' : 'Rechercher une conversation…') + '" value="' + esc(S.filtre) + '" autocomplete="off"></label>' +
+      puces + '<div class="bsm-cherche"><label class="search bsm-search">' + ic('search', 16) + '<input class="search-input" name="bsm-filtre" placeholder="' + (grp ? 'Rechercher un groupe…' : 'Rechercher une conversation…') + '" value="' + esc(S.filtre) + '" autocomplete="off"></label>' + tri + '</div>' +
       (enLigne.length && !grp ? '<div class="bsm-online">' + enLigne.map(function (u) { return '<button type="button" data-dm="' + esc(u.id) + '" title="Écrire à ' + esc(u.name) + (u.poste ? ' (' + esc(u.poste) + ')' : '') + '">' + avatar(u.id, u.name) + '<span>' + esc(u.name.split(' ')[0]) + '</span></button>'; }).join('') + '</div>' : '') +
       '<nav class="bsm-convs">' + items.map(ligne).join('') +
       (items.length ? '' : '<p class="bsm-rien">' + (q ? 'Aucun résultat.' : vue === 'nonlus' ? 'Tout est lu.' : vue === 'epingles' ? 'Aucune conversation épinglée : menu « … » d’une conversation › Épingler.' : vue === 'favoris' ? 'Aucun favori : menu « … » d’une conversation › Ajouter aux favoris.' : grp ? 'Aucun groupe pour l’instant.' : 'Aucune conversation.') + '</p>') + '</nav>' + rendreActivite() + '</aside>';
@@ -918,19 +871,19 @@
     var sous = c.kind === 'direct' ? (posteDe(autre(c)) ? posteDe(autre(c)) + ' • ' : '') + (S.online.indexOf(autre(c)) >= 0 ? 'En ligne' : 'Hors ligne') : membres.length + ' membre' + (membres.length > 1 ? 's' : '') + ' • ' + (c.kind === 'equipe' ? 'Canal d’équipe' : 'Groupe');
     var live = c.call && c.call.length, dedans = Appel.conv === c.id, pins = prefs('bsm-epingles'), favs = prefs('bsm-favoris');
     var menu = S.menu ? '<div class="bsm-menu" role="menu">' +
-      '<button type="button" role="menuitem" data-act="epingler">' + ic('epingle', 15) + (pins[c.id] ? 'Désépingler' : 'Épingler') + '</button>' +
-      '<button type="button" role="menuitem" data-act="favori">' + ic('etoile', 15) + (favs[c.id] ? 'Retirer des favoris' : 'Ajouter aux favoris') + '</button>' +
-      '<button type="button" role="menuitem" data-act="lier">' + ic('lien', 15) + 'Lier un prospect</button>' +
-      (prefs('bsm-liens')[c.id] && prefs('bsm-liens')[c.id] !== 'aucun' ? '<button type="button" role="menuitem" data-act="delier">' + ic('x', 15) + 'Délier le prospect</button>' : '') +
-      '<button type="button" role="menuitem" data-act="organigramme">' + ic('organi', 15) + 'Organigramme</button>' +
-      (c.kind === 'groupe' ? '<button type="button" role="menuitem" data-act="reglages">' + ic('settings', 15) + 'Réglages du groupe</button>' : '') + '</div>' : '';
+      '<button type="button" class="menu-item" role="menuitem" data-act="epingler">' + ic('epingle', 15) + (pins[c.id] ? 'Désépingler' : 'Épingler') + '</button>' +
+      '<button type="button" class="menu-item" role="menuitem" data-act="favori">' + ic('etoile', 15) + (favs[c.id] ? 'Retirer des favoris' : 'Ajouter aux favoris') + '</button>' +
+      '<button type="button" class="menu-item" role="menuitem" data-act="lier">' + ic('lien', 15) + 'Lier un prospect</button>' +
+      (prefs('bsm-liens')[c.id] && prefs('bsm-liens')[c.id] !== 'aucun' ? '<button type="button" class="menu-item" role="menuitem" data-act="delier">' + ic('x', 15) + 'Délier le prospect</button>' : '') +
+      '<button type="button" class="menu-item" role="menuitem" data-act="organigramme">' + ic('organi', 15) + 'Organigramme</button>' +
+      (c.kind === 'groupe' ? '<button type="button" class="menu-item" role="menuitem" data-act="reglages">' + ic('settings', 15) + 'Réglages du groupe</button>' : '') + '</div>' : '';
     var head = '<header class="bsm-head"><button type="button" class="icon-btn bsm-back" data-act="retour" aria-label="Retour aux conversations">' + ic('chevronLeft', 20) + '</button>' + convIcon(c) +
-      '<div class="bsm-head-t"><b>' + esc(titre(c)) + '</b><span>' + esc(sous) + '</span>' +
-      (c.kind !== 'direct' ? '<div class="bsm-stack">' + membres.slice(0, 4).map(function (id) { return avatar(id, nomDe(id), 'xs'); }).join('') + (membres.length > 4 ? '<span class="bsm-av xs plus">+' + (membres.length - 4) + '</span>' : '') + '</div>' : '') + '</div>' +
-      '<div class="bsm-head-b">' + (dedans ? '<button type="button" class="bsm-rond on" data-act="agrandir" title="Retour à la visio" aria-label="Retour à la visio">' + ic('maximize', 18) + '</button>'
-        : '<button type="button" class="bsm-rond" data-act="appel-audio" title="Appel audio" aria-label="Appel audio">' + ic('tel', 18) + '</button>' +
-          '<button type="button" class="bsm-rond' + (live ? ' live' : '') + '" data-act="visio" title="' + (live ? 'Rejoindre la visio (' + c.call.length + ')' : 'Visio') + '" aria-label="' + (live ? 'Rejoindre la visio' : 'Visio') + '">' + ic('camera', 18) + (live ? '<i>' + c.call.length + '</i>' : '') + '</button>') +
-      '<button type="button" class="bsm-rond' + (S.menu ? ' on' : '') + '" data-act="menu" title="Plus d’options" aria-label="Plus d’options" aria-expanded="' + !!S.menu + '">' + ic('points', 18) + '</button>' + menu + '</div></header>' + onglets(c);
+      '<div class="bsm-head-t"><b>' + esc(titre(c)) + '</b><span>' + esc(sous) + '</span></div>' +
+      (c.kind !== 'direct' ? '<div class="bsm-stack">' + membres.slice(0, 4).map(function (id) { return avatar(id, nomDe(id), 'xs'); }).join('') + (membres.length > 4 ? '<span class="bsm-av xs plus">+' + (membres.length - 4) + '</span>' : '') + '</div>' : '') +
+      '<div class="bsm-head-b">' + (dedans ? '<button type="button" class="icon-btn icon-btn-secondary on" data-act="agrandir" title="Retour à la visio" aria-label="Retour à la visio">' + ic('maximize', 18) + '</button>'
+        : '<button type="button" class="icon-btn icon-btn-secondary" data-act="appel-audio" title="Appel audio" aria-label="Appel audio">' + ic('tel', 18) + '</button>' +
+          '<button type="button" class="icon-btn icon-btn-secondary' + (live ? ' live' : '') + '" data-act="visio" title="' + (live ? 'Rejoindre la visio (' + c.call.length + ')' : 'Visio') + '" aria-label="' + (live ? 'Rejoindre la visio' : 'Visio') + '">' + ic('video', 18) + (live ? '<span class="icon-btn-badge">' + c.call.length + '</span>' : '') + '</button>') +
+      '<button type="button" class="icon-btn icon-btn-secondary' + (S.menu ? ' on' : '') + '" data-act="menu" title="Plus d’options" aria-label="Plus d’options" aria-expanded="' + !!S.menu + '">' + ic('points', 18) + '</button>' + menu + '</div></header>' + onglets(c);
     var corps;
     if (!arr) corps = '<div class="bsm-vide">' + BlackStartLoader.zone('Chargement des messages…') + '</div>';
     else if (!arr.length) corps = '<div class="bsm-vide bsm-debut">' + convIcon(c) + '<h2>' + esc(titre(c)) + '</h2><p>' + (c.kind === 'direct' ? 'Début de votre conversation avec ' + esc(titre(c)) + '.' : 'Écrivez le premier message, ou lancez une visio pour une réunion.') + '</p></div>';
@@ -976,12 +929,12 @@
       '<input type="file" class="bsm-fichier" multiple hidden></form>' +
       '<button type="button" class="bsm-send" ' + (enreg ? 'data-act="rec-envoyer" aria-label="Envoyer le message vocal"' : 'data-act="envoyer" aria-label="Envoyer"') + '>' + ic('send', 20) + '</button></div>' +
       '<div class="bsm-types">' +
-      '<button type="button" class="bsm-type' + (!enreg && !S.modeles ? ' on' : '') + '" data-act="texte">' + ic('texte', 15) + 'Texte</button>' +
-      '<button type="button" class="bsm-type' + (enreg ? ' on' : '') + '" data-act="micro">' + ic('micro', 15) + 'Audio</button>' +
-      '<button type="button" class="bsm-type" data-act="joindre">' + ic('doc', 15) + 'Fichier</button>' +
-      '<button type="button" class="bsm-type' + (S.modeles ? ' on' : '') + '" data-act="modeles">' + ic('modele', 15) + 'Modèle</button>' +
-      '<button type="button" class="bsm-type rond' + (S.plusOutils ? ' on' : '') + '" data-act="plus-outils" title="Plus d’actions" aria-label="Plus d’actions" aria-expanded="' + !!S.plusOutils + '">' + ic('chevD', 15) + '</button>' +
-      (S.plusOutils ? '<div class="bsm-plus-outils"><button type="button" data-onglet="taches">' + ic('coche', 15) + 'Nouvelle tâche</button><button type="button" data-act="lier">' + ic('lien', 15) + 'Lier un prospect</button><button type="button" data-act="visio">' + ic('camera', 15) + 'Lancer une visio</button></div>' : '') +
+      '<button type="button" class="btn btn-secondary btn-sm' + (!enreg && !S.modeles ? ' on' : '') + '" data-act="texte">' + ic('texte', 15) + 'Texte</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm' + (enreg ? ' on' : '') + '" data-act="micro">' + ic('micro', 15) + 'Audio</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-act="joindre">' + ic('doc', 15) + 'Fichier</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm' + (S.modeles ? ' on' : '') + '" data-act="modeles">' + ic('modele', 15) + 'Modèle</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm btn-icon-only' + (S.plusOutils ? ' on' : '') + '" data-act="plus-outils" title="Plus d’actions" aria-label="Plus d’actions" aria-expanded="' + !!S.plusOutils + '">' + ic('points', 16) + '</button>' +
+      (S.plusOutils ? '<div class="bsm-plus-outils"><button type="button" class="menu-item" data-onglet="taches">' + ic('coche', 15) + 'Nouvelle tâche</button><button type="button" class="menu-item" data-act="lier">' + ic('lien', 15) + 'Lier un prospect</button><button type="button" class="menu-item" data-act="visio">' + ic('video', 15) + 'Lancer une visio</button></div>' : '') +
       '</div>';
     var panneau = { fichiers: '<div class="bsm-scroll bsm-fics">' + listeFichiers(c) + '</div>', taches: vueTaches(c), evenements: vueEvenements(c), notes: vueNotes(c) }[S.onglet];
     if (panneau) return '<section class="bsm-main card">' + head + panneau + chiffres() + '</section>';
@@ -991,8 +944,8 @@
     var f = S.fichiers[c.id];
     if (f === undefined) chargerFichiers(c.id);
     var t = tachesDe(c).length, e = evenements().length;
-    return '<div class="bsm-onglets" role="tablist">' + [['conversation', 'Conversation'], ['fichiers', 'Fichiers', Array.isArray(f) ? f.length : 0], ['taches', 'Tâches', t], ['evenements', 'Événements', e], ['notes', 'Notes']].map(function (o) {
-      return '<button type="button" role="tab" data-onglet="' + o[0] + '" class="' + (S.onglet === o[0] ? 'on' : '') + '" aria-selected="' + (S.onglet === o[0]) + '">' + o[1] + (o[2] ? '<i>' + o[2] + '</i>' : '') + '</button>';
+    return '<div class="tabs bsm-onglets" role="tablist">' + [['conversation', 'Conversation'], ['fichiers', 'Fichiers', Array.isArray(f) ? f.length : 0], ['taches', 'Tâches', t], ['evenements', 'Événements', e], ['notes', 'Notes']].map(function (o) {
+      return '<button type="button" role="tab" data-onglet="' + o[0] + '" class="tab' + (S.onglet === o[0] ? ' active' : '') + '" aria-selected="' + (S.onglet === o[0]) + '">' + o[1] + (o[2] ? '<span class="tab-count">' + o[2] + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
   // Onglet Tâches : les tâches ouvertes du CRM (celles du prospect lié d'abord), cochables et à créer d'ici.
@@ -1032,7 +985,7 @@
     return '<div class="bsm-scroll bsm-panneau"><label class="bsm-note"><span>Vos notes sur cette conversation <small>visibles par vous seul, sur cet appareil</small></span><textarea name="bsm-note" rows="6" maxlength="5000" placeholder="' + esc(trad('Points à retenir, décisions, suites à donner…')) + '">' + esc(n) + '</textarea></label>' +
       (p ? '<label class="bsm-note"><span>Notes de la fiche ' + esc(p.entreprise || p.contact) + ' <small>partagées avec l’équipe dans le CRM</small></span><textarea name="bsm-note-prospect" data-pid="' + esc(p.id) + '" rows="6" maxlength="5000" placeholder="' + esc(trad('Notes sur ce prospect…')) + '">' + esc(p.notes || '') + '</textarea></label>' : '') + '</div>';
   }
-  function ficIcone(f) { var g = genre(f.mime); return ic(g === 'image' ? 'image' : g === 'video' ? 'video' : g === 'audio' ? 'note' : 'doc', 18); }
+  function ficIcone(f) { var g = genre(f.mime); return ic(g === 'image' ? 'image' : g === 'video' ? 'video' : g === 'audio' ? 'music' : 'doc', 18); }
   function ligneFichier(f) {
     var url = API + '/fichiers/' + encodeURIComponent(f.id), g = genre(f.mime);
     return '<a class="bsm-fic" href="' + url + (g === 'autre' ? '?telecharger' : '') + '" data-voir="' + esc(f.id) + '" target="_blank" rel="noopener"><span class="bsm-fic-ic g-' + g + '">' + ficIcone(f) + '</span>' +
@@ -1067,15 +1020,11 @@
   function rendreActivite() {
     var a = S.activite;
     if (!a || !a.jours || a.jours.length < 2) return '';
-    var max = Math.max.apply(null, a.jours.map(function (j) { return j.n; }).concat([1]));
-    var pts = a.jours.map(function (j, k) { return [8 + k * 184 / (a.jours.length - 1), 40 - j.n / max * 30]; }), fin = pts[pts.length - 1];
-    var ligne = window.bsGraphiques.courbe(pts), evo = a.avant ? Math.round((a.semaine - a.avant) / a.avant * 100) : null;
-    return '<div class="bsm-act"><b class="bsm-act-titre">Activité de l’équipe</b>' +
-      '<svg viewBox="0 0 200 52" role="img" aria-label="' + a.semaine + ' message' + (a.semaine > 1 ? 's' : '') + ' en 7 jours"><defs><linearGradient id="bsm-act-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--vs-b);stop-opacity:.3"/><stop offset="1" style="stop-color:var(--vs-b);stop-opacity:0"/></linearGradient>' +
-      '<linearGradient id="bsm-act-t" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="0"><stop offset="0" style="stop-color:var(--vs-a)"/><stop offset="1" style="stop-color:var(--vs-b)"/></linearGradient></defs>' +
-      '<path d="' + ligne + 'L192 52L8 52Z" fill="url(#bsm-act-g)"/><g class="vs-fil"><rect width="200" height="52" fill="none"/><path d="' + ligne + '" fill="none" stroke="url(#bsm-act-t)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>' +
-      '<circle class="vs-perle" cx="' + fin[0] + '" cy="' + fin[1].toFixed(1) + '" r="4.6" style="stroke:var(--vs-b)"/></svg>' +
-      '<em class="' + (evo !== null && evo < 0 ? 'bas' : '') + '">' + (evo === null ? a.semaine : (evo >= 0 ? '+' : '') + evo + ' %') + '<small>' + (evo === null ? 'messages en 7 jours' : 'vs. semaine dernière') + '</small></em></div>';
+    var trace = window.bsGraphiques.mini(a.jours.map(function (j) { return j.n; }), 190, 44, 'var(--g-1)');
+    var evo = a.avant ? Math.round((a.semaine - a.avant) / a.avant * 100) : null, pl = a.semaine > 1 ? 's' : '';
+    return '<div class="bsm-act' + (trace ? '' : ' sans') + '"><b class="bsm-act-titre">Activité de l’équipe</b>' +
+      (trace ? '<svg viewBox="0 0 190 44" role="img" aria-label="' + a.semaine + ' message' + pl + ' en 7 jours">' + trace + '</svg>' : '') +
+      '<em class="' + (evo === null ? '' : evo < 0 ? 'bas' : 'haut') + '">' + (evo === null ? a.semaine : (evo >= 0 ? '+' : '') + evo + ' %') + '<small>' + (evo === null ? 'message' + pl + ' en 7 jours' : 'vs. semaine dernière') + '</small></em></div>';
   }
   // Colonne de droite : la fiche du prospect lié à la conversation (comme la maquette), sinon la personne ou les membres.
   function rendreDetails(c) {
@@ -1110,7 +1059,7 @@
     var q = (S.lienQ || '').toLowerCase(), ps = prospectsCrm();
     var res = ps.filter(function (p) { return !q || (p.entreprise + ' ' + p.contact + ' ' + p.ville).toLowerCase().indexOf(q) >= 0; }).slice(0, 6);
     return '<div class="bsm-lier"><h4>' + ic('lien', 14) + 'Prospect lié</h4><p class="bsm-det-vide">Citez une entreprise du CRM dans la conversation, ou choisissez-la ici : sa fiche s’affiche dans cette colonne.</p>' +
-      (ps.length ? '<label class="bsm-search">' + ic('search', 15) + '<input name="bsm-lien-q" placeholder="Rechercher un prospect…" value="' + esc(S.lienQ || '') + '" autocomplete="off"></label>' +
+      (ps.length ? '<label class="search bsm-search">' + ic('search', 16) + '<input class="search-input" name="bsm-lien-q" placeholder="Rechercher un prospect…" value="' + esc(S.lienQ || '') + '" autocomplete="off"></label>' +
         '<div class="bsm-lier-l">' + res.map(function (p) { return '<button type="button" data-lier="' + esc(p.id) + '"><b>' + esc(p.entreprise || p.contact) + '</b><small>' + esc([p.contact, p.ville].filter(Boolean).join(' · ')) + '</small></button>'; }).join('') + '</div>'
         : '<p class="bsm-det-vide">Aucun prospect dans le CRM pour l’instant.</p>') + '</div>';
   }
@@ -1122,19 +1071,20 @@
     var tz = (function () { try { var x = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', timeZoneName: 'shortOffset' }).formatToParts(new Date()).filter(function (y) { return y.type === 'timeZoneName'; })[0]; return x ? x.value.replace('UTC', 'GMT') + ' (Paris)' : 'Heure de Paris'; } catch (e) { return 'Heure de Paris'; } })();
     var onglet = S.ficheOnglet || 'infos';
     var acts = [];
-    (p.callLog || []).forEach(function (l) { acts.push({ t: (l.date || '') + 'T' + (l.time || '00:00'), i: 'tel', c: 'vert', titre: 'Appel' + (l.duration ? ' · ' + Math.floor(l.duration / 60) + ' min ' + (l.duration % 60) + ' s' : ''), sous: RESULTATS[l.outcome] || l.outcome || '' }); });
-    (p.events || []).forEach(function (e) { acts.push({ t: e.ts || ((e.date || '') + 'T' + (e.time || '00:00')), i: /mail|email/i.test(e.type + e.text) ? 'mail' : /relance|rdv/i.test(e.type) ? 'calendrier' : 'doc', c: /mail|email/i.test(e.type + e.text) ? 'bleu' : 'violet', titre: e.text || e.type, sous: '' }); });
+    (p.callLog || []).forEach(function (l) { acts.push({ t: (l.date || '') + 'T' + (l.time || '00:00'), i: 'tel', titre: 'Appel' + (l.duration ? ' · ' + Math.floor(l.duration / 60) + ' min ' + (l.duration % 60) + ' s' : ''), sous: RESULTATS[l.outcome] || l.outcome || '' }); });
+    (p.events || []).forEach(function (e) { acts.push({ t: e.ts || ((e.date || '') + 'T' + (e.time || '00:00')), i: /mail|email/i.test(e.type + e.text) ? 'mail' : /relance|rdv/i.test(e.type) ? 'calendrier' : 'doc', titre: e.text || e.type, sous: '' }); });
     acts.sort(function (a, b) { return String(b.t).localeCompare(String(a.t)); });
     var quandAct = function (t) { var d = String(t).slice(0, 10), h = String(t).slice(11, 16); return (d === aujIso() ? 'Aujourd’hui' : d === aujIso(new Date(Date.now() - 86400000)) ? 'Hier' : dateFr(d)) + (h && h !== '00:00' ? ' • ' + h : ''); };
     var tags = (p.tags || []).slice(0, 8);
+    var puce = function (t) { return '<span class="tag">' + esc(t) + '</span>'; };
     var panneaux = {
-      infos: '<div class="bsm-pc-2"><div class="bsm-pc-box"><h5>' + ic('contact', 15) + 'Coordonnées</h5>' +
-        [['mail', 'Email', p.email], ['tel', 'Téléphone', p.telephone], ['lieu', 'Localisation', [p.ville, francais(p) ? 'France' : ''].filter(Boolean).join(', ')], ['calendrier', 'Secteur', p.secteur], ['horloge', 'Fuseau horaire', francais(p) ? tz : '']].filter(function (x) { return x[2]; }).map(function (x) {
-          return '<div class="bsm-pc-l">' + ic(x[0], 16) + '<span><small>' + x[1] + '</small>' + (x[0] === 'mail' ? '<a href="mailto:' + esc(x[2]) + '">' + esc(x[2]) + '</a>' : x[0] === 'tel' ? '<a href="tel:' + esc(String(x[2]).replace(/\s/g, '')) + '">' + esc(x[2]) + '</a>' : esc(x[2])) + '</span></div>';
-        }).join('') + '</div><div class="bsm-pc-col"><div class="bsm-pc-box"><h5>' + ic('tag', 15) + 'Tags</h5><div class="bsm-pc-tags">' +
-        (tags.length || francais(p) ? tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '<span>' + esc(st[1]) + '</span>' + (francais(p) ? '<span>France</span>' : '') : '<small class="bsm-det-vide">Aucun tag</small>') + '</div></div>' +
-        '<div class="bsm-pc-box"><h5>' + ic('batiment', 15) + 'Entreprise</h5><div class="bsm-pc-ent"><span class="bsm-pc-logo bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.entreprise || '?')) + '</span><span><b>' + esc(p.entreprise || '—') + '</b><small>' + esc(p.secteur || '') + '</small>' + (p.site ? '<a href="' + esc(/^https?:/.test(p.site) ? p.site : 'https://' + p.site) + '" target="_blank" rel="noopener">' + esc(p.site) + '</a>' : '') + '</span></div>' +
-        '<button type="button" class="btn btn-secondary btn-sm bsm-pc-voir" data-fiche="' + esc(p.id) + '">Voir la fiche entreprise</button></div></div></div>',
+      infos: '<div class="bsm-pc-box"><h5>' + ic('contact', 17) + 'Coordonnées</h5>' +
+        [['mail', 'Email', p.email], ['tel', 'Téléphone', p.telephone], ['lieu', 'Localisation', [p.ville, francais(p) ? 'France' : ''].filter(Boolean).join(', ')], ['briefcase', 'Secteur', p.secteur], ['horloge', 'Fuseau horaire', francais(p) ? tz : '']].filter(function (x) { return x[2]; }).map(function (x) {
+          return '<div class="bsm-pc-l">' + ic(x[0], 17) + '<span><small>' + x[1] + '</small>' + (x[0] === 'mail' ? '<a href="mailto:' + esc(x[2]) + '">' + esc(x[2]) + '</a>' : x[0] === 'tel' ? '<a href="tel:' + esc(String(x[2]).replace(/\s/g, '')) + '">' + esc(x[2]) + '</a>' : esc(x[2])) + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="bsm-pc-box"><h5>' + ic('tag', 17) + 'Tags</h5><div class="bsm-pc-tags">' + tags.concat(st[1], francais(p) ? 'France' : []).map(puce).join('') + '</div></div>' +
+        '<div class="bsm-pc-box"><h5>' + ic('batiment', 17) + 'Entreprise</h5><div class="bsm-pc-ent"><span class="bsm-pc-logo bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.entreprise || '?')) + '</span><span><b>' + esc(p.entreprise || '—') + '</b><small>' + esc(p.secteur || '') + '</small>' + (p.site ? '<a href="' + esc(/^https?:/.test(p.site) ? p.site : 'https://' + p.site) + '" target="_blank" rel="noopener">' + esc(p.site) + '</a>' : '') + '</span></div>' +
+        '<button type="button" class="btn btn-secondary btn-sm bsm-pc-voir" data-fiche="' + esc(p.id) + '">Voir la fiche entreprise</button></div>',
       entreprise: '<dl class="bsm-det-dl bsm-pc-dl">' + [['Entreprise', p.entreprise], ['Secteur', p.secteur], ['Adresse', p.adresse], ['Ville', p.ville], ['SIRET', p.siret], ['Site', p.site], ['Canal', p.canal], ['Dans le CRM depuis', dateFr(p.createdAt)]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>',
       comportement: (function () {
         var cl = p.callLog || [], joints = cl.filter(function (l) { return l.outcome && l.outcome !== 'injoignable'; }).length, der = cl[0];
@@ -1145,25 +1095,25 @@
       })(),
       notes: '<label class="bsm-note"><span>Notes de la fiche <small>partagées avec l’équipe</small></span><textarea name="bsm-note-prospect" data-pid="' + esc(p.id) + '" rows="7" maxlength="5000" placeholder="' + esc(trad('Notes sur ce prospect…')) + '">' + esc(p.notes || '') + '</textarea></label>',
     };
-    return '<div class="bsm-pc"><div class="bsm-pc-cover" aria-hidden="true"><svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="bsm-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a8a"/><stop offset="1" stop-color="#0a1433"/></linearGradient></defs><rect width="400" height="110" fill="url(#bsm-ciel)"/>' +
-      '<g fill="#081129" opacity=".95"><rect x="150" y="30" width="26" height="80"/><rect x="180" y="12" width="30" height="98"/><rect x="214" y="40" width="22" height="70"/><rect x="240" y="22" width="34" height="88"/><rect x="278" y="48" width="20" height="62"/><rect x="302" y="8" width="28" height="102"/><rect x="334" y="36" width="24" height="74"/><rect x="362" y="26" width="38" height="84"/></g>' +
-      '<g fill="#60a5fa" opacity=".55">' + [186, 194, 202, 246, 254, 262, 308, 316, 368, 378, 388].map(function (x, i) { return '<rect x="' + x + '" y="' + (30 + (i * 13) % 50) + '" width="3" height="4"/><rect x="' + x + '" y="' + (48 + (i * 7) % 40) + '" width="3" height="4"/>'; }).join('') + '</g></svg></div>' +
-      '<div class="bsm-pc-id"><span class="bsm-pc-av bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.contact || p.entreprise)) + '</span><div><b>' + esc(p.contact || p.entreprise) + (francais(p) ? ' <span class="bsm-drap" title="France">🇫🇷</span>' : '') + '</b>' +
-      '<span>' + esc([p.secteur, p.entreprise].filter(Boolean).join(' - ')) + '</span><div class="bsm-pc-badges"><em class="st t-' + st[2] + '"><i></i>' + esc(st[1]) + '</em>' + (sc !== null && sc >= 80 ? '<em class="prem">' + ic('etoile', 12) + 'Premium lead</em>' : p.priorite === 'haute' ? '<em class="prem">' + ic('etoile', 12) + 'Prioritaire</em>' : '') + '</div></div></div></div>' +
-      '<div class="bsm-pc-act"><div class="bsm-pc-pipe"><button type="button" class="btn btn-primary" data-act="etapes">' + (stage ? 'Ajouter au pipeline' : 'Étape : ' + esc(st[1])) + '</button><button type="button" class="btn btn-primary" data-act="etapes" aria-label="Choisir l’étape">' + ic('chevB', 16) + '</button>' +
-      (S.etapes ? '<div class="bsm-menu" role="menu">' + STATUTS.map(function (x) { return '<button type="button" role="menuitemradio" aria-checked="' + (x[0] === p.statut) + '" data-etape="' + x[0] + '" data-pid="' + esc(p.id) + '"><i class="pt t-' + x[2] + '"></i>' + esc(x[1]) + (x[0] === p.statut ? ic('coche', 14) : '') + '</button>'; }).join('') + '</div>' : '') + '</div>' +
-      '<button type="button" class="bsm-carre" data-fiche="' + esc(p.id) + '" title="Ouvrir la fiche" aria-label="Ouvrir la fiche">' + ic('crayon', 18) + '</button>' +
-      (p.email ? '<a class="bsm-carre" href="mailto:' + esc(p.email) + '" title="Écrire un e-mail" aria-label="Écrire un e-mail">' + ic('mail', 18) + '</a>' : '') +
-      (p.telephone ? '<a class="bsm-carre" href="tel:' + esc(String(p.telephone).replace(/\s/g, '')) + '" title="Appeler" aria-label="Appeler">' + ic('tel', 18) + '</a>' : '') + '</div>' +
-      '<div class="bsm-pc-kpi"><div class="bsm-pc-k rond"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgb(255 255 255/.1)" stroke-width="4"/>' + (sc !== null ? '<circle cx="22" cy="22" r="18" fill="none" stroke="url(#bsm-sc-g)" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (sc / 100 * 113.1).toFixed(1) + ' 113.1" transform="rotate(-90 22 22)"/>' : '') + '<defs><linearGradient id="bsm-sc-g"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs></svg>' +
-      '<span><small>Score potentiel</small><b>' + (sc === null ? '–' : sc + '<i>/100</i>') + '</b><em>' + niveau + '</em></span></div>' +
-      '<div class="bsm-pc-k"><small>Taux de conversion</small><b>' + (conv === null ? '–' : conv + ' %') + '</b><em class="gris">secteur ' + esc(p.secteur || '') + '</em></div>' +
-      '<div class="bsm-pc-k"><small>Valeur estimée</small><b>' + (p.dealValue ? Math.round(p.dealValue).toLocaleString('fr-FR') + ' €' : '–') + '</b><em class="gris">' + (p.mrrValue ? Math.round(p.mrrValue).toLocaleString('fr-FR') + ' € / mois' : 'à renseigner sur la fiche') + '</em></div></div>' +
-      '<div class="bsm-pc-tabs" role="tablist">' + [['infos', 'Informations'], ['entreprise', 'Entreprise'], ['comportement', 'Comportement'], ['notes', 'Notes']].map(function (o) { return '<button type="button" role="tab" data-fiche-onglet="' + o[0] + '" class="' + (onglet === o[0] ? 'on' : '') + '" aria-selected="' + (onglet === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+    var cle = function (titre, valeur, sous) { return '<div class="bsm-pc-k"><small>' + titre + '</small><b>' + valeur + '</b><em>' + sous + '</em></div>'; };
+    var argent = window.__bsNoyau.argent;
+    return '<div class="bsm-pc"><span class="bsm-pc-av bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.contact || p.entreprise)) + '</span>' +
+      '<div class="bsm-pc-id"><b>' + esc(p.contact || p.entreprise) + '</b><span>' + esc([p.secteur, p.entreprise].filter(Boolean).join(' - ')) + '</span>' +
+      '<div class="bsm-pc-badges"><span class="badge tone-' + st[2] + '"><i class="badge-dot"></i>' + esc(st[1]) + '</span>' +
+      (sc !== null && sc >= 80 ? '<span class="badge tone-accent">' + ic('etoile', 12) + 'Premium lead</span>' : p.priorite === 'haute' ? '<span class="badge tone-accent">' + ic('etoile', 12) + 'Prioritaire</span>' : '') + '</div></div></div>' +
+      '<div class="bsm-pc-act"><div class="bsm-pc-pipe"><button type="button" class="btn btn-primary" data-act="etapes" aria-haspopup="menu" aria-expanded="' + !!S.etapes + '">' + (stage ? 'Ajouter au pipeline' : 'Étape : ' + esc(st[1])) + ic('chevB', 15) + '</button>' +
+      (S.etapes ? '<div class="bsm-menu" role="menu">' + STATUTS.map(function (x) { return '<button type="button" class="menu-item" role="menuitemradio" aria-checked="' + (x[0] === p.statut) + '" data-etape="' + x[0] + '" data-pid="' + esc(p.id) + '"><i class="menu-dot tone-' + x[2] + '"></i>' + esc(x[1]) + (x[0] === p.statut ? ic('coche', 15) : '') + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+      '<button type="button" class="icon-btn icon-btn-secondary" data-fiche="' + esc(p.id) + '" title="Ouvrir la fiche" aria-label="Ouvrir la fiche">' + ic('crayon', 17) + '</button>' +
+      (p.email ? '<a class="icon-btn icon-btn-secondary" href="mailto:' + esc(p.email) + '" title="Écrire un e-mail" aria-label="Écrire un e-mail">' + ic('mail', 17) + '</a>' : '') +
+      (p.telephone ? '<a class="icon-btn icon-btn-secondary" href="tel:' + esc(String(p.telephone).replace(/\s/g, '')) + '" title="Appeler" aria-label="Appeler">' + ic('tel', 17) + '</a>' : '') + '</div>' +
+      '<div class="bsm-pc-kpi">' + cle('Score potentiel', sc === null ? '–' : sc + '<i>/100</i>', niveau) +
+      cle('Taux de conversion', conv === null ? '–' : conv + ' %', 'dans ce secteur') +
+      cle('Valeur estimée', p.dealValue ? argent(p.dealValue) : '–', p.mrrValue ? argent(p.mrrValue) + ' / mois' : p.dealValue ? 'projet, hors abonnement' : 'à renseigner') + '</div>' +
+      '<div class="tabs bsm-pc-tabs" role="tablist">' + [['infos', 'Informations'], ['entreprise', 'Entreprise'], ['comportement', 'Comportement'], ['notes', 'Notes']].map(function (o) { return '<button type="button" role="tab" data-fiche-onglet="' + o[0] + '" class="tab' + (onglet === o[0] ? ' active' : '') + '" aria-selected="' + (onglet === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<div class="bsm-pc-pan">' + panneaux[onglet] + '</div>' +
-      '<div class="bsm-pc-box"><h5>' + ic('calendrier', 15) + 'Dernières activités<button type="button" class="bsm-lien" data-fiche="' + esc(p.id) + '">Voir tout ' + ic('chevD', 12) + '</button></h5>' +
-      (acts.length ? acts.slice(0, 3).map(function (x) { return '<div class="bsm-pc-a"><span class="ico ' + x.c + '">' + ic(x.i, 15) + '</span><span><b>' + esc(x.titre) + (x.sous ? ' <small>· ' + esc(x.sous) + '</small>' : '') + '</b><small>' + esc(quandAct(x.t)) + '</small></span></div>'; }).join('') : '<p class="bsm-det-vide">Aucune activité enregistrée.</p>') + '</div>' +
-      '<div class="bsm-pc-box"><h5>' + ic('doc', 15) + 'Notes<button type="button" class="bsm-lien" data-fiche-onglet="notes" aria-label="Modifier les notes">' + ic('crayon', 14) + '</button></h5><p class="bsm-pc-note">' + (p.notes ? esc(p.notes).replace(/\n/g, '<br>') : 'Aucune note sur cette fiche.') + '</p>' +
+      '<div class="bsm-pc-box"><h5>' + ic('history', 17) + 'Dernières activités<button type="button" class="bsm-lien" data-fiche="' + esc(p.id) + '">Voir tout ' + ic('chevD', 12) + '</button></h5>' +
+      (acts.length ? acts.slice(0, 3).map(function (x) { return '<div class="bsm-pc-a"><span class="ico">' + ic(x.i, 16) + '</span><span><b>' + esc(x.titre) + (x.sous ? ' <small>· ' + esc(x.sous) + '</small>' : '') + '</b><small>' + esc(quandAct(x.t)) + '</small></span></div>'; }).join('') : '<p class="bsm-det-vide">Aucune activité enregistrée.</p>') + '</div>' +
+      '<div class="bsm-pc-box"><h5>' + ic('doc', 17) + 'Notes<button type="button" class="bsm-lien" data-fiche-onglet="notes" aria-label="Modifier les notes">' + ic('crayon', 15) + '</button></h5><p class="bsm-pc-note">' + (p.notes ? esc(p.notes).replace(/\n/g, '<br>') : 'Aucune note sur cette fiche.') + '</p>' +
       '<small class="bsm-det-vide">' + (p.updatedAt ? 'Mise à jour le ' + esc(dateFr(p.updatedAt)) : '') + '</small></div>';
   }
   // ------------------------------------------------------------------ préférences de cet appareil
@@ -1305,7 +1255,7 @@
   };
 
   function rendreAucun() {
-    return '<section class="bsm-main card"><div class="bsm-vide bsm-debut"><span class="bsm-av bsm-av-grp" style="--h:250">' + ic('users', 26) + '</span><h2>Créez votre premier groupe</h2>' +
+    return '<section class="bsm-main card"><div class="bsm-vide bsm-debut"><span class="bsm-av bsm-av-grp">' + ic('users-round', 26) + '</span><h2>Créez votre premier groupe</h2>' +
       '<p>Un espace pour une partie de l’équipe : les commerciaux, un client, un projet. Messages et visio réservés à ses membres.</p>' +
       '<button type="button" class="btn btn-primary btn-md" data-act="groupe">' + ic('plus', 16) + 'Nouveau groupe</button></div></section>';
   }
@@ -1326,13 +1276,13 @@
           : '<button type="button" class="btn ' + (live ? 'btn-success' : 'btn-primary') + ' btn-md" data-visio="' + esc(c.id) + '">' + ic('video', 16) + (live ? 'Rejoindre' : 'Lancer') + '</button>') + '</article>';
     };
     return '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Visio</h1><p class="page-sub">Réunions en vidéo avec l’équipe, sans quitter le CRM : micro, caméra et partage d’écran.</p></div></div>' +
-      (enCours.length ? '<h2 class="bsm-h2">' + ic('video', 16) + ' En cours</h2><div class="bsm-rooms">' + enCours.map(carteConv).join('') + '</div>' : '') +
-      '<h2 class="bsm-h2">' + ic('users', 16) + ' Lancer une réunion</h2><div class="bsm-rooms">' + groupes.filter(function (c) { return !(c.call && c.call.length); }).map(carteConv).join('') +
-      '<button type="button" class="bsm-room bsm-room-new" data-act="groupe">' + '<span class="bsm-av bsm-av-grp" style="--h:250">' + ic('plus', 18) + '</span><div class="bsm-room-t"><b>Nouveau groupe</b><span>Pour réunir une partie de l’équipe</span></div></button></div>' +
-      '<h2 class="bsm-h2">' + ic('phone', 16) + ' Appeler un membre</h2>' +
+      (enCours.length ? '<h2 class="bsm-h2">' + ic('video', 20) + 'En cours</h2><div class="bsm-rooms">' + enCours.map(carteConv).join('') + '</div>' : '') +
+      '<h2 class="bsm-h2">' + ic('users-round', 20) + 'Lancer une réunion</h2><div class="bsm-rooms">' + groupes.filter(function (c) { return !(c.call && c.call.length); }).map(carteConv).join('') +
+      '<button type="button" class="bsm-room bsm-room-new" data-act="groupe">' + '<span class="bsm-av bsm-av-grp">' + ic('plus', 18) + '</span><div class="bsm-room-t"><b>Nouveau groupe</b><span>Pour réunir une partie de l’équipe</span></div></button></div>' +
+      '<h2 class="bsm-h2">' + ic('phone', 20) + 'Appeler un membre</h2>' +
       (autres.length ? '<div class="bsm-rooms">' + autres.map(function (u) {
         var on = S.online.indexOf(u.id) >= 0;
-        return '<article class="bsm-room">' + avatar(u.id, u.name) + '<div class="bsm-room-t"><b>' + esc(u.name) + '</b><span>' + (on ? 'En ligne' : 'Hors ligne') + '</span></div>' +
+        return '<article class="bsm-room">' + avatar(u.id, u.name) + '<div class="bsm-room-t"><b>' + esc(u.name) + '</b><span' + (on ? ' class="en-ligne">En ligne' : '>Hors ligne') + '</span></div>' +
           '<button type="button" class="btn btn-secondary btn-md" data-appeler="' + esc(u.id) + '">' + ic('video', 16) + 'Appeler</button></article>';
       }).join('') + '</div>' : '<p class="bsm-rien">Invitez des membres dans Réglages › Équipe &amp; compte pour faire vos réunions ici.</p>') +
       '<p class="bsm-note">' + ic('info', 14) + '<span>La visio relie directement les navigateurs des participants : idéale jusqu’à 5 ou 6 personnes. Autorisez la caméra et le micro quand le navigateur le demande.</span></p>';
@@ -1340,7 +1290,7 @@
   // Image du groupe dans la fenêtre de création ou de réglages : aperçu, choisir, retirer.
   function imageGroupe(src, retirer, nom) {
     var en = S.modal && S.modal.photoEnCours;
-    return '<div class="bsm-gimg"><span class="bsm-av xl ' + (src ? 'ph gph' : 'bsm-av-grp') + '"' + (src ? ' style="--ph:url(&quot;' + esc(src) + '&quot;)"' : ' style="--h:250"') + '>' + (src ? '' : ic('camera', 28)) + '</span>' +
+    return '<div class="bsm-gimg"><span class="bsm-av xl ' + (src ? 'ph gph' : 'bsm-av-grp') + '"' + (src ? ' style="--ph:url(&quot;' + esc(src) + '&quot;)"' : '') + '>' + (src ? '' : ic('camera', 28)) + '</span>' +
       '<div class="bsm-gimg-t"><b>Image du groupe</b><span>Une photo ou un logo, recadré au carré.</span><div class="bsm-gimg-b">' +
       '<label class="btn btn-secondary btn-sm">' + (en ? BlackStartLoader.mini() : ic('upload', 14)) + (src ? 'Changer l’image' : 'Choisir une image') + '<input type="file" accept="image/*" class="bsm-gfichier" hidden></label>' +
       (retirer || (S.modal && S.modal.photo) ? '<button type="button" class="btn btn-ghost btn-sm" data-act="photo-retirer">Retirer</button>' : '') + '</div></div></div>';
@@ -1421,7 +1371,7 @@
       var k = prof < 12 ? t.enfants(u.id) : [];
       var pile = k.length >= 2 && k.every(function (x) { return !t.enfants(x.id).length; });
       return '<li>' + carteOrg(u, prof, total(u, prof)) +
-        (k.length ? '<ul' + (pile ? ' class="pile"' : '') + '>' + k.map(function (x) { return noeud(x, prof + 1); }).join('') + '</ul>' : '') + '</li>';
+        (k.length ? '<ul' + (pile ? ' class="bso-pile"' : '') + '>' + k.map(function (x) { return noeud(x, prof + 1); }).join('') + '</ul>' : '') + '</li>';
     };
     return '<div class="bso" data-org-arbre><ul>' + t.racines().map(function (u) { return noeud(u, 0); }).join('') + '</ul></div>';
   }
@@ -1877,7 +1827,6 @@
     dessiner: function (attente) {
       var self = this;
       if (!self.conv) return;
-      ensureCss();
       var c = S.convs[self.conv];
       if (!self.el) {
         self.el = document.createElement('div');
@@ -1924,7 +1873,7 @@
         bouton('camera', self.camera ? 'video' : 'videoOff', self.camera ? 'Couper la caméra' : 'Activer la caméra', self.camera) +
         bouton('ecran', 'monitor', self.ecran ? 'Arrêter le partage' : 'Partager l’écran', null, self.ecran ? 'actif' : '') +
         bouton('quitter', 'phoneOff', 'Quitter la visio', null, 'rouge') + '</div>' +
-        (autres.length || attente ? '' : '<p class="bsm-call-seul">Vous êtes seul pour l’instant : les membres de « ' + esc(c ? titre(c) : '') + ' » sont prévenus et peuvent rejoindre.</p>');
+        (autres.length || attente ? '' : '<p class="bsm-call-seul">Personne d’autre pour l’instant : les membres de « ' + esc(c ? titre(c) : '') + ' » sont prévenus et peuvent rejoindre.</p>');
       self.el.querySelectorAll('.bsm-tile').forEach(function (tile) {
         var uid = tile.getAttribute('data-uid'), v = tile.querySelector('video');
         var st = uid === S.me ? (self.ecran || self.local) : self.flux[uid];
@@ -1936,541 +1885,6 @@
   window.addEventListener('pagehide', function () { if (Appel.conv) Appel.quitter(); });
   document.addEventListener('visibilitychange', function () { if (visible() && S.actif && S.mode !== 'visio') { marquerLu(S.convs[S.actif]); rendre(); } });
 
-  // ------------------------------------------------------------------ styles
-  var CSS = [
-    '.bsm-root{min-width:0}',
-    '.bsm-shell{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;height:calc(100dvh - var(--topbar-h,60px) - 82px);min-height:460px}',
-    '.bsm-shell>.card{padding:0!important;overflow:hidden;min-height:0}',
-    '.bsm-det{display:none}',
-    '@media (min-width:1400px){.bsm-shell.det{grid-template-columns:316px minmax(0,1fr) 316px}.bsm-shell>.bsm-det.card{display:flex;flex-direction:column;gap:6px;overflow-y:auto!important;padding:18px 16px!important}}',
-    '.bsm-vues{display:flex;flex-wrap:nowrap;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}.bsm-vues::-webkit-scrollbar{display:none}',
-    '.bsm-vue{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:.8em;font-weight:650;cursor:pointer}',
-    '.bsm-vue i{font-style:normal;font-size:.9em;padding:0 6px;border-radius:6px;background:rgb(255 255 255/.12)}',
-    '.bsm-vue.on{background:var(--accent-soft);border-color:rgb(var(--accent-rgb)/.4);color:var(--accent-text)}',
-    '.bsm-act{position:relative;margin:8px 12px 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start}',
-    '.bsm-act-t{display:flex;flex-direction:column;gap:2px;min-width:0}.bsm-act-t b{font-size:.86em}.bsm-act-t small{font-size:.72em;color:var(--text-3)}',
-    '.bsm-act em{font-style:normal;font-weight:800;font-size:1.05em;color:var(--good);text-align:right;display:flex;flex-direction:column}.bsm-act em small{font-size:.6em;font-weight:600;color:var(--text-3)}.bsm-act em.bas{color:var(--moyen)}',
-    '.bsm-act svg{grid-column:1/-1;width:100%;height:48px;margin-top:6px}',
-    '.bsm-onglets{display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--aur-hair,var(--border))}',
-    '.bsm-onglets button{border:0;background:none;color:var(--text-2);font:inherit;font-size:.86em;font-weight:650;padding:10px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}',
-    '.bsm-onglets button.on{color:var(--text);border-bottom-color:var(--neon,var(--accent))}',
-    '.bsm-fics{gap:6px}',
-    '.bsm-fic{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);text-decoration:none;min-width:0}',
-    '.bsm-fic:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}',
-    '.bsm-fic>svg{flex:none;color:var(--text-3)}',
-    '.bsm-fic-ic{width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#6366f1,#3b82f6)}.bsm-fic-ic.g-pdf{background:linear-gradient(135deg,#ef4444,#f97316)}.bsm-fic-ic.g-image{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}.bsm-fic-ic.g-audio,.bsm-fic-ic.g-video{background:linear-gradient(135deg,#8b5cf6,#d946ef)}',
-    '.bsm-fic-t{flex:1;min-width:0;display:flex;flex-direction:column}.bsm-fic-t b{font-size:.86em;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsm-fic-t small{font-size:.72em;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.bsm-chiffres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 16px 14px;padding-top:10px;border-top:1px solid var(--aur-hair,var(--border))}',
-    '.bsm-chiffres div{display:flex;flex-direction:column;gap:2px;min-width:0}.bsm-chiffres small{font-size:.68em;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bsm-chiffres b{font-size:1.15em;font-weight:800;display:flex;align-items:baseline;gap:6px}',
-    '.bsm-chiffres em{font-style:normal;font-size:.62em;font-weight:700;color:var(--good)}.bsm-chiffres em.bas{color:var(--moyen)}',
-    '.bsm-det h4{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:.8em;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3)}.bsm-det h4 small{margin-left:auto;font-size:.95em;text-transform:none;letter-spacing:0;font-weight:600;color:var(--good)}',
-    '.bsm-det-pp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:6px 0 8px}.bsm-det-pp .bsm-av{width:76px;height:76px;border-radius:24px;font-size:1.5em;margin-bottom:6px;color:#fff}.bsm-det-pp .bsm-av .bsm-pres{width:14px;height:14px}',
-    '.bsm-det-pp b{font-size:1.1em}.bsm-det-pp span{font-size:.82em;color:var(--text-2)}.bsm-det-pp em{font-style:normal;font-size:.76em;font-weight:650;color:var(--text-3)}.bsm-det-pp em.on{color:var(--good)}',
-    '.bsm-det-act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}.bsm-det-act .btn{gap:6px}',
-    '.bsm-det-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:10px 0 0;font-size:.84em}.bsm-det-dl dt{color:var(--text-3)}.bsm-det-dl dd{margin:0}',
-    '.bsm-det-membres{display:flex;flex-direction:column;gap:2px}',
-    '.bsm-det-membres button{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:10px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}.bsm-det-membres button:hover:not(:disabled){background:var(--surface-2)}.bsm-det-membres button:disabled{cursor:default}',
-    '.bsm-det-membres .bsm-av{width:32px;height:32px;border-radius:50%;font-size:.68em}',
-    '.bsm-det-membres button>span:not(.bsm-av){display:flex;flex-direction:column;min-width:0}.bsm-det-membres b{font-size:.86em;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsm-det-membres small{font-size:.72em;color:var(--text-3)}',
-    '.bsm-det-fics{display:flex;flex-direction:column;gap:6px}',
-    '.bsm-det-vide{margin:2px 0;font-size:.82em;color:var(--text-3)}',
-    '.bsm-lien{margin-left:auto;border:0;background:none;padding:0;font:inherit;font-size:.95em;text-transform:none;letter-spacing:0;color:var(--accent-text,var(--accent));cursor:pointer}',
-    '.bsm-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--aur-hair,var(--border))}',
-    '.bsm-side-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:18px 16px 10px}',
-    '.bsm-side-head .page-title{font-size:1.45em}',
-    '.bsm-side-act{display:flex;gap:4px}',
-    '.bsm-search{display:flex;align-items:center;gap:8px;margin:0 14px 8px;padding:0 12px;height:38px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-3)}',
-    '.bsm-search input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--text);font-size:.92em}',
-    '.bsm-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}',
-    '.bsm-online{display:flex;gap:10px;overflow-x:auto;padding:4px 14px 10px;scrollbar-width:none}',
-    '.bsm-online::-webkit-scrollbar{display:none}',
-    '.bsm-online button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72em;color:var(--text-2);flex:none;width:52px}',
-    '.bsm-online button span:last-child{max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.bsm-convs{flex:1;overflow-y:auto;padding:0 8px 12px;min-height:0}',
-    '.bsm-sec{font-size:.66em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);padding:12px 10px 6px}',
-    '.bsm-conv{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border-radius:12px;text-align:left;transition:background-color .15s;min-width:0}',
-    '.bsm-conv:hover{background:var(--surface-2)}',
-    '.bsm-conv.on{background:var(--accent-soft)}',
-    '.bsm-conv-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}',
-    '.bsm-conv-l1,.bsm-conv-l2{display:flex;align-items:center;gap:8px;min-width:0}',
-    '.bsm-conv-l1 b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:.94em}',
-    '.bsm-conv-l1 time{font-size:.72em;color:var(--text-3);flex:none}',
-    '.bsm-conv-l2>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82em;color:var(--text-3)}',
-    '.bsm-conv.nl .bsm-conv-l2>span{color:var(--text);font-weight:600}',
-    '.bsm-nl{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;font-size:.72em;font-weight:700;color:#fff;background:var(--accent)}',
-    '.bsm-live{font-style:normal;display:inline-flex;align-items:center;gap:5px;color:var(--good);font-weight:650}',
-    '.bsm-rien{color:var(--text-3);font-size:.88em;padding:10px}',
-    '.bsm-av{position:relative;flex:none;width:38px;height:38px;border-radius:12px;display:inline-grid;place-items:center;font-weight:750;font-size:.8em;color:#fff;background:linear-gradient(140deg,hsl(var(--h) 72% 56%),hsl(calc(var(--h) + 40) 70% 42%));box-shadow:inset 0 1px 0 rgb(255 255 255/.22)}',
-    '.bsm-av.xs{width:26px;height:26px;border-radius:9px;font-size:.66em;margin-left:-6px;box-shadow:0 0 0 2px var(--surface)}',
-    '.bsm-av.xs .bsm-pres{display:none}',
-    '.bsm-av.xs.plus{background:var(--surface-3);color:var(--text-2)}',
-    '.bsm-av.xl{width:84px;height:84px;border-radius:28px;font-size:1.7em}',
-    '.bsm-av-grp{background:linear-gradient(140deg,color-mix(in srgb,var(--aur-1,var(--accent)) 70%,#000 0%),color-mix(in srgb,var(--aur-2,var(--accent)) 80%,#000 10%))}',
-    '.bsm-av-grp.eq{background:linear-gradient(140deg,var(--aur-3,#22d3ee),var(--aur-1,var(--accent)) 55%,var(--aur-2,#8b5cf6))}',
-    '.bsm-pres{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--surface-3);box-shadow:0 0 0 2px var(--surface)}',
-    '.bsm-pres.on{background:#10b981}',
-    '.bsm-main{display:flex;flex-direction:column;min-width:0;min-height:0}',
-    '.bsm-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--aur-hair,var(--border))}',
-    '.bsm-head-t{flex:1;min-width:0;display:flex;flex-direction:column}',
-    '.bsm-head-t b{font-size:1.02em;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.bsm-head-t>span{font-size:.8em;color:var(--text-3)}',
-    '.bsm-stack{display:flex;padding-left:6px}',
-    '.bsm-back{display:none}',
-    '.bsm-scroll{flex:1;overflow-y:auto;padding:18px 20px 8px;display:flex;flex-direction:column;gap:3px;min-height:0}',
-    '.bsm-jour{display:flex;justify-content:center;margin:14px 0 8px}',
-    '.bsm-jour span{font-size:.72em;font-weight:650;letter-spacing:.04em;color:var(--text-3);padding:4px 12px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);text-transform:capitalize}',
-    '.bsm-msg{display:flex;align-items:flex-end;gap:9px;max-width:min(680px,86%);margin-top:8px}',
-    '.bsm-msg.suite{margin-top:0}',
-    '.bsm-av.ph{background:var(--ph) center/cover no-repeat;border-radius:50%!important}',
-    '.bsm-av.ph.gph{border-radius:12px!important}',
-    '.bsm-av.xl.ph.gph{border-radius:26px!important}',
-    '.bsm-gimg{display:flex;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--surface-2)}',
-    '.bsm-gimg .bsm-av.xl{width:72px;height:72px;border-radius:22px}',
-    '.bsm-gimg-t{display:flex;flex-direction:column;gap:2px;min-width:0}',
-    '.bsm-gimg-t b{font-size:.95em}',
-    '.bsm-gimg-t>span{font-size:.8em;color:var(--text-3)}',
-    '.bsm-gimg-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}',
-    '.bsm-gimg-b label{cursor:pointer}',
-    '.bsm-suppr{align-self:center;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;border:0;background:transparent;color:var(--text-3);cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}',
-    '.bsm-msg:hover .bsm-suppr,.bsm-suppr:focus-visible{opacity:1}',
-    '.bsm-suppr:hover{background:color-mix(in srgb,#ef4444 14%,transparent);color:var(--bad)}',
-    '@media (hover:none){.bsm-suppr{opacity:.55}}',
-    '.bsm-col{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0}',
-    '.bsm-msg.moi .bsm-col{align-items:flex-end}',
-    '.bsm-reag{align-self:center;flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;border:0;background:transparent;color:var(--text-3);cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}',
-    '.bsm-msg:hover .bsm-reag,.bsm-reag:focus-visible,.bsm-reag.on{opacity:1}',
-    '.bsm-reag:hover,.bsm-reag.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-text,var(--accent))}',
-    '@media (hover:none){.bsm-reag{opacity:.55}}',
-    '.bsm-reacs{display:flex;flex-wrap:wrap;gap:4px;margin-top:-6px;padding:0 8px;position:relative;z-index:1}',
-    '.bsm-reac{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:.82em;cursor:pointer;transition:border-color .15s}',
-    '.bsm-reac span{font-size:1.05em;line-height:1}',
-    '.bsm-reac b{font-size:.86em;font-weight:700;color:var(--text-2)}',
-    '.bsm-reac:hover{border-color:var(--text-3)}',
-    '.bsm-reac.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}',
-    '.bsm-reac.on b{color:var(--accent-text,var(--accent))}',
-    '.bsm-palette{position:absolute;bottom:calc(100% + 6px);left:0;z-index:20;display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--surface);border:1px solid var(--border);box-shadow:0 14px 34px -12px rgb(0 0 0/.45);animation:bsm-pal .16s ease-out}',
-    '.bsm-msg.moi .bsm-palette{left:auto;right:0}',
-    '.bsm-palette button{width:34px;height:34px;border-radius:50%;border:0;background:transparent;font-size:1.25em;line-height:1;cursor:pointer;display:grid;place-items:center;color:var(--text-2);transition:background .12s}',
-    '.bsm-palette button:hover{background:var(--surface-2)}',
-    '.bsm-palette button.on{background:color-mix(in srgb,var(--accent) 20%,transparent)}',
-    '.bsm-palette.tout{display:block;width:min(330px,80vw);max-height:260px;overflow-y:auto;border-radius:16px;padding:8px}',
-    '.bsm-palette.tout .bsm-emo-g>span{display:block;font-size:.7em;font-weight:700;color:var(--text-3);margin:4px 4px 2px;text-transform:uppercase;letter-spacing:.04em}',
-    '.bsm-palette.tout .bsm-emo-g>div{display:flex;flex-wrap:wrap}',
-    '.bsm-palette.tout button{width:36px;height:36px}',
-    '@keyframes bsm-pal{from{opacity:0;transform:translateY(4px) scale(.92)}to{opacity:1;transform:none}}',
-    '@media (prefers-reduced-motion:reduce){.bsm-palette{animation:none}}',
-    '.bsm-msg .bsm-av{width:30px;height:30px;border-radius:10px;font-size:.66em}',
-    '.bsm-av-sp{width:30px;flex:none}',
-    '.bsm-msg.moi{align-self:flex-end;flex-direction:row-reverse}',
-    '.bsm-bulle{position:relative;padding:8px 12px 6px;border-radius:16px 16px 16px 6px;background:var(--surface-2);border:1px solid var(--border);min-width:0}',
-    '.bsm-msg.suite .bsm-bulle{border-radius:6px 16px 16px 6px}',
-    '.bsm-msg.moi .bsm-bulle{border-radius:16px 16px 6px 16px;color:#fff;border-color:transparent;background:var(--accent)}',
-    '.bsm-msg.moi.suite .bsm-bulle{border-radius:16px 6px 6px 16px}',
-    '.bsm-auteur{display:block;font-size:.76em;font-weight:700;margin-bottom:2px;color:hsl(var(--h) 70% 62%)}',
-    '[data-scheme=light] .bsm-auteur{color:hsl(var(--h) 65% 38%)}',
-    '.bsm-txt{font-size:.93em;line-height:1.45;overflow-wrap:anywhere;white-space:normal}',
-    '.bsm-txt a{color:inherit;text-decoration:underline}',
-    '.bsm-ecrit .bsm-bulle{padding:11px 14px;border-radius:18px;background:color-mix(in srgb,var(--accent) 14%,var(--surface-2));border-color:transparent;animation:bsm-ecrit-in .2s ease-out}',
-    '.bsm-dots{display:flex;gap:4px;align-items:center;height:8px}',
-    '.bsm-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--accent) 75%,#8a94a6);opacity:.45;animation:bsm-dot 1.2s infinite ease-in-out}',
-    '.bsm-dots i:nth-child(2){animation-delay:.15s}.bsm-dots i:nth-child(3){animation-delay:.3s}',
-    '@keyframes bsm-dot{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}',
-    '@keyframes bsm-ecrit-in{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}',
-    '@media (prefers-reduced-motion:reduce){.bsm-dots i{animation:none;opacity:.7}.bsm-ecrit .bsm-bulle{animation:none}}',
-    '.bsm-bulle time{display:block;text-align:right;font-size:.66em;opacity:.65;margin-top:2px}',
-    '.bsm-info{align-self:center;display:flex;align-items:center;gap:8px;margin:10px 0;font-size:.78em;color:var(--text-3);padding:5px 12px;border-radius:99px;background:var(--surface-2);border:1px dashed var(--border)}',
-    '.bsm-info.visio{color:var(--text);border-style:solid;border-color:rgb(16 185 129/.4);background:rgb(16 185 129/.08)}',
-    '.bsm-info.visio svg{color:var(--good)}',
-    '.bsm-more{display:flex;justify-content:center;padding-bottom:8px}',
-    '.bsm-compose{position:relative;z-index:5}',
-    '.bsm-outil{flex:none;width:34px;height:38px;display:grid;place-items:center;border-radius:10px;color:var(--text-3,var(--text-2));transition:color .15s,background .15s}',
-    '.bsm-outil:hover,.bsm-outil.on{color:var(--accent);background:var(--accent-soft,rgb(99 102 241/.12))}',
-    '.bsm-emojis{position:absolute;left:0;bottom:calc(100% + 8px);z-index:20;width:min(340px,calc(100vw - 48px));max-height:300px;overflow:auto;padding:10px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:0 24px 60px -20px rgb(0 0 0/.6);animation:bsm-ecrit-in .15s ease-out}',
-    '.bsm-emo-t{font-size:.7em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3,var(--text-2));margin:6px 4px 4px}',
-    '.bsm-emo-g{display:grid;grid-template-columns:repeat(8,1fr)}',
-    '.bsm-emo-g button{font-size:22px;line-height:1;padding:6px 0;border-radius:8px;transition:background .1s}',
-    '.bsm-emo-g button:hover{background:var(--surface-2)}',
-    '.bsm-img{display:block;margin:2px 0 4px;border-radius:12px;overflow:hidden;max-width:min(280px,60vw);cursor:zoom-in}',
-    '.bsm-vid{position:relative;cursor:pointer}',
-    '.bsm-vid video{display:block;width:100%;max-height:260px;object-fit:cover;background:#000;pointer-events:none}',
-    '.bsm-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgb(0 0 0/.18)}',
-    '.bsm-play svg{width:50px;height:50px;padding:14px 12px 14px 16px;border-radius:50%;background:rgb(0 0 0/.55);box-sizing:border-box}',
-    // Visionneuse plein écran des pièces jointes
-    '.bsv{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:rgb(6 8 14/.94);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:bsvIn .18s ease-out}',
-    '.bsv[hidden]{display:none}',
-    '@keyframes bsvIn{from{opacity:0}to{opacity:1}}',
-    'html.bsv-ouverte{overflow:hidden}',
-    '.bsv-haut{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 18px;padding-top:max(10px,env(safe-area-inset-top))}',
-    '.bsv-titre{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}',
-    '.bsv-titre b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bsv-titre small{font-size:12.5px;opacity:.72}',
-    '.bsv-btn{flex:none;display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:12px;background:rgb(255 255 255/.1);color:#fff;cursor:pointer;text-decoration:none}',
-    '.bsv-btn:hover,.bsv-btn:focus-visible{background:rgb(255 255 255/.22)}',
-    '.bsv-scene{flex:1;min-height:0;display:grid;place-items:center;padding:6px 72px 24px;overflow:auto}',
-    '.bsv-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;cursor:zoom-in;user-select:none;-webkit-user-select:none}',
-    '.bsv.zoom .bsv-scene{place-items:start center}',
-    '.bsv.zoom .bsv-img{max-width:none;max-height:none;cursor:zoom-out}',
-    '.bsv-media{max-width:100%;max-height:100%;border-radius:8px;background:#000}',
-    '.bsv-pdf{width:min(1000px,100%);height:100%;border:0;border-radius:8px;background:#fff}',
-    '.bsv-carte{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;padding:32px 28px;border-radius:20px;background:rgb(255 255 255/.07);text-align:center}',
-    '.bsv-carte b{font-size:16px;word-break:break-word}',
-    '.bsv-carte p{margin:0;opacity:.72}',
-    '.bsv-carte audio{width:min(380px,76vw)}',
-    '.bsv-nav{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:rgb(255 255 255/.13);color:#fff;cursor:pointer}',
-    '.bsv-nav:hover,.bsv-nav:focus-visible{background:rgb(255 255 255/.26)}',
-    '.bsv-nav[disabled]{opacity:.25;cursor:default}',
-    '.bsv-nav.prec{left:14px}',
-    '.bsv-nav.suiv{right:14px}',
-    '@media (max-width:640px){.bsv-scene{padding:4px 4px 84px}.bsv-nav{top:auto;bottom:max(18px,env(safe-area-inset-bottom));transform:none}.bsv-nav.prec{left:calc(50% - 60px)}.bsv-nav.suiv{right:calc(50% - 60px)}}',
-    '.bsm-img img{display:block;width:100%;max-height:260px;object-fit:cover}',
-    '.bsm-doc{display:flex;align-items:center;gap:10px;margin:2px 0 4px;padding:8px 10px;border-radius:12px;background:rgb(127 127 127/.12);color:inherit;text-decoration:none;min-width:200px;max-width:300px}',
-    '.bsm-doc:hover{background:rgb(127 127 127/.2)}',
-    '.bsm-doc-ic{position:relative;flex:none;display:grid;place-items:center;width:36px;height:40px}',
-    '.bsm-doc-ic i{position:absolute;bottom:3px;font-style:normal;font-size:8px;font-weight:800;letter-spacing:.02em}',
-    '.bsm-doc-t{flex:1;min-width:0;display:flex;flex-direction:column}',
-    '.bsm-doc-t b{font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bsm-doc-t small{font-size:.72em;opacity:.7}',
-    '.bsm-envoi{display:flex;align-items:center;gap:8px;margin:6px 16px 0;font-size:.8em;color:var(--text-2)}',
-    '.bsm-main.depot{outline:2px dashed var(--accent);outline-offset:-8px;border-radius:16px}',
-    '.bsm-compose{display:flex;align-items:flex-end;gap:8px;margin:8px 16px 0;padding:6px 6px 6px 14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);transition:border-color .2s,box-shadow .2s}',
-    '.bsm-compose:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}',
-    '.bsm-input{flex:1;resize:none;border:0;background:none;outline:none;color:var(--text);font:inherit;font-size:.95em;line-height:1.45;padding:7px 0;max-height:160px}',
-    '.bsm-send{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--plein);transition:background-color .15s}',
-    '.bsm-send:hover{background:var(--plein-survol)}',
-    '.bsm-hint{margin:6px 18px 12px;font-size:.7em;color:var(--text-3)}',
-    '.bsm-vide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:40px 20px;color:var(--text-3)}',
-    '.bsm-vide h2{margin:4px 0 0;font-size:1.1em;color:var(--text)}',
-    '.bsm-vide p{margin:0;max-width:420px;font-size:.9em}',
-    '.bsm-debut .bsm-av{width:64px;height:64px;border-radius:20px;font-size:1.2em}',
-    // Rubrique Visio
-    '.bsm-h2{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-size:.78em;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}',
-    '.bsm-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}',
-    '.bsm-room{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border);text-align:left;min-width:0}',
-    '.bsm-room.live{border-color:rgb(16 185 129/.45)}',
-    '.bsm-room-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}',
-    '.bsm-room-t b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.bsm-room-t span{font-size:.82em;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.bsm-room-new{border-style:dashed;cursor:pointer;transition:border-color .2s}',
-    '.bsm-room-new:hover{border-color:var(--accent)}',
-    'p.bsm-note{display:flex;gap:8px;align-items:flex-start;margin:22px 0 0;font-size:.88em;line-height:1.5;color:var(--text-2);max-width:760px}',
-    'p.bsm-note svg{flex:none;margin-top:3px}',
-    '.bsm-side-act .btn-sm{gap:5px}',
-    // Fenêtre (groupe, message direct)
-    '.bsm-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px}',
-    '.bsm-modal.large{width:min(1000px,100%)}',
-    '.bsm-auteur small{font-weight:600;opacity:.6;margin-left:6px;font-size:.92em}',
-    // Organigramme : lignes qui relient chaque membre à son responsable, vue zoomable qui montre toute l'équipe.
-    '.bsm-modal.org{width:min(1320px,100%);height:min(860px,calc(100dvh - 32px));overflow:hidden}',
-    '.bso-tete{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}',
-    '.bso-tete h2{margin:0;font-size:1.25em}',
-    '.bso-tete p{margin:4px 0 0;color:var(--text-3);font-size:.9em}',
-    '.bso-stats{display:flex;gap:6px;flex-wrap:wrap}',
-    '.bso-stats span{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);font-size:.8em;color:var(--text-2)}',
-    '.bso-stats b{color:var(--text);font-weight:750}',
-    '.bso-stats .on i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgb(34 197 94/.2)}',
-    '.bso-vue{position:relative;flex:1;min-height:300px;overflow:hidden;border-radius:16px;border:1px solid var(--border);cursor:grab;touch-action:none;user-select:none;' +
-      'background:radial-gradient(120% 80% at 50% 0%,rgb(var(--accent-rgb,56 124 213)/.10),transparent 60%),radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--text) 9%,transparent) 1px,transparent 1.5px) 0 0/22px 22px,var(--surface-2)}',
-    '.bso-vue.glisse{cursor:grabbing}',
-    '.bso-vue.glisse .bso-carte{pointer-events:none}',
-    '.bso{position:absolute;left:0;top:0;transform-origin:0 0;width:max-content;transition:transform .35s cubic-bezier(.2,.8,.2,1)}',
-    '.bso-vue.glisse .bso{transition:none}',
-    '.bso-zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;padding:3px;border-radius:12px;border:1px solid var(--border);background:var(--surface)}',
-    '.bso-zoom button{min-width:32px;height:30px;padding:0 8px;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:17px;font-weight:600;cursor:pointer}',
-    '.bso-zoom button.txt{font-size:12.5px}',
-    '.bso-zoom button:hover{background:rgb(var(--text-rgb,148 163 184)/.1)}',
-    '.bso-zoom button.actif{color:var(--accent-text,rgb(var(--accent-rgb)))}',
-    '.bso-aide{position:absolute;left:14px;bottom:14px;font-size:.74em;color:var(--text-3);pointer-events:none}',
-    '@media (max-width:760px){.bso-aide{display:none}}',
-    '.bso ul{display:flex;justify-content:center;padding-top:26px;position:relative;margin:0;list-style:none;padding-left:0}',
-    '.bso>ul{padding-top:0}',
-    '.bso li{position:relative;display:flex;flex-direction:column;align-items:center;padding:26px 9px 0}',
-    '.bso>ul>li{padding-top:0}',
-    '.bso li::before,.bso li::after{content:"";position:absolute;top:0;width:50%;height:26px;border-top:2px solid var(--bso-ligne)}',
-    '.bso{--bso-ligne:color-mix(in srgb,rgb(var(--accent-rgb,56 124 213)) 45%,var(--border))}',
-    '.bso li::before{right:50%}.bso li::after{left:50%;border-left:2px solid var(--bso-ligne)}',
-    '.bso li:only-child::before,.bso li:only-child::after{border-top:0}',
-    '.bso li:first-child::before,.bso li:last-child::after{border-top:0}',
-    '.bso li:last-child::before{border-right:2px solid var(--bso-ligne);border-radius:0 12px 0 0}',
-    '.bso li:first-child::after{border-radius:12px 0 0 0}',
-    '.bso li:only-child::before{display:none}',
-    '.bso li:only-child::after{border-radius:0}',
-    '.bso>ul>li::before,.bso>ul>li::after{display:none}',
-    '.bso ul ul::before{content:"";position:absolute;top:0;left:50%;height:26px;border-left:2px solid var(--bso-ligne)}',
-    // Équipe sans sous-équipe : en colonne, reliée par un trait vertical.
-    '.bso ul.pile{flex-direction:column;align-items:center;gap:0}',
-    '.bso ul.pile>li{padding:12px 0 0}',
-    '.bso ul.pile>li:first-child{padding-top:0}',
-    '.bso ul.pile>li::before{display:none}',
-    '.bso ul.pile>li::after{left:50%;width:0;height:12px;border:0;border-left:2px solid var(--bso-ligne);border-radius:0}',
-    '.bso ul.pile>li:first-child::after{display:none}',
-    // Petit écran : liste en retrait, reliée par un trait à gauche.
-    '.bso-vue.liste{overflow:auto;cursor:auto;touch-action:auto;user-select:auto}',
-    '.bso-vue.liste .bso-zoom,.bso-vue.liste .bso-aide{display:none}',
-    '.bso-vue.liste .bso{position:static;transform:none!important;width:auto;padding:12px 12px 16px}',
-    '.bso-vue.liste .bso ul{display:block;margin:0 0 0 19px;padding:0 0 0 18px;border-left:2px solid var(--bso-ligne)}',
-    '.bso-vue.liste .bso>ul{margin:0;padding:0;border:0}',
-    '.bso-vue.liste .bso li{display:block;padding:10px 0 0}',
-    '.bso-vue.liste .bso>ul>li{padding:0}',
-    '.bso-vue.liste .bso li::before,.bso-vue.liste .bso li::after,.bso-vue.liste .bso ul ul::before{display:none!important}',
-    '.bso-vue.liste .bso-carte,.bso-vue.liste .bso-carte.tete{width:100%}',
-    '.bso-vue.liste .bso ul .bso-carte::before{content:"";position:absolute;left:-20px;top:50%;width:18px;border-top:2px solid var(--bso-ligne)}',
-    '@media (max-width:1023px){.bsm-modal.org{height:100%;max-height:100%;padding:16px}}',
-    '.bso-carte{position:relative;display:flex;align-items:center;gap:11px;width:214px;padding:11px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);text-align:left;color:var(--text);cursor:pointer;transition:border-color .15s}',
-    '.bso-carte[data-dm]:hover{border-color:rgb(var(--accent-rgb)/.75)}',
-    '.bso-carte.moi{border-color:color-mix(in srgb,var(--accent) 60%,var(--border));cursor:default}',
-    '.bso-carte.tete{width:236px;padding:13px 14px;background:var(--surface);border:1.5px solid var(--accent)}',
-    '.bso-carte.tete .bsm-av{width:46px;height:46px;border-radius:14px}',
-    '.bso-carte .bsm-av{width:40px;height:40px}',
-    '.bso-t{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:1px}',
-    '.bso-t b{max-width:100%;font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bso-t b small{font-weight:600;opacity:.6}',
-    '.bso-t em{max-width:100%;font-style:normal;font-size:.76em;color:var(--accent-text,var(--accent));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bso-nb{margin-top:4px;padding:1px 7px;border-radius:999px;font-size:.68em;font-weight:700;color:var(--text-2);background:rgb(var(--text-rgb,148 163 184)/.1)}',
-    '.bsm-modal{width:min(480px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border-radius:var(--radius-lg,16px)!important;display:flex;flex-direction:column;gap:12px}',
-    '.bsm-modal h2{margin:0;font-size:1.2em}',
-    '.bsm-modal>p{margin:-6px 0 0;color:var(--text-3);font-size:.9em}',
-    '.bsm-lbl{display:flex;flex-direction:column;gap:6px;font-size:.84em;font-weight:600;color:var(--text-2)}',
-    '.bsm-pick{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}',
-    '.bsm-pick-i{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);text-align:left;cursor:pointer;width:100%}',
-    '.bsm-pick-i>span:not(.bsm-av){flex:1;min-width:0;display:flex;flex-direction:column;font-weight:600;font-size:.92em}',
-    '.bsm-pick-i small{font-weight:500;color:var(--text-3);font-size:.8em}',
-    '.bsm-pick-i input{width:18px;height:18px;accent-color:var(--accent)}',
-    '.bsm-pick-i.deja{opacity:.6;cursor:default}',
-    '.bsm-pick-i:hover{border-color:var(--border-2)}',
-    '.bsm-modal-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:6px;flex-wrap:wrap}',
-    '.bsm-modal-foot .grow{flex:1}',
-    '.bsm-err{padding:10px 12px;border-radius:10px;background:rgb(244 63 94/.1);border:1px solid rgb(244 63 94/.35);font-size:.88em;font-weight:600}',
-    // Cartes d'annonce
-    // Bannières façon iPhone (iOS), en haut au centre.
-    '#bsm-cartes{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;z-index:160;width:min(410px,calc(100vw - 16px));height:0;transform:translateX(-50%);pointer-events:none}',
-    '.bsm-carte{--rang:0;position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:11px;min-height:66px;padding:11px 14px 11px 11px;border-radius:24px;pointer-events:auto;cursor:pointer;user-select:none;touch-action:none;' +
-      'font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:#fff;' +
-      'background:rgb(30 30 32/.62);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);' +
-      'box-shadow:0 10px 40px rgb(0 0 0/.32),inset 0 0 0 .5px rgb(255 255 255/.14);' +
-      'transform:translateY(calc(var(--rang) * 11px)) scale(calc(1 - var(--rang) * .06));transform-origin:50% 100%;' +
-      'transition:transform .45s cubic-bezier(.32,1.3,.5,1),opacity .3s,filter .3s;animation:bsmIos .62s cubic-bezier(.3,1.35,.45,1)}',
-    '[data-scheme=light] .bsm-carte{color:#000;background:rgb(246 246 248/.72);box-shadow:0 10px 40px rgb(0 0 0/.16),inset 0 0 0 .5px rgb(0 0 0/.06)}',
-    '.bsm-carte.derriere{pointer-events:none;background:rgb(72 72 78/.5);box-shadow:0 6px 20px rgb(0 0 0/.25),inset 0 0 0 .5px rgb(255 255 255/.12)}',
-    '[data-scheme=light] .bsm-carte.derriere{background:rgb(255 255 255/.55)}',
-    '.bsm-carte.derriere>*{opacity:0;transition:opacity .2s}',
-    '.bsm-carte:nth-child(n+4){opacity:0}',
-    '.bsm-carte.tire{transition:none}',
-    '.bsm-carte.out{opacity:0;transform:translateY(-14px) scale(.96);transition:transform .32s cubic-bezier(.4,0,.6,1),opacity .28s}',
-    '.bsm-carte.out.haut{transform:translateY(-120%)}',
-    '.bsm-carte:focus-visible{outline:2px solid rgb(10 132 255);outline-offset:2px}',
-    '@keyframes bsmIos{from{opacity:.4;transform:translateY(-130%) scale(.98)}}',
-    '.bsm-ios-ic{position:relative;flex:none;width:40px;height:40px;display:grid;place-items:center}',
-    '.bsm-ios-ic.pers .bsm-av{width:40px;height:40px;border-radius:50%;font-size:14px}',
-    '.bsm-ios-ic.pers .bsm-pres{display:none}',
-    '.bsm-ios-ic.app,.bsm-ios-ic .app{border-radius:10px;background:linear-gradient(150deg,#4f8cdb,#2a4fd6 55%,#7c5cff);color:#fff;box-shadow:inset 0 0 0 .5px rgb(255 255 255/.25)}',
-    '.bsm-ios-ic.app svg{width:26px;height:26px}',
-    '.bsm-ios-ic.app.vert{background:linear-gradient(160deg,#5fe07a,#28c840 60%,#1fa337)}',
-    '.bsm-ios-ic .app{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:5px;display:grid;place-items:center;box-shadow:0 0 0 1.5px rgb(30 30 32/.9)}',
-    '[data-scheme=light] .bsm-ios-ic .app{box-shadow:0 0 0 1.5px rgb(246 246 248)}',
-    '.bsm-ios-ic .app.ok{background:linear-gradient(160deg,#4aa3ff,#0a84ff)}',
-    '.bsm-ios-ic .app.ok svg{width:12px;height:12px}',
-    '.bsm-ios-ic.app .app.ok{right:-4px;bottom:-4px}',
-    '.bsm-carte.envoye .l1 time{color:#0a84ff;font-weight:600}',
-    '[data-scheme=light] .bsm-carte.envoye .l1 time{color:#0a6fe0}',
-    '.bsm-ios-ic .app svg{width:12px;height:12px}',
-    '.bsm-ios-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:15px;line-height:1.27;letter-spacing:-.012em}',
-    '.bsm-ios-t .l1{display:flex;align-items:baseline;gap:8px}',
-    '.bsm-ios-t .l1 b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bsm-ios-t time{flex:none;font-size:13px;letter-spacing:0;color:rgb(235 235 245/.55)}',
-    '[data-scheme=light] .bsm-ios-t time{color:rgb(60 60 67/.6)}',
-    '.bsm-ios-t .l2{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bsm-ios-t .l3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}',
-    '.bsm-ios-appel{display:flex;gap:10px;flex:none}',
-    '.bsm-ios-appel button{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;cursor:pointer}',
-    '.bsm-ios-appel .non{background:#ff3b30}.bsm-ios-appel .oui{background:#34c759}',
-    '.bsm-ios-appel button:active{filter:brightness(.85)}',
-    '.bsm-carte.sonne .bsm-ios-ic{animation:bsmSonne 1.5s ease-out infinite;border-radius:10px}',
-    '@keyframes bsmSonne{0%{box-shadow:0 0 0 0 rgb(52 199 89/.55)}70%{box-shadow:0 0 0 12px rgb(52 199 89/0)}100%{box-shadow:0 0 0 0 rgb(52 199 89/0)}}',
-    '@media (prefers-reduced-motion:reduce){.bsm-carte.sonne .bsm-ios-ic{animation:none}}',
-    '@keyframes bsmIn{from{opacity:0;transform:translateY(14px) scale(.96)}}',
-    // Visio
-    '.bsm-call{position:fixed;inset:12px;z-index:110;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;color:#fff;background:radial-gradient(80% 60% at 20% 0%,color-mix(in srgb,var(--aur-1,#387cd5) 30%,transparent),transparent 70%),radial-gradient(70% 60% at 100% 100%,color-mix(in srgb,var(--aur-2,#8b5cf6) 26%,transparent),transparent 70%),#05080f;box-shadow:0 40px 120px -30px rgb(0 0 0/.9),0 0 0 1px rgb(255 255 255/.08);animation:bsmIn .35s cubic-bezier(.2,1.1,.4,1)}',
-    '.bsm-call-top{display:flex;align-items:center;gap:10px;padding:14px 16px;font-size:.92em}',
-    '.bsm-call-top .grow{flex:1}',
-    '.bsm-rec{width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 4px rgb(239 68 68/.25);animation:bsmPulse 1.6s ease-in-out infinite}',
-    '@keyframes bsmPulse{50%{opacity:.4}}',
-    '.bsm-chrono{font-variant-numeric:tabular-nums;color:rgb(255 255 255/.7)}',
-    '.bsm-call-n{color:rgb(255 255 255/.55);font-size:.9em}',
-    '.bsm-grid{flex:1;display:grid;gap:10px;padding:0 14px;min-height:0;grid-auto-rows:1fr}',
-    '.bsm-grid.n1{grid-template-columns:1fr}',
-    '.bsm-grid.n2{grid-template-columns:1fr 1fr}',
-    '.bsm-grid.n3,.bsm-grid.n4{grid-template-columns:1fr 1fr}',
-    '.bsm-grid.n5,.bsm-grid.n6{grid-template-columns:repeat(3,1fr)}',
-    '@media (max-width:720px){.bsm-grid.n2{grid-template-columns:1fr}.bsm-grid.n5,.bsm-grid.n6{grid-template-columns:1fr 1fr}}',
-    '.bsm-tile{position:relative;border-radius:18px;overflow:hidden;background:rgb(255 255 255/.04);border:1px solid rgb(255 255 255/.08);min-height:0}',
-    '.bsm-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}',
-    '.bsm-tile.moi video{transform:scaleX(-1)}',
-    '.bsm-tile.sans video{opacity:0}',
-    '.bsm-tile-av{position:absolute;inset:0;display:none;place-items:center}',
-    '.bsm-tile.sans .bsm-tile-av{display:grid}',
-    '.bsm-tile-n{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:rgb(5 8 15/.78);font-size:.8em;font-weight:600}',
-    '.bsm-tile-err{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:99px;background:rgb(239 68 68/.85);font-size:.75em;font-weight:600}',
-    '.bsm-call-wait{flex:1;display:flex;align-items:center;justify-content:center;gap:12px;color:rgb(255 255 255/.75)}',
-    '.bsm-call-bar{display:flex;justify-content:center;gap:12px;padding:16px}',
-    '.bsm-cb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:#17253F;border:1px solid rgb(255 255 255/.14);transition:background-color .15s}',
-    '.bsm-cb:hover{background:#223455}',
-    '.bsm-cb.off{background:#fff;color:#0b1220}',
-    '.bsm-cb.actif{background:#1465F0;border-color:transparent}',
-    '.bsm-cb.rouge{background:#ef4444;border-color:transparent;width:56px}',
-    '.bsm-cb.rouge:hover{background:#dc2626}',
-    '.bsm-call-top .bsm-cb{width:38px;height:38px;border-radius:12px}',
-    '.bsm-call-seul{text-align:center;margin:-6px 16px 14px;font-size:.82em;color:rgb(255 255 255/.6)}',
-    '.bsm-call.reduit{inset:auto 16px 16px auto;width:min(340px,calc(100vw - 32px));height:auto;border-radius:20px}',
-    '.bsm-call.reduit .bsm-grid{grid-template-columns:repeat(2,1fr)!important;grid-auto-rows:96px;padding:0 10px}',
-    '.bsm-call.reduit .bsm-grid.n1{grid-template-columns:1fr!important;grid-auto-rows:170px}',
-    '.bsm-call.reduit .bsm-call-n,.bsm-call.reduit .bsm-call-seul,.bsm-call.reduit .bsm-tile-av .bsm-av{display:none}',
-    '.bsm-call.reduit .bsm-call-bar{padding:10px;gap:8px}',
-    '.bsm-call.reduit .bsm-cb{width:42px;height:42px;border-radius:14px}',
-    '.bsm-call.reduit .bsm-cb.rouge{width:52px}',
-    '.bsm-call.reduit .bsm-call-top{padding:10px 12px}',
-    '@media (max-width:1023px){.bsm-call{inset:0;border-radius:0}.bsm-call.reduit{bottom:calc(76px + env(safe-area-inset-bottom))}}',
-    '[data-motion=reduced] .bsm-rec,[data-motion=reduced] .bsm-carte,[data-motion=reduced] .bsm-call{animation:none}',
-    '@media (prefers-reduced-motion:reduce){.bsm-rec,.bsm-carte,.bsm-call{animation:none}}',
-    // Téléphone : une colonne à la fois
-    // ---- Maquette Messages (26 octobre 2026) : trois colonnes, fiche prospect, barre d'écriture complète
-    '@media (min-width:1400px){.bsm-shell.det{grid-template-columns:320px minmax(0,1fr) 370px}}',
-    '@media (min-width:1500px){.bsm-shell.det{grid-template-columns:336px minmax(0,1fr) 410px}}',
-    '.bsm-shell>.card{border-radius:18px}',
-    '.bsm-vues{align-items:center}',
-    '.bsm-vue{height:30px;border-radius:99px;border-color:var(--border-2);background:var(--surface)}',
-    '.bsm-vue i{background:rgb(var(--text-rgb)/.07)}',
-    '.bsm-tri{flex:none;margin-left:auto;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:0;background:none;color:var(--text-2);cursor:pointer}.bsm-tri:hover,.bsm-tri.on{color:var(--text);background:var(--surface-2)}',
-    '.bsm-convs{padding:2px 10px 12px}',
-    '.bsm-conv{gap:12px;padding:11px 10px;border-radius:14px;border:1px solid transparent;margin-bottom:2px}',
-    '.bsm-conv .bsm-av{width:46px;height:46px;border-radius:50%;font-size:.86em}',
-    '.bsm-conv .bsm-av .bsm-pres{width:11px;height:11px}',
-    '.bsm-conv.on{border-color:color-mix(in srgb,var(--accent) 34%,transparent)}',
-    '.bsm-conv-m{font-size:.76em;color:var(--text-2)}',
-    '.bsm-conv-l1 b{font-size:.96em}',
-    '.bsm-nl{min-width:20px;height:20px;border-radius:50%!important;display:inline-grid!important;place-items:center;background:var(--neon,var(--accent))!important;color:#fff!important;font-style:normal;font-size:.7em!important;font-weight:750}',
-    '.bsm-pin,.bsm-fav{flex:none;color:var(--text-3);display:inline-flex}.bsm-fav{color:#facc15}',
-    '.bsm-act{display:block;position:relative;padding:14px 16px 12px;border-radius:16px;background:color-mix(in srgb,var(--surface-2) 75%,transparent)}',
-    '.bsm-act-titre{display:block;font-size:.92em;font-weight:700;margin-bottom:6px}',
-    '.bsm-act svg{width:60%;height:auto;margin:0;display:block;overflow:visible}',
-    '.bsm-act em{position:absolute;right:16px;top:50%;transform:translateY(-30%);font-style:normal;font-size:1.5em;font-weight:800;color:var(--good);text-align:right;display:flex;flex-direction:column;line-height:1.05}',
-    '.bsm-act em small{font-size:.46em;font-weight:600;color:var(--text-2);margin-top:4px}',
-    '.bsm-head{align-items:flex-start;padding:16px 18px 12px}',
-    '.bsm-head>.bsm-av{width:54px;height:54px;border-radius:50%}',
-    '.bsm-head-t b{font-size:1.12em}',
-    '.bsm-head-t .bsm-stack{margin-top:6px;padding-left:6px}',
-    '.bsm-stack .bsm-av.xs{width:28px;height:28px;border-radius:50%;margin-left:-7px;box-shadow:0 0 0 2px var(--bg,#0a1220)}',
-    '.bsm-head-b{position:relative;display:flex;gap:8px;align-items:center}',
-    '.bsm-rond{position:relative;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--border-2);background:var(--surface);color:var(--text);cursor:pointer;transition:background .15s,border-color .15s}',
-    '.bsm-rond:hover,.bsm-rond.on{background:var(--surface-2);border-color:var(--text-3)}',
-    '.bsm-rond.live{background:#16a34a;border-color:#16a34a;color:#fff}.bsm-rond i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-style:normal;font-size:.68em;font-weight:800;display:grid;place-items:center}',
-    '.bsm-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:30;min-width:220px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:0 18px 40px -16px rgb(0 0 0/.6);display:flex;flex-direction:column}',
-    '.bsm-menu button{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:.88em;text-align:left;cursor:pointer}.bsm-menu button:hover{background:var(--surface-2)}',
-    '.bsm-menu button .ic:last-child:not(:first-child){margin-left:auto;color:var(--good)}',
-    '.bsm-onglets{gap:0;padding:0 10px;justify-content:space-between}',
-    '.bsm-onglets button{flex:1;padding:12px 4px;font-size:.86em;white-space:nowrap;color:var(--text-2)}',
-    '.bsm-onglets button.on{color:var(--neon,var(--accent));border-bottom-width:2px}',
-    '.bsm-onglets button i{font-style:normal;margin-left:4px;font-size:.78em;padding:1px 6px;border-radius:8px;background:var(--surface-2);color:var(--text-2)}',
-    '.bsm-jour span{padding:5px 16px;background:color-mix(in srgb,var(--surface-2) 80%,transparent);border-color:var(--neon-line,var(--border));text-transform:none;font-size:.78em;color:var(--text)}',
-    '.bsm-msg{align-items:flex-start;gap:12px;max-width:min(560px,92%);margin-top:14px}',
-    '.bsm-msg .bsm-av{width:38px;height:38px;border-radius:50%;font-size:.72em}',
-    '.bsm-av-sp{width:38px}',
-    '.bsm-meta{display:flex;align-items:baseline;gap:10px;margin:0 0 6px 2px}.bsm-meta b{font-size:.88em;font-weight:700}.bsm-meta time{font-size:.74em;color:var(--text-3)}',
-    '.bsm-bulle{padding:11px 14px 10px;border-radius:14px;background:color-mix(in srgb,#13244a 78%,transparent);border-color:var(--neon-line,var(--border))}',
-    'html[data-scheme="light"] .bsm-msg:not(.moi) .bsm-bulle{background:var(--surface-2);border-color:var(--border);color:var(--text)}',
-    'html[data-scheme="light"] .bsm-msg:not(.moi) :is(.bsm-doc,.bsm-voix){background:var(--surface);border-color:var(--border)}',
-    '.bsm-msg.suite .bsm-bulle{border-radius:14px}',
-    '.bsm-msg.moi .bsm-bulle{border-radius:14px}',
-    '.bsm-msg.moi.suite .bsm-bulle{border-radius:16px}',
-    '.bsm-bulle time{display:flex;justify-content:flex-end;align-items:center;gap:4px;opacity:.8}.bsm-lu{letter-spacing:-.25em;margin-right:.2em}',
-    '.bsm-reacs{margin-top:6px;padding:0;gap:6px}',
-    '.bsm-reac{height:28px;padding:0 10px;border-radius:9px;background:color-mix(in srgb,var(--surface-2) 85%,transparent);border-color:var(--neon-line,var(--border))}',
-    '.bsm-doc{display:flex;align-items:center;gap:12px;margin:8px 0 2px;padding:12px;border-radius:12px;border:1px solid var(--neon-line,var(--border));background:rgb(0 0 0/.18);color:inherit;text-decoration:none;min-width:min(300px,60vw)}',
-    '.bsm-doc-ic{position:relative;flex:none;width:40px;height:44px;border-radius:8px;display:grid;place-items:center;background:#e11d48;color:#fff}.bsm-doc-ic i{display:none}',
-    '.bsm-doc-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}',
-    '.bsm-bulle.vocal{min-width:min(330px,62vw)}',
-    '.bsm-voix{--p:0%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgb(0 0 0/.18);border:1px solid var(--neon-line,var(--border))}',
-    '.bsm-voix-play{flex:none;width:28px;height:28px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--neon,var(--accent));color:#fff;cursor:pointer}',
-    '.bsm-onde{flex:1;display:flex;align-items:center;gap:2px;height:26px;background:linear-gradient(90deg,var(--neon,var(--accent)) var(--p),color-mix(in srgb,var(--neon,var(--accent)) 45%,#9fb4d9) var(--p));-webkit-background-clip:text;background-clip:text}',
-    '.bsm-onde i{flex:1;min-width:2px;border-radius:2px;background:color-mix(in srgb,var(--neon,var(--accent)) 70%,#c7d6ff)}',
-    '.bsm-voix.joue .bsm-onde i{background:var(--neon,var(--accent))}',
-    '.bsm-voix time{font-size:.78em;color:var(--text-2);min-width:34px;text-align:right}',
-    '.bsm-ecrire{display:flex;align-items:flex-end;gap:10px;margin:10px 16px 0}',
-    '.bsm-ecrire .bsm-compose{flex:1;margin:0;padding:6px 8px 6px 8px;border-radius:14px;background:color-mix(in srgb,var(--surface-2) 75%,transparent);border-color:var(--neon-line,var(--border))}',
-    '.bsm-compose.rec{border-color:#ef4444}',
-    '.bsm-outil.rond svg{color:var(--text-2)}',
-    '.bsm-send{width:40px;height:40px;margin-bottom:6px;border-radius:9px;border:0;color:var(--sur-plein);cursor:pointer}',
-    '.bsm-rec{flex:1;display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:.92em;color:var(--text)}.bsm-rec i{width:10px;height:10px;border-radius:50%;background:#ef4444;animation:bsm-dot 1s infinite}',
-    '.bsm-types{position:relative;display:flex;gap:8px;margin:10px 16px 4px;flex-wrap:wrap}',
-    '.bsm-type{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);font:inherit;font-size:.86em;font-weight:600;cursor:pointer}',
-    '.bsm-type:hover,.bsm-type.on{border-color:var(--text-3);background:var(--surface-2)}',
-    '.bsm-type.rond{width:32px;padding:0;justify-content:center;border-radius:9px}',
-    '.bsm-plus-outils{position:absolute;bottom:calc(100% + 6px);right:0;z-index:20;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:0 18px 40px -16px rgb(0 0 0/.6)}',
-    '.bsm-plus-outils button{display:flex;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-size:.86em;cursor:pointer}.bsm-plus-outils button:hover{background:var(--surface-2)}',
-    '.bsm-modeles{display:flex;flex-direction:column;gap:4px}.bsm-modeles button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}.bsm-modeles button:hover{background:var(--surface-2)}.bsm-modeles small{font-size:.76em;color:var(--text-3)}',
-    '.bsm-chiffres{margin:8px 16px 14px;padding:12px 14px;border:1px solid var(--neon-line,var(--border));border-radius:14px;background:color-mix(in srgb,var(--surface-2) 55%,transparent)}',
-    '.bsm-chiffres div+div{border-left:1px solid var(--neon-line,var(--border));padding-left:12px}',
-    '.bsm-chiffres b{font-size:1.4em;white-space:nowrap;flex-wrap:wrap}.bsm-chiffres small{white-space:normal!important;font-size:.78em;line-height:1.2;min-height:2.4em;color:var(--text)}.bsm-chiffres em{font-size:.54em!important;color:var(--good)}',
-    '.bsm-types{flex-wrap:nowrap;gap:6px;overflow:visible}.bsm-type{padding:0 9px;flex:none}',
-    '.bsm-panneau{padding:14px 18px}',
-    '.bsm-tache-n{display:flex;gap:8px;margin-bottom:12px}.bsm-tache-n input{flex:1;min-width:0;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:.88em}.bsm-tache-n input[type=date]{flex:none;width:140px}',
-    '.bsm-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}',
-    '.bsm-liste li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--neon-line,var(--border));background:color-mix(in srgb,var(--surface-2) 60%,transparent)}',
-    '.bsm-liste li.lie{border-color:var(--neon,var(--accent))}',
-    '.bsm-liste li.bsm-liste-j{border:0;background:none;padding:8px 2px 0;font-size:.74em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}',
-    '.bsm-liste-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bsm-liste-t b{font-size:.9em;font-weight:650}.bsm-liste-t small{font-size:.76em;color:var(--text-3)}.bsm-liste-t em{font-style:normal}.bsm-liste-t em.retard{color:var(--bad)}',
-    '.bsm-case{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--neon,var(--accent));background:none;cursor:pointer}.bsm-case:hover{background:color-mix(in srgb,var(--neon,var(--accent)) 30%,transparent)}',
-    '.bsm-ev-h{flex:none;min-width:58px;font-size:.82em;font-weight:700;color:var(--neon,var(--accent))}',
-    'label.bsm-note{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}label.bsm-note span{font-size:.86em;font-weight:650}label.bsm-note small{font-weight:500;color:var(--text-3)}',
-    '.bsm-note textarea{width:100%;resize:vertical;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:.9em;line-height:1.45}',
-    '.bsm-lien{border:0;background:none;color:var(--neon,var(--accent));font:inherit;font-size:.92em;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:2px}',
-    '.bsm-lier{margin-top:10px}.bsm-lier .bsm-search{margin:8px 0}.bsm-lier-l{display:flex;flex-direction:column;gap:4px}.bsm-lier-l button{display:flex;flex-direction:column;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;text-align:left;cursor:pointer}.bsm-lier-l button:hover{border-color:var(--neon,var(--accent))}.bsm-lier-l small{font-size:.76em;color:var(--text-3)}',
-    // Fiche prospect
-    '.bsm-shell>.bsm-det.card{gap:12px}',
-    '.bsm-pc{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--neon-line,var(--border));flex:none}',
-    '.bsm-pc-cover{height:96px}.bsm-pc-cover svg{width:100%;height:100%;display:block}',
-    '.bsm-pc-id{position:absolute;inset:auto 0 0 0;top:18px;display:flex;align-items:center;gap:14px;padding:0 14px}',
-    '.bsm-pc-av{flex:none;width:84px;height:84px;font-size:28px;border:3px solid #fff}',
-    '.bsm-pc-id>div{display:flex;flex-direction:column;gap:3px;min-width:0;text-shadow:0 2px 8px rgb(0 0 0/.5)}.bsm-pc-id b{font-size:1.15em;font-weight:800;color:#fff}.bsm-pc-id>div>span{font-size:.84em;color:#dbe6ff}',
-    '.bsm-pc-badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.bsm-pc-badges em{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:.76em;font-weight:650;padding:4px 10px;border-radius:8px;background:rgb(10 20 50/.7);border:1px solid var(--neon-line,var(--border));text-shadow:none}',
-    '.bsm-pc-badges em i{width:8px;height:8px;border-radius:50%;background:currentColor}.bsm-pc-badges em.prem{color:#93c5fd}',
-    '.t-blue{color:#60a5fa}.t-orange{color:#fb923c}.t-sky{color:#38bdf8}.t-violet{color:#a78bfa}.t-indigo{color:#818cf8}.t-emerald{color:#34d399}.t-rose{color:#fb7185}.t-slate{color:#94a3b8}',
-    '.bsm-pc{min-height:150px;background:linear-gradient(180deg,transparent 60%,rgb(5 12 32/.9))}',
-    '.bsm-pc-act{display:flex;gap:10px;align-items:stretch;flex:none}',
-    '.bsm-pc-pipe{position:relative;flex:1;display:flex;min-width:0}.bsm-pc-pipe .btn{height:44px;border-radius:12px 0 0 12px;flex:1;min-width:0}.bsm-pc-pipe .btn+.btn{flex:none;width:42px;border-radius:0 12px 12px 0;border-left:1px solid rgb(255 255 255/.25);padding:0}',
-    '.bsm-pc-pipe .bsm-menu{left:0;right:auto}.bsm-menu .pt{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}',
-    '.bsm-carre{flex:none;width:52px;height:44px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--neon-line-hi,var(--border));background:color-mix(in srgb,var(--surface-2) 70%,transparent);color:var(--text);cursor:pointer}.bsm-carre:hover{border-color:var(--neon,var(--accent))}',
-    '.bsm-pc-kpi{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;flex:none}',
-    '.bsm-pc-k{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;border:1px solid var(--neon-line,var(--border));background:color-mix(in srgb,var(--surface-2) 60%,transparent);min-width:0}',
-    '.bsm-pc-k small{font-size:.7em;color:var(--text-2)}.bsm-pc-k b{font-size:1.3em;font-weight:800}.bsm-pc-k b i{font-style:normal;font-size:.6em;color:var(--text-2)}.bsm-pc-k em{font-style:normal;font-size:.72em;font-weight:700;color:var(--good)}.bsm-pc-k em.gris{color:var(--text-3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bsm-pc-k.rond{flex-direction:row;align-items:center;gap:10px}.bsm-pc-k.rond svg{flex:none;width:58px;height:58px}.bsm-pc-k.rond span{display:flex;flex-direction:column;gap:2px}',
-    '.bsm-pc-tabs{display:flex;gap:4px;border-bottom:1px solid var(--neon-line,var(--border));flex:none}',
-    '.bsm-pc-tabs button{flex:1;border:0;background:none;color:var(--text-2);font:inherit;font-size:.86em;font-weight:600;padding:10px 4px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}.bsm-pc-tabs button.on{color:var(--text);border-bottom-color:var(--neon,var(--accent));background:color-mix(in srgb,var(--neon,var(--accent)) 12%,transparent);border-radius:8px 8px 0 0}',
-    '.bsm-pc-pan{flex:none}',
-    '.bsm-pc-2{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}.bsm-pc-col{display:flex;flex-direction:column;gap:8px;min-width:0}',
-    '.bsm-pc-box{padding:12px;border-radius:14px;border:1px solid var(--neon-line,var(--border));background:color-mix(in srgb,var(--surface-2) 55%,transparent);min-width:0;flex:none}',
-    '.bsm-pc-box h5{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.9em;font-weight:700}.bsm-pc-box h5 .bsm-lien{margin-left:auto;font-size:.8em}',
-    '.bsm-pc-l{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;min-width:0}.bsm-pc-l>svg{flex:none;margin-top:3px;color:var(--text-2)}.bsm-pc-l span{display:flex;flex-direction:column;min-width:0;font-size:.8em}.bsm-pc-l small{font-size:.86em;color:var(--text-3)}.bsm-pc-l a{color:var(--text);text-decoration:none;overflow-wrap:anywhere}',
-    '.bsm-pc-tags{display:flex;flex-wrap:wrap;gap:6px}.bsm-pc-tags span{font-size:.78em;font-weight:650;padding:5px 10px;border-radius:8px;background:color-mix(in srgb,var(--neon,var(--accent)) 30%,transparent);border:1px solid color-mix(in srgb,var(--neon,var(--accent)) 60%,transparent)}',
-    '.bsm-pc-ent{display:flex;gap:10px;align-items:center;margin-bottom:10px}.bsm-pc-ent>span:last-child{display:flex;flex-direction:column;min-width:0;font-size:.8em}.bsm-pc-ent small{color:var(--text-3)}.bsm-pc-ent a{color:var(--neon,var(--accent));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.bsm-pc-logo{flex:none;width:42px;height:42px;font-size:15px}',
-    '.bsm-pc-voir{width:100%;justify-content:center;border-color:var(--neon,var(--accent))!important;white-space:normal;height:auto;min-height:32px;line-height:1.25;padding-block:6px;text-align:center}',
-    '.bsm-pc-dl{grid-template-columns:auto 1fr;font-size:.82em}',
-    '.bsm-pc-a{display:flex;gap:10px;align-items:center;margin-bottom:10px}.bsm-pc-a span:last-child{display:flex;flex-direction:column;min-width:0}.bsm-pc-a b{font-size:.84em;font-weight:600}.bsm-pc-a b small{font-weight:500;color:var(--text-2)}.bsm-pc-a>span:last-child>small{font-size:.76em;color:var(--neon,var(--accent))}',
-    '.bsm-pc-a .ico{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff}.ico.vert{background:#16a34a}.ico.bleu{background:#2563eb}.ico.violet{background:#7c3aed}',
-    '.bsm-pc-note{margin:0 0 6px;font-size:.84em;line-height:1.5;color:var(--text)}',
-    '@media (max-width:820px){.bsm-shell{grid-template-columns:1fr;gap:0;height:calc(100dvh - var(--topbar-h,60px) - 110px)}.bsm-chiffres{grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 12px 10px}.bsm-act{display:none}.bsm-shell.liste .bsm-main{display:none}.bsm-shell.fil .bsm-side{display:none}.bsm-back{display:inline-flex}.bsm-stack,.bsm-hint{display:none}.bsm-visio .btn-label{display:none}.bsm-msg{max-width:92%}.bsm-scroll{padding:14px 12px 8px}.bsm-compose{margin:8px 10px 10px}}',
-    // Avatars carrés arrondis partout dans Messages et l'organigramme, comme la pastille du compte en haut à droite
-    // (maquette d'albino). Les bannières façon iPhone gardent leur rond.
-    '.bsm-av,.bsm-av.ph,.bsm-av.ph.gph{border-radius:28%!important}',
-    '.bsm-ios-ic.pers .bsm-av{border-radius:50%!important}',
-  ].join('\n');
-  function ensureCss() {
-    if (document.getElementById('bs-messages-css')) return;
-    var s = document.createElement('style'); s.id = 'bs-messages-css'; s.textContent = CSS;
-    (document.head || document.documentElement).appendChild(s);
-  }
-
-  // Démarre le temps réel dès que le CRM est prêt (non-lus et annonces partout, pas seulement dans la rubrique).
   function auto() { if (serveur()) setTimeout(demarrer, 1200); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 

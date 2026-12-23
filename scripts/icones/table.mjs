@@ -31,7 +31,7 @@ const LISTE = `
   message-circle=chat-circle-dots message-square=chat-text messages-square=chats-circle texte=text-aa
   calendar=calendar-blank calendrier=calendar-blank calendar-days=calendar-dots calendarClock=calendar-check calendar-check=calendar-check
   calendar-clock=calendar-check calendar-plus=calendar-plus cal-plus=calendar-plus calendar-heart=calendar-heart
-  clock=clock alarm-clock=alarm hourglass=hourglass-medium timer=timer history=clock-counter-clockwise undo=arrow-counter-clockwise
+  clock=clock horloge=clock alarm-clock=alarm hourglass=hourglass-medium timer=timer history=clock-counter-clockwise undo=arrow-counter-clockwise
   refresh=arrows-clockwise repeat=repeat refresh-cw=arrows-clockwise skip=skip-forward
   users=users users-round=users-three user=user user-round=user userPlus=user-plus user-plus=user-plus user-check=user-check
   user-search=user-focus user-cog=user-gear user-x=user-minus contact=address-book organi=tree-structure shapes=shapes
@@ -39,7 +39,7 @@ const LISTE = `
   handshake=handshake heart-handshake=handshake store=storefront
   fileText=file-text file-text=file-text doc=file-text file=file files=files file-pen-line=note-pencil fileSheet=table modele=article
   receipt=receipt scroll-text=scroll clipboard-list=clipboard-text clipboard-check=clipboard-text sticky-note=note note=note
-  card=credit-card credit-card=credit-card wallet=wallet banknote=money euro=currency-eur circle-dollar-sign=currency-circle-dollar
+  card=credit-card credit-card=credit-card wallet=wallet banknote=money euro=currency-eur dollar-sign=currency-dollar pound-sterling=currency-gbp circle-dollar-sign=currency-circle-dollar
   coins=coins hand-coins=hand-coins piggy-bank=piggy-bank landmark=bank paypal=paypal-logo percent=percent rap-pourcent=percent
   trash=trash trash-2=trash pencil=pencil-simple crayon=pencil-simple pen-line=pencil-simple-line copy=copy
   download=download-simple telecharger=download-simple upload=upload-simple printer=printer external=arrow-square-out
@@ -47,7 +47,7 @@ const LISTE = `
   alert=warning triangle-alert=warning info=info help=question circle-help=question
   shield-check=shield-check lock=lock-simple lock-open=lock-simple-open log-out=sign-out logout=sign-out key=key eye=eye eye-off=eye-slash
   sparkles=sparkle zap=lightning wand-sparkles=magic-wand bot=robot brain=brain cpu=cpu lightbulb=lightbulb rocket=rocket-launch
-  mic=microphone micro=microphone micOff=microphone-slash mic-off=microphone-slash play=play lecture=play rap-lecture=presentation-chart
+  mic=microphone micro=microphone micOff=microphone-slash mic-off=microphone-slash videoOff=video-camera-slash video-off=video-camera-slash play=play lecture=play rap-lecture=presentation-chart
   pause=pause stop=stop video=video-camera camera=camera monitor=monitor laptop=laptop smartphone=device-mobile tablet=device-tablet
   volume=speaker-high music=music-notes presentation=presentation-chart
   folder=folder folder-open=folder-open library=books book=book-open book-open=book-open graduation-cap=graduation-cap school=graduation-cap
@@ -62,7 +62,7 @@ const LISTE = `
   trendUp=trend-up trending-up=trend-up trendDown=trend-down trending-down=trend-down
   barChart=chart-bar chart-column=chart-bar chart-no-axes-column=chart-bar lineChart=chart-line-up chart-line=chart-line chart-spline=chart-line-up
   chart-pie=chart-pie-slice activity=pulse gauge=gauge radar=broadcast radio=broadcast footprints=footprints compass=compass
-  mapPin=map-pin map-pin=map-pin map=map-trifold globe=globe earth=globe-hemisphere-west hash=hash sprout=plant
+  mapPin=map-pin map-pin=map-pin lieu=map-pin map=map-trifold globe=globe earth=globe-hemisphere-west hash=hash sprout=plant
   moon=moon sun=sun shoppingBag=shopping-bag-open shopping-bag=shopping-bag-open megaphone=megaphone-simple package=package
   square-pen=pencil-simple-line calculator=calculator signature=signature quote=quotes code=code ticket=ticket magnet=magnet
   ix-receipt-text=receipt ix-user-search=user-focus ix-status-up=chart-line-up ix-call=phone ix-call-calling=phone-call ix-sms=envelope-simple

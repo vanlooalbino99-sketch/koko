@@ -33,6 +33,12 @@
     var page = N.ecran.get().page, r = N.rubriques.concat(N.rubriquesBas).filter(function (x) { return x.id === page; })[0];
     return r ? '<span class="page-icone">' + svg(N.icone(r), 36) + '</span>' : '';
   }
+  // Une carte de chiffre en HTML, comme N.Kpi : icône à gauche, libellé, valeur, précision. « cle » la garde en place d'un dessin à l'autre.
+  function kpi(o) {
+    return '<div class="kpi' + (o.icone ? ' avec-icone' : '') + '"' + (o.cle ? ' data-kpi="' + o.cle + '"' : '') + '>' +
+      (o.icone ? '<span class="kpi-icon">' + svg(o.icone, 28) + '</span>' : '') + '<div class="kpi-corps"><span class="kpi-label">' + o.label + '</span><div class="kpi-value">' + o.valeur + '</div>' +
+      (o.sub ? '<div class="kpi-foot"><span class="kpi-sub">' + o.sub + '</span></div>' : '') + '</div></div>';
+  }
   function lire(cle, defaut) { try { return JSON.parse(localStorage.getItem(cle)) || defaut; } catch (e) { return defaut; } }
   function garder(cle, valeur) { try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) { /* stockage bloqué */ } }
   function anglais(s) { return window.bsLangue ? window.bsLangue.t(s) : s; }
@@ -555,7 +561,7 @@
     brancher: function (noyau) { N = noyau; N.ecran.set({ notifsLues: lire(CLE_LUES, {}) }); },
     Menu: Menu, Entete: Entete, Onglets: Onglets, MenuMobile: MenuMobile, Recherche: Recherche,
     outils: outils,
-    el: el, icone: ic, svg: svg, pageIcone: pageIcone, lire: lire, garder: garder,
+    el: el, icone: ic, svg: svg, pageIcone: pageIcone, kpi: kpi, lire: lire, garder: garder,
     calme: function () { return document.documentElement.getAttribute('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; },
     useFormat: useFormat
   };

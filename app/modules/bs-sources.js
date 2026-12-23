@@ -71,27 +71,18 @@
     for (var i = 5; i >= 0; i--) { var d = new Date(a.getFullYear(), a.getMonth() - i, 15); mois.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2)); }
     var n = {}, c = {}; mois.forEach(function (m) { n[m] = 0; c[m] = 0; });
     M.prospects().forEach(function (p) { var m = String(p.createdAt || '').slice(0, 7); if (m in n) { n[m]++; if (client(p)) c[m]++; } });
-    var max = Math.max.apply(null, mois.map(function (m) { return n[m]; }).concat([1]));
-    // Deux tubes de verre par mois : les leads créés et ceux devenus clients.
-    var G = window.bsGraphiques, H = 128, L = 28, serie = ['var(--vg-1)', 'var(--vg-2)'];
-    function tube(v, k) {
-      var h = v / max * (H - 24), x = 6 + k * (L + 8);
-      return { trait: v ? '<path d="' + (G ? G.tube(x, H - h, L, h) : 'M' + x + ',' + H + 'V' + (H - h) + 'h' + L + 'V' + H + 'Z') + '" fill="url(#bssr-g' + k + ')"/>' : '',
-        texte: '<text x="' + (x + L / 2) + '" y="' + (H - h - 8).toFixed(1) + '">' + v + '</text>' };
-    }
-    var defs = '<svg width="0" height="0" class="bssr-defs" aria-hidden="true"><defs>' + serie.map(function (s, k) {
-      return '<linearGradient id="bssr-g' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,' + s + ' 74%,#fff)"/><stop offset="1" style="stop-color:' + s + '"/></linearGradient>';
-    }).join('') + '</defs></svg>';
-    return defs + '<div class="bssr-tend">' + mois.map(function (m) {
-      var a = tube(n[m], 0), b = tube(c[m], 1);
-      return '<div class="bssr-col" title="' + n[m] + ' leads, ' + c[m] + ' clients"><svg viewBox="0 0 76 ' + H + '" width="76" height="' + H + '" aria-hidden="true"><g class="vs-tube">' + a.trait + b.trait + '</g>' + a.texte + b.texte + '</svg>' +
-        '<small>' + esc(new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'short' })) + '</small></div>';
-    }).join('') + '</div><div class="bssr-leg">' + ['leads créés', 'devenus clients'].map(function (l, k) { return '<span><i class="vs-bille" style="--c:' + serie[k] + '"></i>' + l + '</span>'; }).join('') + '</div>';
+    return mois.map(function (m) {
+      var d = new Date(m + '-15T12:00:00');
+      return { label: d.toLocaleDateString('fr-FR', { month: 'short' }), tipLabel: d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), leads: n[m], clients: c[m] };
+    });
   }
-  var CSS = '.bssr-tend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--vs-ligne);margin-bottom:26px}.bssr-defs{position:absolute}' +
-    '.bssr-col{position:relative;display:flex;justify-content:center;min-width:0}.bssr-col svg{display:block;max-width:100%;overflow:visible}.bssr-col text{font-size:12.5px;font-weight:700;text-anchor:middle;fill:var(--text)}' +
-    '.bssr-col small{position:absolute;top:100%;left:0;right:0;padding-top:7px;text-align:center;font-size:12.5px;color:var(--text-2)}' +
-    '.bssr-leg{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:12px;font-size:13px;color:var(--text)}.bssr-leg span{display:inline-flex;align-items:center}' +
+  var SERIES = [{ key: 'leads', label: 'Leads créés', color: 'var(--g-1)' }, { key: 'clients', label: 'Devenus clients', color: 'var(--g-3)' }];
+  // Le graphique du cœur, posé dans la page écrite en HTML.
+  function dessinerTendance(el) {
+    var N = window.__bsNoyau, zone = el.querySelector('.bssr-tend');
+    N.rendre(N.h(N.Barres, { data: tendance(), height: 230, tendance: false, series: SERIES }), zone);
+  }
+  var CSS = '.bssr-tend{min-width:0}' +
     '.bssr-bud{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.bssr-bud label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--text-2)}';
   function rendre(el) {
     if (!document.getElementById('bssr-css')) { var s = document.createElement('style'); s.id = 'bssr-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -99,7 +90,7 @@
     var meilleure = r.lignes.filter(function (l) { return l.leads >= 3; }).sort(function (a, b) { return (b.clients / b.leads) - (a.clients / a.leads) || b.clients - a.clients; })[0];
     var h = M.tete('Sources & ROI', 'D’où viennent vos clients, combien ils coûtent et combien ils rapportent.',
       '<select class="input select" name="periode" aria-label="Période">' + Object.keys(PERIODES).map(function (k) { return '<option value="' + k + '"' + (S.periode === k ? ' selected' : '') + '>' + PERIODES[k] + '</option>'; }).join('') + '</select>') + M.message(S.msg);
-    h += '<div class="bsmk-kpis">' + [['Nouveaux prospects', t.leads, 'depuis le ' + M.dateFr(r.debut, { day: 'numeric', month: 'long', year: 'numeric' }), 'users-round'], ['Rendez-vous', t.rdv, pct(t.rdv, t.leads) + ' des prospects', 'calendar-check'],
+    h += '<div class="kpis">' + [['Nouveaux prospects', t.leads, 'depuis le ' + M.dateFr(r.debut, { day: 'numeric', month: 'long', year: 'numeric' }), 'users-round'], ['Rendez-vous obtenus', t.rdv, pct(t.rdv, t.leads) + ' des prospects', 'calendar-check'],
       ['Clients', t.clients, pct(t.clients, t.leads) + ' des prospects', 'handshake'], ['Encaissé (HT)', M.euros(t.ca), t.depense ? 'ROI ' + roi(t.ca, t.depense) : 'factures payées', 'euro']].map(function (k) { return M.kpi(k[0], k[1], k[2], k[3]); }).join('') + '</div>';
     if (meilleure && meilleure.clients) h += '<div class="bsmk-msg ok">Meilleure source sur la période : <b>' + esc(meilleure.nom) + '</b>, ' + pct(meilleure.clients, meilleure.leads) + ' des prospects deviennent clients' + (meilleure.depense ? ', pour ' + cout(meilleure.depense, meilleure.clients) + ' par client' : '') + '.</div>';
     var maxL = Math.max.apply(null, r.lignes.map(function (l) { return l.leads; }).concat([1]));
@@ -111,12 +102,14 @@
       }).join('') +
       '<tr><td><b>Total</b></td><td><b>' + t.leads + '</b></td><td></td><td><b>' + t.rdv + '</b></td><td><b>' + t.clients + '</b></td><td><b>' + pct(t.clients, t.leads) + '</b></td><td><b>' + M.euros(t.ca) + '</b></td><td><b>' + (t.mrr ? M.euros(t.mrr) + '/mois' : '—') + '</b></td><td><b>' + (t.depense ? M.euros(t.depense) : '—') + '</b></td><td><b>' + cout(t.depense, t.leads) + '</b></td><td><b>' + cout(t.depense, t.clients) + '</b></td><td><b>' + roi(t.ca, t.depense) + '</b></td></tr>' +
       '</tbody></table></div></section>';
-    h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('chart-spline') + '<div><h3 class="card-title">Prospects des 6 derniers mois</h3></div></div></header>' + tendance() + '</section>';
+    h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('chart-spline') + '<div><h3 class="card-title">Prospects des 6 derniers mois</h3><p class="card-sub">Créés chaque mois, et ceux qui ont signé</p></div></div><div class="legend">' + SERIES.map(function (s) { return '<span class="legend-item"><i class="legend-swatch" style="background:' + s.color + '"></i>' + s.label + '</span>'; }).join('') + '</div></header><div class="bssr-tend"></div></section>';
     h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('wallet') + '<div><h3 class="card-title">Budget mensuel par source</h3><p class="card-sub">Ce que vous dépensez chaque mois (publicité, abonnement, fichier, temps passé si vous le chiffrez). Enregistré pour toute l’équipe.</p></div></div></header>' +
       '<div class="bssr-bud">' + r.lignes.map(function (l) {
         return '<label>' + esc(l.nom) + '<input class="input" type="number" min="0" step="10" inputmode="decimal" data-budget="' + esc(l.nom) + '" value="' + (bud[l.nom.toLowerCase()] || '') + '" placeholder="0 €"></label>';
       }).join('') + '</div><p class="bsmk-vide" style="margin-top:10px">Astuce : renseignez la source sur chaque fiche prospect (champ « Source ») pour des chiffres justes.</p></section>';
+    var avant = el.querySelector('.bssr-tend'); if (avant) window.__bsNoyau.rendre(null, avant);
     el.innerHTML = h;
+    dessinerTendance(el);
   }
   function brancher(el, dessiner) {
     el.addEventListener('change', function (ev) {

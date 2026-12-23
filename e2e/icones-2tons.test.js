@@ -44,7 +44,8 @@ test('icônes deux tons : interface, sélection active et bibliothèque des Rég
   await page.evaluate(() => { location.hash = '#/settings'; });
   await page.locator('.sn-item', { hasText: 'Icônes du menu' }).click();
   const actif = page.locator('.sn-item.active');
-  assert.equal(await actif.evaluate((e) => getComputedStyle(e).color), 'rgb(10, 86, 214)');
+  // La couleur change en douceur : on attend la couleur d'arrivée.
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.sn-item.active')).color === 'rgb(10, 86, 214)');
   assert.equal(await actif.locator('svg .ph').count(), 1);
 
   // Bibliothèque : chargée à la demande, recherche en français.

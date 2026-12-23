@@ -11,7 +11,7 @@ type Scenes = Landing['scenes'];
 
 function Card({ title, text, icon, className, children }: { title: string; text: string; icon: VerreName; className?: string; children: React.ReactNode }) {
   return (
-    <li className={cn('bs-card bs-card-hover relative flex min-w-0 flex-col overflow-hidden rounded-[28px] p-7 sm:p-8', className)}>
+    <li className={cn('bs-card bs-card-hover bs-defile relative flex min-w-0 flex-col overflow-hidden rounded-[28px] p-7 sm:p-8', className)}>
       <div className="flex items-start gap-4">
         <VerreIcon name={icon} size={60} className="-mt-1.5 -ml-2" />
         <div className="min-w-0">

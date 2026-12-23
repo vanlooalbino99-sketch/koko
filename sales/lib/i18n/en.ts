@@ -57,13 +57,16 @@ export const en: Dictionary = {
   },
   landing: {
     pub: {
-      eyebrow: 'BlackStart in 10 seconds',
-      titleStart: 'Your AI prospect picks up, ',
-      titleAccent: 'you learn to close.',
-      text: 'A realistic call, every objection thrown back, then coaching that shows the right answer. See how it works.',
-      label: 'BlackStart Closer Pro presentation video, no sound: the AI prospect picks up, raises a price objection and the coaching suggests the answer.',
-      play: 'Play the video',
-      replay: 'Watch again',
+      eyebrow: 'BlackStart in action',
+      titleStart: 'Practice here, ',
+      titleAccent: 'close in the field.',
+      text: 'A realistic call, every objection thrown back, then coaching that shows the right answer.',
+      temps: [
+        { kicker: 'AI voice training', start: 'Your AI prospect ', accent: 'picks up.', text: 'It talks, hesitates and cuts you off, just like a real customer.' },
+        { kicker: 'Real objections', start: 'It throws back ', accent: 'every objection.', text: 'Price, timing, competitors: replay until you find the right answer.' },
+        { kicker: 'Coaching after the call', start: 'A score for ', accent: 'every skill.', text: 'The better phrasing and your next exercise arrive seconds after the call.' },
+        { kicker: 'BlackStart AI Closer Pro', start: 'Train smarter. Sell better. ', accent: 'Close more.', text: 'AI sales coaching that gets you ready for every call.' },
+      ],
     },
     nav: {
       label: 'Main navigation',
@@ -322,12 +325,13 @@ export const en: Dictionary = {
     perDay: '{n} calls a day (7-day average)',
   },
   dashboard: {
-    pub: {
-      title: 'BlackStart in 10 seconds',
-      text: 'The AI prospect picks up, throws back the objection, the coach shows the answer. Your turn.',
-      label: 'BlackStart Closer Pro presentation video, no sound.',
-      play: 'Play the video',
-      replay: 'Watch again',
+    passe: {
+      eyebrow: 'Next level',
+      text: 'Every scored call moves the ball forward. Catch it to reach the next level.',
+      textTop: 'Ball caught: keep this level on tougher scenarios.',
+      label: 'Ball pass: {pct} of the way to the {level} level.',
+      labelTop: 'Ball pass complete: Expert level reached.',
+      you: 'You',
     },
     greeting: 'Hello {name}',
     subtitle: 'Your training at a glance.',

@@ -34,7 +34,7 @@ export function Pricing({ t, locale, signedIn, paymentsOpen }: { t: Dictionary; 
   return (
     <section id="tarifs" aria-labelledby="pricing-title" className="scroll-mt-24 bg-bs-soft py-24 sm:py-32">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
-        <div className="mx-auto max-w-[760px] text-center">
+        <div className="bs-defile mx-auto max-w-[760px] text-center">
           <p className="bs-eyebrow">{l.pricingEyebrow}</p>
           <h2 id="pricing-title" className="mt-4 font-display text-[clamp(30px,4vw,48px)] leading-[1.08] font-bold tracking-[-0.03em] text-bs-ink">
             {l.pricingTitle}
@@ -58,7 +58,7 @@ export function Pricing({ t, locale, signedIn, paymentsOpen }: { t: Dictionary; 
               <div
                 key={plan}
                 className={cn(
-                  'relative flex flex-col rounded-[28px] p-7 pt-5 lg:col-span-2 2xl:col-span-1',
+                  'bs-defile relative flex flex-col rounded-[28px] p-7 pt-5 lg:col-span-2 2xl:col-span-1',
                   plan === 'premium' && 'lg:col-start-2 2xl:col-start-auto',
                   recommended ? 'bs-gradient-border shadow-[0_30px_70px_-34px_rgb(113_56_232/0.55)]' : 'bs-card',
                 )}
@@ -90,7 +90,7 @@ export function Pricing({ t, locale, signedIn, paymentsOpen }: { t: Dictionary; 
               </div>
             );
           })}
-          <div className="bs-card relative flex flex-col rounded-[28px] p-7 pt-5 md:col-span-2 lg:col-span-2 2xl:col-span-1">
+          <div className="bs-card bs-defile relative flex flex-col rounded-[28px] p-7 pt-5 md:col-span-2 lg:col-span-2 2xl:col-span-1">
             <VerreIcon name="building" size={84} className="-ml-3" />
             <span className="mt-1 font-display text-[24px] font-semibold tracking-[-0.025em] text-bs-ink">{b.enterprise.name}</span>
             <span className={description}>{b.enterprise.description}</span>

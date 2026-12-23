@@ -24,7 +24,7 @@ export default async function LandingPage() {
       <main>
         <Hero t={t} locale={locale} signedIn={signedIn} />
         <Audience t={t} />
-        <Pub t={t} locale={locale} />
+        <Pub t={t} />
         <Simulation t={t} />
         <Features t={t} />
         <Capabilities t={t} />

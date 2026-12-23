@@ -21,7 +21,8 @@ import {
 } from '@/components/cockpit/charts';
 import { card, CardTitle, enter, KpiCard, LiveBadge, RankList, ViewAll } from '@/components/cockpit/panel';
 import { PeriodMenu } from '@/components/cockpit/period-menu';
-import { PubVideo } from '@/components/pub/pub-video';
+import { PasseNiveau } from '@/components/personnages/passe-niveau';
+import { LevelImage } from '@/components/niveaux/level-image';
 import { AiIntelligence } from '@/components/intelligence/ai-intelligence';
 import { GenerateButton } from '@/components/scenarios/generate-button';
 import { ScenarioCard } from '@/components/scenarios/scenario-card';
@@ -51,6 +52,7 @@ import { BlackStartLevelTimeline } from '@/components/niveaux/level-timeline';
 import { BlackStartLevelUpModal } from '@/components/niveaux/level-up-modal';
 import { levelUpCopy } from '@/components/niveaux/copy';
 import { getCareer } from '@/lib/dashboard/career';
+import { CAREER_AVERAGE, RECENT_CALLS } from '@/lib/analysis/career';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -237,24 +239,54 @@ export default async function DashboardPage({ searchParams }: Props) {
         </p>
       )}
 
-      {/* Pub BlackStart en 10 secondes (format carré), lancée une fois quand on la voit. */}
-      <section aria-labelledby="pub-title" className={cn(card, 'grid items-center gap-5 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] sm:gap-7')} style={enter(1)}>
-        <PubVideo
-          src={`/pub/v1/pub-carre-${locale === 'en' ? 'en' : 'fr'}.mp4`}
-          poster={`/pub/v1/pub-carre-${locale === 'en' ? 'en' : 'fr'}.jpg`}
-          width={720}
-          height={720}
-          label={d.pub.label}
-          play={d.pub.play}
-          replay={d.pub.replay}
-          className="rounded-2xl ring-1 ring-bs-line"
-        />
+      {/* « Attraper un ballon » (demande d'albino) : la passe avance avec l'XP vers le niveau suivant. Le lancer se joue
+          quand la carte arrive à l'écran, et à chaque retour. */}
+      <section aria-labelledby="passe-title" className={cn(card, 'grid items-center gap-5 overflow-hidden lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-8')} style={enter(1)}>
         <div className="min-w-0">
-          <h2 id="pub-title" className="font-display text-[22px] leading-tight font-bold tracking-[-0.025em] text-bs-ink">{d.pub.title}</h2>
-          <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-bs-ink-2 text-pretty">{d.pub.text}</p>
+          <p className="text-[12.5px] font-bold tracking-[0.12em] text-[#0468ff] uppercase">{d.passe.eyebrow}</p>
+          <h2 id="passe-title" className="mt-2 font-display text-[26px] leading-tight font-bold tracking-[-0.03em] text-bs-ink text-balance">
+            {career.next ? format(t.career.progressTo, { level: t.career.names[career.next] }) : t.career.topLevel}
+          </h2>
+          <p className="mt-2 max-w-[46ch] text-[15px] leading-relaxed text-bs-ink-2 text-pretty">
+            {career.scoredCalls === 0 ? t.career.empty : career.next ? d.passe.text : d.passe.textTop}
+          </p>
+          {career.next && career.scoredCalls > 0 && (
+            <p className="mt-3 text-[14px] font-semibold text-bs-ink">
+              {career.xpToNext ? format(t.career.remaining, { n: n(career.xpToNext) }) : t.career.xpDone}
+              <span className="mx-2 text-bs-ink-2">·</span>
+              {career.averageMet
+                ? format(t.career.averageOk, { avg: career.recentAverage ?? 0 })
+                : format(t.career.averageNeed, { n: RECENT_CALLS, avg: career.recentAverage ?? 0, need: CAREER_AVERAGE[career.next] })}
+            </p>
+          )}
           <Link href="/scenarios" className="bs-btn bs-btn-primary mt-5">
             <Play className="size-4 fill-current" aria-hidden="true" /> {d.intel.emptyCta}
           </Link>
+        </div>
+        <div className="min-w-0">
+          <PasseNiveau
+            part={career.next ? Math.min(0.92, career.progress / 100) : 1}
+            label={
+              career.next
+                ? format(d.passe.label, { pct: new Intl.NumberFormat(tag, { style: 'percent' }).format(career.progress / 100), level: t.career.names[career.next] })
+                : d.passe.labelTop
+            }
+            className="block h-[190px] w-full sm:h-[240px]"
+          />
+          <div className="mt-3 flex items-center justify-between gap-3 text-[13px] font-semibold text-bs-ink">
+            <span className="flex min-w-0 items-center gap-2">
+              <LevelImage level={career.level} size={32} />
+              <span className="truncate">
+                {d.passe.you} · {t.career.names[career.level]}
+              </span>
+            </span>
+            {career.next && (
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate">{t.career.names[career.next]}</span>
+                <LevelImage level={career.next} size={32} />
+              </span>
+            )}
+          </div>
         </div>
       </section>
 

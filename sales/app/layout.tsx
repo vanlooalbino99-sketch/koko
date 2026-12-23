@@ -4,6 +4,7 @@ import { GeistMono } from 'geist/font/mono';
 import { Suspense } from 'react';
 import { VisitTracker } from '@/components/analytics/visit-tracker';
 import { ChartTips } from '@/components/charts/chart-tips';
+import { Defilement } from '@/components/defilement/defilement';
 import { NavProgress } from '@/components/shell/nav-progress';
 import { VerreDefs } from '@/components/verre/defs';
 import { getI18n } from '@/lib/server/context';
@@ -28,6 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </Suspense>
         {children}
         <ChartTips />
+        <Defilement />
         <VisitTracker />
       </body>
     </html>

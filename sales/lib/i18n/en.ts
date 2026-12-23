@@ -56,6 +56,15 @@ export const en: Dictionary = {
     mainNav: 'App navigation',
   },
   landing: {
+    pub: {
+      eyebrow: 'BlackStart in 10 seconds',
+      titleStart: 'Your AI prospect picks up, ',
+      titleAccent: 'you learn to close.',
+      text: 'A realistic call, every objection thrown back, then coaching that shows the right answer. See how it works.',
+      label: 'BlackStart Closer Pro presentation video, no sound: the AI prospect picks up, raises a price objection and the coaching suggests the answer.',
+      play: 'Play the video',
+      replay: 'Watch again',
+    },
     nav: {
       label: 'Main navigation',
       product: 'Product',
@@ -313,6 +322,13 @@ export const en: Dictionary = {
     perDay: '{n} calls a day (7-day average)',
   },
   dashboard: {
+    pub: {
+      title: 'BlackStart in 10 seconds',
+      text: 'The AI prospect picks up, throws back the objection, the coach shows the answer. Your turn.',
+      label: 'BlackStart Closer Pro presentation video, no sound.',
+      play: 'Play the video',
+      replay: 'Watch again',
+    },
     greeting: 'Hello {name}',
     subtitle: 'Your training at a glance.',
     period: 'Period',

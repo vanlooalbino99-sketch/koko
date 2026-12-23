@@ -29,9 +29,9 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
             {l.badge}
             <ChevronRight className="size-4 text-bs-violet" aria-hidden="true" />
           </a>
-          <h1 className="bs-enter mt-7 font-display text-[clamp(36px,5.6vw,74px)] leading-[1.05] xl:text-[clamp(60px,5vw,74px)] font-extrabold tracking-[-0.035em] text-balance" style={delay(80)}>
-            <span className="bs-gradient-text mx-auto block w-fit pb-1">{l.titleLine1}</span>
-            <span className="bs-gradient-text mx-auto block w-fit pb-1">{l.titleLine2}</span>
+          <h1 className="mt-7 font-display text-[clamp(36px,5.6vw,74px)] leading-[1.05] xl:text-[clamp(60px,5vw,74px)] font-extrabold tracking-[-0.035em] text-balance" style={delay(80)}>
+            <span className="bs-gradient-text bs-arrive-ligne mx-auto block w-fit pb-1" style={delay(80)}>{l.titleLine1}</span>
+            <span className="bs-gradient-text bs-arrive-ligne mx-auto block w-fit pb-1" style={delay(200)}>{l.titleLine2}</span>
           </h1>
           <p className="bs-enter mx-auto mt-6 max-w-[640px] text-[17.5px] leading-[1.6] text-bs-ink-2 text-pretty sm:text-[20px]" style={delay(160)}>
             {l.subtitle}
@@ -57,7 +57,7 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
         </div>
 
         {/* L'onde de voix, bord à bord : elle sort de l'écran des deux côtés, l'aperçu est posé devant sa lumière. */}
-        <div aria-hidden="true" className="bs-onde bs-fade-once mt-2 sm:-mt-4 xl:-mt-[84px]">
+        <div aria-hidden="true" className="bs-onde bs-arrive-onde mt-2 sm:-mt-4 xl:-mt-[84px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/verre/v1/onde-1600.webp" srcSet="/verre/v1/onde-1600.webp 1600w, /verre/v1/onde-3200.webp 3200w" sizes="max(100vw, 1080px)" width={3200} height={1000} alt="" decoding="async" fetchPriority="high" />
         </div>

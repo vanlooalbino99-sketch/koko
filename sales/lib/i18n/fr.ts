@@ -55,6 +55,15 @@ export const fr = {
     mainNav: 'Navigation de l’application',
   },
   landing: {
+    pub: {
+      eyebrow: 'BlackStart en 10 secondes',
+      titleStart: 'Votre prospect IA décroche, ',
+      titleAccent: 'vous apprenez à signer.',
+      text: 'Un appel réaliste, chaque objection renvoyée, puis le coaching qui montre la bonne réponse. Regardez comment ça se passe.',
+      label: 'Vidéo de présentation de BlackStart Closer Pro, sans son : le prospect IA décroche, renvoie une objection de prix et le coaching propose la réponse.',
+      play: 'Lire la vidéo',
+      replay: 'Revoir',
+    },
     nav: {
       label: 'Navigation principale',
       product: 'Produit',
@@ -312,6 +321,13 @@ export const fr = {
     perDay: '{n} appels par jour (moyenne sur 7 jours)',
   },
   dashboard: {
+    pub: {
+      title: 'BlackStart en 10 secondes',
+      text: 'Le prospect IA décroche, renvoie l’objection, le coach montre la réponse. À vous de jouer.',
+      label: 'Vidéo de présentation de BlackStart Closer Pro, sans son.',
+      play: 'Lire la vidéo',
+      replay: 'Revoir',
+    },
     greeting: 'Bonjour {name}',
     subtitle: 'Votre entraînement en un coup d\'œil.',
     period: 'Période',

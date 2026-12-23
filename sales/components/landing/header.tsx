@@ -49,7 +49,7 @@ export function SiteHeader({ t, locale, signedIn }: { t: Dictionary; locale: Loc
   const resources = resourceItems(t);
   const primary = signedIn ? { href: '/dashboard', label: t.nav.dashboard } : { href: '/signup', label: l.startTrial };
   return (
-    <header className="sticky top-0 z-40 border-b border-bs-line/70 bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
+    <header className="bs-arrive-haut sticky top-0 z-40 border-b border-bs-line/70 bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
       <div className="relative mx-auto grid h-[76px] max-w-[1280px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 xl:h-[84px] xl:grid-cols-[1fr_auto_1fr]">
         <Link href="/" aria-label={`${t.common.brand} ${t.common.appName}`} className="w-fit">
           <BsWordmark product={t.common.appName} />

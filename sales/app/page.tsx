@@ -1,8 +1,9 @@
 import type { Viewport } from 'next';
+import { Arrivee } from '@/components/arrivee/arrivee';
 import { SiteHeader } from '@/components/landing/header';
 import { Hero } from '@/components/landing/hero';
 import { Pricing } from '@/components/landing/pricing';
-import { Audience, Capabilities, CtaBand, Faq, Features, SiteFooter, Simulation, Steps } from '@/components/landing/sections';
+import { Audience, Capabilities, Pub, CtaBand, Faq, Features, SiteFooter, Simulation, Steps } from '@/components/landing/sections';
 import { paymentsOpen } from '@/lib/billing/status';
 import { getAuth, getI18n } from '@/lib/server/context';
 
@@ -18,10 +19,12 @@ export default async function LandingPage() {
   const signedIn = Boolean(auth);
   return (
     <div className="bs-light min-h-dvh overflow-x-clip">
+      <Arrivee label={`${t.common.brand} ${t.common.appName}`} />
       <SiteHeader t={t} locale={locale} signedIn={signedIn} />
       <main>
         <Hero t={t} locale={locale} signedIn={signedIn} />
         <Audience t={t} />
+        <Pub t={t} locale={locale} />
         <Simulation t={t} />
         <Features t={t} />
         <Capabilities t={t} />

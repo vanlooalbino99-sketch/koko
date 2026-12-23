@@ -478,6 +478,8 @@
     actif = null;
     var m = mensuel(), t = totaux(m), n = m.length, der = m[n - 1], av = m[n - 2] || { contactes: 0, rdv: 0, taux: 0, cum: 0, ca: 0, mrr: 0 };
     var eCA = evolution(der.cum, av.cum), mois = m.map(function (x) { return x.long; });
+    // Le suivi de la niche garde son élément : un formulaire ouvert et son texte survivent au redessin de la page.
+    var niche = racine.querySelector('.bsr-niche'), saisie = niche && niche.contains(document.activeElement) ? document.activeElement : null;
     racine.innerHTML = '<div class="bsr">' +
       '<header class="bsr-entete"><span class="bsr-logo">' + ic('chart-column', 24) + '</span><div><h1 data-pres-titre>Rapports &amp; analyses</h1><p data-pres-sous>Pilotez la performance commerciale avec des données fiables.</p></div>' +
       '<div class="bsr-actions"><div class="bsr-per"><button type="button" class="bsr-per-b" data-act="menu" aria-expanded="' + S.menu + '">' + ic('calendar', 16) + '<span>' + esc(libellePeriode()) + '</span>' + ic('rap-chevron', 14) + '</button>' +
@@ -506,7 +508,9 @@
       '<div class="bsr-l4"><section class="bsr-carte" data-pres-carte>' + regularite() + '</section><section class="bsr-carte" data-pres-carte>' + resultats(m) + '</section></div>' +
       '<div class="bsn-root bsr-niche"></div></div>';
     graphiques(m);
-    var ni = racine.querySelector('.bsr-niche'); if (ni && window.bsNiche) window.bsNiche.monter(ni);
+    var place = racine.querySelector('.bsr-niche');
+    if (niche) { place.replaceWith(niche); if (saisie) saisie.focus({ preventScroll: true }); }
+    else if (window.bsNiche) window.bsNiche.monter(place);
     if (animerApres) { animerApres = false; animerPage(); }
   }
   var dernier = null;

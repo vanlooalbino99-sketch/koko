@@ -253,7 +253,7 @@
       return;
     }
     var R = window.__bsStore, prospects = R && R.get ? (R.get().prospects || []).filter(function (p) { return p.telephone; }) : [];
-    var etat = S.pret ? '<span class="bstel-etat ok"><i></i>Connecté à Ringover</span>' : '<span class="bstel-etat"><i></i>' + (S.charge ? 'Connectez-vous dans la fenêtre Ringover' : 'Ouverture de Ringover…') + '</span>';
+    var etat = S.pret ? '<span class="bstel-etat ok"><i></i>Connecté à Ringover</span>' : '<span class="bstel-etat">' + (S.charge ? '<i></i>Connectez-vous dans la fenêtre Ringover' : BlackStartLoader.mini('Ouverture de Ringover…')) + '</span>';
     racine.innerHTML = tete +
       '<section class="card bstel-card"><header class="card-head"><div class="bstel-fh"><span class="bstel-logo">' + LOGO + '</span><div><h3 class="card-title">Ringover</h3><p class="card-sub">' + etat + '</p></div></div></header>' +
       '<div class="bstel-act" style="margin-top:0"><button type="button" class="btn btn-primary" data-act="ouvrir">Ouvrir le téléphone</button>' +

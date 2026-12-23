@@ -164,7 +164,7 @@
       root.querySelectorAll('.bsk-filtre .seg').forEach(function (b) { var on = b.getAttribute('data-f') === ui.filtre; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
       var head = '<div class="bsk-tr th" role="row"><span>Compte</span><span>Espace</span><span>Inscrit</span><span>Dernière connexion</span><span>Simulations</span><span>Statut</span><span></span></div>';
       if (!ui.list.length) {
-        if (ui.charge) { table.innerHTML = head + '<div class="bsk-skel"></div><div class="bsk-skel"></div><div class="bsk-skel"></div>'; return; }
+        if (ui.charge) { table.innerHTML = head + BlackStartLoader.zone('Chargement des comptes…'); return; }
         table.innerHTML = ui.err ? '' : '<div class="bsk-empty">' + ic(ui.filtre === 'suspended' ? 'user-check' : 'users', 26) + '<p>' +
           (ui.q ? 'Aucun compte ne correspond à « ' + esc(ui.q) + ' »' : ui.filtre === 'suspended' ? 'Aucun compte suspendu' : 'Aucun compte pour l’instant') +
           '</p><small>' + (ui.filtre === 'suspended' && !ui.q ? 'Tous les comptes du SaaS ont accès à l’application.' : 'Les comptes apparaissent ici dès l’inscription sur le SaaS.') + '</small></div>';
@@ -211,7 +211,7 @@
         if (t.getAttribute('data-act') === 'fermer') return fermer();
         if (t.getAttribute('data-act') !== 'ok' || t.disabled) return;
         t.disabled = true;
-        t.querySelector('span').textContent = 'Suspension…';
+        t.querySelector('span').innerHTML = BlackStartLoader.mini('Suspension…');
         appel(encodeURIComponent(a.id) + '/suspendre', { method: 'POST', body: JSON.stringify({ motif: ta.value }) }).then(function (b) {
           fermer();
           remplacer(b.account);
@@ -226,7 +226,7 @@
 
     function reactiver(a, btn) {
       btn.disabled = true;
-      btn.querySelector('span').textContent = 'Réactivation…';
+      btn.querySelector('span').innerHTML = BlackStartLoader.mini('Réactivation…');
       appel(encodeURIComponent(a.id) + '/reactiver', { method: 'POST', body: '{}' }).then(function (b) {
         remplacer(b.account);
         toast('Compte de ' + (a.name || a.email) + ' réactivé');
@@ -341,7 +341,6 @@
     '.bsk-empty{display:grid;justify-items:center;gap:6px;padding:34px 10px 28px;text-align:center;color:var(--text-2)}',
     '.bsk-empty p{margin:4px 0 0;font-weight:700;color:var(--text)}',
     '.bsk-empty small{font-size:12.5px;color:var(--text)}',
-    '.bsk-skel{height:52px;margin:6px 0;border-radius:12px;background:linear-gradient(90deg,rgb(148 163 184/.12),rgb(148 163 184/.2),rgb(148 163 184/.12))}',
     '.bsk-foot{margin:12px 2px 0;font-size:12px;line-height:1.5;color:var(--text)}',
     '.bsk-modal{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;padding:16px}',
     '.bsk-mback{position:absolute;inset:0;background:rgb(15 23 42/.4);backdrop-filter:blur(4px)}',

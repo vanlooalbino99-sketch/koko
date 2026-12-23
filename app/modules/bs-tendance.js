@@ -165,7 +165,7 @@
   function injectCss() {
     if (document.getElementById('bs-tendance-css')) return;
     var st = document.createElement('style'); st.id = 'bs-tendance-css'; st.textContent = CSS;
-    (document.head || document.documentElement).appendChild(st);
+    document.head.insertBefore(st, document.getElementById('bs-main')); // avant la feuille de l'application, qui garde la main
   }
   injectCss();
 

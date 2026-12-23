@@ -74,8 +74,9 @@ test('au repos, rien ne bouge en continu', async () => {
     .map((a) => `${a.animationName} sur ${a.effect.target.className || a.effect.target.tagName}`));
   for (const [id, attendu] of [['today', '.bsaj'], ['dashboard', '.funnel-bar'], ['pipeline', '.kb-card'], ['reports', '.bsr-ca-t']]) {
     await ouvrir(id, attendu);
-    for (let i = 0; i < 40 && (await enBoucle()).length; i++) await page.waitForTimeout(250); // un chargement peut finir de tourner
-    assert.deepEqual(await enBoucle(), [], id);
+    let vus = await enBoucle();
+    for (let i = 0; i < 40 && vus.length; i++) { await page.waitForTimeout(250); vus = await enBoucle(); } // chargement ou enregistrement en cours
+    assert.deepEqual(vus, [], id);
   }
 });
 

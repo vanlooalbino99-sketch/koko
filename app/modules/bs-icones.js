@@ -310,7 +310,7 @@
     css.push('@media (prefers-reduced-motion:reduce){html[data-bsi-anim] button[data-nav] .ic,html[data-bsi-anim] [data-navsel] .ic{animation:none!important}}');
     css.push('html[data-motion="reduced"][data-bsi-anim] button[data-nav] .ic,html[data-motion="reduced"][data-bsi-anim] [data-navsel] .ic{animation:none!important}');
     st.textContent = css.join('\n');
-    (document.head || document.documentElement).appendChild(st);
+    document.head.insertBefore(st, document.getElementById('bs-main'));
   }
 
   function readStyle() { try { return cleanStyle(JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return cleanStyle({}); } }
@@ -343,23 +343,24 @@
     h.style.setProperty('--bsi-perso', style.perso);
     // Couleur choisie pour une rubrique : elle prime sur le style du menu, même sur la rubrique active.
     var el = document.getElementById('bs-icones-teintes');
-    if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; (document.head || document.documentElement).appendChild(el); }
+    if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; document.head.insertBefore(el, document.getElementById('bs-main')); }
     el.textContent = Object.keys(style.teintes).map(function (id) {
       return '.sidebar [data-nav="' + id + '"] .ic,.bottom-nav [data-nav="' + id + '"] .ic{color:' + style.teintes[id] + '!important}';
     }).concat(style.forme === 'verre' ? reglesVerre() : []).join('\n');
   }
   // Menu et en-têtes de page en verre. Une couleur choisie (accent, multicolore, personnalisée ou par rubrique) teinte le
-  // verre neutre ; la page active est en verre blanc sur sa pastille. Une rubrique à l'icône personnalisée garde cette icône.
+  // verre neutre ; la page active est en verre blanc sur sa pastille. Une rubrique à l'icône personnalisée garde cette icône
+  // dans le menu ; le titre de sa page garde l'image en verre, sinon sa place resterait vide.
   function reglesVerre() {
     var css = [], menu = 'html[data-bsi-forme="verre"] :is(.sidebar,.bottom-nav) ';
     Object.keys(VERRE_NAV).forEach(function (id) {
+      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + VERRE_NAV[id] + '-192.webp)}');
       if (map[id]) return;
       var img = VERRE_NAV[id], z = menu + '[data-nav="' + id + '"]', c = teinte(id) || (style.couleur === 'accent' ? 'var(--accent)' : '');
       css.push(z + ' .ic{--u:url(' + VERRE_URL + (c ? 'n/' : 'i/') + img + '-64.webp)}');
       css.push(z + ' .ic,' + z + ' .ic:hover{background:var(--u) center/contain no-repeat}' + z + ' .ic>*{display:none}');
       if (c) css.push(z + ' .ic{--c:' + c + ';background:var(--u) center/contain no-repeat,linear-gradient(45deg,color-mix(in srgb,var(--c) 82%,#1b1464),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#fff));background-blend-mode:hard-light;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}');
       if (!style.teintes[id]) css.push(z + '.active .ic{--u:url(' + VERRE_URL + 'n/' + img + '-64.webp);background:var(--u) center/contain no-repeat;-webkit-mask:none;mask:none;filter:grayscale(1) contrast(.5) brightness(2.1)}');
-      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + img + '-192.webp)}');
     });
     // Téléphone : le bouton « Plus » n'a pas de rubrique à lui.
     var plus = 'html[data-bsi-forme="verre"] .bottom-nav .bn-item:not([data-nav])';
@@ -377,6 +378,7 @@
     }));
   }
   // Rubrique ouverte, pour l'icône de l'en-tête de page. Dans un menu qui défile, elle reste toujours visible.
+  // L'application l'appelle à chaque changement de page (bsIcones.page) : un clic dans le menu n'émet pas « hashchange ».
   function pageOuverte() {
     document.documentElement.setAttribute('data-bs-page', (location.hash || '').replace(/^#\/?/, '').split(/[?/]/)[0] || 'today');
     setTimeout(function () {
@@ -571,7 +573,7 @@
     ].concat(multi, reglesPetites(), Object.keys(VERRE).map(function (n) {
       return 'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg:has(>[data-v="' + n + '"]){--u:url(' + VERRE_URL + 'i/' + n + '-192.webp)}';
     })).join('\n');
-    (document.head || document.documentElement).appendChild(st);
+    document.head.insertBefore(st, document.getElementById('bs-main'));
   }
   var cssDone = false;
   function ensureCss() {
@@ -666,7 +668,8 @@
     function gridHtml(ro) {
       if (ui.src === 'deux' && !DEUX) {
         chargerDeux();
-        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'Les icônes deux tons sont disponibles dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque deux tons n’a pas pu être chargée (connexion ?). Les icônes au trait restent disponibles.' : 'Chargement des 2 405 icônes deux tons…') + '</div>';
+        if (deuxEtat === 'charge') return BlackStartLoader.zone('Chargement des 2 405 icônes deux tons…');
+        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'Les icônes deux tons sont disponibles dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque deux tons n’a pas pu être chargée (connexion ?). Les icônes au trait restent disponibles.' : '') + '</div>';
       }
       var names = list(), cur = map[ui.sel] || '';
       if (!names.length) return '<div class="bsi-empty">Aucune icône pour « ' + esc(ui.q) + ' ». Essayez un autre mot : formation, argent, équipe, fusée…</div>';
@@ -817,7 +820,7 @@
     render();
   }
 
-  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, image: image, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
+  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, image: image, page: pageOuverte, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
   applyStyle(); applyAnim(); pageOuverte();
   window.addEventListener('hashchange', pageOuverte);
   if (document.head) { globalCss(); animCss(); } else document.addEventListener('DOMContentLoaded', function () { globalCss(); animCss(); });

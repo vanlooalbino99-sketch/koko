@@ -1635,7 +1635,7 @@
           (e.source === 'crm' ? '<button type="button" class="btn btn-ghost btn-sm" data-act="vx-retirer">Retirer la clé</button>' : '') + '</div>';
       }
       return '<section class="card bsf-vx-card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic('mic', 16) + '</span><div><h3 class="card-title">Voix off ElevenLabs</h3><p class="card-sub">Une voix réaliste pour toute la formation (visible par les administrateurs).</p></div></div></header>' +
-        body + (vx.msg ? '<p class="bsf-vx-p">' + esc(vx.msg) + '</p>' : '') + '</section>';
+        body + (vx.msg ? '<p class="bsf-vx-p">' + (/…$/.test(vx.msg) ? BlackStartLoader.mini(vx.msg) : esc(vx.msg)) + '</p>' : '') + '</section>';
     }
     function majVoix() {
       var old = root.querySelector('.bsf-vx-card'), html = voixHtml();

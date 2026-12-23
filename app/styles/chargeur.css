@@ -1,0 +1,136 @@
+/* =====================================================================
+   Chargement BlackStart : la courbe de croissance, signature de la marque.
+   Trois tailles : plein écran (démarrage), zone (page, fenêtre) et réduite (bouton, ligne).
+   Tout ce qui bouge pendant le démarrage est une translation, une échelle ou une opacité :
+   le navigateur peut l'animer pendant qu'il lit l'application, sans saccade.
+   Structure : app/core/chargeur.js. Géométrie et cadence : scripts/chargeur/.
+   ===================================================================== */
+.bscl {
+  --bscl-fond: #F4F7FB; --bscl-encre: #101B45; --bscl-texte: #56617A; --bscl-piste: #DCE8F5;
+  --bscl-c1: #101B45; --bscl-c2: #162A70; --bscl-c3: #245BDB; --bscl-c4: #0E8CB8; --bscl-c5: #00A6A6;
+  --bscl-lueur: #6FA0FF; --bscl-lueur2: #57DAD6; --bscl-ombre: .26; --bscl-halo: rgb(23 190 186 / .17); --bscl-halo2: rgb(23 190 186 / .055);
+  --bscl-f1: #14BDB4; --bscl-f2: #02A7A7; --bscl-f3: #04909B;
+  --bscl-barre1: #D5E3F3; --bscl-barre2: rgb(220 232 245 / .08);
+  --bscl-k: 1;
+  color: var(--bscl-texte); font: 500 13px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+[data-scheme="dark"] .bscl {
+  --bscl-fond: #0B1328; --bscl-encre: #F2F5FC; --bscl-texte: #A9B5D1; --bscl-piste: rgb(255 255 255 / .1);
+  --bscl-c1: #33479B; --bscl-c2: #3556C8; --bscl-c3: #4A84FF; --bscl-c4: #22A9D6; --bscl-c5: #1FC7BE;
+  --bscl-lueur: #A9C4FF; --bscl-lueur2: #9AF2EA; --bscl-ombre: .34; --bscl-halo: rgb(31 199 190 / .2); --bscl-halo2: rgb(31 199 190 / .07);
+  --bscl-f1: #52E3D8; --bscl-f2: #27CDC3; --bscl-f3: #14AFAF;
+  --bscl-barre1: rgb(120 154 220 / .2); --bscl-barre2: rgb(120 154 220 / .02);
+}
+
+/* --- Plein écran : démarrage de l'application --- */
+#splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: #F4F7FB; transition: opacity .3s ease, visibility 0s linear .3s; }
+[data-scheme="dark"] #splash { background: #0B1328; }
+#splash::before { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 42% at 50% 42%, #fff, rgb(255 255 255 / 0)); }
+[data-scheme="dark"] #splash::before { background: radial-gradient(50% 46% at 50% 40%, rgb(58 96 190 / .2), rgb(58 96 190 / 0)); }
+#splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+#splash.arrive { animation: bscl-parait .2s ease both; }
+#splash .bscl-corps { transition: transform .3s cubic-bezier(.4, 0, 1, 1); }
+#splash.hide .bscl-corps { transform: translateY(-6px); }
+
+/* --- Zone : une page, un panneau ou une fenêtre qui attend ses données --- */
+/* Réponse immédiate : rien n'apparaît avant 160 ms, pour ne pas faire clignoter une page déjà prête. */
+.bscl-zone { display: grid; grid-column: 1 / -1; place-items: center; padding: 28px 16px; --bscl-k: .42; animation: bscl-parait .24s ease .16s both; }
+
+.bscl-corps { position: relative; display: flex; flex-direction: column; align-items: center; }
+.bscl-cadre { width: calc(400px * var(--bscl-k)); height: calc(300px * var(--bscl-k)); }
+.bscl-scene { position: relative; width: 400px; height: 300px; transform: scale(var(--bscl-k)); transform-origin: 0 0; }
+.bscl-scene > *, .bscl-incline > *, .bscl-contre > * { position: absolute; }
+.bscl-scene svg { overflow: visible; display: block; }
+
+/* Repère : une ligne de base et cinq barres, à peine posées. */
+.bscl-sol { left: 14px; top: 287.5px; width: 372px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--bscl-piste) 14%, var(--bscl-piste) 86%, transparent); animation: bscl-large .6s cubic-bezier(.2, .7, .2, 1) both; }
+.bscl-barre { width: 21px; border-radius: 5.5px 5.5px 1px 1px; background: linear-gradient(var(--bscl-barre1), var(--bscl-barre2)); transform-origin: 50% 100%; animation: bscl-monte .62s cubic-bezier(.2, .8, .2, 1) both; }
+.bscl-halo { left: 256px; top: -62px; width: 210px; height: 210px; border-radius: 50%; background: radial-gradient(closest-side, var(--bscl-halo), var(--bscl-halo2) 46%, transparent); }
+
+/* La courbe se découvre derrière un volet incliné ; l'intérieur recule d'autant, donc le dessin ne bouge pas. */
+.bscl-incline { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.bscl-fen { overflow: hidden; animation: bscl-volet var(--bscl-trace) linear .12s both; }
+.bscl-contre { position: absolute; inset: 0; animation: bscl-contre var(--bscl-trace) linear .12s both; }
+.bscl-droit { width: 400px; height: 300px; transform-origin: 0 0; }
+.bscl-tardif, .bscl-tardif > .bscl-contre { animation-delay: .34s; }
+/* Traînée lumineuse : la même courbe, éclairée, vue à travers une fenêtre douce qui suit la flèche. */
+.bscl-eclat { opacity: 0; }
+.bscl-eclat > .bscl-fen { -webkit-mask: linear-gradient(90deg, transparent calc(100% - 130px), #000 calc(100% - 40px), #000 calc(100% - 16px), transparent); mask: linear-gradient(90deg, transparent calc(100% - 130px), #000 calc(100% - 40px), #000 calc(100% - 16px), transparent); }
+.bscl-fleche { left: -24px; top: -32px; width: 80px; height: 64px; transform-origin: 24px 32px; animation: bscl-fleche var(--bscl-vol) linear .12s both; }
+.bscl-fleche svg { position: absolute; inset: 0; width: 80px; height: 64px; }
+/* La flèche prend la couleur du trait qu'elle vient de parcourir : nuit, puis bleu, puis sarcelle. */
+.bscl-fleche-nuit { opacity: 0; animation: bscl-teinte .34s linear .2s backwards; }
+.bscl-fleche-bleu { opacity: 0; animation: bscl-teinte-bleu .74s linear .16s backwards; }
+.bscl-point { width: 8.4px; height: 8.4px; margin: -4.2px 0 0 -4.2px; border-radius: 50%; background: var(--bscl-c5); animation: bscl-point .42s cubic-bezier(.2, 1.3, .4, 1) both; }
+
+/* Nom de la marque : tracés vectoriels, nets dès la première image, sans attendre la police. */
+.bscl-nom { display: flex; margin-top: calc(26px * var(--bscl-k)); overflow: hidden; padding: 2px 0; }
+.bscl-nom svg { display: block; height: calc(37px * var(--bscl-k)); width: auto; animation: bscl-leve .66s cubic-bezier(.16, 1, .3, 1) .74s both; }
+.bscl-nom svg + svg { animation-delay: .9s; }
+
+/* Progression : une ligne fine, vraie ou inconnue, jamais inventée. */
+.bscl-suivi { width: min(272px, 74vw); margin-top: 34px; animation: bscl-parait .5s ease .5s both; }
+.bscl-jauge { position: relative; height: 3px; border-radius: 3px; background: var(--bscl-piste); overflow: hidden; }
+.bscl-jauge i { position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, var(--bscl-c3), var(--bscl-c5)); transform-origin: 0 50%; transform: scaleX(var(--bscl-p, 0)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.bscl-jauge.inconnue i { width: 38%; right: auto; transform: none; transition: none; animation: bscl-va 1.7s cubic-bezier(.5, .05, .4, 1) infinite; }
+.bscl-texte { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 12.5px; font-weight: 500; letter-spacing: -.005em; }
+.bscl-pct { font-variant-numeric: tabular-nums; color: var(--bscl-encre); font-weight: 600; }
+.bscl-jauge.inconnue + .bscl-texte { justify-content: center; text-align: center; }
+.bscl-pct:empty { display: none; }
+.bscl-zone .bscl-suivi { width: auto; margin-top: 10px; }
+.bscl-zone .bscl-texte { justify-content: center; margin-top: 0; font-size: 13px; }
+
+/* Attente : l'introduction ne rejoue jamais. Après elle (2,02 s), une lumière parcourt seulement la courbe. */
+.bscl-eclat { animation: bscl-trainee calc(var(--bscl-trace) + .5s) linear .12s both, bscl-souffle 2.6s linear 2.02s infinite; }
+.bscl-eclat > .bscl-fen { animation: bscl-volet var(--bscl-trace) linear .12s both, bscl-passe 2.6s cubic-bezier(.45, .05, .3, 1) 2.02s infinite; }
+.bscl-eclat .bscl-contre { animation: bscl-contre var(--bscl-trace) linear .12s both, bscl-passe-contre 2.6s cubic-bezier(.45, .05, .3, 1) 2.02s infinite; }
+.bscl-halo { animation: bscl-halo .7s cubic-bezier(.2, .7, .2, 1) 1.02s both, bscl-respire 2.6s ease-in-out 2.02s infinite; }
+
+/* --- Réduite : le symbole seul, pour un bouton, une ligne ou un chargement de fond --- */
+.bscl-mini { --bscl-m1: #245BDB; --bscl-m2: #00A6A6; display: inline-flex; align-items: center; gap: .6em; vertical-align: middle; font: inherit; color: inherit; }
+[data-scheme="dark"] .bscl-mini { --bscl-m1: #5B8CFF; --bscl-m2: #2DD4C8; }
+:is(.btn-primary, .btn-danger, .btn-success, .bsk-danger, button[type="submit"]:not(.btn)) .bscl-mini { --bscl-m1: #fff; --bscl-m2: #fff; }
+/* Un bouton qui travaille n'est pas un bouton éteint : son texte reste lisible, son icône laisse la place au symbole. */
+button:disabled:has(.bscl-mini) { opacity: 1; cursor: progress; }
+:is(button, .btn):has(.bscl-mini) > svg { display: none; }
+.bscl-mini svg { width: var(--bscl-t, 1.35em); height: auto; overflow: visible; flex: none; }
+.bscl-mini .bscl-m-piste { stroke: currentColor; opacity: .13; }
+.bscl-mini .bscl-m-masque { stroke-dasharray: 100 100; animation: bscl-m-trace 1.7s cubic-bezier(.55, .05, .25, 1) var(--bscl-d, 0s) infinite; }
+.bscl-mini .bscl-m-fleche { transform-box: fill-box; transform-origin: 30% 70%; animation: bscl-m-fleche 1.7s linear var(--bscl-d, 0s) infinite; }
+
+@keyframes bscl-large { from { transform: scaleX(.2); opacity: 0; } }
+@keyframes bscl-monte { from { transform: scaleY(0); opacity: 0; } }
+@keyframes bscl-halo { 0% { transform: scale(.4); opacity: 0; } 55% { transform: scale(1.18); opacity: 1; } 100% { transform: none; opacity: .72; } }
+@keyframes bscl-teinte { 0%, 20% { opacity: 1; } }
+@keyframes bscl-teinte-bleu { 0%, 52% { opacity: 1; } }
+@keyframes bscl-point { from { transform: scale(0); opacity: 0; } }
+@keyframes bscl-leve { from { transform: translateY(112%); } }
+@keyframes bscl-parait { from { opacity: 0; } }
+@keyframes bscl-trainee { 0% { opacity: 0; } 14% { opacity: .95; } 66% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes bscl-souffle { 0%, 6% { opacity: 0; } 24%, 62% { opacity: .8; } 84%, 100% { opacity: 0; } }
+@keyframes bscl-passe { 0% { transform: translateX(-470px); } 78%, 100% { transform: translateX(20px); } }
+@keyframes bscl-passe-contre { 0% { transform: translateX(470px); } 78%, 100% { transform: translateX(-20px); } }
+@keyframes bscl-respire { 0%, 40%, 100% { transform: none; opacity: .72; } 66% { transform: scale(1.1); opacity: 1; } }
+@keyframes bscl-va { 0% { transform: translateX(-110%); } 100% { transform: translateX(275%); } }
+@keyframes bscl-m-trace { 0% { stroke-dashoffset: 100; } 52%, 66% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+@keyframes bscl-m-fleche { 0%, 40% { transform: scale(.3); opacity: 0; } 54% { transform: scale(1.12); opacity: 1; } 62%, 78% { transform: none; opacity: 1; } 96%, 100% { transform: translate(8px, -14px) scale(.9); opacity: 0; } }
+
+@media (max-width: 640px) { #splash .bscl { --bscl-k: .74; } }
+@media (max-height: 520px) { #splash .bscl { --bscl-k: .56; } #splash .bscl-suivi { margin-top: 20px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bscl *, .bscl-mini * { animation: none !important; }
+  .bscl-eclat { opacity: 0 !important; }
+  #splash, #splash .bscl-corps { transition-duration: .01s; }
+  .bscl-jauge.inconnue i { width: 100%; opacity: .45; }
+}
+
+/* généré : début (npm run chargeur) */
+.bscl{--bscl-trace:1150ms;--bscl-vol:1570ms}
+.bscl-incline{transform:rotate(-34deg)}
+.bscl-fen{left:-144.32px;top:150px;width:409.67px;height:230px}
+.bscl-droit{left:144.32px;top:-150px;transform:rotate(34deg)}
+@keyframes bscl-volet{0%{transform:translateX(-409.67px)}4.55%{transform:translateX(-377.6px)}9.09%{transform:translateX(-371.7px)}13.64%{transform:translateX(-361.73px)}18.18%{transform:translateX(-345.64px)}22.73%{transform:translateX(-319.88px)}27.27%{transform:translateX(-279.72px)}31.82%{transform:translateX(-226.18px)}36.36%{transform:translateX(-173.86px)}40.91%{transform:translateX(-132.99px)}45.45%{transform:translateX(-102.79px)}50%{transform:translateX(-80.25px)}54.55%{transform:translateX(-63.1px)}59.09%{transform:translateX(-49.84px)}63.64%{transform:translateX(-39.51px)}68.18%{transform:translateX(-31.42px)}72.73%{transform:translateX(-25.12px)}77.27%{transform:translateX(-20.28px)}81.82%{transform:translateX(-16.64px)}86.36%{transform:translateX(-14.03px)}90.91%{transform:translateX(-12.29px)}95.45%{transform:translateX(-11.31px)}100%{transform:translateX(0px)}}
+@keyframes bscl-contre{0%{transform:translateX(409.67px)}4.55%{transform:translateX(377.6px)}9.09%{transform:translateX(371.7px)}13.64%{transform:translateX(361.73px)}18.18%{transform:translateX(345.64px)}22.73%{transform:translateX(319.88px)}27.27%{transform:translateX(279.72px)}31.82%{transform:translateX(226.18px)}36.36%{transform:translateX(173.86px)}40.91%{transform:translateX(132.99px)}45.45%{transform:translateX(102.79px)}50%{transform:translateX(80.25px)}54.55%{transform:translateX(63.1px)}59.09%{transform:translateX(49.84px)}63.64%{transform:translateX(39.51px)}68.18%{transform:translateX(31.42px)}72.73%{transform:translateX(25.12px)}77.27%{transform:translateX(20.28px)}81.82%{transform:translateX(16.64px)}86.36%{transform:translateX(14.03px)}90.91%{transform:translateX(12.29px)}95.45%{transform:translateX(11.31px)}100%{transform:translateX(0px)}}
+@keyframes bscl-fleche{0%{transform:translate(34px,262px) rotate(0deg) scale(0.42);opacity:0}3.33%{transform:translate(37.69px,261.98px) rotate(-0.56deg) scale(0.44);opacity:1}6.66%{transform:translate(44.72px,261.85px) rotate(-1.65deg) scale(0.47);opacity:1}9.99%{transform:translate(56.38px,261.32px) rotate(-3.49deg) scale(0.5);opacity:1}13.32%{transform:translate(74.72px,259.73px) rotate(-6.46deg) scale(0.54);opacity:1}16.65%{transform:translate(102.85px,255.37px) rotate(-11.21deg) scale(0.59);opacity:1}19.98%{transform:translate(143.93px,244.46px) rotate(-18.58deg) scale(0.66);opacity:1}23.31%{transform:translate(193.92px,222.81px) rotate(-28.25deg) scale(0.74);opacity:1}26.64%{transform:translate(237.87px,194.43px) rotate(-37.4deg) scale(0.81);opacity:1}29.97%{transform:translate(269px,167.49px) rotate(-44.29deg) scale(0.86);opacity:1}33.29%{transform:translate(290.21px,144.92px) rotate(-49.23deg) scale(0.89);opacity:1}36.62%{transform:translate(305.04px,126.59px) rotate(-52.82deg) scale(0.92);opacity:1}39.95%{transform:translate(315.73px,111.77px) rotate(-55.51deg) scale(0.94);opacity:1}43.28%{transform:translate(323.64px,99.8px) rotate(-57.56deg) scale(0.95);opacity:1}46.61%{transform:translate(329.6px,90.14px) rotate(-59.14deg) scale(0.97);opacity:1}49.94%{transform:translate(334.12px,82.39px) rotate(-60.37deg) scale(0.98);opacity:1}53.27%{transform:translate(337.56px,76.22px) rotate(-61.32deg) scale(0.98);opacity:1}56.6%{transform:translate(340.15px,71.41px) rotate(-62.05deg) scale(0.99);opacity:1}59.93%{transform:translate(342.07px,67.75px) rotate(-62.59deg) scale(0.99);opacity:1}63.26%{transform:translate(343.44px,65.1px) rotate(-62.98deg) scale(1);opacity:1}66.59%{transform:translate(344.34px,63.32px) rotate(-63.24deg) scale(1);opacity:1}69.92%{transform:translate(344.84px,62.32px) rotate(-63.39deg) scale(1);opacity:1}73.25%{transform:translate(345px,62px) rotate(-63.43deg) scale(1);opacity:1}82.88%{transform:translate(348.13px,55.74px) rotate(-63.43deg) scale(1.13)}91.97%{transform:translate(344.46px,63.07px) rotate(-63.43deg) scale(0.985)}100%{transform:translate(345px,62px) rotate(-63.43deg) scale(1)}}
+/* généré : fin */

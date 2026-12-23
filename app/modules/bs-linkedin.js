@@ -1103,7 +1103,7 @@
         (UI.aideOuverte === 'export' ? '<div class="bsli-aide"><p>Vos relations, avec leur poste et leur entreprise, depuis la copie officielle de vos données LinkedIn : Moi › Préférences › Confidentialité des données › Obtenir une copie de vos données › cochez « Relations » › Demander l’archive. LinkedIn l’envoie par e-mail, souvent en quelques minutes. Choisissez ensuite le fichier .zip ou Connections.csv.</p><label class="btn btn-secondary btn-sm bsli-fichier">' + ic('upload', 15) + 'Choisir le fichier<input type="file" accept=".csv,.zip,text/csv,application/zip" data-li-fichier hidden></label>' +
           '<a class="bsli-lien" href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener noreferrer">Ouvrir la page de LinkedIn</a></div>' : '') +
         (UI.aideOuverte === 'favori' ? '<div class="bsli-aide"><p>Affichez la barre de favoris (Ctrl+Maj+B, ou Cmd+Maj+B sur Mac), puis faites glisser le bouton violet dessus. Si le glisser ne marche pas : copiez le code ci-dessous, créez un favori (Ctrl+D), nommez-le « Envoyer au CRM » et collez le code à la place de l’adresse. Le bouton marche sur Chrome, Edge, Brave et Firefox ; Safari le bloque sur LinkedIn : utilisez alors « Coller une page » ou l’import de vos relations.</p><button type="button" class="btn btn-secondary btn-sm" data-li-act="code">' + ic('files', 15) + 'Copier le code du bouton</button></div>' : '') +
-        (UI.msg ? '<div class="bsl-msg' + (UI.msg.k === 'bad' ? ' bad' : '') + '" role="status">' + ic(UI.msg.k === 'bad' ? 'triangle-alert' : 'check', 16) + '<span>' + esc(UI.msg.t) + '</span></div>' : '');
+        (UI.msg ? '<div class="bsl-msg' + (UI.msg.k === 'bad' ? ' bad' : '') + '" role="status">' + (UI.msg.k === 'attente' ? BlackStartLoader.mini(UI.msg.t) : ic(UI.msg.k === 'bad' ? 'triangle-alert' : 'check', 16) + '<span>' + esc(UI.msg.t) + '</span>') + '</div>' : '');
     }
     function majLiens() {
       var c = {};
@@ -1123,9 +1123,9 @@
         '<div class="bsli-etape bare"><span class="bsli-num">3</span><div><h2>Triez vos leads LinkedIn</h2><p>' + (n.tous + n.ajoute + n.ecarte ? pluriel(n.tous, 'lead à trier', 'leads à trier') + ' · ' + pluriel(n.qualifie, 'qualifié') + ' · ' + pluriel(n.ajoute, 'ajouté') + ' au CRM' : 'Aucun lead pour l’instant.') + '</p></div></div>' +
         (liste.length ? '<div class="bsli-filtres" role="tablist">' + filtres.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (f === x[0]) + '" class="bsl-sect' + (f === x[0] ? ' on' : '') + '" data-li-filtre="' + x[0] + '">' + x[1] + ' <b>' + (x[0] === 'tous' ? n.tous : n[x[0]]) + '</b></button>'; }).join('') + '</div>' : '') +
         (liste.length ? '<div class="bsli-bar">' +
-          (IA.etat === true ? '<button type="button" class="btn btn-secondary btn-sm" data-li-act="ia"' + (IA.enCours || !aQualifierIA.length ? ' disabled' : '') + '>' + (IA.enCours ? '<span class="bsl-spin"></span>Claude qualifie…' : ic('sparkles', 15) + 'Qualifier avec Claude' + (aQualifierIA.length ? ' (' + Math.min(aQualifierIA.length, 100) + ')' : '')) + '</button>' : '') +
+          (IA.etat === true ? '<button type="button" class="btn btn-secondary btn-sm" data-li-act="ia"' + (IA.enCours || !aQualifierIA.length ? ' disabled' : '') + '>' + (IA.enCours ? BlackStartLoader.mini('Claude qualifie…') : ic('sparkles', 15) + 'Qualifier avec Claude' + (aQualifierIA.length ? ' (' + Math.min(aQualifierIA.length, 100) + ')' : '')) + '</button>' : '') +
           (ajoutables.length ? '<button type="button" class="btn btn-primary btn-sm" data-li-act="tout">' + ic('plus', 15) + 'Ajouter les qualifiés (' + ajoutables.length + ')</button>' : '') +
-          (SIRENE.actif ? '<span class="bsli-attente"><span class="bsl-spin"></span>Vérification des entreprises…</span>' : '') +
+          (SIRENE.actif ? '<span class="bsli-attente">' + BlackStartLoader.mini('Vérification des entreprises…') + '</span>' : '') +
           '<button type="button" class="btn btn-ghost btn-sm bsli-vider" data-li-act="vider">Vider la liste</button></div>' : '') +
         (IA.msg ? '<div class="bsl-msg bad" role="alert">' + ic('triangle-alert', 16) + '<span>' + esc(IA.msg) + '</span></div>' : '') +
         (vue.length ? '<div class="bsl-list">' + vue.slice(0, UI.vus).map(carte).join('') + '</div>' + (vue.length > UI.vus ? '<div class="bsl-more"><button type="button" class="btn btn-secondary" data-li-act="plus">Afficher plus (' + (vue.length - UI.vus) + ')</button></div>' : '')
@@ -1215,7 +1215,7 @@
       if (t && /^li-/.test(t.name || '')) { lireCible(); majLiens(); dessinerBas(); }
       if (t && t.hasAttribute && t.hasAttribute('data-li-fichier')) {
         var fic = t.files && t.files[0];
-        dire('ok', 'Lecture du fichier…');
+        dire('attente', 'Lecture du fichier…');
         importerFichier(fic).then(function (r) {
           if (!r) return;
           noterTout(); UI.filtre = r.nouveaux ? 'nouveaux' : UI.filtre; dessinerBas();

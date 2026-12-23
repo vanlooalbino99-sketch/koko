@@ -1,21 +1,38 @@
-// Assemble app/ en UN SEUL fichier HTML autonome (dist/Blackstart_CRM_App.html) :
-// chaque <script src="…" data-inline> et <link href="…" data-inline> est remplacé par son contenu.
-// Le même app/ sert aussi, tel quel, au serveur en développement (fichiers séparés, rechargement simple).
+// Assemble app/ de deux façons, à partir du même app/index.html :
+//  - version autonome : UN SEUL fichier HTML (dist/Blackstart_CRM_App.html), tout est recopié dedans ;
+//  - version serveur (assemble({ separe: true })) : les scripts restent des fichiers séparés, versionnés par leur
+//    contenu (?v=…) et gardés par le navigateur. La page pèse quelques dizaines de Ko et s'affiche tout de suite.
+// Dans les deux cas, chaque script lu fait avancer la vraie progression du chargement (app/core/chargeur.js).
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = join(ROOT, 'app');
+const read = (p) => readFileSync(join(APP, p), 'utf8');
+const SCRIPT = /<script( id="[^"]+")? src="([^"]+)" data-inline><\/script>/g;
+const empreinte = (texte) => createHash('sha256').update(texte).digest('hex').slice(0, 10);
 
-export function assemble() {
-  const shell = readFileSync(join(APP, 'index.html'), 'utf8');
-  const read = (p) => readFileSync(join(APP, p), 'utf8');
-  return shell
-    .replace(/<script( id="[^"]+")? src="([^"]+)" data-inline><\/script>/g, (_, id, src) => {
+/** Adresses des scripts de la version serveur (la page de connexion les demande d'avance). */
+export function scripts() {
+  return [...read('index.html').matchAll(SCRIPT)].map((m) => ({ src: m[2], adresse: `/app/${m[2]}?v=${empreinte(read(m[2]))}` }));
+}
+
+export function assemble({ separe = false } = {}) {
+  const page = read('index.html');
+  const poids = (src) => Buffer.byteLength(read(src));
+  const total = [...page.matchAll(SCRIPT)].reduce((n, m) => n + poids(m[2]), 0);
+  const lu = (src) => `window.BlackStartLoader&&BlackStartLoader.demarrage.charge(${poids(src)})`;
+  return page
+    // Toujours dans la page : le pré-thème et le chargement, visibles avant tout le reste.
+    .replace(/<script src="([^"]+)" data-toujours><\/script>/g, (_, src) => `<script>${read(src)}</script>`)
+    .replace('/*bs:poids*/', `BlackStartLoader.demarrage.attendu(${total});`)
+    .replace(SCRIPT, (_, id, src) => {
       const js = read(src);
       if (/<\/script/i.test(js)) throw new Error(`${src} contient « </script » : écrivez <\\/script.`);
-      return `<script${id || ''}>${js}</script>`;
+      if (separe) return `<script${id || ''} src="/app/${src}?v=${empreinte(js)}" defer onload="${lu(src)}"></script>`;
+      return `<script${id || ''}>${js}\n;${lu(src)}</script>`;
     })
     .replace(/<link rel="stylesheet"( id="[^"]+")? href="([^"]+)" data-inline>/g, (_, id, href) => {
       const css = read(href);

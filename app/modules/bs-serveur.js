@@ -388,6 +388,7 @@
   function ouvrirMenuMoi(b) {
     if (ancreMenu) { var meme = ancreMenu === b; fermerMenuMoi(); if (meme) return; }
     var r = b.getBoundingClientRect(), m = document.createElement('div'), L = window.bsLangue;
+    var outils = window.bsCoquille && window.bsCoquille.outils ? window.bsCoquille.outils() : [];
     function ligne(act, icone, texte, plus) { return '<button type="button" role="menuitem" data-moi="' + act + '"' + (plus || '') + '>' + menuIc(icone) + '<span>' + texte + '</span></button>'; }
     m.className = 'bs-moi-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Mon compte');
     m.innerHTML = (USER ? '<div class="bs-moi-tete"><span class="photo-moi"' + (USER.photo ? ' style="background-image:url(\'' + photoUrl(USER.id, USER.photo) + '\')"></span>' : '>' + esc(initials(USER.name)) + '</span>') +
@@ -396,6 +397,7 @@
         (!window.bsAcces || window.bsAcces.peut('messages') ? ligne('organi', 'organi', 'Organigramme') : '') : '') +
       ligne('reglages', 'settings', 'Réglages') +
       (L ? ligne('langue', 'globe', L.langue === 'en' ? 'Passer en français' : 'Switch to English', ' translate="no" lang="' + (L.langue === 'en' ? 'fr' : 'en') + '"') : '') +
+      (outils.length ? '<div class="bs-moi-sep"></div>' + outils.map(function (o, i) { return ligne('outil-' + i, o.icon, o.label); }).join('') : '') +
       (USER ? '<div class="bs-moi-sep"></div>' + ligne('sortie', 'logout', 'Se déconnecter', ' class="sortie"') : '');
     m.addEventListener('click', function (e) {
       var x = e.target.closest('[data-moi]'); if (!x) return;
@@ -407,6 +409,7 @@
       else if (a === 'reglages') location.hash = '#/settings';
       else if (a === 'sortie') deconnexion();
       else if (a === 'langue') L.choisir(L.langue === 'en' ? 'fr' : 'en');
+      else if (/^outil-/.test(a)) outils[+a.slice(6)].onClick();
     });
     document.body.appendChild(m);
     // Sous le bouton s'il y a la place, sinon au-dessus ; à gauche quand le bouton est dans le menu.

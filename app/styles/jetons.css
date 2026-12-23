@@ -23,7 +23,7 @@
   /* Échelle en em : elle suit « Taille du texte » des réglages. */
   --t-page: 1.715em;    /* 24 px : titre de page */
   --t-valeur: 1.86em;   /* 26 px : chiffre clé */
-  --t-carte: 1.072em;   /* 15 px : titre de carte, de fenêtre */
+  --t-carte: 1.143em;   /* 16 px : titre de carte, de fenêtre */
   --t-petit: 0.93em;    /* 13 px : menu, tableaux, boutons */
   --t-note: 0.858em;    /* 12 px : sous-titres, légendes, badges */
 
@@ -39,7 +39,7 @@
   --ecart: 16px;        /* entre deux cartes */
 
   /* ---- Coquille ---- */
-  --sidebar-w: 244px;
+  --sidebar-w: 246px;
   --rail-w: 68px;
   --topbar-h: 64px;
 
@@ -49,23 +49,12 @@
   --moyen: .2s;
   --lent: .32s;
 
-  /* ---- Marque ---- */
-  --nuit: #101B36;
-  --marine: #172B55;
-  --violet: #7457F5;
-  --bleu: #3978F6;
+  /* ---- Marque : bleu nuit, bleu électrique, cyan ---- */
+  --nuit: #0B1C34;
+  --marine: #14305A;
+  --bleu: #0468FF;
+  --cyan: #04CFFD;
   --blanc: #FFFFFF;
-
-  /* ---- Menu : bleu nuit dans les deux modes ---- */
-  --menu-1: #171A31;
-  --menu-2: #12152A;
-  --menu-texte: #D9DCEC;
-  --menu-texte-2: #9BA0B7;
-  --menu-icone: #A3A8BF;
-  --menu-accent: #B7A8FF;
-  --menu-trait: rgb(255 255 255 / 0.075);
-  --menu-survol: rgb(255 255 255 / 0.06);
-  --menu-carte: rgb(255 255 255 / 0.045);
 
   /* ---- Alias provisoires : anciens noms encore lus par quelques modules ---- */
   --series-1: var(--g-1);
@@ -82,123 +71,186 @@
 :root,
 [data-scheme="light"] {
   color-scheme: light;
-  --bg: #F5F7FB;
-  --bg-rgb: 245 247 251;
+  --bg: #F7F9FD;
+  --bg-rgb: 247 249 253;
   --barre: #FFFFFF;
   --surface: #FFFFFF;
   --surface-rgb: 255 255 255;
-  --surface-2: #F7F8FC;
-  --surface-3: #EEF1F8;
-  --border: #E6E9F2;
-  --border-2: #D5DBE9;
-  --titre: #101B36;
-  --text: #172033;
-  --text-rgb: 23 32 51;
-  --text-2: #46526A;
-  --text-3: #5E6A81;
+  --surface-2: #F6F8FC;
+  --surface-3: #EAEEF5;
+  --border: #DFE5EE;
+  --border-2: #CBD5E3;
+  --titre: #0B1C34;
+  --text: #14233C;
+  --text-rgb: 20 35 60;
+  --text-2: #3F4D66;
+  --text-3: #56637C;
 
-  --accent: #6C4EF1;
-  --accent-rgb: 108 78 241;
-  --accent-1: #7457F5;
-  --accent-2: #6546EE;
-  --accent-hover: #5A3BE0;
-  --accent-strong: #5D3FE4;
-  --accent-soft: rgb(108 78 241 / 0.09);
-  --accent-soft-2: rgb(108 78 241 / 0.16);
-  --accent-text: #5B3FE0;
+  --accent: #0468FF;
+  --accent-rgb: 4 104 255;
+  --accent-1: #1A75FF;
+  --accent-2: #0468FF;
+  --accent-hover: #0057DB;
+  --accent-strong: #0057DB;
+  --accent-soft: rgb(4 104 255 / 0.08);
+  --accent-soft-2: rgb(4 104 255 / 0.15);
+  --accent-text: #0A56D6;
   --on-accent: #FFFFFF;
-  --ring: rgb(108 78 241 / 0.42);
+  --ring: rgb(4 104 255 / 0.4);
+
+  /* Bouton principal et page ouverte : le bleu nuit de la marque. */
+  --plein: #0B1C34;
+  --sur-plein: #FFFFFF;
+  /* Boutons principaux : une plaque de verre. L'éclat oblique (plus large que le bouton, pour qu'il puisse le traverser),
+     la lumière du coin, le reflet courbe du haut, la lumière qui passe par le bas, la teinte, puis l'arête brillante. */
+  --verre-haut: #1A3764;
+  --verre-bas: #0B1C34;
+  --verre-lueur: rgb(4 160 255 / 0.75);
+  --verre-arete: linear-gradient(115deg, #DCEAFF, #4A6FA6 20%, #1B3458 52%, #2E77C4 80%, #8FEEFF);
+  --verre-ombre: 0 1px 2px rgb(11 28 52 / 0.35), 0 9px 18px -9px rgb(4 104 255 / 0.5);
+  --verre:
+    linear-gradient(112deg, transparent 34.3%, rgb(255 255 255 / 0.22) 35.7%, rgb(255 255 255 / 0.05) 38.6%, transparent 38.8%, transparent 39.8%, rgb(255 255 255 / 0.13) 40.2%, transparent 41.1%) 0 0 / 220% 100% padding-box,
+    radial-gradient(30% 80% at 12% -6%, rgb(255 255 255 / 0.38), transparent 74%) padding-box,
+    radial-gradient(150% 120% at 50% -74%, rgb(255 255 255 / 0.22) 78%, transparent 79%) padding-box,
+    radial-gradient(70% 110% at 50% 140%, var(--verre-lueur), transparent 76%) padding-box,
+    linear-gradient(var(--verre-haut), var(--verre-bas) 64%) padding-box,
+    var(--verre-arete) border-box;
+  --icone: #0F62E6;       /* icônes au trait des titres et des chiffres clés */
+
+  --menu-1: #FBFCFE;
+  --menu-texte: #17263F;
+  --menu-texte-2: #56637C;
+  --menu-icone: #1E61D4;
+  --menu-accent: #0A56D6;
+  --menu-trait: #DFE5EE;
+  --menu-survol: rgb(11 28 52 / 0.05);
 
   --good: #0B7A4B;  --good-rgb: 16 163 98;
   --warn: #9A5B00;  --warn-rgb: 240 160 32;
   --bad: #C62A47;   --bad-rgb: 225 57 88;
   --info: #1D5BDB;  --info-rgb: 57 120 246;
 
-  /* Graphiques : six teintes distinctes deux à deux, daltonisme compris, dans n'importe quel ordre. Une couleur reste
-     attachée à la même chose partout (violet = rendez-vous, vert = client…). Au-delà de six : --g-reste. */
-  --g-1: #5B43F2;
-  --g-2: #F08A45;
-  --g-3: #D23FB4;
-  --g-4: #0E8A5C;
-  --g-5: #2B9FE0;
-  --g-6: #8C1D54;
-  --g-reste: #A6AEC2;
-  --g-attenue: #CFC6FB;   /* deuxième partie d'une pile : la même chose, en retrait */
-  --grid: #EAEDF5;
-  --axis: #D5DBE9;
-  --flux-1: #2E5BFF;
-  --flux-2: #4A2BFF;
-  --flux-3: #8A2BF8;
-  --flux-4: #BE2EF2;
-  --flux-5: #F58A7E;
+  /* Graphiques : bleu, bleu nuit et cyan d'abord. Une couleur reste attachée à la même chose partout (bleu = rendez-vous,
+     vert = client…) ; clair et foncé alternent, donc les parts restent distinctes pour un daltonien. Le reste : --g-reste. */
+  --g-1: #0468FF;
+  --g-2: #0B1C34;
+  --g-3: #04CFFD;
+  --g-4: #0EA894;
+  --g-5: #7E9BF2;
+  --g-6: #1981E4;
+  --g-7: #10A6E3;
+  --g-8: #2A62EA;         /* bleu roi, proche de g-1 : seulement là où chaque ligne porte son nom */
+  --g-9: #2B5083;
+  --g-reste: #6A798F;
+  --g-perdu: #8592B0;     /* ce qui s'est arrêté : un gris bleuté, sans alarme */
+  --chaleur-0: #E8EDF4;   /* une case par jour, de « rien » au plus chargé */
+  --chaleur-1: #9ABCF7;
+  --chaleur-2: #538AF5;
+  --chaleur-3: #0F62F6;
+  --chaleur-4: #0F2542;
+  --g-attenue: #B9D3FF;   /* deuxième partie d'une pile : la même chose, en retrait */
+  --g-ligne: #0B5BD7;     /* courbe principale : un ton sous les barres */
+  --flux-1: #0B1C34;      /* entonnoir : du départ (bleu nuit) à l'arrivée (cyan) */
+  --flux-2: #0A3F95;
+  --flux-3: #0468FF;
+  --flux-4: #10A6E3;
+  --flux-5: #04CFFD;
+  --grid: #E7EBF2;
+  --axis: #CBD5E3;
 
-  --ombre-rgb: 16 27 54;
+  --ombre-rgb: 11 28 52;
   --shadow-xs: 0 1px 2px rgb(var(--ombre-rgb) / 0.04);
   --shadow-sm: 0 1px 2px rgb(var(--ombre-rgb) / 0.05), 0 2px 8px -4px rgb(var(--ombre-rgb) / 0.08);
   --shadow-md: 0 2px 4px rgb(var(--ombre-rgb) / 0.05), 0 12px 28px -12px rgb(var(--ombre-rgb) / 0.18);
   --shadow-lg: 0 4px 12px rgb(var(--ombre-rgb) / 0.07), 0 28px 64px -20px rgb(var(--ombre-rgb) / 0.32);
-  --voile: rgb(16 21 42 / 0.42);
+  --voile: rgb(11 28 52 / 0.42);
 }
 
 /* ---------------- Sombre ---------------- */
 [data-scheme="dark"] {
   color-scheme: dark;
-  --bg: #0E1122;
-  --bg-rgb: 14 17 34;
-  --barre: #12162A;
-  --surface: #161A2E;
-  --surface-rgb: 22 26 46;
-  --surface-2: #1C2138;
-  --surface-3: #242A45;
-  --border: #252B47;
-  --border-2: #353D60;
-  --titre: #F6F7FD;
-  --text: #EDF0FA;
-  --text-rgb: 237 240 250;
-  --text-2: #B9C1DA;
-  --text-3: #949EBD;
+  --bg: #081527;
+  --bg-rgb: 8 21 39;
+  --barre: #0B1A30;
+  --surface: #0E1F38;
+  --surface-rgb: 14 31 56;
+  --surface-2: #132745;
+  --surface-3: #1A3155;
+  --border: #1C3357;
+  --border-2: #2C4871;
+  --titre: #F5F9FF;
+  --text: #E8F0FC;
+  --text-rgb: 232 240 252;
+  --text-2: #B6C6DF;
+  --text-3: #92A5C5;
 
-  --accent: #7A5EF7;
-  --accent-rgb: 122 94 247;
-  --accent-1: #7C60F8;
-  --accent-2: #694BEF;
-  --accent-hover: #6A4DF0;
-  --accent-strong: #8B72FA;
-  --accent-soft: rgb(122 94 247 / 0.17);
-  --accent-soft-2: rgb(122 94 247 / 0.28);
-  --accent-text: #B5A6FF;
+  --accent: #2F81FF;
+  --accent-rgb: 47 129 255;
+  --accent-1: #3D8BFF;
+  --accent-2: #2577FA;
+  --accent-hover: #1D6CF0;
+  --accent-strong: #5B9DFF;
+  --accent-soft: rgb(61 139 255 / 0.16);
+  --accent-soft-2: rgb(61 139 255 / 0.27);
+  --accent-text: #8FBCFF;
   --on-accent: #FFFFFF;
-  --ring: rgb(139 114 250 / 0.6);
+  --ring: rgb(91 157 255 / 0.6);
+
+  --plein: #1465F0;
+  --sur-plein: #FFFFFF;
+  --verre-haut: #1B5BD8;
+  --verre-bas: #0D43B4;
+  --verre-lueur: rgb(4 180 255 / 0.6);
+  --verre-arete: linear-gradient(115deg, #E3EFFF, #5C93F5 20%, #1E52C4 52%, #3C8BFF 80%, #9BF1FF);
+  --verre-ombre: 0 1px 2px rgb(2 8 18 / 0.5), 0 9px 20px -9px rgb(4 104 255 / 0.7);
+  --icone: #5B9DFF;
+
+  --menu-1: #0A192E;
+  --menu-texte: #D6E1F2;
+  --menu-texte-2: #8FA1BF;
+  --menu-icone: #6FA8FF;
+  --menu-accent: #8FBCFF;
+  --menu-trait: #1C3357;
+  --menu-survol: rgb(255 255 255 / 0.06);
 
   --good: #4ADE9B;  --good-rgb: 52 201 137;
   --warn: #F7BE5C;  --warn-rgb: 240 169 58;
   --bad: #FF8FA3;   --bad-rgb: 244 84 112;
   --info: #8FB8FF;  --info-rgb: 83 140 255;
 
-  --g-1: #7C68FF;
-  --g-2: #E27A35;
-  --g-3: #D54CB8;
-  --g-4: #1BA673;
-  --g-5: #38A6E4;
-  --g-6: #B0305A;
-  --g-reste: #5D678A;
-  --g-attenue: #453C86;
-  --grid: #232945;
-  --axis: #353D60;
-  --flux-1: #3D6BFF;
-  --flux-2: #5A3DFF;
-  --flux-3: #9440FA;
-  --flux-4: #C744F2;
-  --flux-5: #F28C80;
+  /* Sur fond bleu nuit, le bleu nuit des barres devient un blanc bleuté. */
+  --g-1: #3D8BFF;
+  --g-2: #E3ECFA;
+  --g-3: #22D3FA;
+  --g-4: #25B8A2;
+  --g-5: #93A8FF;
+  --g-6: #2C9BF0;
+  --g-7: #35B9EF;
+  --g-8: #5C86F6;
+  --g-9: #6484B4;
+  --g-reste: #6C7F9E;
+  --g-perdu: #6C7F9E;
+  --chaleur-0: #17294A;
+  --chaleur-1: #1D4B96;
+  --chaleur-2: #2A72EA;
+  --chaleur-3: #79AEFF;
+  --chaleur-4: #E3ECFA;
+  --g-attenue: #234A82;
+  --g-ligne: #5B9DFF;
+  --flux-1: #1F4F9C;
+  --flux-2: #2B6CD6;
+  --flux-3: #3D8BFF;
+  --flux-4: #35B9EF;
+  --flux-5: #22D3FA;
+  --grid: #1B3052;
+  --axis: #2C4871;
 
-  --ombre-rgb: 3 5 14;
+  --ombre-rgb: 2 7 16;
   --shadow-xs: 0 1px 2px rgb(var(--ombre-rgb) / 0.3);
   --shadow-sm: 0 1px 2px rgb(var(--ombre-rgb) / 0.35), 0 2px 8px -4px rgb(var(--ombre-rgb) / 0.4);
   --shadow-md: 0 2px 6px rgb(var(--ombre-rgb) / 0.35), 0 14px 30px -12px rgb(var(--ombre-rgb) / 0.6);
   --shadow-lg: 0 6px 16px rgb(var(--ombre-rgb) / 0.4), 0 32px 72px -20px rgb(var(--ombre-rgb) / 0.8);
-  --voile: rgb(6 8 18 / 0.62);
-  --menu-1: #14172B;
-  --menu-2: #101324;
+  --voile: rgb(3 9 19 / 0.62);
 }
 
 [data-density="compact"] {
@@ -209,28 +261,28 @@
 
 /* ---------------- Tons (statuts, catégories) ----------------
    --t : couleur pleine (point, bordure, fond léger) ; --tt : le même ton en texte, lisible sur son fond léger. */
-.tone-blue { --t: 57 120 246; --tt: #1D5BDB; }
+.tone-blue { --t: 25 129 228; --tt: #0B5CAB; }
 .tone-sky { --t: 14 165 233; --tt: #0369A1; }
-.tone-violet { --t: 116 87 245; --tt: #5B3FE0; }
-.tone-indigo { --t: 99 102 241; --tt: #4338CA; }
-.tone-emerald { --t: 16 185 129; --tt: #047857; }
+.tone-violet { --t: 4 104 255; --tt: #0A56D6; }
+.tone-indigo { --t: 126 155 242; --tt: #3A54B4; }
+.tone-emerald { --t: 14 168 148; --tt: #04705F; }
 .tone-rose { --t: 244 63 94; --tt: #BE123C; }
 .tone-orange { --t: 249 115 22; --tt: #B93C0B; }
 .tone-amber { --t: 245 158 11; --tt: #92500A; }
 .tone-slate { --t: 148 163 184; --tt: #475569; }
 .tone-cyan { --t: 6 182 212; --tt: #0E7490; }
-.tone-pink { --t: 210 63 180; --tt: #A3218A; }
-.tone-plum { --t: 158 40 98; --tt: #8C1D54; }
+.tone-pink { --t: 4 190 240; --tt: #04708F; }
+.tone-plum { --t: 11 28 52; --tt: #14305A; }
 .tone-accent { --t: var(--accent-rgb); --tt: var(--accent-text); }
 [data-scheme="dark"] .tone-blue { --tt: #9CC0FF; }
 [data-scheme="dark"] .tone-sky { --tt: #7DD3FC; }
-[data-scheme="dark"] .tone-violet { --tt: #C2B5FF; }
-[data-scheme="dark"] .tone-indigo { --tt: #B0B8FF; }
+[data-scheme="dark"] .tone-violet { --tt: #9CC4FF; }
+[data-scheme="dark"] .tone-indigo { --tt: #B7C6FF; }
 [data-scheme="dark"] .tone-emerald { --tt: #6EE7B7; }
 [data-scheme="dark"] .tone-rose { --tt: #FDA4AF; }
 [data-scheme="dark"] .tone-orange { --tt: #FDBA74; }
 [data-scheme="dark"] .tone-amber { --tt: #FCD34D; }
 [data-scheme="dark"] .tone-slate { --tt: #CBD5E1; }
 [data-scheme="dark"] .tone-cyan { --tt: #67E8F9; }
-[data-scheme="dark"] .tone-pink { --tt: #F5A8E4; }
-[data-scheme="dark"] .tone-plum { --tt: #F2A3C4; }
+[data-scheme="dark"] .tone-pink { --tt: #7CE4FF; }
+[data-scheme="dark"] .tone-plum { --t: 227 236 250; --tt: #E3ECFA; }

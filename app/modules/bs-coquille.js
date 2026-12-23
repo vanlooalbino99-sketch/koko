@@ -5,7 +5,6 @@
  * Styles : styles/coquille.css.
  *
  * Pour les pages :
- *   bsCoquille.actionsPage('reports', function () { return [{ label, icon, onClick }]; })  ajoute des lignes au menu « … »
  *   #tb-contexte                                                                          place réservée aux filtres de la page
  */
 (function () {
@@ -13,11 +12,8 @@
   if (window.bsCoquille) return;
   var N = null;
   var CLE_GROUPES = 'bs-menu-groupes', CLE_LUES = 'bs-notifs-lues', CLE_RECENTS = 'bs-recents';
-  // Groupes repliés tant que la personne n'a rien choisi : le menu reste court, tout reste à un clic.
-  var FERMES = { 'Marketing': 1, 'Automatisation': 1, 'Équipe': 1 };
   // Compteurs qui demandent une action (retards, messages) ; les autres informent seulement.
   var URGENTS = { agenda: 1, tasks: 1, payments: 1, messages: 1, groupes: 1, visio: 1 };
-  var B = 'M2.25 0H17.84C25.59 0 29.98 -4.08 29.98 -9.87C29.98 -14.81 26.62 -18 22.27 -18.28V-18.33C26.2 -19.2 28.76 -22.03 28.76 -26.06C28.76 -31.29 24.54 -34.92 16.78 -34.92H2.25ZM10.48 -6.47V-14.6H16.5C19.52 -14.6 21.38 -13.01 21.38 -10.48C21.38 -7.97 19.5 -6.47 16.45 -6.47ZM10.48 -20.74V-28.45H15.98C18.68 -28.45 20.34 -26.95 20.34 -24.61C20.34 -22.24 18.68 -20.74 15.98 -20.74Z';
 
   /* ---------------- Outils ---------------- */
   // el('div', { class: 'x' }, enfant, enfant…) : le cœur attend les enfants dans les propriétés et la clé à part.
@@ -61,15 +57,15 @@
     N.menuAutorise(N.rubriques).forEach(function (r) {
       if (r.group) { g = { nom: r.group, pages: [] }; liste.push(g); } else if (g) g.pages.push(r);
     });
-    var bas = N.rubriquesBas.filter(function (r) { return N.autorise(r.id); });
-    if (bas.length) liste.push({ nom: 'Ressources', pages: bas });
     return liste;
   }
+  function pagesBas() { return N.rubriquesBas.filter(function (r) { return N.autorise(r.id); }); } // Formations, Outils, Réglages : sous un trait, sans titre
+  function tousGroupes() { var bas = pagesBas(); return groupes().concat(bas.length ? [{ nom: 'Ressources', pages: bas }] : []); }
   function groupeDe(page) {
-    var g = groupes().filter(function (x) { return x.pages.some(function (r) { return r.id === page; }); })[0];
+    var g = tousGroupes().filter(function (x) { return x.pages.some(function (r) { return r.id === page; }); })[0];
     return g ? g.nom : '';
   }
-  function pages() { return groupes().reduce(function (l, g) { return l.concat(g.pages); }, []); }
+  function pages() { return tousGroupes().reduce(function (l, g) { return l.concat(g.pages); }, []); }
   function utiliserRubriques() { N.useStore(N.ecran, function (r) { return r.bsIc; }); N.useStore(N.ecran, function (r) { return r.bsAcces; }); }
 
   /* ---------------- Compte ---------------- */
@@ -90,11 +86,11 @@
   /* ---------------- Menu ---------------- */
   function Marque() {
     return el('button', { type: 'button', class: 'brand', onClick: function () { N.aller(window.bsAcces ? window.bsAcces.accueil() : 'today'); }, 'aria-label': 'Blackstart AI' },
-      el('span', { class: 'brand-mark' }, el('svg', { viewBox: '0 -36 32 37', 'aria-hidden': 'true' },
-        el('defs', {}, el('linearGradient', { id: 'bsB', x1: '0', y1: '0', x2: '1', y2: '1' },
-          el('stop', { offset: '.08', 'stop-color': '#4A4CFF' }), el('stop', { offset: '.6', 'stop-color': '#8B50F2' }), el('stop', { offset: '1', 'stop-color': '#CF5BC4' }))),
-        el('path', { d: B, fill: 'url(#bsB)' }))),
-      el('span', { class: 'brand-text', translate: 'no' }, el('span', { class: 'brand-name' }, 'BlackStart'), el('span', { class: 'brand-sub' }, 'AI CRM')));
+      el('span', { class: 'brand-mark' }, el('svg', { viewBox: '0 0 32 32', 'aria-hidden': 'true' },
+        el('rect', { width: 32, height: 32, rx: 8, class: 'brand-fond' }),
+        el('path', { d: 'M11 8h6.5a5 5 0 0 1 2.9 9.1A5.2 5.2 0 0 1 18 24h-7z', fill: '#fff' }),
+        el('circle', { cx: 23.5, cy: 8.5, r: 2.5, class: 'brand-point' }))),
+      el('span', { class: 'brand-text', translate: 'no' }, el('span', { class: 'brand-name' }, 'Blackstart ', el('em', {}, 'AI')), el('span', { class: 'brand-sub' }, 'Build • Automate • Grow')));
   }
 
   function Rubrique(p) {
@@ -102,7 +98,7 @@
     return el('button', {
       type: 'button', class: N.classes('nav-item', active && 'active'), 'data-nav': r.id, onClick: p.onClick, 'aria-current': active ? 'page' : undefined,
       title: p.replie ? r.label : undefined, 'data-cote': p.replie ? 'droite' : undefined
-    }, ic(N.icone(r), 18), el('span', { class: 'nav-label' }, r.label),
+    }, ic(N.icone(r), 20), el('span', { class: 'nav-label' }, r.label),
     n > 0 ? el('span', { class: N.classes('nav-count', chaud && 'hot') }, n > 99 ? '99+' : n) : null,
     n > 0 ? el('span', { class: N.classes('nav-dot', !chaud && 'calme') }) : null);
   }
@@ -118,7 +114,7 @@
     var parDessus = format === 'tablette' && dessus;
     var replie = !haut && !parDessus && (format === 'ordinateur' ? reglages.sidebar === 'collapsed' : true);
 
-    // La pastille violette part de l'ancienne page, puis la rubrique ouverte est amenée à l'écran.
+    // Le bloc de la page ouverte part de l'ancienne page, puis la rubrique est amenée à l'écran.
     N.useLayoutEffect(function () {
       var boite = liste.current, a = boite && boite.querySelector('.nav-item.active');
       if (!a) { avant.current = null; return; }
@@ -142,51 +138,30 @@
     if (absent) return null;
     function basculer(nom, ouvert) { var s = {}; for (var k in memoire) s[k] = memoire[k]; s[nom] = !ouvert; poserMemoire(s); garder(CLE_GROUPES, s); }
     function ouvrirPage(id) { return function () { N.ecran.set({ menuOuvert: false }); N.aller(id); }; }
+    function rubrique(r) { return el(Rubrique, { key: r.id, rubrique: r, active: r.id === page, compte: compte[r.id] || 0, replie: replie, onClick: ouvrirPage(r.id) }); }
+    // Le même bouton replie le menu sur ordinateur et l'ouvre par-dessus la page sur tablette.
+    function basculerMenu() {
+      if (format === 'ordinateur') N.regler({ sidebar: replie ? 'expanded' : 'collapsed' });
+      else N.ecran.set({ menuOuvert: !dessus });
+    }
+    var bas = pagesBas(), libelle = replie ? 'Déplier le menu' : 'Replier le menu';
     var menu = el('aside', { key: 'menu', class: N.classes('sidebar', replie && 'collapsed', parDessus && 'par-dessus') },
       el('div', { class: 'sb-brand' }, el(Marque, {})),
+      N.autorise('prospects') ? el('div', { class: 'sb-nouveau' }, el('button', { type: 'button', class: 'btn btn-primary', title: replie ? 'Nouveau prospect' : undefined, 'data-cote': replie ? 'droite' : undefined, onClick: function () { N.ecran.set({ menuOuvert: false }); N.ouvrir('prospectForm'); } }, ic('plus', 18), el('span', {}, 'Nouveau prospect'))) : null,
       el('nav', { class: 'sb-scroll', ref: liste, 'aria-label': 'Navigation principale' }, groupes().map(function (g) {
         var ici = g.pages.some(function (r) { return r.id === page; });
-        var ouvert = replie || haut || ici || (memoire[g.nom] == null ? !FERMES[g.nom] : memoire[g.nom]);
+        var ouvert = replie || haut || ici || memoire[g.nom] !== false;
         var attente = g.pages.reduce(function (s, r) { return s + (compte[r.id] || 0); }, 0);
         var urgent = g.pages.some(function (r) { return URGENTS[r.id] && compte[r.id] > 0; });
         return el('div', { class: 'sb-groupe', key: g.nom },
           el('button', { type: 'button', class: 'nav-group-label', 'aria-expanded': String(!!ouvert), tabIndex: replie ? -1 : undefined, onClick: function () { basculer(g.nom, ouvert); } },
             el('span', {}, g.nom), !ouvert && attente > 0 ? el('span', { class: N.classes('nav-count', urgent && 'hot') }, attente) : null, ic('chevronDown', 12, 'nav-chevron')),
-          el('div', { class: N.classes('sb-liste', !ouvert && 'ferme') }, el('div', {}, g.pages.map(function (r) {
-            return el(Rubrique, { key: r.id, rubrique: r, active: r.id === page, compte: compte[r.id] || 0, replie: replie, onClick: ouvrirPage(r.id) });
-          }))));
-      })),
-      el(Objectif, {}), el(CarteCompte, { replie: replie }));
+          el('div', { class: N.classes('sb-liste', !ouvert && 'ferme') }, el('div', {}, g.pages.map(rubrique))));
+      }), bas.length ? el('div', { class: 'sb-fin', key: 'fin' }, bas.map(rubrique)) : null),
+      haut ? null : el('div', { class: 'sb-pied' },
+        el('button', { type: 'button', class: 'nav-item sb-replier', 'aria-expanded': String(!replie), title: replie ? libelle : undefined, 'data-cote': replie ? 'droite' : undefined, onClick: basculerMenu }, ic('panelLeft', 20), el('span', { class: 'nav-label' }, libelle))));
     if (!parDessus) return menu;
     return [el('div', { key: 'place', class: 'sb-place' }), el('div', { key: 'voile', class: 'sb-voile', onClick: function () { N.ecran.set({ menuOuvert: false }); } }), menu];
-  }
-
-  // Bas du menu : où en est la semaine, avec le bouton qui fait avancer.
-  function Objectif() {
-    var d = N.useStore(N.donnees), jour = N.aujourdhui();
-    var appels = N.useMemo(function () { return N.periode(d.prospects, 'week').appels; }, [d.prospects, jour]);
-    var cible = Number(d.settings.targetCallsWeek) || 0, file = N.aAppeler(d.prospects).length;
-    if (!cible || !N.autorise('today')) return null;
-    var part = Math.min(100, Math.round(appels / cible * 100));
-    return el('div', { class: 'sb-pied' }, el('section', { class: 'sb-objectif' },
-      el('div', { class: 'sb-obj-tete' },
-        el('svg', { class: 'ic', width: 26, height: 26, viewBox: '0 0 26 26', fill: 'none', 'aria-hidden': 'true' },
-          el('defs', {}, el('linearGradient', { id: 'bsObj', x1: '0', y1: '0', x2: '1', y2: '1' }, el('stop', { offset: '0', 'stop-color': '#5B8BFF' }), el('stop', { offset: '.5', 'stop-color': '#9A6BFF' }), el('stop', { offset: '1', 'stop-color': '#E070C8' }))),
-          el('g', { stroke: 'url(#bsObj)', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' },
-            el('path', { d: 'M22.6 9.3A10.4 10.4 0 1 1 16.7 3.4' }), el('path', { d: 'M17.6 11.4A5 5 0 1 1 14.6 8.4' }), el('path', { d: 'M13 13 20 6m0 0V2.6M20 6h3.4' }))),
-        el('div', {}, el('b', {}, part >= 100 ? 'Objectif atteint' : 'Objectif de la semaine'), el('span', {}, appels + ' / ' + cible + ' appels'))),
-      el('div', { class: 'sb-obj-barre', role: 'progressbar', 'aria-label': 'Objectif de la semaine', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': part }, el('i', { style: { width: part + '%' } })),
-      file ? el(N.Bouton, { variant: 'primary', size: 'sm', onClick: function () { N.session(); }, title: N.pluriel(file, 'prospect') + ' à appeler' }, 'Lancer la session')
-        : el(N.Bouton, { variant: 'primary', size: 'sm', onClick: function () { N.ouvrir('prospectForm'); } }, 'Nouveau prospect'),
-      N.autorise('dashboard') ? el('button', { type: 'button', class: 'sb-obj-lien', onClick: function () { N.aller('dashboard'); } }, el('span', {}, 'Voir le tableau de bord'), ic('arrowRight', 13)) : null));
-  }
-
-  function CarteCompte(p) {
-    var moi = useProfil();
-    return el('button', { type: 'button', class: 'bs-moi', onClick: ouvrirCompte, 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: p.replie ? moi.nom : undefined, 'aria-label': 'Mon compte', 'data-cote': 'droite' },
-      el(Photo, { profil: moi }),
-      el('span', { class: 'nm' }, el('b', { translate: 'no' }, moi.nom), el('small', {}, el('span', {}, moi.role), moi.societe ? el('span', { translate: 'no' }, ' · ' + moi.societe) : null)),
-      ic('moreV', 18));
   }
 
   /* ---------------- Barre du haut ---------------- */
@@ -217,7 +192,6 @@
     return { cle: e[0] === 'local' ? 'ok' : e[0], texte: s[0], detail: s[1] };
   }
 
-  var ACTIONS_PAGE = {};
   function copierLien() {
     var lien = location.origin === 'null' ? location.href : location.origin + location.pathname + location.hash;
     var fait = function () { N.avis('Lien copié'); }, rate = function () { N.avis('Copie impossible dans ce navigateur', { tone: 'error' }); };
@@ -227,14 +201,14 @@
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () { N.avis('Plein écran refusé par le navigateur', { tone: 'error' }); });
   }
-  function menuPage(page) {
-    var propres = [];
-    try { propres = ACTIONS_PAGE[page] ? ACTIONS_PAGE[page]() || [] : []; } catch (e) { console.error(e); }
-    return propres.concat(propres.length ? ['-'] : [], [
+  // Actions valables sur toutes les pages : elles vivent dans le menu du compte (bs-serveur.js).
+  function outils() {
+    return [
       { label: 'Copier le lien de la page', icon: 'link', onClick: copierLien },
       { label: 'Imprimer la page', icon: 'printer', onClick: function () { window.print(); } },
-      { label: 'Plein écran', icon: 'maximize', onClick: pleinEcran }
-    ]);
+      { label: 'Plein écran', icon: 'maximize', onClick: pleinEcran },
+      { label: 'Raccourcis clavier', icon: 'keyboard', onClick: function () { N.ouvrir('shortcuts'); } }
+    ];
   }
   function creations() {
     return [
@@ -248,42 +222,28 @@
     ];
   }
 
+  // La recherche à gauche ; à droite, les alertes, le mode sombre, « Créer » et le profil.
   function Entete() {
     var page = N.useStore(N.ecran, function (r) { return r.page; }), notifs = N.useStore(N.ecran, function (r) { return r.notifs; });
-    var reglages = N.useStore(N.apparence), format = useFormat(), etat = useEtat(), moi = useProfil();
-    utiliserRubriques();
+    var format = useFormat(), etat = useEtat(), moi = useProfil();
+    N.useStore(N.apparence); utiliserRubriques();
     var liste = useNotifications(), nouveaux = liste.filter(function (n) { return !n.lue; }).length, sombre = N.sombre();
-    function replier() {
-      if (format === 'ordinateur') N.regler({ sidebar: reglages.sidebar === 'collapsed' ? 'expanded' : 'collapsed' });
-      else N.ecran.set({ menuOuvert: !N.ecran.get().menuOuvert });
-    }
-    var ferme = format === 'ordinateur' ? reglages.sidebar === 'collapsed' : true;
-    var horizontal = format === 'ordinateur' && reglages.nav === 'horizontal';
+    function chercher() { N.ecran.set({ palette: true }); }
     return el('header', { class: 'topbar' }, el('div', { class: 'tb-ligne' },
-      el('div', { class: 'tb-gauche' },
-        horizontal ? null : el(N.BoutonIcone, { class: 'tb-replier', icon: 'panelLeft', size: 18, label: ferme ? 'Déplier le menu' : 'Replier le menu', onClick: replier }),
-        format === 'telephone' ? el('span', { class: 'tb-titre' }, N.libelles[page]) : null,
-        el('nav', { class: 'tb-fil', 'aria-label': 'Emplacement' }, el('span', {}, groupeDe(page)), el('i', { 'aria-hidden': 'true' }, '/'), el('b', {}, N.libelles[page])),
-        el('span', { class: N.classes('tb-etat', etat.cle), title: etat.detail, role: 'status' }, el('i', {}), el('span', {}, etat.texte)),
-        el('span', { class: 'tb-page' }, el(N.MenuDeroulant, { align: 'left', width: 236, items: menuPage(page), trigger: el(N.BoutonIcone, { icon: 'more', size: 18, label: 'Actions de la page' }) }))),
+      format === 'telephone' ? el('span', { class: 'tb-titre' }, N.libelles[page]) : null,
+      el('button', { type: 'button', class: 'topbar-search', onClick: chercher, 'aria-label': 'Rechercher' }, ic('search', 18), el('span', {}, 'Rechercher un prospect, un devis, une action…'), el(N.Touche, {}, touche('K'))),
+      el('span', { class: N.classes('tb-etat', etat.cle), title: etat.detail, role: 'status' }, el('i', {}), el('span', {}, etat.texte)),
       el('div', { class: 'tb-droite' },
-        el('button', { type: 'button', class: 'topbar-search', onClick: function () { N.ecran.set({ palette: true }); }, 'aria-label': 'Rechercher' }, ic('search', 16), el('span', {}, 'Rechercher un prospect, un devis, une action…'), el(N.Touche, {}, touche('K'))),
-        el(N.BoutonIcone, { class: 'tb-petite', icon: 'search', size: 19, label: 'Rechercher', onClick: function () { N.ecran.set({ palette: true }); } }),
+        el(N.BoutonIcone, { class: 'tb-petite', icon: 'search', size: 20, label: 'Rechercher', onClick: chercher }),
         el('div', { class: 'tb-contexte', id: 'tb-contexte' }),
         el('button', {
           type: 'button', class: 'icon-btn tb-cloche', 'aria-haspopup': 'dialog', 'aria-expanded': String(!!notifs), title: nouveaux ? N.pluriel(nouveaux, 'nouvelle notification', 'nouvelles notifications') : 'Notifications', 'aria-label': 'Notifications',
           onClick: function (ev) { var r = ev.currentTarget.getBoundingClientRect(); N.ecran.set({ notifs: notifs ? null : { droite: Math.max(12, window.innerWidth - r.right - 60), haut: r.bottom + 10 } }); }
-        }, ic('bell', 19), nouveaux ? el('span', { class: 'tb-point' }) : null),
-        el(N.BoutonIcone, { class: 'tb-theme', icon: sombre ? 'sun' : 'moon', size: 19, label: sombre ? 'Passer en mode clair' : 'Passer en mode sombre', onClick: function () { N.regler({ scheme: sombre ? 'light' : 'dark' }); } }),
-        el('span', { class: 'tb-aide' }, el(N.MenuDeroulant, {
-          width: 230, trigger: el(N.BoutonIcone, { icon: 'help', size: 19, label: 'Aide' }), items: [
-            { label: 'Raccourcis clavier', icon: 'keyboard', hint: '?', onClick: function () { N.ouvrir('shortcuts'); } },
-            N.autorise('formations') ? { label: 'Formations', icon: 'graduation-cap', onClick: function () { N.aller('formations'); } } : null,
-            { label: 'Personnaliser l’apparence', icon: 'palette', onClick: function () { N.aller('settings'); } }
-          ]
-        })),
-        el('span', { class: 'tb-creer' }, el(N.MenuDeroulant, { width: 232, items: creations(), trigger: el(N.Bouton, { variant: 'primary', icon: 'plus' }, 'Créer') })),
-        el('button', { type: 'button', class: 'tb-moi', onClick: ouvrirCompte, 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': 'Mon compte', title: moi.nom }, el(Photo, { profil: moi })))),
+        }, ic('bell', 20), nouveaux ? el('span', { class: 'tb-point' }) : null),
+        el(N.BoutonIcone, { class: 'tb-theme', icon: sombre ? 'sun' : 'moon', size: 20, label: sombre ? 'Passer en mode clair' : 'Passer en mode sombre', onClick: function () { N.regler({ scheme: sombre ? 'light' : 'dark' }); } }),
+        el('span', { class: 'tb-creer' }, el(N.MenuDeroulant, { width: 232, items: creations(), trigger: el(N.Bouton, { variant: 'secondary', icon: 'plus' }, 'Créer') })),
+        el('button', { type: 'button', class: 'bs-moi', onClick: ouvrirCompte, 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': 'Mon compte', title: moi.societe ? moi.nom + ' · ' + moi.societe : moi.nom },
+          el(Photo, { profil: moi }), el('span', { class: 'nm' }, el('b', { translate: 'no' }, moi.nom), el('small', {}, moi.role)), ic('chevronDown', 15)))),
     notifs ? el(Notifications, { place: notifs, liste: liste }) : null);
   }
 
@@ -392,7 +352,7 @@
           el(N.BoutonIcone, { icon: sombre ? 'sun' : 'moon', size: 20, label: sombre ? 'Passer en mode clair' : 'Passer en mode sombre', onClick: function () { N.regler({ scheme: sombre ? 'light' : 'dark' }); } }),
           el(N.BoutonIcone, { icon: 'x', size: 20, label: 'Fermer', onClick: fermer })),
         el('button', { type: 'button', class: 'feuille-recherche', onClick: function () { N.ecran.set({ mobileMenu: false, palette: true }); } }, ic('search', 17), el('span', {}, 'Rechercher un prospect, un devis, une action…'))),
-      el('div', { class: 'feuille-corps' }, groupes().map(function (g) {
+      el('div', { class: 'feuille-corps' }, tousGroupes().map(function (g) {
         return el('div', { key: g.nom }, el('div', { class: 'feuille-groupe' }, g.nom), el('div', { class: 'mobile-menu-grid' }, g.pages.map(function (r) {
           var n = compte[r.id] || 0;
           return el('button', { key: r.id, type: 'button', class: N.classes('mm-item', page === r.id && 'active'), 'data-nav': r.id, onClick: function () { fermer(); N.aller(r.id); } }, ic(N.icone(r), 22), el('span', {}, r.label), n > 0 ? el('span', { class: 'bn-badge' }, n) : null);
@@ -585,7 +545,7 @@
   window.bsCoquille = {
     brancher: function (noyau) { N = noyau; N.ecran.set({ notifsLues: lire(CLE_LUES, {}) }); },
     Menu: Menu, Entete: Entete, Onglets: Onglets, MenuMobile: MenuMobile, Recherche: Recherche,
-    actionsPage: function (page, fn) { ACTIONS_PAGE[page] = fn; },
+    outils: outils,
     el: el, icone: ic, lire: lire, garder: garder,
     calme: function () { return document.documentElement.getAttribute('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; },
     useFormat: useFormat

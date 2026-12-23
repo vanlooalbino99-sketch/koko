@@ -132,6 +132,14 @@
     puzzle: 'puzzle', cle2: 'key', medaille: 'medal award', trophee: 'trophy', etoiles: 'sparkles star',
   };
 
+  // Icônes choisies avant la famille unique (réglages d'avant la version 3) : le menu reprend celles du CRM, et les
+  // anciennes restent à un clic, dans les packs (« Vos icônes d'avant »).
+  var avant = {};
+  function reprendre(icones, st, gardees) {
+    var m = clean(icones);
+    if (st && st.v === 3) { avant = clean(gardees); return m; }
+    avant = m; return {};
+  }
   var map = readCache();     // id de rubrique -> nom d'icône de la bibliothèque
   var style = readStyle();   // { forme: trait | duo, trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
   var STYLE_KEY = 'bs-icones-style';
@@ -298,8 +306,8 @@
       return '[data-nav="' + id + '"]:not(.active) .ic{color:' + style.teintes[id] + '!important}';
     }).join('\n');
   }
-  function readCache() { try { return clean(JSON.parse(localStorage.getItem(CACHE_KEY) || '{}')); } catch (e) { return {}; } }
-  function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); } catch (e) {} }
+  function readCache() { try { return reprendre(JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'), JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return {}; } }
+  function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {} }
   function clean(m) {
     var out = {};
     if (!m || typeof m !== 'object') return out;
@@ -355,28 +363,26 @@
   // ---------------------------------------------------------------- enregistrement
   function amb() { return window.bsAmbiance && window.bsAmbiance.etat ? window.bsAmbiance : null; }
   function canEdit() { var a = amb(); return !a || a.etat().modifiable !== false; }
+  function reglages() { return { icones: map, iconesStyle: style, iconesAvant: avant }; }
   function save(next) {
     map = clean(next); writeCache(); applyStyle(); refresh();
     var a = amb();
-    if (a) return Promise.resolve(a.reglages({ icones: map }));
+    if (a) return Promise.resolve(a.reglages(reglages()));
     return Promise.resolve();
   }
   function saveStyle(patch) {
     style = cleanStyle(Object.assign({}, style, patch));
-    try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {}
-    applyStyle(); refresh();
+    writeCache(); applyStyle(); refresh();
     var a = amb();
-    if (a) return Promise.resolve(a.reglages({ iconesStyle: style }));
+    if (a) return Promise.resolve(a.reglages(reglages()));
     return Promise.resolve();
   }
   function syncFromAmbiance() {
     var a = amb(); if (!a) return;
     var c = a.etat().config || {};
     if (!a.etat().pret) return;
-    var next = clean(c.icones || {});
-    if (JSON.stringify(next) !== JSON.stringify(map)) { map = next; writeCache(); applyStyle(); refresh(); }
-    var st = cleanStyle(c.iconesStyle);
-    if (JSON.stringify(st) !== JSON.stringify(style)) { style = st; try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {} applyStyle(); refresh(); }
+    var next = reprendre(c.icones || {}, c.iconesStyle, c.iconesAvant), st = cleanStyle(c.iconesStyle);
+    if (JSON.stringify([next, st]) !== JSON.stringify([map, style])) { map = next; style = st; writeCache(); applyStyle(); refresh(); }
   }
   function hook() {
     var a = amb();
@@ -624,8 +630,9 @@
         return '<button type="button" role="tab" aria-selected="' + on + '" class="seg' + (on ? ' active' : '') + '" data-st="' + key + ':' + o[0] + '"' + (ro ? ' disabled' : '') + '><span>' + o[1] + '</span></button>';
       }).join('') + '</div>';
     }
+    function packs() { return Object.keys(avant).length ? PACKS.concat({ id: 'avant', nom: 'Vos icônes d’avant', desc: 'Celles que vous aviez choisies avant le nouveau style', map: avant }) : PACKS; }
     function packsHtml(ro) {
-      return '<div class="bsi-packs" role="list" aria-label="Packs d’icônes">' + PACKS.map(function (pk) {
+      return '<div class="bsi-packs" role="list" aria-label="Packs d’icônes">' + packs().map(function (pk) {
         var on = samePack(pk);
         var strip = ORDRE.map(function (id) {
           var n = pk.map[id] || NAV.filter(function (x) { return x.id === id; })[0].def;
@@ -686,7 +693,7 @@
       if (t.hasAttribute('data-src')) { ui.src = t.getAttribute('data-src'); ui.cat = 'idees'; render(); return; }
       if (t.hasAttribute('data-anim')) { saveAnim(t.getAttribute('data-anim')); return; }
       if (t.hasAttribute('data-col')) { if (!canEdit()) return; var kc = t.getAttribute('data-col').split(':'); saveStyle(colorPatch(kc[0], kc[1])); return; }
-      if (t.hasAttribute('data-pack')) { if (!canEdit()) return; var pk = PACKS.filter(function (x) { return x.id === t.getAttribute('data-pack'); })[0]; if (pk) save(Object.assign({}, pk.map)); return; }
+      if (t.hasAttribute('data-pack')) { if (!canEdit()) return; var pk = packs().filter(function (x) { return x.id === t.getAttribute('data-pack'); })[0]; if (pk) save(Object.assign({}, pk.map)); return; }
       if (t.hasAttribute('data-st')) { if (!canEdit()) return; var kv = t.getAttribute('data-st').split(':'), p = {}; p[kv[0]] = kv[1]; saveStyle(p); return; }
       if (t.hasAttribute('data-navsel')) { ui.sel = t.getAttribute('data-navsel'); if (ui.cat === 'idees' || !ui.q) ui.cat = 'idees'; render(); return; }
       if (t.hasAttribute('data-cat')) { ui.cat = t.getAttribute('data-cat'); ui.q = ''; var qi = el.querySelector('[data-q]'); if (qi) qi.value = ''; renderGrid(); return; }

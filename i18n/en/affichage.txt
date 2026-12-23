@@ -254,3 +254,5 @@ Des vagues de particules bleu-violet qui ondulent lentement derrière toutes les
 Style du fond animé ⇒ Animated background style
 Vagues de particules, ou une forme en verre 3D qui tourne. ⇒ Particle waves, or a spinning 3D glass shape.
 Vagues de particules (sans 3D) ⇒ Particle waves (no 3D)
+Vos icônes d’avant ⇒ Your previous icons
+Celles que vous aviez choisies avant le nouveau style ⇒ The ones you had chosen before the new look

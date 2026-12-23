@@ -116,3 +116,32 @@ Encore peu de fiches dans votre niche ({0}) : les taux deviendront parlants à p
 Abonnements de la niche : {0} par mois, {1} clients actifs. ⇒ Niche subscriptions: {0} per month, {1} active clients.
 Abonnements de la niche : {0} par mois, un client actif. ⇒ Niche subscriptions: {0} per month, one active client.
 facultatif ⇒ optional
+# Rapports : cartes refaites d'après les images d'albino (décembre 2026).
+vs. mois précédent ⇒ vs. previous month
+Comparé au mois précédent, arrêté au même jour (du {0} au {1}) ⇒ Compared with the previous month up to the same day ({0} to {1})
+{0} signés ce mois-ci ⇒ {0} signed this month
+Prospects contactés, rendez-vous obtenus et taux de conversion ⇒ Prospects contacted, meetings booked and conversion rate
+Évolution du chiffre d’affaires ⇒ Revenue trend
+Revenus générés par mois (cumulés) ⇒ Revenue generated per month (cumulative)
+Signé ce mois-là ⇒ Signed that month
+Sources de conversion ⇒ Conversion sources
+Performance par équipe ⇒ Team performance
+Simulations IA et taux de réussite par membre ⇒ AI simulations and success rate per member
+Taux de réponse des prospects ⇒ Prospect answer rate
+70 et plus ⇒ 70 and over
+50 à 69 ⇒ 50 to 69
+Moins de 50 ⇒ Under 50
+Taux de réussite ⇒ Success rate
+Issue de chaque appel sur la période ⇒ Outcome of each call over the period
+{0} de contacts joints ⇒ {0} of contacts reached
+Prospects par étape ⇒ Prospects by stage
+sur {0} semaines ⇒ over {0} weeks
+avec au moins un appel ⇒ with at least one call
+Record {0} ⇒ Record {0}
+Meilleur jour : {0} ({1}) ⇒ Best day: {0} ({1})
+Il faut en moyenne {0} appels pour un rendez-vous. ⇒ It takes {0} calls on average to book a meeting.
+Montant moyen d’un client signé : {0}. ⇒ Average value of a signed client: {0}.
+Ouvrir le pipeline ⇒ Open the pipeline
+Ouvrir les simulations ⇒ Open the simulations
+Replier le menu ⇒ Collapse the menu
+Déplier le menu ⇒ Expand the menu

@@ -65,16 +65,14 @@
 .tdb-reperes small { margin-left: 6px; font-size: 0.745em; font-weight: 500; letter-spacing: 0; color: var(--text-2); }
 
 /* ---- Points clés ---- */
-.card.tdb-points { background: linear-gradient(150deg, color-mix(in srgb, var(--violet) 7%, var(--surface)), color-mix(in srgb, var(--violet) 15%, var(--surface)) 62%, color-mix(in srgb, var(--bleu) 13%, var(--surface))); border-color: color-mix(in srgb, var(--violet) 24%, var(--border)); }
-.tdb-etincelle { display: inline-flex; color: var(--accent-text); margin-top: 1px; }
-.tdb-points .card-sub { color: var(--text-2); }
-.tdb-point-liste { display: flex; flex-direction: column; gap: 14px; }
-.tdb-point-liste li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 11px; }
-.tp-ic { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--tt); box-shadow: var(--shadow-xs); }
-.tdb-point-liste b { font-size: var(--t-petit); font-weight: 650; color: var(--titre); }
-.tdb-point-liste p { font-size: var(--t-petit); line-height: 1.45; color: var(--text-2); text-wrap: pretty; }
+.card.tdb-points { background: linear-gradient(135deg, var(--surface) 30%, color-mix(in srgb, var(--bleu) 7%, var(--surface)) 78%, color-mix(in srgb, var(--cyan) 12%, var(--surface))); border-color: color-mix(in srgb, var(--bleu) 22%, var(--border)); }
+.tdb-point-liste { display: flex; flex-direction: column; gap: 15px; }
+.tdb-point-liste li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
+.tp-ic { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--icone); border: 1px solid var(--border); }
+.tdb-point-liste b { font-weight: 600; color: var(--titre); }
+.tdb-point-liste p { font-size: var(--t-petit); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
 .tdb-point-liste p strong { font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
-.tdb-point-liste .lien { margin-top: 3px; }
+.tdb-point-liste .lien { margin-top: 4px; }
 .tdb-point-vide b { color: var(--titre); }
 .tdb-point-vide p { font-size: var(--t-petit); color: var(--text-2); margin-top: 3px; }
 

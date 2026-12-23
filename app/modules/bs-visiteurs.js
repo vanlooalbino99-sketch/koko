@@ -587,12 +587,13 @@
     N.useEffect(function () { if (L && suivi && !suivi.relu && gens.data && Date.now() - gens.a < 40000) relire(gens.data).then(function () { z[1](function (x) { return x + 1; }); }); }, [L, gens.data]);
     function choisir(v) { j[1](v); garde(CLE_PERIODE, String(v)); }
     function rafraichir() { return Promise.all([direct.relire(), periode.relire(), gens.relire()]); }
-    C.actionsPage('visiteurs', function () { return actif ? [{ label: 'Actualiser maintenant', icon: 'refresh', onClick: rafraichir }].concat(exporter(periode.data, jours)) : []; });
-    N.useEffect(function () { racine.current.bsvRafraichir = direct.relire; return function () { C.actionsPage('visiteurs', null); }; }, []); // accès depuis la page (tests, captures)
+    var plus = [{ label: 'Actualiser maintenant', icon: 'refresh', onClick: rafraichir }].concat(exporter(periode.data, jours));
+    N.useEffect(function () { racine.current.bsvRafraichir = direct.relire; }, []); // accès depuis la page (tests, captures)
 
     if (etat.data && !actif) return el('div', { class: 'bsv-root', ref: racine }, el(EnTete, {}), el(Brancher, { raison: etat.data.raison }));
     return el('div', { class: 'bsv-root', 'data-bsv': '', ref: racine },
-      el(EnTete, {}, el(Etat, { direct: etat.err ? etat : direct }), el(N.Segments, { value: jours, onChange: choisir, options: PERIODES.map(function (x) { return { value: x[0], label: x[1] }; }) })),
+      el(EnTete, {}, el(Etat, { direct: etat.err ? etat : direct }), el(N.Segments, { value: jours, onChange: choisir, options: PERIODES.map(function (x) { return { value: x[0], label: x[1] }; }) }),
+        el(N.MenuDeroulant, { width: 268, items: plus, trigger: el(N.BoutonIcone, { icon: 'more', size: 20, label: 'Actions de la page' }) })),
       err ? el(Alerte, { err: err }) : null,
       el(Chiffres, { direct: L, periode: periode.data }),
       el('div', { class: 'bsv-direct' }, el(Carte, { direct: L, periode: periode.data, vise: vise, ouvrir: s[1] }), el(Maintenant, { direct: L, gens: gens.data, ouvrir: s[1], viser: w[1] })),

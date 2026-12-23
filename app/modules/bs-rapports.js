@@ -13,10 +13,12 @@
   if (window.bsRapports) return;
   var N = null, C = null, K = null, el = null, T = null, texte = null, pc = null, Carte = null, Lien = null, Chiffre = null, Evolution = null;
   var CLE = 'bs-rapports-mois', DUREES = [3, 6, 12], AUTRES = 'Autres';
-  // Couleur de chaque résultat d'appel : la même que sur le tableau de bord et que son étiquette.
-  var ISSUES = [['injoignable', 'var(--g-2)'], ['rappel', 'var(--g-5)'], ['rdv_pris', 'var(--g-1)'], ['audit_realise', 'var(--g-3)'],
-    ['proposition_envoyee', 'var(--g-6)'], ['client_signe', 'var(--g-4)'], ['perdu', 'var(--g-reste)']];
-  var CANAUX = ['var(--g-1)', 'var(--g-2)', 'var(--g-3)', 'var(--g-4)', 'var(--g-5)'];
+  // Barres des listes : chaque ligne porte son nom, la couleur ne fait que rythmer (bleus, cyan pour ce qui avance).
+  var ISSUES = [['injoignable', 'var(--g-1)'], ['rappel', 'var(--g-8)'], ['rdv_pris', 'var(--g-3)'], ['audit_realise', 'var(--g-1)'],
+    ['proposition_envoyee', 'var(--g-3)'], ['client_signe', 'var(--g-1)'], ['perdu', 'var(--g-perdu)']];
+  var CANAUX = ['var(--g-1)', 'var(--g-3)', 'var(--g-2)', 'var(--g-5)'];
+  // Simulations d'un membre, par note : réussies, à revoir, ratées.
+  var NOTES = [{ key: 'haut', label: '70 et plus', color: 'var(--g-1)' }, { key: 'milieu', label: '50 à 69', color: 'var(--g-2)' }, { key: 'bas', label: 'Moins de 50', color: 'var(--g-3)' }];
   var AVANCEES = ['rdv_pris', 'audit_realise', 'proposition_envoyee', 'client_signe'];
 
   /* ---------------- Outils ---------------- */
@@ -56,13 +58,16 @@
     // Même durée juste avant, arrêtée au même jour du mois : six mois entamés ne sont pas comparés à six mois pleins.
     var de = mois[0].cle + '-01', avDe = cle(new Date(d.getFullYear(), d.getMonth() - 2 * n + 1, 1)), dernier = new Date(d.getFullYear(), d.getMonth() - n + 1, 0).getDate();
     var avA = cle(new Date(d.getFullYear(), d.getMonth() - n, Math.min(d.getDate(), dernier)));
-    return { n: n, mois: mois, de: de, a: j, total: bilan(prospects, log, de, j), avant: bilan(prospects, log, avDe, avA), avDe: avDe, avA: avA, tous: log };
+    // Le mois en cours face au mois précédent, arrêté au même jour.
+    var veilleDe = cle(new Date(d.getFullYear(), d.getMonth() - 1, 1)), fin1 = new Date(d.getFullYear(), d.getMonth(), 0).getDate(), veilleA = cle(new Date(d.getFullYear(), d.getMonth() - 1, Math.min(d.getDate(), fin1)));
+    return { n: n, mois: mois, de: de, a: j, total: bilan(prospects, log, de, j), avant: bilan(prospects, log, avDe, avA), avDe: avDe, avA: avA, tous: log,
+      precedent: bilan(prospects, log, veilleDe, veilleA), veilleDe: veilleDe, veilleA: veilleA };
   }
   function canaux(prospects) {
     var g = {};
     prospects.forEach(function (p) { var k = String(p.canal || '').trim() || AUTRES; (g[k] = g[k] || { id: k, nom: k, n: 0, signes: 0 }).n++; if (p.statut === 'client_signe' || p.statut === 'resilie') g[k].signes++; });
     var l = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return (a.id === AUTRES) - (b.id === AUTRES) || b.n - a.n; });
-    if (l.length > 6) l = l.slice(0, 5).concat([l.slice(5).reduce(function (s, x) { s.n += x.n; s.signes += x.signes; return s; }, { id: AUTRES, nom: AUTRES, n: 0, signes: 0 })]);
+    if (l.length > CANAUX.length + 1) l = l.slice(0, CANAUX.length).concat([l.slice(CANAUX.length).reduce(function (s, x) { s.n += x.n; s.signes += x.signes; return s; }, { id: AUTRES, nom: AUTRES, n: 0, signes: 0 })]);
     l.forEach(function (x, i) { x.couleur = x.id === AUTRES || i >= CANAUX.length ? 'var(--g-reste)' : CANAUX[i]; });
     return l;
   }
@@ -74,7 +79,7 @@
     }
     // Un seul appel réussi ne fait pas un « meilleur créneau » : il en faut trois.
     var top = l.filter(function (x) { return x.n >= 3 && x.ok; }).sort(function (a, b) { return b.ok / b.n - a.ok / a.n || b.n - a.n; })[0];
-    if (top) top.fort = top.vif = true;
+    if (top) top.fort = true;
     return { heures: l, top: top, vide: !l.some(function (x) { return x.n; }) };
   }
   // Conseils : chaque règle demande assez de données, sinon elle se tait.
@@ -110,7 +115,8 @@
     log.forEach(function (x) { var c = par[x.date] = par[x.date] || { n: 0, rdv: 0 }; c.n++; if (x.outcome === 'rdv_pris') c.rdv++; });
     for (var k = debut; k <= j; k = N.ajouter(k, 1)) l.push({ jour: k, n: par[k] ? par[k].n : 0, rdv: par[k] ? par[k].rdv : 0 });
     var max = Math.max.apply(null, [1].concat(l.map(function (x) { return x.n; }))), serie = 0, record = 0, cours = 0, i = l.length - 1;
-    l.forEach(function (x) { x.ton = x.n ? Math.max(1, Math.ceil(x.n / max * 4)) : 0; cours = x.n ? cours + 1 : 0; record = Math.max(record, cours); });
+    l.forEach(function (x) { x.ton = x.n ? Math.max(1, Math.round(4 * Math.log(1 + x.n) / Math.log(1 + max))) : 0; // échelle resserrée : une journée record n'efface pas les autres
+      cours = x.n ? cours + 1 : 0; record = Math.max(record, cours); });
     if (i >= 0 && !l[i].n) i--; // aujourd'hui encore vide ne casse pas la série
     for (; i >= 0 && l[i].n; i--) serie++;
     var meilleur = l.filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n || (a.jour < b.jour ? 1 : -1); })[0];
@@ -122,63 +128,60 @@
   function Points(p) { // évolution d'un taux, en points
     if (p.avant == null) return null;
     var e = Math.round((p.valeur - p.avant) * 10) / 10;
-    return el('span', { class: N.classes('delta', !e ? 'delta-nul' : e > 0 ? 'delta-good' : 'delta-bad') }, e ? ic(e > 0 ? 'arrow-up-right' : 'arrow-down-right', 13) : null, texte('{0} pts', (e > 0 ? '+' : '') + dec(e)));
+    return el('span', { class: N.classes('delta', !e ? 'delta-nul' : e > 0 ? 'delta-good' : 'delta-bad') }, e ? ic(e > 0 ? 'arrow-up' : 'arrow-down', 13) : null, K.signe(e, texte('{0} pts', dec(Math.abs(e)))));
   }
   function Legende(p) {
     return el('div', { class: 'legend' }, p.series.map(function (s) { return el('span', { key: s.key, class: 'legend-item' }, el('i', { class: 'legend-swatch', style: { background: s.color } }), s.label); }));
   }
+  // Bouton discret en haut à droite d'une carte : la page qui détaille ce qu'elle résume.
+  function Aller(p) { return N.autorise(p.page) ? el(N.BoutonIcone, { class: 'rap-aller', icon: 'arrow-up-right', size: 18, label: p.label, onClick: function () { N.aller(p.page); } }) : null; }
   function Performance(p) {
-    var r = p.rapport, t = r.total, series = [{ key: 'contactes', label: 'Prospects contactés', color: 'var(--accent)' }, { key: 'rdv', label: 'Rendez-vous obtenus', color: 'var(--g-5)' }];
-    var haut = r.mois.slice().sort(function (a, b) { return b.rdv - a.rdv; })[0];
-    return el(Carte, { titre: 'Performance commerciale', sous: 'Prospects contactés et rendez-vous obtenus, mois par mois', class: 'rap-performance', actions: t.appels ? el(Legende, { series: series }) : null },
+    var r = p.rapport, t = r.total, series = [{ key: 'contactes', label: 'Prospects contactés', color: 'var(--g-1)' }, { key: 'rdv', label: 'Rendez-vous obtenus', color: 'var(--g-2)' }, { key: 'clients', label: 'Clients signés', color: 'var(--g-3)' }];
+    var lignes = [{ key: 'appels', label: 'Appels passés', color: 'var(--g-5)', aire: true }, { key: 'taux', label: 'Taux de conversion', color: 'var(--g-4)', droite: true, fmt: function (v) { return dec(v) + ' %'; } }];
+    return el(Carte, { icone: 'chart-column', titre: 'Performance commerciale', sous: 'Prospects contactés, rendez-vous obtenus et taux de conversion', class: 'rap-performance' },
       t.appels ? [
-        el(N.Barres, { key: 'g', data: r.mois.map(function (m) { return { label: m.label, tipLabel: m.long, contactes: m.contactes, rdv: m.rdv, appels: m.appels, clients: m.clients, taux: m.taux, fort: m.encours }; }), series: series, height: 246, tendance: false,
-          detail: function (m) { return [{ value: dec(m.taux) + ' %', label: 'Taux de conversion' }, { value: N.nombre(m.appels), label: 'Appels passés' }, { value: N.nombre(m.clients), label: 'Clients signés' }]; } }),
-        el('dl', { key: 'r', class: 'tdb-reperes', 'data-pres-skip': '' },
-          el('div', {}, el('dt', {}, 'Appels passés'), el('dd', {}, N.nombre(t.appels), el('small', {}, pc(t.joints, t.appels) + ' de joignabilité'))),
-          el('div', {}, el('dt', {}, 'Appels pour un rendez-vous'), el('dd', {}, t.rdv ? dec(t.appels / t.rdv) : '—')),
-          el('div', {}, el('dt', {}, 'Meilleur mois'), el('dd', {}, haut.rdv ? N.nombre(haut.rdv) : '—', haut.rdv ? el('small', {}, haut.long) : null)))]
+        el(Legende, { key: 'l', series: series.concat(lignes) }),
+        el(N.Barres, { key: 'g', data: r.mois.map(function (m) { return { label: m.label, tipLabel: m.long, contactes: m.contactes, rdv: m.rdv, appels: m.appels, clients: m.clients, taux: m.contactes ? m.taux : null }; }), series: series, lignes: lignes, height: 238 })]
         : el(N.Vide, { icon: 'barChart', title: 'Aucun appel enregistré sur la période', text: 'Chaque appel passé depuis une fiche alimente ce graphique.' }, el(N.Bouton, { size: 'sm', variant: 'primary', onClick: function () { N.session(); } }, 'Lancer la session')));
   }
   function ChiffreAffaires(p) {
-    var r = p.rapport, t = r.total, m = N.useState('cum'), vue = m[0], voir = m[1], euros = function (v) { return N.argent(v); }, der = r.mois[r.mois.length - 1];
-    return el(Carte, { titre: 'Chiffre d’affaires signé', class: 'rap-ca', actions: t.ca ? el(N.Segments, { size: 'sm', value: vue, onChange: voir, options: [{ value: 'cum', label: 'Cumulé' }, { value: 'ca', label: 'Par mois' }] }) : null },
-      el('div', { class: 'rap-valeur' }, el('strong', {}, N.argent(t.ca)), el(Evolution, { valeur: t.ca, avant: r.avant.ca }),
-        el('span', { class: 'puce', title: 'Chiffre d’affaires signé ce mois-ci' }, texte('{0} ce mois-ci', '+' + N.argent(der.ca)))),
-      t.ca ? vue === 'cum' ? el(N.Courbe, { key: 'c', data: r.mois.map(function (x) { return { label: x.label, tipLabel: x.long, value: x.cum }; }), height: 206, label: 'Cumulé sur la période', format: euros })
-        : el(N.Barres, { key: 'b', data: r.mois.map(function (x) { return { label: x.label, tipLabel: x.long, ca: x.ca, clients: x.clients, fort: x.encours }; }), series: [{ key: 'ca', label: 'Chiffre d’affaires', color: 'var(--accent)' }], height: 206, format: euros, tendance: false })
-        : el(N.Vide, { compact: true, icon: 'euro', title: 'Aucune vente sur la période', text: 'Le montant d’un projet compte dès que la fiche passe en client.' }),
-      t.ca ? el('dl', { class: 'tdb-reperes', 'data-pres-skip': '' }, el('div', {}, el('dt', {}, 'Clients signés'), el('dd', {}, N.nombre(t.clients))), el('div', {}, el('dt', {}, 'Montant moyen'), el('dd', {}, N.argent(Math.round(t.ca / t.payants))))) : null);
+    var r = p.rapport, t = r.total, euros = function (v) { return N.argent(v); }, der = r.mois[r.mois.length - 1];
+    return el(Carte, { icone: 'chart-line', titre: 'Évolution du chiffre d’affaires', sous: 'Revenus générés par mois (cumulés)', class: 'rap-ca' },
+      el('div', { class: 'rap-valeur' }, el('strong', {}, N.argent(t.ca)), t.ca ? el('span', { class: 'puce rap-plus', title: 'Chiffre d’affaires signé ce mois-ci' }, el('span', { translate: 'no' }, der.label + ' +' + K.mot(N.argent(der.ca)))) : null),
+      t.ca > der.ca ? el('p', { class: 'rap-evolution' }, el(Evolution, { valeur: t.ca, avant: t.ca - der.ca }), el('span', {}, 'vs. mois précédent')) : null,
+      t.ca ? el(N.Courbe, { data: r.mois.map(function (x) { return { label: x.label, tipLabel: x.long, value: x.cum, ca: x.ca, clients: x.clients }; }), height: 214, label: 'Cumulé sur la période', format: euros,
+        detail: function (x) { return [{ value: N.argent(x.ca), label: 'Signé ce mois-là' }, { value: N.nombre(x.clients), label: 'Clients signés' }]; } })
+        : el(N.Vide, { compact: true, icon: 'euro', title: 'Aucune vente sur la période', text: 'Le montant d’un projet compte dès que la fiche passe en client.' }));
   }
 
   /* ---------------- Sources, résultats, créneaux ---------------- */
   function Sources(p) {
     var l = canaux(p.prospects);
-    return el(Carte, { titre: 'Origine des prospects', class: 'rap-sources', actions: l.length && N.autorise('sources') ? el(Lien, { onClick: function () { N.aller('sources'); } }, 'Voir les sources') : null },
-      l.length ? el(K.Anneau, { parts: l, label: 'Origine des prospects', unite: 'prospects', unite1: 'prospect' })
+    return el(Carte, { icone: 'target', titre: 'Sources de conversion', sous: 'Origine des prospects', class: 'rap-sources', actions: l.length ? el(Aller, { page: 'sources', label: 'Voir les sources' }) : null },
+      l.length ? el(K.Anneau, { parts: l, large: true, label: 'Origine des prospects', unite: 'prospects', unite1: 'prospect' })
         : el(N.Vide, { compact: true, icon: 'target', title: 'Aucun prospect', text: 'Ajoutez des prospects pour voir leur origine.' }));
   }
-  // Lignes à barre : un nom, un nombre, une part. Partagées par les résultats d'appels et le pipeline.
+  // Lignes à barre : un nom, sa barre, son nombre ; la part et le reste dans la bulle. Partagées par les issues et le pipeline.
   function Lignes(p) {
-    var max = Math.max.apply(null, [1].concat(p.lignes.map(function (x) { return x.n; }))), total = N.somme(p.lignes, function (x) { return x.n; });
+    var max = Math.max.apply(null, [1].concat(p.lignes.map(function (x) { return x.n; }))), total = N.somme(p.lignes, function (x) { return x.n; }), clic = p.onClick;
     return el('div', { class: 'rap-lignes', 'data-pres-anim': '', 'data-bsc': JSON.stringify({ t: 'bar', d: p.lignes.filter(function (x) { return x.n; }).map(function (x) { return { l: K.mot(x.nom), v: [x.n], f: [N.nombre(x.n)] }; }) }) }, p.lignes.map(function (x) {
-      var clic = p.onClick;
-      return el(clic ? 'button' : 'div', { key: x.id, type: clic ? 'button' : undefined, class: 'rap-ligne', style: { '--c': x.couleur }, title: x.bulle, onClick: clic ? function () { clic(x); } : undefined },
-        el('span', {}, x.nom), el('b', {}, N.nombre(x.n)), el('small', {}, x.droite || pc(x.n, total)), el('i', { class: 'rap-voie' }, el('i', { style: { width: (x.n ? Math.max(2, x.n / max * 100) : 0) + '%' } })));
+      return el(clic ? 'button' : 'div', { key: x.id, type: clic ? 'button' : undefined, class: 'rap-ligne', style: { '--c': x.couleur }, title: K.mot(x.nom) + ' : ' + [pc(x.n, total), x.bulle].filter(Boolean).join(' · '), onClick: clic ? function () { clic(x); } : undefined },
+        el('span', {}, x.nom), el('i', { class: 'rap-voie' }, el('i', { style: { width: (x.n ? Math.max(3, x.n / max * 100) : 0) + '%' } })), el('b', {}, N.nombre(x.n)));
     }));
   }
   function Issues(p) {
     var t = p.rapport.total, noms = {};
     N.RESULTATS.forEach(function (x) { noms[x.id] = propre(x.label); });
     var l = ISSUES.map(function (x) { return { id: x[0], nom: noms[x[0]], couleur: x[1], n: t.log.filter(function (c) { return c.outcome === x[0]; }).length }; });
-    return el(Carte, { titre: 'Résultats des appels', class: 'rap-issues', actions: el('span', { class: 'puce' }, N.pluriel(t.appels, 'appel')) },
+    return el(Carte, { icone: 'phone', tuile: true, titre: 'Résultats des appels', sous: 'Issue de chaque appel sur la période', class: 'rap-issues',
+      actions: t.appels ? el('div', { class: 'rap-total', title: texte('{0} de contacts joints', pc(t.joints, t.appels)) }, el('strong', {}, N.nombre(t.appels)), el('span', {}, 'Appels')) : null },
       t.appels ? el(Lignes, { lignes: l }) : el(N.Vide, { compact: true, icon: 'phone', title: 'Aucun appel enregistré sur la période' }));
   }
   function Creneaux(p) {
     var h = parHeure(p.rapport.total.log);
-    return el(Carte, { titre: 'Meilleurs créneaux d’appel', sous: 'Part des appels où le contact répond', class: 'rap-creneaux' },
+    return el(Carte, { icone: 'clock', titre: 'Meilleurs créneaux d’appel', sous: 'Taux de réponse des prospects', class: 'rap-creneaux' },
       h.vide ? el(N.Vide, { compact: true, icon: 'clock', title: 'Pas encore d’horaires', text: 'Les heures d’appel s’affichent dès que des appels sont enregistrés.' })
-        : [el(N.Barres, { key: 'g', data: h.heures, series: [{ key: 'taux', label: 'Taux de réponse', color: 'var(--accent)', fmt: function (v) { return v + ' %'; } }], format: function (v) { return v + ' %'; }, height: 250, tendance: false,
+        : [el(N.Barres, { key: 'g', data: h.heures, series: [{ key: 'taux', label: 'Taux de réponse', color: 'var(--accent)', fmt: function (v) { return v + ' %'; } }], format: function (v) { return v + ' %'; }, height: 226, max: 100, palette: ['var(--g-1)', 'var(--g-6)', 'var(--g-7)'], tendance: false, record: false,
           detail: function (x) { return [{ value: N.nombre(x.n), label: 'Appels passés' }]; } }),
         el('p', { key: 'n', class: 'rap-note', 'data-pres-skip': '' }, ic(h.top ? 'clock' : 'info', 15), el('span', {}, h.top ? T('Entre {0} et {1}, {2} de vos appels aboutissent.', K.heure(h.top.h), K.heure(h.top.h + 1), h.top.taux + ' %') : 'Il faut au moins trois appels sur une même heure pour désigner le meilleur créneau.'))]);
   }
@@ -186,81 +189,82 @@
   /* ---------------- Recommandations, rendez-vous ---------------- */
   function Conseils(p) {
     var l = p.conseils;
-    return el('section', { class: 'card tdb-points rap-conseils', 'aria-label': 'Recommandations' },
-      el('header', { class: 'card-head' }, el('div', { class: 'card-title-wrap' }, el('span', { class: 'tdb-etincelle' }, ic('sparkles', 19)),
-        el('div', {}, el('h2', { class: 'card-title' }, 'Recommandations'), el('p', { class: 'card-sub' }, 'Calculées à partir de vos appels et de vos fiches')))),
+    return el(Carte, { icone: 'sparkles', titre: 'Recommandations', sous: 'Calculées à partir de vos appels et de vos fiches', class: 'tdb-points rap-conseils' },
       l.length ? el('ul', { class: 'tdb-point-liste' }, l.map(function (x, i) {
-        return el('li', { key: i, class: 'tone-' + x.ton }, el('span', { class: 'tp-ic' }, ic(x.icone, 16)), el('div', {}, el('b', {}, x.titre), el('p', {}, x.phrase), x.action ? el(Lien, { onClick: x.agir }, x.action) : null));
+        return el('li', { key: i }, el('span', { class: 'tp-ic' }, ic(x.icone, 19)), el('div', {}, el('b', {}, x.titre), el('p', {}, x.phrase), x.action ? el(Lien, { onClick: x.agir }, x.action) : null));
       })) : el('div', { class: 'tdb-point-vide' }, el('b', {}, 'Pas encore assez de données'), el('p', {}, 'Les recommandations se précisent à mesure que vos appels et vos fiches sont enregistrés dans le CRM.')));
   }
   function RendezVous() {
     var evs = window.bsCalendrier && window.bsCalendrier.evenements ? window.bsCalendrier.evenements() : [], j = N.aujourdhui(), d = new Date(), maintenant = d.getHours() * 60 + d.getMinutes();
     var l = evs.filter(function (e) { return e.d === j && e.min !== null; }), jour = l.length > 0;
     if (!jour) l = evs.filter(function (e) { return e.d > j && e.min !== null; });
-    return el(Carte, { titre: jour ? 'Rendez-vous du jour' : 'Prochains rendez-vous', class: 'card-flush rap-rdv', actions: N.autorise('agenda') ? el(Lien, { onClick: function () { N.aller('agenda'); } }, 'Voir le calendrier') : null },
-      l.length ? el('div', { class: 'tdb-lignes' }, l.slice(0, 4).map(function (e) {
-        var etat = e.d !== j || maintenant < e.min ? ['À venir', 'slate'] : maintenant < e.min + e.dur ? ['En cours', 'violet'] : ['Passé', 'slate'];
+    return el(Carte, { icone: 'activity', titre: 'Activité commerciale', sous: jour ? 'Rendez-vous du jour' : 'Prochains rendez-vous', class: 'rap-rdv', actions: el(Aller, { page: 'agenda', label: 'Voir le calendrier' }) },
+      l.length ? el('div', { class: 'rap-rendezvous' }, l.slice(0, 5).map(function (e) {
+        var etat = e.d !== j || maintenant < e.min ? ['À venir', 'blue'] : maintenant < e.min + e.dur ? ['En cours', 'emerald'] : ['Passé', 'slate'];
         return el('button', { key: e.k + e.id, type: 'button', class: 'rap-rendez', onClick: function () { if (e.k === 'p') N.ouvrir('prospect', { id: e.id }); else N.ouvrir('taskForm', { id: e.id }); } },
-          el('time', {}, deux(Math.floor(e.min / 60)) + ':' + deux(e.min % 60), e.d === j ? null : el('small', {}, dite(e.d))),
+          ic(e.k === 't' ? 'calendar-check' : 'calendar-days', 22), el('time', {}, deux(Math.floor(e.min / 60)) + ':' + deux(e.min % 60), e.d === j ? null : el('small', {}, dite(e.d))),
           el('span', { class: 'td-nom' }, el('b', {}, e.quoi || e.titre), el('small', { translate: 'no' }, e.qui || e.sous || '')), el(N.Badge, { tone: etat[1] }, etat[0]));
       })) : el(N.Vide, { compact: true, icon: 'calendar', title: 'Aucun rendez-vous planifié', text: 'Planifiez vos relances depuis le Calendrier.' }));
   }
 
   /* ---------------- Revenu récurrent, pipeline ---------------- */
   function Recurrent(p) {
-    var m = p.rapport.mois, der = m[m.length - 1], premier = m[0], vide = !m.some(function (x) { return x.mrr; });
-    return el(Carte, { titre: 'Revenu récurrent (MRR)', sous: 'Abonnements actifs en fin de mois', class: 'rap-mrr', actions: vide ? null : el('span', { class: 'puce', title: 'Revenu récurrent annuel (MRR × 12)' }, 'ARR ' + N.argent(der.mrr * 12)) },
+    var m = p.rapport.mois, der = m[m.length - 1], avant = m[m.length - 2], vide = !m.some(function (x) { return x.mrr; });
+    return el(Carte, { icone: 'repeat', titre: 'Revenu récurrent (MRR)', sous: 'Abonnements actifs en fin de mois', class: 'rap-mrr' },
       vide ? el(N.Vide, { compact: true, icon: 'trendUp', title: 'Aucun abonnement', text: 'La courbe du MRR démarre avec votre premier abonnement signé.' })
-        : [el('div', { key: 'v', class: 'rap-valeur' }, el('strong', {}, N.argent(der.mrr)), el(Evolution, { valeur: der.mrr, avant: premier.mrr }), el('span', { class: 'kpi-sub' }, premier.mrr ? texte('depuis {0}', premier.long) : N.pluriel(N.bilan(p.prospects).activeCount, 'client actif', 'clients actifs'))),
-          el(N.Courbe, { key: 'c', data: m.map(function (x) { return { label: x.label, tipLabel: x.long, value: x.mrr }; }), height: 262, label: 'MRR', format: function (v) { return N.argent(v); } })]);
+        : [el('div', { key: 'v', class: 'rap-valeur' }, el('strong', {}, N.argent(der.mrr)), el('span', { class: 'puce rap-plus', title: 'Revenu récurrent annuel (MRR × 12)' }, 'ARR ' + N.argent(der.mrr * 12))),
+          el('p', { key: 'e', class: 'rap-evolution' }, avant && avant.mrr ? [el(Evolution, { valeur: der.mrr, avant: avant.mrr }), el('span', {}, 'vs. mois précédent')] : el('span', {}, N.pluriel(N.bilan(p.prospects).activeCount, 'client actif', 'clients actifs'))),
+          el(N.Courbe, { key: 'c', data: m.map(function (x) { return { label: x.label, tipLabel: x.long, value: x.mrr }; }), height: 240, label: 'MRR', format: function (v) { return N.argent(v); } })]);
   }
   function Pipeline(p) {
+    var teintes = { pink: 'var(--g-8)', plum: 'var(--g-3)', slate: 'var(--g-9)' };
     var l = N.ETAPES.map(function (s) {
-      var f = p.prospects.filter(function (x) { return x.statut === s; }), v = N.somme(f, function (x) { return x.dealValue; });
-      return { id: s, nom: N.STATUTS[s].label, ton: N.STATUTS[s].tone, n: f.length, droite: v ? N.argent(v) : '—' };
+      var f = p.prospects.filter(function (x) { return x.statut === s; }), v = N.somme(f, function (x) { return x.dealValue; }), ton = N.STATUTS[s].tone;
+      return { id: s, nom: N.STATUTS[s].label, couleur: teintes[ton] || (ton === 'violet' ? 'var(--g-8)' : 'var(--g-1)'), n: f.length, bulle: v ? N.argent(v) : '' };
     });
-    var teintes = { slate: 'var(--g-reste)', blue: 'var(--g-5)', orange: 'var(--g-2)', violet: 'var(--g-1)', pink: 'var(--g-3)', plum: 'var(--g-6)', emerald: 'var(--g-4)' };
-    l.forEach(function (x) { x.couleur = teintes[x.ton] || 'var(--g-1)'; });
-    return el(Carte, { titre: 'Répartition du pipeline', sous: 'Prospects et valeur des projets, par étape', class: 'rap-pipeline', actions: N.autorise('pipeline') ? el(Lien, { onClick: function () { N.aller('pipeline'); } }, 'Ouvrir') : null },
+    return el(Carte, { icone: 'kanban', titre: 'Répartition du pipeline', sous: 'Prospects par étape', class: 'rap-pipeline', actions: el(Aller, { page: 'pipeline', label: 'Ouvrir le pipeline' }) },
       p.prospects.length ? el(Lignes, { lignes: l, onClick: N.autorise('pipeline') ? function () { N.aller('pipeline'); } : null }) : el(N.Vide, { compact: true, icon: 'kanban', title: 'Aucun prospect' }));
   }
 
   /* ---------------- Régularité, équipe ---------------- */
   function Regularite(p) {
-    var semaines = C.useFormat() === 'telephone' ? 13 : 26, g = N.useMemo(function () { return regularite(p.log, semaines); }, [p.log, semaines]), mois = [], parSemaine = [];
+    var semaines = 12, g = N.useMemo(function () { return regularite(p.log, semaines); }, [p.log]), mois = [], parSemaine = [];
     for (var s = 0; s < semaines; s++) {
       var a = g.jours[s * 7].jour, b = s ? g.jours[s * 7 - 7].jour : '', n = N.somme(g.jours.slice(s * 7, s * 7 + 7), function (x) { return x.n; });
       mois.push(a.slice(0, 7) !== b.slice(0, 7) ? dite(a, { month: 'short' }).replace('.', '') : '');
       parSemaine.push({ l: texte('Semaine du {0}', dite(a)), v: [n], f: [N.nombre(n)] });
     }
-    if (mois[1] || mois[2]) mois[0] = ''; // un mois qui ne garde qu'une ou deux semaines n'a pas la place d'être nommé
-    function repere(nom, valeur, sous) { return el('div', { key: nom }, el('dt', {}, nom), el('dd', {}, valeur, sous ? el('small', {}, sous) : null)); }
-    return el(Carte, { titre: 'Régularité', sous: texte('Appels par jour, {0} dernières semaines', semaines), class: 'rap-regularite',
-      actions: el('div', { class: 'rap-echelle', 'aria-hidden': 'true' }, el('span', {}, 'Moins'), [0, 1, 2, 3, 4].map(function (i) { return el('i', { key: i, class: 'rap-jour n' + i }); }), el('span', {}, 'Plus')) },
-      el('div', { class: 'rap-carreaux', style: { '--s': semaines }, 'data-pres-anim': '', 'data-bsc': JSON.stringify({ t: 'bar', s: ['Appels'], d: parSemaine }) },
-        el('div', { class: 'rap-mois', 'aria-hidden': 'true' }, mois.map(function (x, i) { return el('span', { key: i }, x); })),
-        el('div', { class: 'rap-noms', 'aria-hidden': 'true' }, [0, 2, 4, 6].map(function (i) { return el('span', { key: i, style: { gridRow: i + 1 } }, dite(N.ajouter(g.jours[0].jour, i), { weekday: 'short' }).replace('.', '')); })),
-        el('div', { class: 'rap-grille', role: 'img', 'aria-label': texte('{0} appels sur {1} semaines', g.total, semaines) }, g.jours.map(function (x) {
-          return el('i', { key: x.jour, class: 'rap-jour n' + x.ton, title: dite(x.jour, { weekday: 'long', day: 'numeric', month: 'long' }) + ' : ' + N.pluriel(x.n, 'appel') + (x.rdv ? ' · ' + x.rdv + ' RDV' : '') });
-        }))),
-      el('dl', { class: 'tdb-reperes', 'data-pres-skip': '' },
-        repere('Appels passés', N.nombre(g.total), g.actifs ? texte('{0} par jour actif', dec(g.total / g.actifs)) : ''),
-        repere('Jours actifs', g.actifs, texte('sur {0} jours', g.jours.length)),
-        repere('Série en cours', N.pluriel(g.serie, 'jour'), texte('record : {0}', K.mot(N.pluriel(g.record, 'jour')))),
-        repere('Jour le plus actif', g.total ? dite(g.semaine.jour, { weekday: 'long' }) : '—', g.meilleur ? texte('record : {0} le {1}', g.meilleur.n, dite(g.meilleur.jour)) : '')));
+    if (mois[1]) mois[0] = ''; // un mois qui ne garde qu'une semaine n'a pas la place d'être nommé
+    function tuile(nom, valeur, unite, sous) { return el('div', { key: nom, class: 'rap-case' }, el('dt', {}, nom), el('dd', {}, valeur, unite ? el('small', {}, unite) : null), sous ? el('dd', { class: 'rap-case-sous' }, sous) : null); }
+    return el(Carte, { icone: 'calendar', tuile: true, titre: 'Régularité', sous: texte('Appels par jour, {0} dernières semaines', semaines), class: 'rap-regularite' },
+      el('div', { class: 'rap-reg' },
+        el('div', { class: 'rap-carreaux', style: { '--s': semaines }, 'data-pres-anim': '', 'data-bsc': JSON.stringify({ t: 'bar', s: ['Appels'], d: parSemaine }) },
+          el('div', { class: 'rap-mois', 'aria-hidden': 'true' }, mois.map(function (x, i) { return el('span', { key: i }, x); })),
+          el('div', { class: 'rap-noms', 'aria-hidden': 'true' }, [0, 2, 4, 6].map(function (i) { return el('span', { key: i, style: { gridRow: i + 1 } }, dite(N.ajouter(g.jours[0].jour, i), { weekday: 'short' }).replace('.', '')); })),
+          el('div', { class: 'rap-grille', role: 'img', 'aria-label': texte('{0} appels sur {1} semaines', g.total, semaines) }, g.jours.map(function (x) {
+            return el('i', { key: x.jour, class: 'rap-jour n' + x.ton, title: dite(x.jour, { weekday: 'long', day: 'numeric', month: 'long' }) + ' : ' + N.pluriel(x.n, 'appel') + (x.rdv ? ' · ' + x.rdv + ' RDV' : '') });
+          })),
+          el('div', { class: 'rap-echelle', 'aria-hidden': 'true' }, el('span', {}, 'Moins'), [0, 1, 2, 3, 4].map(function (i) { return el('i', { key: i, class: 'rap-jour n' + i }); }), el('span', {}, 'Plus'))),
+        el('dl', { class: 'rap-cases', 'data-pres-skip': '' },
+          tuile('Appels', N.nombre(g.total), null, texte('sur {0} semaines', semaines)),
+          tuile('Jours actifs', g.actifs, '/' + g.jours.length, 'avec au moins un appel'),
+          tuile('Série en cours', g.serie, ' ' + K.mot(g.serie > 1 ? 'jours' : 'jour'), texte('Record {0}', g.record)),
+          tuile('Jour le plus actif', g.total ? el('span', { class: 'rap-jour-nom' }, dite(g.semaine.jour, { weekday: 'long' })) : '—', null, g.meilleur ? texte('Meilleur jour : {0} ({1})', dite(g.meilleur.jour), g.meilleur.n) : null))));
   }
   function Equipe(p) {
     var d = p.equipe, debut = p.rapport.de, l = d && d.membres ? d.membres.map(function (m) {
-      var s = d.simulations.filter(function (x) { return x.userId === m.id && String(x.at).slice(0, 10) >= debut; });
-      return { id: m.id, nom: m.name || '?', photo: m.photo, n: s.length, ok: Math.round(N.part(s.filter(function (x) { return x.note >= 70; }).length, s.length)), note: s.length ? Math.round(N.somme(s, function (x) { return x.note; }) / s.length) : 0 };
-    }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6) : [], max = l.length ? l[0].n : 1;
-    return el(Carte, { titre: 'Entraînement de l’équipe', sous: 'Simulations IA et part notée 70 ou plus', class: 'rap-equipe', actions: l.length && N.autorise('entrainement') ? el(Lien, { onClick: function () { N.aller('entrainement'); } }, 'Ouvrir') : null },
+      var s = d.simulations.filter(function (x) { return x.userId === m.id && String(x.at).slice(0, 10) >= debut; }), nb = function (de, a) { return s.filter(function (x) { return x.note >= de && x.note < a; }).length; };
+      var nom = m.name || '?', haut = nb(70, 101);
+      return { id: m.id, label: nom, n: s.length, ok: Math.round(N.part(haut, s.length)), note: s.length ? Math.round(N.somme(s, function (x) { return x.note; }) / s.length) : 0, valeurs: { haut: haut, milieu: nb(50, 70), bas: nb(-1, 50) },
+        avant: m.photo ? el('img', { class: 'rap-photo', src: m.photo, alt: '' }) : el(N.Avatar, { name: nom, size: 26 }) };
+    }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6) : [];
+    l.forEach(function (x) { x.apres = x.ok + ' %'; });
+    return el(Carte, { icone: 'users', titre: 'Performance par équipe', sous: 'Simulations IA et taux de réussite par membre', class: 'rap-equipe', actions: l.length ? el(Aller, { page: 'entrainement', label: 'Ouvrir les simulations' }) : null },
       d === null ? el('div', { class: 'rap-attente', dangerouslySetInnerHTML: { __html: window.BlackStartLoader.zone('Chargement de l’équipe…') } })
-        : l.length ? el('div', { class: 'rap-membres', 'data-pres-anim': '', 'data-bsc': JSON.stringify({ t: 'bar', s: ['Simulations IA'], d: l.map(function (x) { return { l: x.nom.split(/\s+/)[0], v: [x.n], f: [String(x.n)] }; }) }) }, l.map(function (x) {
-          return el('div', { key: x.id, class: 'rap-membre', title: texte('Note moyenne : {0} / 100', x.note) }, x.photo ? el('img', { class: 'rap-photo', src: x.photo, alt: '' }) : el(N.Avatar, { name: x.nom, size: 30 }),
-            el('b', { translate: 'no' }, x.nom), el('span', {}, N.pluriel(x.n, 'simulation')), el('i', { class: 'rap-voie' }, el('i', { style: { width: Math.max(3, x.n / max * 100) + '%' } })),
-            el('strong', { class: x.ok >= 70 ? 'text-good' : x.ok < 40 ? 'text-bad' : '' }, x.ok + ' %'));
-        })) : el(N.Vide, { compact: true, icon: 'users', title: 'Aucune simulation sur la période', text: 'Les simulations IA de l’équipe apparaîtront ici.' }));
+        : l.length ? [el(Legende, { key: 'l', series: NOTES }),
+          el(N.Piles, { key: 'g', lignes: l, series: NOTES, totalLabel: 'Simulations IA', format: function (v) { return N.nombre(v); },
+            detail: function (x) { return [{ value: x.ok + ' %', label: 'Taux de réussite' }, { value: x.note + ' / 100', label: 'Note moyenne' }]; } })]
+          : el(N.Vide, { compact: true, icon: 'users', title: 'Aucune simulation sur la période', text: 'Les simulations IA de l’équipe apparaîtront ici.' }));
   }
 
   /* ---------------- Détail mois par mois ---------------- */
@@ -270,7 +274,7 @@
   }
   function Detail(p) {
     var r = p.rapport, t = r.total, max = Math.max.apply(null, [1].concat(r.mois.map(function (m) { return m.taux; }))), der = r.mois[r.mois.length - 1];
-    return el(Carte, { titre: 'Détail mois par mois', class: 'card-flush rap-detail', actions: el(N.Bouton, { variant: 'secondary', size: 'sm', icon: 'download', onClick: function () { exporter(r); } }, 'Exporter en CSV') },
+    return el(Carte, { icone: 'table', titre: 'Détail mois par mois', class: 'card-flush rap-detail', actions: el(N.Bouton, { variant: 'secondary', size: 'sm', icon: 'download', onClick: function () { exporter(r); } }, 'Exporter en CSV') },
       el('div', { class: 'table-wrap' }, el('table', { class: 'table' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Mois'), el('th', { class: 'right large' }, 'Prospects contactés'), el('th', { class: 'right' }, 'Appels'), el('th', { class: 'right' }, 'Rendez-vous obtenus'), el('th', { class: 'large' }, 'Taux de conversion'), el('th', { class: 'right large' }, 'Clients signés'), el('th', { class: 'right rap-somme' }, 'CA signé'), el('th', { class: 'right large' }, 'MRR'))),
         el('tbody', {}, r.mois.slice().reverse().map(function (m) {
@@ -278,7 +282,7 @@
             el('td', { class: 'large' }, el('span', { class: 'rap-taux' }, el('i', { class: 'rap-voie' }, el('i', { style: { width: m.taux / max * 100 + '%' } })), el('b', {}, dec(m.taux) + ' %'))), el('td', { class: 'right num large' }, N.nombre(m.clients)), el('td', { class: 'right num rap-somme' }, m.ca ? N.argent(m.ca) : '—'), el('td', { class: 'right num large' }, m.mrr ? N.argent(m.mrr) : '—'));
         })),
         el('tfoot', {}, el('tr', {}, el('td', {}, 'Total sur la période'), el('td', { class: 'right num large' }, N.nombre(t.contactes)), el('td', { class: 'right num' }, N.nombre(t.appels)), el('td', { class: 'right num' }, N.nombre(t.rdv)), el('td', { class: 'large num rap-total-taux' }, dec(t.taux) + ' %'), el('td', { class: 'right num large' }, N.nombre(t.clients)), el('td', { class: 'right num rap-somme' }, N.argent(t.ca)), el('td', { class: 'right num large' }, N.argent(der.mrr)))))),
-      el('p', { class: 'rap-pied' }, 'Un prospect appelé plusieurs fois ne compte qu’une fois : le total des contactés n’est pas la somme des mois.'));
+      el('p', { class: 'rap-pied' }, 'Un prospect appelé plusieurs fois ne compte qu’une fois : le total des contactés n’est pas la somme des mois.', t.rdv ? [' ', texte('Il faut en moyenne {0} appels pour un rendez-vous.', dec(t.appels / t.rdv))] : null, t.payants ? [' ', texte('Montant moyen d’un client signé : {0}.', N.argent(Math.round(t.ca / t.payants)))] : null));
   }
 
   /* ---------------- Page ---------------- */
@@ -302,26 +306,26 @@
         .then(function (x) { if (ici) recevoir(x); }).catch(function () { if (ici) recevoir({ membres: [], simulations: [] }); });
       return function () { ici = false; };
     }, [admin]);
-    N.useEffect(function () { C.actionsPage('reports', function () { return [{ label: 'Exporter le rapport (CSV)', icon: 'download', onClick: function () { exporter(r); } }, { label: 'Imprimer ou PDF', icon: 'printer', onClick: function () { window.print(); } }]; }); return function () { C.actionsPage('reports', null); }; }, [r]);
-    var bulle = texte('Comparé à la même durée, du {0} au {1}', dite(r.avDe, { day: 'numeric', month: 'short', year: 'numeric' }), dite(r.avA, { day: 'numeric', month: 'short', year: 'numeric' }));
-    function sous(avant, ceMois) { return avant ? 'vs période préc.' : texte('{0} ce mois-ci', ceMois); }
+    var pr = r.precedent, bulle = texte('Comparé au mois précédent, arrêté au même jour (du {0} au {1})', dite(r.veilleDe, { day: 'numeric', month: 'long' }), dite(r.veilleA, { day: 'numeric', month: 'long' }));
+    function sous(avant, ceMois) { return avant ? 'vs. mois précédent' : texte('{0} ce mois-ci', ceMois); }
 
     return el('div', { class: 'tdb rap' },
       el(N.EnTete, { title: 'Rapports & analyses', subtitle: texte('Vos résultats commerciaux du {0} au {1}', dite(r.de, { day: 'numeric', month: 'long' }), dite(r.a, { day: 'numeric', month: 'long', year: 'numeric' })) },
         el(N.Segments, { value: n, onChange: function (v) { poser(v); C.garder(CLE, v); }, options: DUREES.map(function (x) { return { value: x, label: texte('{0} mois', x), title: texte('{0} derniers mois', x) }; }) }),
-        el('button', { type: 'button', class: 'btn btn-secondary tdb-exporter', 'aria-label': 'Exporter le rapport', onClick: function () { exporter(r); } }, ic('download', 16), el('span', {}, 'Exporter'))),
+        el('button', { type: 'button', class: 'btn btn-primary tdb-exporter', 'aria-label': 'Exporter le rapport', onClick: function () { exporter(r); } }, ic('download', 16), el('span', {}, 'Exporter le rapport'))),
 
       el('div', { class: 'tdb-chiffres rap-chiffres' },
-        el(Chiffre, { label: 'Prospects contactés', value: N.nombre(t.contactes), bulle: bulle, evolution: el(Evolution, { valeur: t.contactes, avant: av.contactes }), sub: sous(av.contactes, N.nombre(der.contactes)), courbe: t.contactes ? m.map(function (x) { return x.contactes; }) : null }),
-        el(Chiffre, { label: 'Rendez-vous obtenus', value: N.nombre(t.rdv), bulle: bulle, evolution: el(Evolution, { valeur: t.rdv, avant: av.rdv }), sub: sous(av.rdv, N.nombre(der.rdv)), courbe: t.rdv ? m.map(function (x) { return x.rdv; }) : null }),
-        el(Chiffre, { label: 'Taux de conversion', value: dec(t.taux) + ' %', bulle: bulle, evolution: av.contactes ? el(Points, { valeur: t.taux, avant: av.taux }) : null, sub: av.contactes ? 'vs période préc.' : 'rendez-vous par prospect contacté', courbe: t.rdv ? m.map(function (x) { return x.taux; }) : null }),
-        el(Chiffre, { label: 'Revenus générés', value: N.argent(t.ca), bulle: bulle, evolution: el(Evolution, { valeur: t.ca, avant: av.ca }), sub: sous(av.ca, N.argent(der.ca)), courbe: t.ca ? m.map(function (x) { return x.cum; }) : null })),
+        el(Chiffre, { icone: 'users', label: 'Prospects contactés', value: N.nombre(t.contactes), bulle: bulle, evolution: el(Evolution, { valeur: der.contactes, avant: pr.contactes }), sub: sous(pr.contactes, N.nombre(der.contactes)), courbe: t.contactes ? m.map(function (x) { return x.contactes; }) : null, couleur: 'var(--g-1)' }),
+        el(Chiffre, { icone: 'calendar-days', label: 'Rendez-vous obtenus', value: N.nombre(t.rdv), bulle: bulle, evolution: el(Evolution, { valeur: der.rdv, avant: pr.rdv }), sub: sous(pr.rdv, N.nombre(der.rdv)), courbe: t.rdv ? m.map(function (x) { return x.rdv; }) : null, couleur: 'var(--g-1)' }),
+        el(Chiffre, { icone: 'percent', label: 'Taux de conversion', value: dec(t.taux) + ' %', bulle: bulle, evolution: pr.contactes && der.contactes ? el(Points, { valeur: der.taux, avant: pr.taux }) : null, sub: pr.contactes && der.contactes ? 'vs. mois précédent' : 'rendez-vous par prospect contacté', courbe: t.rdv ? m.map(function (x) { return x.taux; }) : null, couleur: 'var(--g-reste)' }),
+        el(Chiffre, { icone: 'euro', label: 'Revenus générés', value: N.argent(t.ca), bulle: texte('{0} signés ce mois-ci', N.argent(der.ca)), evolution: el(Evolution, { valeur: t.ca, avant: t.ca - der.ca }), sub: sous(t.ca - der.ca, N.argent(der.ca)), courbe: t.ca ? m.map(function (x) { return x.cum; }) : null, couleur: 'var(--g-3)' })),
 
       el('div', { class: 'rap-deux' }, el(Performance, { rapport: r }), el(ChiffreAffaires, { rapport: r })),
-      el('div', { class: 'rap-trois' }, el(Sources, { prospects: prospects }), el(Issues, { rapport: r }), el(Creneaux, { rapport: r })),
-      el('div', { class: 'rap-deux' }, el(Conseils, { conseils: avis }), el(RendezVous, { donnees: d })),
+      el('div', { class: 'rap-moities' }, el(Sources, { prospects: prospects }), admin ? el(Equipe, { equipe: equipe, rapport: r }) : el(Issues, { rapport: r })),
+      el('div', { class: 'rap-moities' }, el(RendezVous, { donnees: d }), el(Creneaux, { rapport: r })),
+      el(Conseils, { conseils: avis }),
       el('div', { class: 'rap-moities' }, el(Recurrent, { rapport: r, prospects: prospects }), el(Pipeline, { prospects: prospects })),
-      el('div', { class: admin ? 'rap-deux' : '' }, el(Regularite, { log: r.tous }), admin ? el(Equipe, { equipe: equipe, rapport: r }) : null),
+      el('div', { class: admin ? 'rap-reg-issues' : '' }, el(Regularite, { log: r.tous }), admin ? el(Issues, { rapport: r }) : null),
       el(Detail, { rapport: r }),
       el(Niche, {}));
   }

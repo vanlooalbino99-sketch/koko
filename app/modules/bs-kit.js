@@ -55,7 +55,7 @@
   function Carte(p) {
     return el('section', { class: N.classes('card', p.class), 'aria-label': p.titre },
       el('header', { class: 'card-head' },
-        el('div', { class: 'card-title-wrap' }, p.icone ? el('span', { class: 'card-icon' }, ic(p.icone, 17)) : null,
+        el('div', { class: 'card-title-wrap' }, p.icone ? el('span', { class: N.classes('card-icon', p.tuile && 'tuile') }, ic(p.icone, p.tuile ? 19 : 28)) : null,
           el('div', { class: 'min-w-0' }, el('div', { class: 'card-titre' }, el('h2', { class: 'card-title' }, p.titre), p.puce ? el('span', { class: 'puce' }, p.puce) : null), p.sous ? el('p', { class: 'card-sub' }, p.sous) : null)),
         p.actions ? el('div', { class: 'card-actions' }, p.actions) : null),
       p.children);
@@ -68,24 +68,30 @@
     if (r.current.valeur !== p.value) r.current = { valeur: p.value, fois: r.current.fois + 1 };
     return el('span', { class: 'nombre' }, el('span', { key: r.current.fois, class: r.current.fois ? 'nombre-neuf' : undefined }, p.children == null ? p.value : p.children));
   }
+  // Le signe est à part : dans une pastille étroite, la flèche le montre déjà et il ne reste que pour les lecteurs d'écran.
+  function signe(n, ecrit) { return el('span', {}, n ? el('span', { class: 'delta-signe' }, n > 0 ? '+' : '−') : null, ecrit); }
   function Evolution(p) {
     var e = p.avant ? N.evolution(p.valeur, p.avant) : null;
     if (e == null) return null;
     var bien = e > 0, nul = e === 0;
-    return el('span', { class: N.classes('delta', nul ? 'delta-nul' : bien ? 'delta-good' : 'delta-bad') }, nul ? null : ic(bien ? 'arrow-up-right' : 'arrow-down-right', 13),
-      e >= 1000 ? '× ' + (p.valeur / p.avant).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : (e > 0 ? '+' : '') + e + ' %'); // de 2 à 29 appels : « × 14,5 » se lit mieux que « +1350 % »
+    return el('span', { class: N.classes('delta', nul ? 'delta-nul' : bien ? 'delta-good' : 'delta-bad') }, nul ? null : ic(bien ? 'arrow-up' : 'arrow-down', 13),
+      e >= 1000 ? '× ' + (p.valeur / p.avant).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : signe(e, Math.abs(e).toLocaleString('fr-FR') + ' %')); // de 2 à 29 appels : « × 14,5 » se lit mieux que « +1350 % »
   }
+  // Avec une icône, l'évolution se range sous elle ; sans icône, elle précède la précision. couleur : celle de la courbe.
   function Chiffre(p) {
-    return el('div', { class: N.classes('kpi', 'chiffre', p.courbe && 'avec-courbe', p.class), title: p.bulle },
+    return el('div', { class: N.classes('kpi', 'chiffre', p.icone && 'avec-icone', p.courbe && 'avec-courbe', p.class), title: p.bulle },
+      p.icone ? el('span', { class: 'kpi-icon' }, ic(p.icone, 34)) : null,
       el('div', { class: 'kpi-label' }, p.label),
       el('div', { class: 'kpi-value' }, el(Nombre, { value: p.value })),
-      el('div', { class: 'kpi-foot' }, p.evolution, el('span', { class: 'kpi-sub' }, p.sub)),
-      p.courbe ? el('svg', { class: 'chiffre-courbe', viewBox: '0 0 72 30', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: window.bsGraphiques.mini(p.courbe, 72, 30) } }) : null,
+      p.icone ? el('div', { class: 'chiffre-evolution' }, p.evolution) : null,
+      el('div', { class: 'kpi-foot' }, p.icone ? null : p.evolution, el('span', { class: 'kpi-sub' }, p.sub)),
+      p.courbe ? el('svg', { class: 'chiffre-courbe', viewBox: '0 0 72 30', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: window.bsGraphiques.mini(p.courbe, 72, 30, p.couleur) } }) : null,
       p.children);
   }
 
   /* ---------------- Anneau et sa légende ---------------- */
   // parts : { id, nom, couleur, n }. Survoler une part, ou sa ligne, isole la même chose des deux côtés.
+  // large : la liste passe à droite de l'anneau, avec une barre fine sous chaque ligne.
   function Anneau(p) {
     var v = N.useState(null), vise = v[0], viser = v[1], parts = p.parts.filter(function (x) { return x.n > 0; }), ecrit = p.ecrire || N.nombre;
     var total = N.somme(parts, function (x) { return x.n; }), montre = parts.filter(function (x) { return x.id === vise; })[0];
@@ -97,14 +103,16 @@
     function survoler(ev) { var a = ev.target.closest && ev.target.closest('[data-r]'); viser(a ? parts[+a.getAttribute('data-r')].id : null); }
     var tete = parts.slice().sort(function (a, b) { return b.n - a.n; });
     var lecture = [{ k: 'En tête', v: total ? tete[0].nom : '', big: true }, { k: 'Part', v: total ? part(tete[0].n, total) : '' }].concat(tete[1] ? [{ k: 'En 2e position', v: tete[1].nom + ' · ' + ecrit(tete[1].n) }] : []);
-    return [
+    var contenu = [
       el('div', { key: 'a', class: N.classes('anneau', montre && 'vise', !total && 'vide'), 'data-pres-anim': total ? '' : undefined, 'data-pres-ins': total ? JSON.stringify(lecture) : undefined, onMouseLeave: function () { viser(null); } },
         el('svg', { ref: svg, viewBox: '0 0 160 160', role: 'img', 'aria-label': p.label, onMouseOver: survoler, dangerouslySetInnerHTML: { __html: dessin } }),
         el('div', { class: 'anneau-centre' }, montre ? [el('strong', { key: 'v' }, ecrit(montre.n)), el('span', { key: 'n' }, montre.nom)] : [el('strong', { key: 'v' }, ecrit(total)), el('span', { key: 'n' }, total > 1 || !p.unite1 ? p.unite : p.unite1)])),
       total ? el('ul', { key: 'l', class: 'anneau-legende' }, parts.map(function (x) {
         return el('li', { key: x.id, class: vise === x.id ? 'vu' : '', style: { '--c': x.couleur }, onMouseEnter: function () { viser(x.id); }, onMouseLeave: function () { viser(null); } },
-          el('span', { class: 'al-nom' }, x.nom), el('span', { class: 'al-valeur' }, ecrit(x.n)), el('b', {}, part(x.n, total)));
+          el('span', { class: 'al-nom' }, x.nom), el('span', { class: 'al-valeur' }, ecrit(x.n)), el('b', {}, p.large ? Math.round(N.part(x.n, total)) + ' %' : part(x.n, total)),
+          p.large ? el('i', { class: 'al-voie' }, el('i', { style: { width: Math.max(1.5, N.part(x.n, total)) + '%' } })) : null);
       })) : null];
+    return p.large ? el('div', { class: 'anneau-large' }, contenu) : contenu;
   }
 
   /* ---------------- Panneau latéral ---------------- */
@@ -127,6 +135,6 @@
   window.bsKit = {
     brancher: function (noyau) { N = noyau; el = window.bsCoquille.el; },
     mot: mot, phrase: phrase, texte: texte, heure: heure, part: part, pays: pays,
-    Drapeau: Drapeau, Carte: Carte, Lien: Lien, Nombre: Nombre, Evolution: Evolution, Chiffre: Chiffre, Anneau: Anneau, Tiroir: Tiroir
+    Drapeau: Drapeau, Carte: Carte, Lien: Lien, Nombre: Nombre, Evolution: Evolution, signe: signe, Chiffre: Chiffre, Anneau: Anneau, Tiroir: Tiroir
   };
 })();

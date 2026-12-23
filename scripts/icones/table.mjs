@@ -3,15 +3,15 @@
 // Après une modification : node scripts/icones/phosphor.mjs <dossier assets de @phosphor-icons/core>
 
 export const MENU = {
-  today: 'headset', entrainement: 'waveform', agenda: 'calendar-dots', prospects: 'users', leads: 'user-focus',
+  today: 'headset', entrainement: 'waveform', agenda: 'calendar-dots', prospects: 'address-book', leads: 'user-focus',
   pipeline: 'kanban', tasks: 'list-checks',
   telephone: 'phone', mail: 'envelope-simple', devis: 'receipt', clients: 'handshake', payments: 'wallet',
   campagnes: 'megaphone-simple', modeles: 'stack', contenu: 'film-slate', sources: 'chart-pie-slice',
   assistants: 'head-circuit', automatisations: 'flow-arrow',
   messages: 'chat-circle-dots', groupes: 'users-three', visio: 'video-camera',
-  dashboard: 'squares-four', reports: 'chart-line-up', carte: 'globe-hemisphere-west', visiteurs: 'broadcast',
-  comptes: 'identification-badge', marche: 'trend-up',
-  formations: 'graduation-cap', tools: 'toolbox', settings: 'gear-six',
+  dashboard: 'gauge', reports: 'chart-line', carte: 'map-pin-area', visiteurs: 'broadcast',
+  comptes: 'user-gear', marche: 'trend-up',
+  formations: 'play-circle', tools: 'wrench', settings: 'gear-six',
 };
 
 const LISTE = `

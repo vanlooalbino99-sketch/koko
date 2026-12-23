@@ -143,9 +143,10 @@
   // Dates et heures en anglais.
   var FR = /^fr(-|$)/i;
   function loc(l) { return (l == null || (typeof l === 'string' && FR.test(l)) || (Array.isArray(l) && FR.test(l[0] || ''))) ? 'en-GB' : l; }
+  function mois(s) { return s.replace(/\bSept\b/, 'Sep'); } // trois lettres, comme les onze autres
   ['toLocaleDateString', 'toLocaleTimeString', 'toLocaleString'].forEach(function (k) {
     var f = Date.prototype[k];
-    Date.prototype[k] = function (l, o) { return f.call(this, loc(l), o); };
+    Date.prototype[k] = function (l, o) { return mois(f.call(this, loc(l), o)); };
   });
   var DTF = Intl.DateTimeFormat;
   var DTF2 = function (l, o) { return new DTF(loc(l), o); };

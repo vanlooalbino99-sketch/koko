@@ -196,8 +196,8 @@
 .bn-icon { position: relative; display: inline-flex; }
 .bn-badge { position: absolute; top: -6px; left: 12px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; color: #fff; background: var(--accent); box-shadow: 0 0 0 2px var(--barre); }
 .bottom-nav > :not(.bn-item) { display: flex; justify-content: center; }
-.bn-creer { display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 50px; border-radius: 16px; color: var(--sur-plein); background: var(--plein); box-shadow: 0 10px 22px -10px rgb(var(--ombre-rgb) / 0.7); transition: transform var(--vite); }
-.bn-creer:active { transform: scale(0.95); }
+.bn-creer { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; color: var(--sur-plein); background: var(--plein); transition: background-color var(--vite); }
+.bn-creer:active { background: var(--plein-survol); }
 
 .feuille-fond { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: var(--voile); animation: fadeIn .16s ease; }
 .feuille { width: 100%; max-height: calc(100dvh - 28px - env(safe-area-inset-top)); display: flex; flex-direction: column; border-radius: 20px 20px 0 0; background: var(--surface); box-shadow: var(--shadow-lg); animation: feuilleMonte .3s var(--ease); }

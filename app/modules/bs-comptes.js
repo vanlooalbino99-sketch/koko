@@ -62,14 +62,14 @@
     root.setAttribute('data-bsk', '1');
     ensureCss();
     if (!(window.BS_SERVER && window.BS_SERVER.user)) {
-      root.innerHTML = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Comptes SaaS</h1><p class="page-sub">Disponible dans la version équipe (serveur Blackstart) : les comptes créés sur votre SaaS, à suspendre ou réactiver.</p></div></div>';
+      root.innerHTML = '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Comptes SaaS</h1><p class="page-sub">Disponible dans la version équipe (serveur Blackstart) : les comptes créés sur votre SaaS, à suspendre ou réactiver.</p></div></div>';
       return;
     }
     var ui = { filtre: 'all', q: '', list: [], counts: null, total: 0, offset: 0, charge: false, err: null, admin: false, etat: null };
     var searchT = 0, seq = 0;
 
     root.innerHTML =
-      '<div class="page-head bsk-head"><div class="page-head-text"><h1 class="page-title">Comptes SaaS</h1><p class="page-sub">Les comptes créés par vos prospects sur AI Closer Pro : suspendez ou réactivez l’accès en un clic</p></div>' +
+      '<div class="page-head bsk-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Comptes SaaS</h1><p class="page-sub">Les comptes créés par vos prospects sur AI Closer Pro : suspendez ou réactivez l’accès en un clic</p></div>' +
       '<button type="button" class="btn bsk-refresh" title="Actualiser">' + ic('repeat', 15) + '<span>Actualiser</span></button></div>' +
       '<div class="bsk-alert" role="alert" hidden></div>' +
       '<div class="bsk-kpis"></div>' +
@@ -355,7 +355,7 @@
     '.bsk-motif textarea{resize:vertical;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font:inherit;font-size:13px;color:var(--text)}',
     '.bsk-merr{margin-top:10px;font-size:12.5px;color:#be123c}',
     '.bsk-mbtns{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}',
-    '.bsk-danger{display:inline-flex;align-items:center;gap:7px;color:#fff!important;border:0!important;background:linear-gradient(145deg,#f43f5e,#e11d48)!important;box-shadow:0 10px 22px -12px #e11d48}',
+    '.bsk-danger{display:inline-flex;align-items:center;gap:7px;color:#fff!important;border:0!important;background:#D42A4A!important}',
     '.bsk-danger:disabled{opacity:.7;cursor:wait}',
     '.bsk-toast{position:fixed;left:50%;bottom:26px;z-index:2200;display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:12px;background:#0f172a;color:#fff;font-size:13px;font-weight:600;box-shadow:0 20px 40px -20px rgb(15 23 42/.7);transform:translateX(-50%);animation:bskToast .25s ease both;transition:opacity .3s}',
     '.bsk-toast svg{color:#34d399}',

@@ -161,21 +161,13 @@
       l.length ? el(K.Anneau, { parts: l, large: true, label: 'Origine des prospects', unite: 'prospects', unite1: 'prospect' })
         : el(N.Vide, { compact: true, icon: 'target', title: 'Aucun prospect', text: 'Ajoutez des prospects pour voir leur origine.' }));
   }
-  // Lignes à barre : un nom, sa barre, son nombre ; la part et le reste dans la bulle. Partagées par les issues et le pipeline.
-  function Lignes(p) {
-    var max = Math.max.apply(null, [1].concat(p.lignes.map(function (x) { return x.n; }))), total = N.somme(p.lignes, function (x) { return x.n; }), clic = p.onClick;
-    return el('div', { class: 'rap-lignes', 'data-pres-anim': '', 'data-bsc': JSON.stringify({ t: 'bar', d: p.lignes.filter(function (x) { return x.n; }).map(function (x) { return { l: K.mot(x.nom), v: [x.n], f: [N.nombre(x.n)] }; }) }) }, p.lignes.map(function (x) {
-      return el(clic ? 'button' : 'div', { key: x.id, type: clic ? 'button' : undefined, class: 'rap-ligne', style: { '--c': x.couleur }, title: K.mot(x.nom) + ' : ' + [pc(x.n, total), x.bulle].filter(Boolean).join(' · '), onClick: clic ? function () { clic(x); } : undefined },
-        el('span', {}, x.nom), el('i', { class: 'rap-voie' }, el('i', { style: { width: (x.n ? Math.max(3, x.n / max * 100) : 0) + '%' } })), el('b', {}, N.nombre(x.n)));
-    }));
-  }
   function Issues(p) {
     var t = p.rapport.total, noms = {};
     N.RESULTATS.forEach(function (x) { noms[x.id] = propre(x.label); });
     var l = ISSUES.map(function (x) { return { id: x[0], nom: noms[x[0]], couleur: x[1], n: t.log.filter(function (c) { return c.outcome === x[0]; }).length }; });
     return el(Carte, { icone: 'phone', tuile: true, titre: 'Résultats des appels', sous: 'Issue de chaque appel sur la période', class: 'rap-issues',
       actions: t.appels ? el('div', { class: 'rap-total', title: texte('{0} de contacts joints', pc(t.joints, t.appels)) }, el('strong', {}, N.nombre(t.appels)), el('span', {}, 'Appels')) : null },
-      t.appels ? el(Lignes, { lignes: l }) : el(N.Vide, { compact: true, icon: 'phone', title: 'Aucun appel enregistré sur la période' }));
+      t.appels ? el(K.Lignes, { lignes: l }) : el(N.Vide, { compact: true, icon: 'phone', title: 'Aucun appel enregistré sur la période' }));
   }
   function Creneaux(p) {
     var h = parHeure(p.rapport.total.log);
@@ -223,7 +215,7 @@
       return { id: s, nom: N.STATUTS[s].label, couleur: teintes[ton] || (ton === 'violet' ? 'var(--g-8)' : 'var(--g-1)'), n: f.length, bulle: v ? N.argent(v) : '' };
     });
     return el(Carte, { icone: 'kanban', titre: 'Répartition du pipeline', sous: 'Prospects par étape', class: 'rap-pipeline', actions: el(Aller, { page: 'pipeline', label: 'Ouvrir le pipeline' }) },
-      p.prospects.length ? el(Lignes, { lignes: l, onClick: N.autorise('pipeline') ? function () { N.aller('pipeline'); } : null }) : el(N.Vide, { compact: true, icon: 'kanban', title: 'Aucun prospect' }));
+      p.prospects.length ? el(K.Lignes, { lignes: l, onClick: N.autorise('pipeline') ? function () { N.aller('pipeline'); } : null }) : el(N.Vide, { compact: true, icon: 'kanban', title: 'Aucun prospect' }));
   }
 
   /* ---------------- Régularité, équipe ---------------- */
@@ -279,7 +271,7 @@
         el('thead', {}, el('tr', {}, el('th', {}, 'Mois'), el('th', { class: 'right large' }, 'Prospects contactés'), el('th', { class: 'right' }, 'Appels'), el('th', { class: 'right' }, 'Rendez-vous obtenus'), el('th', { class: 'large' }, 'Taux de conversion'), el('th', { class: 'right large' }, 'Clients signés'), el('th', { class: 'right rap-somme' }, 'CA signé'), el('th', { class: 'right large' }, 'MRR'))),
         el('tbody', {}, r.mois.slice().reverse().map(function (m) {
           return el('tr', { key: m.cle }, el('td', {}, el('span', { class: 'cell-main rap-nom-mois' }, m.long), m.encours ? el('span', { class: 'puce' }, 'En cours') : null), el('td', { class: 'right num large' }, N.nombre(m.contactes)), el('td', { class: 'right num' }, N.nombre(m.appels)), el('td', { class: 'right num' }, N.nombre(m.rdv)),
-            el('td', { class: 'large' }, el('span', { class: 'rap-taux' }, el('i', { class: 'rap-voie' }, el('i', { style: { width: m.taux / max * 100 + '%' } })), el('b', {}, dec(m.taux) + ' %'))), el('td', { class: 'right num large' }, N.nombre(m.clients)), el('td', { class: 'right num rap-somme' }, m.ca ? N.argent(m.ca) : '—'), el('td', { class: 'right num large' }, m.mrr ? N.argent(m.mrr) : '—'));
+            el('td', { class: 'large' }, el('span', { class: 'rap-taux' }, el('i', { class: 'voie' }, el('i', { style: { width: m.taux / max * 100 + '%' } })), el('b', {}, dec(m.taux) + ' %'))), el('td', { class: 'right num large' }, N.nombre(m.clients)), el('td', { class: 'right num rap-somme' }, m.ca ? N.argent(m.ca) : '—'), el('td', { class: 'right num large' }, m.mrr ? N.argent(m.mrr) : '—'));
         })),
         el('tfoot', {}, el('tr', {}, el('td', {}, 'Total sur la période'), el('td', { class: 'right num large' }, N.nombre(t.contactes)), el('td', { class: 'right num' }, N.nombre(t.appels)), el('td', { class: 'right num' }, N.nombre(t.rdv)), el('td', { class: 'large num rap-total-taux' }, dec(t.taux) + ' %'), el('td', { class: 'right num large' }, N.nombre(t.clients)), el('td', { class: 'right num rap-somme' }, N.argent(t.ca)), el('td', { class: 'right num large' }, N.argent(der.mrr)))))),
       el('p', { class: 'rap-pied' }, 'Un prospect appelé plusieurs fois ne compte qu’une fois : le total des contactés n’est pas la somme des mois.', t.rdv ? [' ', texte('Il faut en moyenne {0} appels pour un rendez-vous.', dec(t.appels / t.rdv))] : null, t.payants ? [' ', texte('Montant moyen d’un client signé : {0}.', N.argent(Math.round(t.ca / t.payants)))] : null));

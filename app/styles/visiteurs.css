@@ -45,18 +45,19 @@
 .bsv-commandes { position: absolute; top: 14px; left: 14px; right: 62px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .bsv-commandes > * { pointer-events: auto; }
 /* Commandes posées sur la carte : claires sur le plan, bleu nuit sur le satellite. */
-.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne { background: rgb(var(--surface-rgb) / 0.94); border: 1px solid var(--border-2); border-radius: 11px; box-shadow: var(--shadow-sm); color: var(--text); }
+.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne { background: var(--surface); border: 1px solid var(--border-2); border-radius: 10px; color: var(--text); }
 .bsv-choix { display: flex; gap: 2px; padding: 3px; }
 .bsv-outils { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 2px; padding: 3px; }
 .bsv-choix button, .bsv-outils button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 8px; font-size: var(--t-note); font-weight: 600; white-space: nowrap; transition: background-color var(--vite), color var(--vite); }
 .bsv-outils button { width: 32px; height: 32px; padding: 0; }
 .bsv-choix button:hover, .bsv-outils button:hover { background: rgb(var(--text-rgb) / 0.07); }
-.bsv-choix button[aria-pressed="true"] { background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); color: #fff; }
+.bsv-choix button[aria-pressed="true"] { background: var(--plein); color: var(--sur-plein); }
 .bsv-legende { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 16px; padding: 8px 13px; font-size: var(--t-note); font-weight: 550; }
 .bsv-legende span { display: inline-flex; align-items: center; gap: 7px; }
 .bsv-legende i, .bsv-tip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne) { background: rgb(19 23 48 / 0.86); border-color: rgb(255 255 255 / 0.13); color: #EDF0FA; box-shadow: none; }
-.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils) button:not([aria-pressed="true"]):hover { background: rgb(255 255 255 / 0.11); }
+.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne) { background: #0B1C34; border-color: #24395A; color: #EDF3FD; box-shadow: none; }
+.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils) button:not([aria-pressed="true"]):hover { background: #1A3155; }
+.bsv-mapcard.sat .bsv-choix button[aria-pressed="true"] { background: #1465F0; }
 .bsv-personne { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); padding: 9px 15px; font-size: var(--t-petit); font-weight: 550; white-space: nowrap; }
 .bsv-tip { position: absolute; z-index: 3; width: 250px; padding: 11px 13px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-2); box-shadow: var(--shadow-md); font-size: var(--t-note); color: var(--text); pointer-events: none; animation: fadeIn .12s ease; }
 .bsv-tip > b { display: block; font-size: var(--t-petit); font-weight: 650; color: var(--titre); }
@@ -115,19 +116,13 @@
 .bsv-sources > .bsv-calme { margin: 0 auto auto; padding: 0; max-width: 260px; text-align: center; text-wrap: balance; }
 
 /* ---- Pages, sources, répartition ---- */
-.bsv-repartition .hbars { gap: 15px; }
-.bsv-pages .hbars { flex: 1; justify-content: space-between; max-height: 392px; }
-.bsv-pages .hbar-label, .bsv-repartition .hbar-label { color: var(--text); font-weight: 500; }
+.bsv-pages .lignes { flex: 1; align-content: space-between; max-height: 392px; }
 .bsv-ici { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: var(--t-note); font-weight: 600; color: var(--good); font-variant-numeric: tabular-nums; }
 .bsv-ici i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--good-rgb)); }
-.bsv-repartition .hbar-label .ic { color: var(--text-3); }
-.bsv-pages .card-head, .bsv-repartition .card-head { align-items: center; }
-/* Sept sources possibles : une ligne chacune. */
-.bsv-sources .anneau { width: 168px; }
-.bsv-sources .anneau-legende { grid-template-columns: minmax(0, 1fr); gap: 7px; }
-.bsv-sources .anneau-legende li { grid-template-columns: minmax(0, 1fr) auto 58px; }
-.bsv-sources .al-nom { grid-column: auto; }
-.bsv-sources .anneau-legende b { text-align: right; }
+.bsv-pages .card-head { align-items: center; }
+.bsv-repartition .card-head { flex-wrap: wrap; }
+.bsv-repartition .card-actions, .bsv-repartition .segmented { width: 100%; }
+.bsv-repartition .seg { flex: 1; justify-content: center; }
 .bsv-anneau-attente { margin: auto; }
 .bsv-anneau-attente .sk { width: 176px; height: 176px; }
 .bsv-chart .chart { margin-top: auto; }
@@ -212,10 +207,7 @@
   .bsv-kpis > .bsv-enligne { grid-column: 1 / -1; }
   .bsv-direct { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
   .bsv-trois { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 456px auto; height: auto; }
-  .bsv-trois > .bsv-sources { grid-column: 1 / -1; flex-flow: row wrap; align-items: center; gap: 0 40px; }
-  .bsv-sources .card-head { width: 100%; }
-  .bsv-sources .anneau { margin: 0; }
-  .bsv-sources .anneau-legende { flex: 1; margin: 0; }
+  .bsv-trois > .bsv-sources { grid-column: 1 / -1; }
   .bsv-table [data-large]:nth-child(n + 5) { display: none; }
   .bsv-table th:nth-child(n + 5) { display: none; }
 }
@@ -229,8 +221,6 @@
   .bsv-enligne { column-gap: 16px; }
   .bsv-trois { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .bsv-trois > .bsv-activite { max-height: 400px; }
-  .bsv-sources .anneau { margin: 0 auto 18px; }
-  .bsv-sources .anneau-legende { flex: none; width: 100%; }
   .bsv-direct > .bsv-mapcard { height: 400px; }
   .bsv-commandes { flex-direction: column; align-items: flex-start; }
   .bsv-fonds button span { display: none; }

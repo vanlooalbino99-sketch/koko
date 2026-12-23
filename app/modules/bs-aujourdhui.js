@@ -117,91 +117,88 @@
     var ev = p.evs.filter(function (e) { return e.k === 'p' && e.id === x.id; })[0], note = String(der && der.note || x.notes || '').trim();
     var valeur = [Number(x.dealValue) ? N.argent(x.dealValue) : '', Number(x.mrrValue) ? N.argent(x.mrrValue) + '/mois' : ''].filter(Boolean).join(' + ');
     function bouger(d) { r[1]((rang + d + l.length) % l.length); }
-    return el('div', { class: 'auj-tache' },
-      el('div', { class: 'auj-tache-tete' }, el('h2', {}, 'À faire maintenant'), el('span', { class: N.classes('auj-puce', pourquoi.retard && 'tard') }, ic('clock', 13), el('span', {}, pourquoi.mots)),
-        l.length > 1 ? el('div', { class: 'auj-tourner' },
-          el('button', { type: 'button', 'aria-label': 'Prospect précédent', onClick: function () { bouger(-1); } }, ic('chevronLeft', 15)),
-          el('span', { translate: 'no' }, (rang + 1) + ' / ' + l.length),
-          el('button', { type: 'button', 'aria-label': 'Prospect suivant', onClick: function () { bouger(1); } }, ic('chevronRight', 15))) : null),
-      el('div', { key: x.id, class: 'auj-tache-corps' },
-        el('button', { type: 'button', class: 'auj-qui', title: 'Ouvrir la fiche', onClick: fiche(x.id) }, el(N.Avatar, { name: nomDe(x), size: 54 }),
-          el('span', {}, el('strong', { translate: 'no' }, nomDe(x)), el('small', {}, [x.entreprise ? x.contact : '', x.secteur, x.ville].filter(Boolean).join(' · ')))),
-        el('dl', { class: 'auj-faits' },
-          el('div', {}, el('dt', {}, 'Prévu'), el('dd', {}, ev ? ev.quoi : 'Appel')),
-          el('div', {}, el('dt', {}, 'Dernier échange'), el('dd', {}, der ? [el('span', { key: 'q' }, noms[der.outcome] || 'Appel'), el('small', { key: 'd' }, ilya(quand(der.date, der.time)))] : 'Jamais appelé')),
-          el('div', {}, el('dt', {}, 'Score IA'), el('dd', {}, score(x) + ' %')),
-          valeur ? el('div', {}, el('dt', {}, 'Valeur possible'), el('dd', {}, valeur)) : null),
-        note ? el('p', { class: 'auj-note', translate: 'no', title: note }, note) : null),
-      el('div', { class: 'auj-tache-actions' },
-        el('button', { type: 'button', class: 'btn btn-lg auj-clair', disabled: !x.telephone, title: x.telephone ? undefined : 'Pas de numéro sur la fiche', onClick: appeler(x.id) }, ic('phone', 17), el('span', {}, 'Appeler')),
-        l.length > 1 ? el('button', { type: 'button', class: 'btn btn-lg auj-verre auj-session', onClick: function () { N.session(l.map(function (q) { return q.id; })); } }, ic('zap', 17), el('span', {}, T('Enchaîner les {0} appels', l.length))) : null,
-        el('button', { type: 'button', class: 'btn btn-lg auj-verre', onClick: function () { N.ouvrir('reschedule', { id: x.id }); } }, ic('calendarClock', 17), el('span', {}, 'Reporter')),
-        x.email ? el('button', { type: 'button', class: 'btn btn-lg btn-icon-only auj-verre', 'aria-label': 'Envoyer un e-mail', title: 'Envoyer un e-mail', onClick: function () { N.ouvrir('email', { id: x.id }); } }, ic('mail', 17)) : null));
+    return el(Carte, { icone: 'phone-call', titre: 'À faire maintenant', class: 'auj-tache', sous: pourquoi.mots, actions: l.length > 1 ? el('div', { class: 'auj-tourner' },
+      el(N.BoutonIcone, { icon: 'chevronLeft', label: 'Prospect précédent', variant: 'secondary', class: 'auj-petit', onClick: function () { bouger(-1); } }),
+      el('span', { translate: 'no' }, (rang + 1) + ' / ' + l.length),
+      el(N.BoutonIcone, { icon: 'chevronRight', label: 'Prospect suivant', variant: 'secondary', class: 'auj-petit', onClick: function () { bouger(1); } })) : null },
+    el('div', { key: x.id, class: 'auj-tache-corps' },
+      el('button', { type: 'button', class: 'auj-qui', title: 'Ouvrir la fiche', onClick: fiche(x.id) }, el(N.Avatar, { name: nomDe(x), size: 46 }),
+        el('span', {}, el('strong', { translate: 'no' }, nomDe(x)), el('small', {}, [x.entreprise ? x.contact : '', x.secteur, x.ville].filter(Boolean).join(' · ')))),
+      el('dl', { class: 'auj-faits' },
+        el('div', {}, el('dt', {}, 'Prévu'), el('dd', {}, ev ? ev.quoi : 'Appel')),
+        el('div', {}, el('dt', {}, 'Dernier échange'), el('dd', {}, der ? [el('span', { key: 'q' }, noms[der.outcome] || 'Appel'), el('small', { key: 'd' }, ilya(quand(der.date, der.time)))] : 'Jamais appelé')),
+        el('div', {}, el('dt', {}, 'Score IA'), el('dd', {}, score(x) + ' %')),
+        valeur ? el('div', {}, el('dt', {}, 'Valeur possible'), el('dd', {}, valeur)) : null),
+      note ? el('p', { class: 'auj-note', translate: 'no', title: note }, note) : null),
+    el('div', { class: 'auj-tache-actions' },
+      el(N.Bouton, { variant: 'primary', icon: 'phone', disabled: !x.telephone, title: x.telephone ? undefined : 'Pas de numéro sur la fiche', onClick: appeler(x.id) }, 'Appeler'),
+      l.length > 1 ? el(N.Bouton, { variant: 'secondary', icon: 'zap', class: 'auj-session', onClick: function () { N.session(l.map(function (q) { return q.id; })); } }, T('Enchaîner les {0} appels', l.length)) : null,
+      el(N.Bouton, { variant: 'secondary', icon: 'calendarClock', onClick: function () { N.ouvrir('reschedule', { id: x.id }); } }, 'Reporter'),
+      x.email ? el(N.BoutonIcone, { icon: 'mail', label: 'Envoyer un e-mail', variant: 'secondary', onClick: function () { N.ouvrir('email', { id: x.id }); } }) : null));
   }
   // File vide : la prochaine échéance, et les meilleurs prospects que personne n'a encore prévu d'appeler.
   function RienEnAttente(p) {
     var j = N.aujourdhui(), oublies = p.prospects.filter(function (x) { return (x.statut === 'a_appeler' || x.statut === 'injoignable') && x.telephone && !x.prochaineRelance && !x.nePlusContacter; })
       .map(function (x) { return { id: x.id, s: score(x) }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 10);
     var suite = p.evs.filter(function (e) { return e.k === 'p' && e.d > j; })[0];
-    return el('div', { class: 'auj-tache auj-rien' },
-      el('div', { class: 'auj-tache-tete' }, el('h2', {}, 'À faire maintenant'), el('span', { class: 'auj-puce bon' }, ic('check', 13), el('span', {}, 'Tout est à jour'))),
+    return el(Carte, { icone: 'phone-call', titre: 'À faire maintenant', sous: 'Tout est à jour', class: 'auj-tache auj-rien' },
       el('strong', {}, oublies.length ? T(oublies.length > 1 ? '{0} prospects attendent un premier rappel' : '{0} prospect attend un premier rappel', oublies.length) : 'Aucun appel en attente'),
       el('p', {}, suite ? T('Prochaine échéance : {0}, {1}.', suite.qui, N.relatif(suite.d).toLowerCase() + (suite.min != null ? ' ' + deux(Math.floor(suite.min / 60)) + ':' + deux(suite.min % 60) : '')) : 'Ajoutez des prospects ou planifiez vos prochains rappels.'),
       el('div', { class: 'auj-tache-actions' },
-        oublies.length ? el('button', { type: 'button', class: 'btn btn-lg auj-clair auj-session', onClick: function () { N.session(oublies.map(function (x) { return x.id; })); } }, ic('phone', 17), el('span', {}, 'Les appeler')) : null,
-        el('button', { type: 'button', class: N.classes('btn btn-lg', oublies.length ? 'auj-verre' : 'auj-clair'), onClick: function () { N.ouvrir('schedule', {}); } }, ic('calendarClock', 17), el('span', {}, 'Planifier')),
-        N.autorise('prospects') ? el('button', { type: 'button', class: 'btn btn-lg auj-verre', onClick: function () { N.aller('prospects'); } }, el('span', {}, 'Voir les prospects')) : null));
+        oublies.length ? el(N.Bouton, { variant: 'primary', icon: 'phone', class: 'auj-session', onClick: function () { N.session(oublies.map(function (x) { return x.id; })); } }, 'Les appeler') : null,
+        el(N.Bouton, { variant: oublies.length ? 'secondary' : 'primary', icon: 'calendarClock', onClick: function () { N.ouvrir('schedule', {}); } }, 'Planifier'),
+        N.autorise('prospects') ? el(N.Bouton, { variant: 'secondary', onClick: function () { N.aller('prospects'); } }, 'Voir les prospects') : null));
   }
 
   // Deux anneaux concentriques : appels dehors, rendez-vous dedans.
   function Anneaux(p) {
     return el('svg', { class: 'auj-anneaux', viewBox: '0 0 160 160', 'aria-hidden': 'true' },
-      el('defs', {}, p.l.map(function (x, i) { return el('linearGradient', { key: i, id: 'auj-a' + i, x1: 0, y1: 0, x2: 1, y2: 1 }, el('stop', { offset: 0, 'stop-color': x.c[0] }), el('stop', { offset: 1, 'stop-color': x.c[1] })); })),
       p.l.map(function (x, i) {
-        var r = 70 - i * 20, tour = 2 * Math.PI * r, part = x.but ? Math.min(1, x.n / x.but) : 0, long = part < 1 ? Math.max(.1, tour * part - 7) : tour;
+        var r = 71 - i * 19, tour = 2 * Math.PI * r, part = x.but ? Math.min(1, x.n / x.but) : 0, long = part < 1 ? Math.max(.1, tour * part - 7) : tour;
         return el('g', { key: i }, el('circle', { cx: 80, cy: 80, r: r, class: 'auj-voie' }),
-          part ? el('circle', { cx: 80, cy: 80, r: r, class: 'auj-arc', stroke: 'url(#auj-a' + i + ')', 'stroke-dasharray': long.toFixed(1) + ' ' + (tour + 1).toFixed(1), style: { '--l': long.toFixed(1), '--h': x.c[0] }, transform: 'rotate(-' + (part < 1 ? 84 - i * 3 : 90) + ' 80 80)' }) : null);
+          part ? el('circle', { cx: 80, cy: 80, r: r, class: 'auj-arc', stroke: x.c, 'stroke-dasharray': long.toFixed(1) + ' ' + (tour + 1).toFixed(1), style: { '--l': long.toFixed(1) }, transform: 'rotate(-' + (part < 1 ? 84 - i * 3 : 90) + ' 80 80)' }) : null);
       }),
-      el('text', { x: 80, y: 80, class: 'auj-a-valeur' }, N.nombre(p.l[0].n)), el('text', { x: 80, y: 96, class: 'auj-a-nom' }, p.l[0].n > 1 ? 'appels' : 'appel'));
+      el('text', { x: 80, y: 86, class: 'auj-a-valeur' }, N.nombre(p.l[0].n)), el('text', { x: 80, y: 105, class: 'auj-a-nom' }, p.l[0].n > 1 ? 'appels' : 'appel'));
   }
   function Objectif(p) {
     var o = p.objectifs, reste = o.butAppels - o.appels, l = [
-      { nom: 'Appels', n: o.appels, but: o.butAppels, c: ['#A48BFF', '#6D5BFF'] },
-      { nom: 'Rendez-vous', n: o.rdv, but: o.butRdv, c: ['#5BD6FF', '#2F8CFF'] }];
+      { nom: 'Appels', n: o.appels, but: o.butAppels, c: 'var(--g-1)' },
+      { nom: 'Rendez-vous', n: o.rdv, but: o.butRdv, c: 'var(--g-3)' }];
     var modele = o.semaine ? (reste > 1 ? 'Encore {0} appels pour votre objectif de la semaine.' : 'Encore {0} appel pour votre objectif de la semaine.') : reste > 1 ? 'Encore {0} appels pour votre objectif du jour.' : 'Encore {0} appel pour votre objectif du jour.';
-    return el('div', { class: 'auj-objectif' }, el(Anneaux, { l: l }),
-      el('div', { class: 'auj-o-texte' }, el('h2', {}, o.semaine ? 'Objectif de la semaine' : 'Objectif du jour'),
-        el('ul', {}, l.map(function (x) { return el('li', { key: x.nom, style: { '--c': x.c[0] } }, el('span', {}, x.nom), el('b', {}, x.n, x.but ? el('small', {}, ' / ' + N.nombre(x.but)) : null)); })),
-        el('p', {}, !o.butAppels ? 'Fixez vos objectifs dans les réglages.' : reste > 0 ? T(modele, reste) : [ic('check', 15), el('span', {}, 'Objectif d’appels atteint, bravo !')]),
-        p.serie > 1 ? el('p', { class: 'auj-serie', title: 'Jours ouvrés d’affilée avec au moins un appel' }, ic('flame', 15), T('{0} jours d’affilée', p.serie)) : null));
+    return el(Carte, { icone: 'target', titre: o.semaine ? 'Objectif de la semaine' : 'Objectif du jour', class: 'auj-objectif', sous: p.serie > 1 ? el('span', { title: 'Jours ouvrés d’affilée avec au moins un appel' }, T('{0} jours d’affilée', p.serie)) : null },
+      el('div', { class: 'auj-o-corps' }, el(Anneaux, { l: l }),
+        el('ul', {}, l.map(function (x) {
+          return el('li', { key: x.nom, style: { '--c': x.c } }, el('span', {}, x.nom), el('b', {}, N.nombre(x.n), x.but ? el('small', {}, ' / ' + N.nombre(x.but)) : null),
+            el('i', { class: 'voie' }, el('i', { style: { width: (x.n && x.but ? Math.max(3, Math.min(100, x.n / x.but * 100)) : 0) + '%' } })));
+        }))),
+      el('p', { class: 'auj-o-note' }, !o.butAppels ? 'Fixez vos objectifs dans les réglages.' : reste > 0 ? T(modele, reste) : [ic('check', 15), el('span', {}, 'Objectif d’appels atteint, bravo !')]));
   }
 
   /* ---------------- Chiffres du jour ---------------- */
   function Ecart(p) {
     var d = p.n - p.avant;
     if (!d) return null;
-    return el('span', { class: 'delta ' + (d > 0 ? 'delta-good' : 'delta-bad') }, ic(d > 0 ? 'arrow-up-right' : 'arrow-down-right', 13), (d > 0 ? '+' : '−') + N.nombre(Math.abs(d)));
+    return el('span', { class: 'delta ' + (d > 0 ? 'delta-good' : 'delta-bad') }, ic(d > 0 ? 'arrow-up' : 'arrow-down', 13), (d > 0 ? '+' : '−') + N.nombre(Math.abs(d)));
   }
   function Chiffres(p) {
     var j = N.aujourdhui(), hier = N.ajouter(j, -1), h = p.hier[hier] || vide(), c = p.jours[j] || vide(), sept = [];
     for (var i = 6; i >= 0; i--) sept.push(p.jours[N.ajouter(j, -i)] || vide());
-    function une(nom, bulle, lire, entiere) {
+    function une(icone, couleur, nom, bulle, lire, entiere) {
       var n = lire(c), avant = lire(entiere ? p.jours[hier] || vide() : h);
-      return el(Chiffre, { key: nom, label: nom, value: N.nombre(n), bulle: bulle, evolution: el(Ecart, { n: n, avant: avant }), sub: n === avant ? (entiere ? 'comme hier' : 'comme hier à cette heure') : entiere ? 'vs hier' : 'vs hier à cette heure', courbe: sept.map(lire) });
+      return el(Chiffre, { key: nom, icone: icone, couleur: couleur, label: nom, value: N.nombre(n), bulle: entiere ? bulle : K.mot(bulle) + '. ' + K.mot('Comparés à hier, à la même heure') + '.', evolution: el(Ecart, { n: n, avant: avant }), sub: n === avant ? 'comme hier' : 'vs. hier', courbe: sept.some(lire) ? sept.map(lire) : null });
     }
     return el('div', { class: 'auj-chiffres' },
-      une('Nouveaux prospects', 'Prospects ajoutés aujourd’hui', function (x) { return x.nouveaux; }, true),
-      une('Messages envoyés', 'Appels passés et e-mails envoyés aujourd’hui', function (x) { return x.appels + x.emails; }),
-      une('Réponses reçues', 'Appels où le contact a décroché aujourd’hui', function (x) { return x.joints; }),
-      une('Rendez-vous planifiés', 'Rendez-vous obtenus aujourd’hui', function (x) { return x.rdv; }));
+      une('user-plus', 'var(--g-1)', 'Nouveaux prospects', 'Prospects ajoutés aujourd’hui', function (x) { return x.nouveaux; }, true),
+      une('send', 'var(--g-1)', 'Messages envoyés', 'Appels passés et e-mails envoyés aujourd’hui', function (x) { return x.appels + x.emails; }),
+      une('message-circle', 'var(--g-reste)', 'Réponses reçues', 'Appels où le contact a décroché aujourd’hui', function (x) { return x.joints; }),
+      une('calendar-days', 'var(--g-3)', 'Rendez-vous planifiés', 'Rendez-vous obtenus aujourd’hui', function (x) { return x.rdv; }));
   }
 
   /* ---------------- Agenda ---------------- */
-  var TONS = { purple: 'violet', green: 'emerald', pink: 'pink', sky: 'sky', blue: 'blue', orange: 'orange', amber: 'amber' };
   function LigneAgenda(p) {
     var e = p.e, tache = e.k === 't', x = tache ? null : p.prospect, date = p.date;
     function ouvrir() { if (tache) N.ouvrir('taskForm', { id: e.id }); else N.ouvrir('prospect', { id: e.id }); }
-    return el('li', { class: N.classes('auj-ev', 'tone-' + (TONS[e.ton] || 'slate'), p.passe && 'passe') },
+    return el('li', { class: N.classes('auj-ev', p.passe && 'passe'), style: { '--c': window.bsCalendrier.couleur(e) } },
       el('time', {}, date ? dite(e.d) : e.min == null ? 'Journée' : deux(Math.floor(e.min / 60)) + ':' + deux(e.min % 60)),
       el('button', { type: 'button', class: 'auj-ev-corps', onClick: ouvrir },
         el('span', { class: 'auj-ev-t' }, el('b', { translate: tache ? undefined : 'no' }, tache ? e.titre : e.qui), el('small', {}, tache ? (e.sous && e.sous !== 'Tâche' ? e.sous : 'Tâche') : [e.quoi, x && x.entreprise ? x.contact : '', x && x.ville].filter(Boolean).join(' · ')))),
@@ -218,7 +215,7 @@
     if (vu === j) vus.forEach(function (e, k) { if (ici < 0 && e.min != null && e.min > minute) ici = k; });
     function choisir(d) { return function () { s[1](d); t[1](false); }; }
     function onglet(d, haut, bas, n) { return el('button', { key: d, type: 'button', role: 'tab', 'aria-selected': String(vu === d), class: N.classes('auj-jour', vu === d && 'active', d === 'retard' && 'tard'), onClick: choisir(d) }, el('small', {}, haut), el('b', {}, bas), n ? el('span', { class: 'auj-jour-n' }, n) : el('span', { class: 'auj-jour-rien', 'aria-hidden': 'true' })); }
-    return el(Carte, { titre: 'Votre agenda', class: 'auj-agenda', sous: vu === 'retard' ? 'Ce qui aurait déjà dû être fait' : N.dateLongue(vu), actions: [
+    return el(Carte, { icone: 'calendar', titre: 'Votre agenda', class: 'auj-agenda', sous: vu === 'retard' ? 'Ce qui aurait déjà dû être fait' : N.dateLongue(vu), actions: [
       el(N.Bouton, { key: 'p', size: 'sm', variant: 'secondary', icon: 'plus', onClick: function () { N.ouvrir('schedule', { date: vu === 'retard' ? j : vu }); } }, 'Planifier'),
       N.autorise('agenda') ? el(N.BoutonIcone, { key: 'c', icon: 'calendar', label: 'Ouvrir le calendrier', variant: 'secondary', class: 'auj-petit', onClick: function () { N.aller('agenda'); } }) : null] },
     el('div', { class: 'auj-semaine', role: 'tablist', 'aria-label': 'Choisir un jour' },
@@ -273,7 +270,7 @@
         el(N.BoutonIcone, { icon: 'phone', label: x.telephone ? 'Appeler' : 'Pas de numéro sur la fiche', disabled: !x.telephone, 'data-appel': x.id, onClick: appeler(x.id) }));
     }
     function qui(x, sous) { return el('div', { class: 'auj-ent' }, el(N.Avatar, { name: nomDe(x), size: 34 }), el('span', { class: 'td-nom' }, el('b', { translate: 'no' }, nomDe(x)), el('small', {}, sous))); }
-    return el(Carte, { titre: 'Mes prospects', class: 'card-flush auj-prospects', sous: 'Les fiches à faire avancer, avec leur chance de signer', actions: N.autorise('prospects') ? el(Lien, { onClick: function () { N.aller('prospects'); } }, 'Tout voir') : null },
+    return el(Carte, { icone: 'users', titre: 'Mes prospects', class: 'card-flush auj-prospects', sous: 'Les fiches à faire avancer, avec leur chance de signer', actions: N.autorise('prospects') ? el(Lien, { onClick: function () { N.aller('prospects'); } }, 'Tout voir') : null },
       el('div', { class: 'tabs auj-onglets', role: 'tablist' }, ONGLETS.map(function (o) {
         return el('button', { key: o.id, type: 'button', role: 'tab', 'aria-selected': String(u.onglet === o.id), class: N.classes('tab', u.onglet === o.id && 'active'), onClick: function () { filtrer({ onglet: o.id }); } }, el('span', {}, o.nom), el('span', { class: 'tab-count' }, tous.filter(function (l) { return o.f(l.p); }).length));
       })),
@@ -316,19 +313,19 @@
     }
     var cur = somme(p.jours, N.ajouter(j, 1 - n), j), av = somme(p.jours, N.ajouter(j, 1 - 2 * n), N.ajouter(j, -n)), total = cur.appels + cur.emails;
     var taux = N.part(cur.joints, cur.appels), points = av.appels && cur.appels ? Math.round(taux - N.part(av.joints, av.appels)) : 0;
-    return el(Carte, { titre: 'Votre activité', class: 'auj-activite', sous: 'Appels et e-mails par jour', actions: el(N.Segments, { size: 'sm', value: n, options: [{ value: 7, label: '7 jours' }, { value: 30, label: '30 jours' }], onChange: function (v) { s[1](v); C.garder('bs-aujourdhui-periode', v); } }) },
-      el('div', { class: 'auj-total' }, el('strong', {}, N.nombre(total)), el(K.Evolution, { valeur: total, avant: av.appels + av.emails }), el('span', {}, n === 7 ? 'vs 7 jours d’avant' : 'vs 30 jours d’avant')),
-      el(N.Barres, { data: l, height: 128, empile: true, tendance: false, totalLabel: 'Au total', series: [{ key: 'appels', label: 'Appels', color: 'var(--accent)' }, { key: 'emails', label: 'E-mails', color: 'var(--g-5)' }],
+    return el(Carte, { icone: 'chart-column', titre: 'Votre activité', class: 'auj-activite', sous: 'Appels et e-mails par jour', actions: el(N.Segments, { size: 'sm', value: n, options: [{ value: 7, label: '7 jours' }, { value: 30, label: '30 jours' }], onChange: function (v) { s[1](v); C.garder('bs-aujourdhui-periode', v); } }) },
+      el('div', { class: 'auj-total' }, el('strong', {}, N.nombre(total)), el(K.Evolution, { valeur: total, avant: av.appels + av.emails }), el('span', {}, n === 7 ? 'vs. 7 jours d’avant' : 'vs. 30 jours d’avant')),
+      el(N.Barres, { data: l, height: 128, empile: true, tendance: false, totalLabel: 'Au total', series: [{ key: 'appels', label: 'Appels', color: 'var(--g-1)' }, { key: 'emails', label: 'E-mails', color: 'var(--g-3)' }],
         detail: function (x) { return [{ color: 'var(--g-4)', value: x.joints, label: 'Réponses' }, { color: 'var(--g-1)', value: x.rdv, label: 'RDV' }].filter(function (y) { return y.value; }); } }),
       el('dl', { class: 'tdb-reperes auj-reperes' },
         el('div', {}, el('dt', {}, 'Nouveaux prospects'), el('dd', {}, N.nombre(cur.nouveaux), el(K.Evolution, { valeur: cur.nouveaux, avant: av.nouveaux }))),
-        el('div', { title: 'Part des appels où le contact a décroché' }, el('dt', {}, 'Taux de réponse'), el('dd', {}, cur.appels ? K.part(cur.joints, cur.appels) : '—', points ? el('span', { class: 'delta ' + (points > 0 ? 'delta-good' : 'delta-bad') }, ic(points > 0 ? 'arrow-up-right' : 'arrow-down-right', 13), (points > 0 ? '+' : '−') + Math.abs(points) + ' pts') : null))));
+        el('div', { title: 'Part des appels où le contact a décroché' }, el('dt', {}, 'Taux de réponse'), el('dd', {}, cur.appels ? K.part(cur.joints, cur.appels) : '—', points ? el('span', { class: 'delta ' + (points > 0 ? 'delta-good' : 'delta-bad') }, ic(points > 0 ? 'arrow-up' : 'arrow-down', 13), (points > 0 ? '+' : '−') + Math.abs(points) + ' pts') : null))));
   }
 
   // Les six derniers événements de toute l'équipe sur les prospects.
   var FAITS = {
-    rdv: ['calendarCheck', 'Rendez-vous obtenu', 'violet'], client: ['checkCircle', 'Client signé', 'emerald'], joint: ['phoneCall', 'Réponse reçue', 'blue'], injoignable: ['phone', 'Appel sans réponse', 'orange'],
-    appel: ['phone', 'Appel passé', 'blue'], call: ['phone', 'Appel passé', 'blue'], email: ['mail', 'E-mail envoyé', 'sky'], create: ['userPlus', 'Nouveau prospect', 'violet'], status: ['activity', 'Statut modifié', 'slate'],
+    rdv: ['calendarCheck', 'Rendez-vous obtenu', 'blue'], client: ['checkCircle', 'Client signé', 'emerald'], joint: ['phoneCall', 'Réponse reçue', 'blue'], injoignable: ['phone', 'Appel sans réponse', 'orange'],
+    appel: ['phone', 'Appel passé', 'blue'], call: ['phone', 'Appel passé', 'blue'], email: ['mail', 'E-mail envoyé', 'sky'], create: ['userPlus', 'Nouveau prospect', 'blue'], status: ['activity', 'Statut modifié', 'slate'],
     devis: ['fileText', 'Devis', 'plum'], facture: ['receipt', 'Facture', 'amber'], task: ['checkSquare', 'Tâche planifiée', 'amber'], relance: ['calendarClock', 'Relance planifiée', 'blue'], note: ['pencil', 'Note ajoutée', 'slate']
   };
   function derniersFaits(ps) {
@@ -341,7 +338,7 @@
   }
   function Derniers(p) {
     var l = N.useMemo(function () { return derniersFaits(p.prospects); }, [p.prospects]);
-    return el(Carte, { titre: 'Dernières activités', class: 'auj-derniers' }, l.length ? el('ul', { class: 'auj-fil' }, l.map(function (x, i) {
+    return el(Carte, { icone: 'activity', titre: 'Dernières activités', class: 'auj-derniers' }, l.length ? el('ul', { class: 'auj-fil' }, l.map(function (x, i) {
       var f = FAITS[x.k];
       return el('li', { key: i, class: 'tone-' + f[2] }, el('button', { type: 'button', onClick: fiche(x.p.id) }, el('span', { class: 'auj-fil-ic' }, ic(f[0], 15)),
         el('span', { class: 'td-nom' }, el('b', {}, x.x || f[1]), el('small', { translate: 'no' }, nomDe(x.p))), el('time', {}, ilya(x.t))));
@@ -364,7 +361,7 @@
     var d = p.donnees, ps = p.prospects, j = N.aujourdhui();
     var jours = N.useMemo(function () { return parJour(ps); }, [ps]), hier = N.useMemo(function () { return parJour(ps, heureDe(new Date())); }, [ps, p.minute]);
     return [
-      el('section', { key: 'h', class: 'auj-hero' }, p.file.length ? el(Suivant, { file: p.file, evs: p.evs }) : el(RienEnAttente, { prospects: ps, evs: p.evs }), el(Objectif, { objectifs: objectifs(jours, d.settings || {}), serie: N.serieJours(d.prospects) })),
+      el('div', { key: 'h', class: 'auj-haut' }, p.file.length ? el(Suivant, { file: p.file, evs: p.evs }) : el(RienEnAttente, { prospects: ps, evs: p.evs }), el(Objectif, { objectifs: objectifs(jours, d.settings || {}), serie: N.serieJours(d.prospects) })),
       el(Chiffres, { key: 'c', jours: jours, hier: hier }),
       el('div', { key: 'g', class: 'auj-grille' },
         el('div', { class: 'auj-col' }, el(Agenda, { jour: j, evs: p.evs, prospects: ps }), el(Prospects, { prospects: ps })),

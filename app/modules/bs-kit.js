@@ -115,6 +115,14 @@
     return p.large ? el('div', { class: 'anneau-large' }, contenu) : contenu;
   }
 
+  // Lignes à barre : un nom, sa barre, son nombre ; la part du total et la précision (bulle) se lisent en survolant.
+  function Lignes(p) {
+    var total = N.somme(p.lignes, function (x) { return x.n; });
+    return el(N.Classement, { format: p.ecrire || N.nombre, onClick: p.onClick, data: p.lignes.map(function (x) {
+      return { id: x.id, label: x.nom, value: x.n, color: x.couleur, sub: x.sub, avant: x.avant, apres: x.apres, bulle: [part(x.n, total), x.bulle].filter(Boolean).join(' · ') };
+    }) });
+  }
+
   /* ---------------- Panneau latéral ---------------- */
   // Le tiroir du cœur, posé au-dessus de la page entière : Échap et un clic à côté le ferment, le focus revient ensuite.
   function Tiroir(p) {
@@ -135,6 +143,6 @@
   window.bsKit = {
     brancher: function (noyau) { N = noyau; el = window.bsCoquille.el; },
     mot: mot, phrase: phrase, texte: texte, heure: heure, part: part, pays: pays,
-    Drapeau: Drapeau, Carte: Carte, Lien: Lien, Nombre: Nombre, Evolution: Evolution, signe: signe, Chiffre: Chiffre, Anneau: Anneau, Tiroir: Tiroir
+    Drapeau: Drapeau, Carte: Carte, Lien: Lien, Nombre: Nombre, Evolution: Evolution, signe: signe, Chiffre: Chiffre, Anneau: Anneau, Lignes: Lignes, Tiroir: Tiroir
   };
 })();

@@ -147,7 +147,7 @@
         ['target', pipe(listed), ' €', 'en négociation', 'amber'],
       ];
       root.innerHTML =
-        '<div class="page-head bsc-head"><div class="page-head-text"><h1 class="page-title">Carte clients</h1><p class="page-sub">Votre territoire en direct : qui, où, combien, et ce qui bouge en ce moment</p></div>' +
+        '<div class="page-head bsc-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Carte clients</h1><p class="page-sub">Votre territoire en direct : qui, où, combien, et ce qui bouge en ce moment</p></div>' +
         '<div class="bsc-headtools"><label class="bsc-search">' + ic('search', 15) + '<input type="search" placeholder="Trouver un client ou une ville…" aria-label="Trouver un client ou une ville" list="bsc-dl"><datalist id="bsc-dl">' +
         listed.slice(0, 400).map(function (p) { return '<option value="' + esc(p.entreprise) + '">'; }).join('') + places.map(function (g) { return '<option value="' + esc(g.name) + '">'; }).join('') + '</datalist></label>' +
         '<div role="tablist" class="segmented">' + [['tous', 'Tous'], ['clients', 'Clients'], ['prospects', 'Prospects']].map(function (f) {
@@ -444,12 +444,12 @@
     '@media (min-width:1150px){.bsc-layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}',
     '.bsc-globe-card{position:relative;padding:0;overflow:hidden;height:min(72vh,680px);min-height:420px;background:#01030a}',
     '.bsc-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}',
-    '.bsc-live{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgb(3 8 18/.7);border:1px solid rgb(52 211 153/.4);color:#a7f3d0;font-size:12.5px;font-weight:700;letter-spacing:.04em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
+    '.bsc-live{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:#0B1C34;border:1px solid rgb(52 211 153/.4);color:#a7f3d0;font-size:12.5px;font-weight:700;letter-spacing:.04em}',
     '.bsc-live i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgb(52 211 153/.7);animation:bscLive 1.6s infinite}',
     '@keyframes bscLive{70%{box-shadow:0 0 0 8px rgb(52 211 153/0)}100%{box-shadow:0 0 0 0 rgb(52 211 153/0)}}',
     '.bsc-tools{position:absolute;right:14px;top:14px;display:flex;flex-direction:column;gap:6px}',
-    '.bsc-tools button{width:36px;height:36px;border-radius:10px;border:1px solid rgb(148 163 184/.3);background:rgb(3 8 18/.7);color:#eaf1fb;font:700 18px/1 Inter,system-ui;display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
-    '.bsc-tools button:hover{background:rgb(59 130 246/.35)}',
+    '.bsc-tools button{width:36px;height:36px;border-radius:9px;border:1px solid rgb(148 163 184/.3);background:#0B1C34;color:#eaf1fb;font:600 18px/1 Inter,system-ui;display:grid;place-items:center;cursor:pointer}',
+    '.bsc-tools button:hover{background:#17325C}',
     '.bsc-root.bsc-is-fs{background:var(--bg);overflow:hidden;width:100vw;height:100vh;max-width:none;margin:0;padding:0}',
     '.bsc-root.bsc-fs{position:fixed;inset:0;z-index:1000;height:100dvh}',
     '.bsc-root.bsc-is-fs>:not(.bsc-layout){display:none!important}',
@@ -461,7 +461,7 @@
     '.bsc-tools .bsc-fsbtn{margin-bottom:4px}',
     'html.bsc-noscroll,html.bsc-noscroll body{overflow:hidden}',
     'html.bsc-noscroll .topbar,html.bsc-noscroll .bottom-nav,html.bsc-noscroll .sidebar,html.bsc-noscroll .fab{visibility:hidden}',
-    '.bsc-legend{position:absolute;left:16px;bottom:14px;display:flex;gap:14px;padding:7px 12px;border-radius:12px;background:rgb(3 8 18/.7);color:#cfe0f7;font-size:12.5px;font-weight:600;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
+    '.bsc-legend{position:absolute;left:16px;bottom:14px;display:flex;gap:14px;padding:7px 12px;border-radius:12px;background:#0B1C34;color:#cfe0f7;font-size:12.5px;font-weight:600}',
     '.bsc-legend span{display:flex;align-items:center;gap:6px}',
     '.bsc-legend i,.bsc-dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}',
     '.bsc-hint{position:absolute;right:16px;bottom:16px;color:rgb(207 224 247/.6);font-size:12px}',
@@ -520,9 +520,9 @@
     '.bsc-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgb(1 3 10/.75) 100%)}',
     '.bsc-topbar{position:absolute;left:16px;top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;right:70px}',
     '.bsc-topbar .bsc-live{position:static}',
-    '.bsc-tour{display:flex;align-items:center;gap:7px;height:31px;padding:0 13px;border-radius:99px;border:1px solid rgb(96 165 250/.45);background:rgb(3 8 18/.7);color:#dbeafe;font:700 12.5px Inter,system-ui;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .2s,border-color .2s}',
-    '.bsc-tour:hover{background:rgb(59 130 246/.35)}',
-    '.bsc-tour[aria-pressed=true]{background:rgb(59 130 246/.55);border-color:#93c5fd}',
+    '.bsc-tour{display:flex;align-items:center;gap:7px;height:31px;padding:0 13px;border-radius:9px;border:1px solid rgb(148 163 184/.3);background:#0B1C34;color:#dbeafe;font:600 12.5px Inter,system-ui;cursor:pointer;transition:background .2s}',
+    '.bsc-tour:hover{background:#17325C}',
+    '.bsc-tour[aria-pressed=true]{background:#1465F0;border-color:#1465F0;color:#fff}',
     '.bsc-spot{position:absolute;left:16px;bottom:58px;z-index:4;width:min(290px,calc(100% - 32px));pointer-events:none}',
     '.bsc-spot-in{padding:14px 16px;border-radius:16px;background:linear-gradient(160deg,rgb(15 27 46/.92),rgb(8 16 32/.88));border:1px solid rgb(96 165 250/.35);color:#eaf1fb;box-shadow:0 20px 40px -18px #000;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}',
     '.bsc-spot.in .bsc-spot-in{animation:bscSpot .6s cubic-bezier(.16,1,.3,1) both}',
@@ -572,9 +572,9 @@
     /* ---- v3 : carte vectorielle, choix de la vue, activité sous la carte, mode clair */
     '.bsc-main{display:flex;flex-direction:column;gap:16px;min-width:0}',
     '.bsc-globe-card.map{background:#0a1630;height:min(70vh,660px)}',
-    '.bsc-mode{display:flex;padding:3px;border-radius:99px;background:rgb(3 8 18/.7);border:1px solid rgb(148 163 184/.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
-    '.bsc-mode button{display:flex;align-items:center;gap:6px;height:25px;padding:0 11px;border:0;border-radius:99px;background:none;color:#b7c8e2;font:700 12px Inter,system-ui;cursor:pointer;transition:background .2s,color .2s}',
-    '.bsc-mode button[aria-pressed=true]{background:rgb(59 130 246/.9);color:#fff;box-shadow:0 4px 14px -4px rgb(59 130 246/.8)}',
+    '.bsc-mode{display:flex;padding:2px;border-radius:9px;background:#0B1C34;border:1px solid rgb(148 163 184/.3)}',
+    '.bsc-mode button{display:flex;align-items:center;gap:6px;height:25px;padding:0 11px;border:0;border-radius:7px;background:none;color:#b7c8e2;font:600 12px Inter,system-ui;cursor:pointer;transition:background .2s,color .2s}',
+    '.bsc-mode button[aria-pressed=true]{background:#1465F0;color:#fff}',
     '.bsc-mode button:not([aria-pressed=true]):hover{color:#fff}',
     '.bsc-legend i.hub{border-radius:2px;transform:rotate(45deg)}',
     '.bsc-lg-heat b{width:30px;height:9px;border-radius:3px;background:linear-gradient(90deg,rgb(56 189 248/.12),rgb(56 189 248/.6))}',
@@ -585,9 +585,9 @@
     '.bsc-feedcard .bsc-feed{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 14px}',
     '@media (min-width:900px){.bsc-feedcard .bsc-feed{grid-template-columns:repeat(2,minmax(0,1fr))}}',
     '@media (max-width:700px){.bsc-kpi:last-child:nth-child(odd){grid-column:1/-1}.bsc-globe-card.map{height:58vh;min-height:360px}.bsc-mode button span{display:none}.bsc-mode button{padding:0 9px}.bsc-tour span{display:none}.bsc-tour{padding:0 10px}.bsc-legend{gap:10px;font-size:11.5px;padding:6px 10px;right:16px;flex-wrap:wrap}.bsc-lg-heat{display:none!important}}',
-    /* Mode clair : la carte et ses commandes passent en verre clair. */
+    /* Mode clair : la carte et ses commandes passent en blanc. */
     '[data-scheme=light] .bsc-globe-card.map{background:#e3ecf7;box-shadow:0 24px 50px -30px rgb(30 58 138/.35)}',
-    '[data-scheme=light] .bsc-globe-card.map .bsc-live,[data-scheme=light] .bsc-globe-card.map .bsc-mode,[data-scheme=light] .bsc-globe-card.map .bsc-tour,[data-scheme=light] .bsc-globe-card.map .bsc-tools button,[data-scheme=light] .bsc-globe-card.map .bsc-legend{background:rgb(255 255 255/.82);border-color:rgb(148 163 184/.45);color:#0f172a;box-shadow:0 6px 18px -10px rgb(15 23 42/.35)}',
+    '[data-scheme=light] .bsc-globe-card.map .bsc-live,[data-scheme=light] .bsc-globe-card.map .bsc-mode,[data-scheme=light] .bsc-globe-card.map .bsc-tour,[data-scheme=light] .bsc-globe-card.map .bsc-tools button,[data-scheme=light] .bsc-globe-card.map .bsc-legend{background:#fff;border-color:var(--border-2);color:var(--text)}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-live{color:#047857;border-color:rgb(16 185 129/.45)}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-mode button{color:#475569}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-mode button[aria-pressed=true]{color:#fff;background:#2563eb}',

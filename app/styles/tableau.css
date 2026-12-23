@@ -17,10 +17,10 @@
 .periode-dates .btn { margin-top: auto; }
 
 /* ---- Indicateurs ---- */
-.tdb-chiffres { display: grid; gap: var(--ecart); grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tdb-chiffres { display: grid; gap: var(--ecart); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* ---- Rangées ---- */
-.tdb-haut { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.62fr) minmax(0, 1fr); }
+.tdb-haut { display: grid; gap: var(--ecart); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tdb-milieu { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .tdb-bas { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) minmax(0, 1fr); }
 .tdb-bas > :nth-child(2):last-child { grid-column: 2 / -1; }
@@ -29,7 +29,7 @@
 .tdb-resultats .empty { margin-top: auto; padding: 0 8px 6px; }
 
 /* ---- Étapes ---- */
-.tdb-etapes .funnel { margin: auto 0; }
+.tdb-etapes .lignes { margin: auto 0; }
 .tdb-bilan { display: grid; gap: 7px; margin-top: 20px; padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: var(--t-petit); color: var(--text-2); }
 .tdb-bilan > div { display: flex; align-items: center; gap: 8px; }
 .tdb-bilan .ic { color: var(--text-3); }
@@ -58,17 +58,19 @@
 .legend-tirets { width: 14px; height: 0; border-top: 1.5px dashed var(--text-3); }
 .legend-item b { font-weight: 650; color: var(--titre); }
 .tdb-rythme .chart { margin-top: auto; }
-.tdb-rythme .tdb-reperes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+.tdb-rythme .tdb-reperes { display: grid; grid-template-columns: repeat(4, auto); margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
 .tdb-reperes > div + div { padding-left: 20px; border-left: 1px solid var(--border); }
 .tdb-reperes dt { font-size: var(--t-note); color: var(--text-3); }
 .tdb-reperes dd { margin: 0; font-size: 1.15em; font-weight: 700; letter-spacing: -0.015em; color: var(--titre); font-variant-numeric: tabular-nums; }
-.tdb-reperes small { margin-left: 6px; font-size: 0.745em; font-weight: 500; letter-spacing: 0; color: var(--text-2); }
+.tdb-reperes small { display: block; font-size: 0.745em; font-weight: 500; letter-spacing: 0; line-height: 1.35; color: var(--text-2); }
+.tdb-reperes small::first-letter { text-transform: uppercase; }
 
 /* ---- Points clés ---- */
-.card.tdb-points { background: linear-gradient(135deg, var(--surface) 30%, color-mix(in srgb, var(--bleu) 7%, var(--surface)) 78%, color-mix(in srgb, var(--cyan) 12%, var(--surface))); border-color: color-mix(in srgb, var(--bleu) 22%, var(--border)); }
+.tdb-cles .tdb-point-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px 26px; }
+.tdb-cles .tdb-point-liste[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tdb-point-liste { display: flex; flex-direction: column; gap: 15px; }
 .tdb-point-liste li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
-.tp-ic { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--icone); border: 1px solid var(--border); }
+.tp-ic { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--icone); }
 .tdb-point-liste b { font-weight: 600; color: var(--titre); }
 .tdb-point-liste p { font-size: var(--t-petit); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
 .tdb-point-liste p strong { font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
@@ -105,12 +107,7 @@
 .td-nom small { font-size: 0.923em; color: var(--text-3); }
 .td-duree { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .tdb-ligne .badge { justify-self: end; }
-.tdb-pipe { display: flex; flex-direction: column; gap: 15px; margin: auto 0; }
-.tdb-pipe > div { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; align-items: baseline; gap: 7px 12px; font-size: var(--t-petit); color: var(--text-2); }
-.tdb-pipe b { font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
-.tdb-pipe small { font-size: 1em; text-align: right; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.tp-voie { grid-column: 1 / -1; display: block; height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
-.tp-voie > i { display: block; height: 100%; border-radius: 4px; background: rgb(var(--t)); transition: width .5s var(--ease); }
+.tdb-pipeline .lignes { flex: 1; align-content: space-between; max-height: 330px; }
 .radar { display: block; width: 100%; max-width: 300px; margin: auto; overflow: visible; }
 .radar-toile { fill: none; stroke: var(--border-2); stroke-width: 1; }
 .radar-toile:nth-of-type(3) { fill: var(--surface); }
@@ -123,29 +120,22 @@
 
 /* ---- Recomposition ---- */
 @container tdb (max-width: 1060px) {
-  .tdb-haut { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-  .tdb-haut > .tdb-etapes { grid-column: 1 / -1; grid-row: 1; }
   .tdb-rev { grid-template-columns: minmax(0, 1fr); }
   .tdb-bas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tdb-bas > .tdb-derniers { grid-column: 1 / -1; }
   .tdb-bas > :nth-child(2):last-child { grid-column: 1 / -1; }
 }
 @container tdb (max-width: 900px) {
-  .tdb-chiffres { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .tdb-chiffres > .chiffre { grid-column: span 2; }
-  .tdb-chiffres > .chiffre:nth-child(-n + 2) { grid-column: span 3; }
+  .tdb-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tdb-milieu { grid-template-columns: minmax(0, 1fr); }
-  .tdb-point-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+  .tdb-haut .anneau-large { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .tdb-haut .anneau-large .anneau { width: 160px; }
+  .tdb-haut .anneau-large .anneau-legende { width: 100%; }
 }
 @container tdb (max-width: 640px) {
-  .tdb-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .tdb-chiffres > .chiffre, .tdb-chiffres > .chiffre:nth-child(-n + 2) { grid-column: auto; }
-  .tdb-chiffres > .chiffre:first-child { grid-column: 1 / -1; }
+  .tdb-cles .tdb-point-liste[data-n] { grid-template-columns: minmax(0, 1fr); }
+  .tdb-chiffres { gap: 12px; }
   .tdb-haut, .tdb-bas { grid-template-columns: minmax(0, 1fr); }
-  .tdb-haut > .tdb-etapes { grid-row: auto; order: 2; }
-  .tdb-haut > .tdb-objectifs { order: 1; }
-  .tdb-haut > .tdb-resultats { order: 3; }
-  .tdb-point-liste { grid-template-columns: minmax(0, 1fr); }
   .tdb-rythme .tdb-reperes { grid-template-columns: minmax(0, 1fr); }
   .tdb-reperes > div { display: flex; align-items: baseline; justify-content: space-between; padding: 5px 0; }
   .tdb-reperes > div + div { padding-left: 0; border-left: 0; }

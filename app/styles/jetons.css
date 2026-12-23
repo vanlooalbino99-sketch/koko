@@ -100,21 +100,8 @@
 
   /* Bouton principal et page ouverte : le bleu nuit de la marque. */
   --plein: #0B1C34;
+  --plein-survol: #17325C;
   --sur-plein: #FFFFFF;
-  /* Boutons principaux : une plaque de verre. L'éclat oblique (plus large que le bouton, pour qu'il puisse le traverser),
-     la lumière du coin, le reflet courbe du haut, la lumière qui passe par le bas, la teinte, puis l'arête brillante. */
-  --verre-haut: #1A3764;
-  --verre-bas: #0B1C34;
-  --verre-lueur: rgb(4 160 255 / 0.75);
-  --verre-arete: linear-gradient(115deg, #DCEAFF, #4A6FA6 20%, #1B3458 52%, #2E77C4 80%, #8FEEFF);
-  --verre-ombre: 0 1px 2px rgb(11 28 52 / 0.35), 0 9px 18px -9px rgb(4 104 255 / 0.5);
-  --verre:
-    linear-gradient(112deg, transparent 34.3%, rgb(255 255 255 / 0.22) 35.7%, rgb(255 255 255 / 0.05) 38.6%, transparent 38.8%, transparent 39.8%, rgb(255 255 255 / 0.13) 40.2%, transparent 41.1%) 0 0 / 220% 100% padding-box,
-    radial-gradient(30% 80% at 12% -6%, rgb(255 255 255 / 0.38), transparent 74%) padding-box,
-    radial-gradient(150% 120% at 50% -74%, rgb(255 255 255 / 0.22) 78%, transparent 79%) padding-box,
-    radial-gradient(70% 110% at 50% 140%, var(--verre-lueur), transparent 76%) padding-box,
-    linear-gradient(var(--verre-haut), var(--verre-bas) 64%) padding-box,
-    var(--verre-arete) border-box;
   --icone: #0F62E6;       /* icônes au trait des titres et des chiffres clés */
 
   --menu-1: #FBFCFE;
@@ -197,12 +184,8 @@
   --ring: rgb(91 157 255 / 0.6);
 
   --plein: #1465F0;
+  --plein-survol: #0D57D6;
   --sur-plein: #FFFFFF;
-  --verre-haut: #1B5BD8;
-  --verre-bas: #0D43B4;
-  --verre-lueur: rgb(4 180 255 / 0.6);
-  --verre-arete: linear-gradient(115deg, #E3EFFF, #5C93F5 20%, #1E52C4 52%, #3C8BFF 80%, #9BF1FF);
-  --verre-ombre: 0 1px 2px rgb(2 8 18 / 0.5), 0 9px 20px -9px rgb(4 104 255 / 0.7);
   --icone: #5B9DFF;
 
   --menu-1: #0A192E;

@@ -47,23 +47,10 @@
 .pres-corps:not(:has(.pres-points)) { grid-template-columns: minmax(0, 1fr); }
 .pres-viz { display: flex; flex-direction: column; justify-content: center; gap: 2vh; min-width: 0; max-height: 100%; }
 .pres-viz .chart { height: auto !important; }
-.pres-viz :is(.chart > svg, .flux, [data-pres-anim] > svg) { width: 100%; height: auto; max-height: 60vh; }
-/* Entonnoir : sa largeur suit la hauteur libre, pour que chaque étape reste sous son titre. */
-.pres-viz .funnel { width: min(100%, var(--r) * 34vh); margin: 0 auto; }
-.pres-viz .funnel.debout { width: 100%; }
-.pres-viz .funnel-dessin { height: auto !important; }
-.pres-viz .funnel-label { font-size: 1em; }
-.pres-viz .funnel-value { font-size: 2em; }
-.pres-viz .funnel-rate { font-size: .95em; }
-.pres-viz :is(.rap-lignes, .rap-membres) { flex: none; gap: 1.5vh; }
-.pres-viz :is(.rap-ligne, .rap-membre) { font-size: 1.12em; }
-.pres-viz .rap-ligne { grid-template-columns: minmax(0, 1fr) auto 6.2em; }
-.pres-viz .rap-voie { height: 1vh; min-height: 7px; border-radius: 99px; }
-.pres-viz .rap-voie > i { border-radius: 99px; }
-.pres-viz .hbars { gap: 2.7vh; max-height: none; }
-.pres-viz .hbar-top { font-size: 1.12em; margin-bottom: .6em; }
-.pres-viz .hbar-track { height: 1.1vh; min-height: 8px; border-radius: 99px; }
-.pres-viz .hbar-fill { border-radius: 99px; }
+.pres-viz :is(.chart > svg, [data-pres-anim] > svg) { width: 100%; height: auto; max-height: 60vh; }
+.pres-viz :is(.lignes, .rap-membres) { flex: none; row-gap: 1.6vh; max-height: none; }
+.pres-viz :is(.ligne, .rap-membre) { font-size: 1.18em; }
+.pres-viz .voie { height: 1.3vh; min-height: 9px; }
 .pres-viz .anneau { width: min(56vh, 34vw); margin: 0 auto; }
 .pres-viz .anneau-centre strong { font-size: min(8vh, 4.8vw); }
 .pres-viz .anneau-centre span { font-size: 1.1em; }
@@ -102,10 +89,10 @@
 .pres-bilan.dense b { font-size: clamp(20px, 2vw, 40px); }
 .pres-bilan.dense small { font-size: .92em; }
 .pres-suite { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2vh; }
-.pres-suite button { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 11px; border: 1px solid var(--border-2); background: var(--surface); font-size: 14.5px; font-weight: 600; color: var(--text); transition: background-color var(--vite); }
+.pres-suite button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border-2); background: var(--surface); font-size: 14.5px; font-weight: 600; color: var(--text); transition: background-color var(--vite); }
 .pres-suite button:hover { background: var(--surface-2); }
-.pres-suite button:first-child { border-color: transparent; background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); color: #fff; }
-.pres-suite button:first-child:hover { filter: brightness(1.07); }
+.pres-suite button:first-child { border-color: transparent; background: var(--plein); color: var(--sur-plein); }
+.pres-suite button:first-child:hover { background: var(--plein-survol); }
 
 /* ---- Commandes ---- */
 .pres-pied { position: absolute; left: 5vw; right: 5vw; bottom: 3.6vh; display: flex; align-items: center; gap: 28px; }

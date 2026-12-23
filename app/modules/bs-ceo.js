@@ -36,7 +36,7 @@
   function Ecart(p) { // différence entre deux périodes, en points ou dans l'unité de la mesure
     if (p.n == null || p.avant == null) return null;
     var d = Math.round(p.n) - Math.round(p.avant);
-    return d ? el('span', { class: 'delta ' + (d > 0 ? 'delta-good' : 'delta-bad') }, ic(d > 0 ? 'arrow-up-right' : 'arrow-down-right', 13), (d > 0 ? '+' : '−') + N.nombre(Math.abs(d)) + (p.unite ? ' ' + p.unite : '')) : null;
+    return d ? el('span', { class: 'delta ' + (d > 0 ? 'delta-good' : 'delta-bad') }, ic(d > 0 ? 'arrow-up' : 'arrow-down', 13), (d > 0 ? '+' : '−') + N.nombre(Math.abs(d)) + (p.unite ? ' ' + p.unite : '')) : null;
   }
   function Portrait(p) {
     var m = p.membre;
@@ -62,10 +62,10 @@
     for (var i = 6; i >= 0; i--) jours.push(simulations(e, now - (i + 1) * J, now - i * J).length);
     var taux = reussite(trente), n = actifs(e, now - 30 * J, now + J), ia = e.ia || {}, part = ia.moisPrecedent ? Math.round(ia.mois / ia.moisPrecedent * 100) : null;
     return el('div', { class: 'auj-chiffres' },
-      el(Chiffre, { label: 'Équipe active', bulle: 'Membres connectés ou actifs ces 30 derniers jours (messages, simulations, formation)', value: N.nombre(n), evolution: el(Ecart, { n: n, avant: actifs(e, now - 60 * J, now - 30 * J) || null }), sub: texte('sur {0}, en 30 jours', N.pluriel(e.membres.length, K.mot('membre'), K.mot('membres'))) }),
-      el(Chiffre, { label: 'Simulations réalisées', bulle: 'Simulations IA notées, toute l’équipe', value: N.nombre(sept.length), evolution: avant.length ? el(Ecart, { n: sept.length, avant: avant.length }) : null, sub: 'en 7 jours', courbe: jours.some(Boolean) ? jours : null }),
-      el(Chiffre, { label: 'Taux de réussite', bulle: 'Part des simulations des 30 derniers jours notées 70 sur 100 ou plus', value: taux == null ? '—' : pourcent(taux), evolution: el(Ecart, { n: taux, avant: reussite(passe), unite: 'pts' }), sub: 'notées 70 ou plus' }),
-      el(Chiffre, { label: 'Requêtes IA', bulle: 'Simulations, assistants et rédaction depuis le 1er du mois', value: N.nombre(ia.mois || 0), sub: part == null ? 'ce mois' : texte('ce mois, {0} % du mois dernier', part) }));
+      el(Chiffre, { icone: 'users', label: 'Équipe active', bulle: 'Membres connectés ou actifs ces 30 derniers jours (messages, simulations, formation)', value: N.nombre(n), evolution: el(Ecart, { n: n, avant: actifs(e, now - 60 * J, now - 30 * J) || null }), sub: texte('sur {0}, en 30 jours', N.pluriel(e.membres.length, K.mot('membre'), K.mot('membres'))) }),
+      el(Chiffre, { icone: 'phone-call', label: 'Simulations réalisées', bulle: 'Simulations IA notées, toute l’équipe', value: N.nombre(sept.length), evolution: avant.length ? el(Ecart, { n: sept.length, avant: avant.length }) : null, sub: 'en 7 jours', courbe: jours.some(Boolean) ? jours : null }),
+      el(Chiffre, { icone: 'percent', label: 'Taux de réussite', bulle: 'Part des simulations des 30 derniers jours notées 70 sur 100 ou plus', value: taux == null ? '—' : pourcent(taux), evolution: el(Ecart, { n: taux, avant: reussite(passe), unite: 'pts' }), sub: 'notées 70 ou plus' }),
+      el(Chiffre, { icone: 'sparkles', label: 'Requêtes IA', bulle: 'Simulations, assistants et rédaction depuis le 1er du mois', value: N.nombre(ia.mois || 0), sub: part == null ? 'ce mois' : texte('ce mois, {0} % du mois dernier', part) }));
   }
 
   /* ---------------- Performance ---------------- */
@@ -111,7 +111,7 @@
     }
     var vide = m.id === 'clients' ? !ici.clients : l.every(function (x) { return x.value == null; });
     function ecrire(x, v) { return v == null ? '—' : x.pts ? pourcent(v) : x.id === 'duree' ? minutes(v) : N.nombre(v); }
-    return el(Carte, { titre: 'Performance de l’équipe', class: 'ceo-perf', sous: n === 7 ? 'Les 7 derniers jours, face aux 7 précédents' : 'Les 30 derniers jours, face aux 30 précédents',
+    return el(Carte, { icone: 'chart-line', titre: 'Performance de l’équipe', class: 'ceo-perf', sous: n === 7 ? 'Les 7 derniers jours, face aux 7 précédents' : 'Les 30 derniers jours, face aux 30 précédents',
       actions: el(N.Segments, { size: 'sm', value: String(n), onChange: function (x) { a[1](+x); C.garder('bs-ceo-periode', +x); }, options: [{ value: '7', label: '7 jours' }, { value: '30', label: '30 jours' }] }) },
     el('div', { class: 'ceo-mesures', role: 'tablist', 'aria-label': 'Choisir une mesure' }, MESURES.map(function (x) {
       var v = x.lire(ici), w = x.lire(avant);
@@ -146,11 +146,9 @@
   var IDEES = ['Quelles décisions prendre cette semaine ?', 'Où est-ce que je perds de l’argent ?'];
   function Points(p) {
     var s = N.useState(''), l = p.equipe ? pointsCles(p.equipe, p.prospects) : null;
-    return el('section', { class: 'card tdb-points ceo-points', 'aria-label': 'Points clés de la semaine' },
-      el('header', { class: 'card-head' }, el('div', { class: 'card-title-wrap' }, el('span', { class: 'tdb-etincelle' }, ic('sparkles', 19)),
-        el('div', {}, el('h2', { class: 'card-title' }, 'Points clés de la semaine'), el('p', { class: 'card-sub' }, 'Ce qui demande une décision de votre part')))),
+    return el(Carte, { icone: 'sparkles', titre: 'Points clés de la semaine', sous: 'Ce qui demande une décision de votre part', class: 'tdb-points ceo-points' },
       l ? el('ul', { class: 'tdb-point-liste' }, l.map(function (x, i) {
-        return el('li', { key: i, class: 'tone-' + x.ton }, el('span', { class: 'tp-ic' }, ic(x.icone, 16)), el('div', {}, el('b', {}, x.titre), el('p', {}, x.phrase), x.moi ? null : el(Lien, { onClick: x.agir }, x.action)));
+        return el('li', { key: i, class: 'tone-' + x.ton }, el('span', { class: 'tp-ic' }, ic(x.icone, 19)), el('div', {}, el('b', {}, x.titre), el('p', {}, x.phrase), x.moi ? null : el(Lien, { onClick: x.agir }, x.action)));
       })) : p.erreur ? el('p', { class: 'ceo-erreur', role: 'alert' }, p.erreur) : el('div', { class: 'ceo-attente' }, el('i', { class: 'sk' }), el('i', { class: 'sk' }), el('i', { class: 'sk' })),
       window.bsAssistants ? el('form', { class: 'ceo-question', onSubmit: function (ev) { ev.preventDefault(); demander(s[0].trim()); } },
         el('div', { class: 'ceo-idees' }, IDEES.map(function (q) { return el('button', { key: q, type: 'button', onClick: function () { demander(K.mot(q)); } }, q); })),
@@ -162,8 +160,8 @@
   function Entrainement(p) {
     var d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0);
     var l = simulations(p.equipe, d.getTime(), Date.now() + J);
-    return el(Carte, { titre: 'Entraînement de l’équipe', class: 'ceo-forme', sous: 'Simulations IA de ce mois, par thème' },
-      l.length ? el('div', { class: 'ceo-anneau' }, el(K.Anneau, { label: 'Simulations du mois par thème', unite: 'simulations', unite1: 'simulation', parts: FAMILLES.map(function (f) { return { id: f[0], nom: f[1], couleur: f[2], n: l.filter(function (s) { return (s.famille || 'autre') === f[0]; }).length }; }) }))
+    return el(Carte, { icone: 'graduation-cap', titre: 'Entraînement de l’équipe', class: 'ceo-forme', sous: 'Simulations IA de ce mois, par thème' },
+      l.length ? el(K.Anneau, { large: true, label: 'Simulations du mois par thème', unite: 'simulations', unite1: 'simulation', parts: FAMILLES.map(function (f) { return { id: f[0], nom: f[1], couleur: f[2], n: l.filter(function (s) { return (s.famille || 'autre') === f[0]; }).length }; }) })
         : el(N.Vide, { compact: true, icon: 'zap', title: 'Aucune simulation ce mois', text: 'Chaque simulation notée montre où l’équipe est forte et où elle bute.' }, el(N.Bouton, { size: 'sm', variant: 'primary', onClick: function () { N.aller('entrainement'); } }, 'Lancer une simulation IA')));
   }
   function Argent(p) {
@@ -174,8 +172,8 @@
       { ton: 'sky', icone: 'fileText', nom: 'Devis en attente', valeur: total(devis), sous: devis.length ? N.pluriel(devis.length, 'réponse attendue', 'réponses attendues') : 'Aucun devis envoyé', page: 'devis' },
       { ton: 'violet', icone: 'kanban', nom: 'Affaires en cours', valeur: N.argent(N.valeurPipeline(d.prospects)), sous: 'projets + 12 mois d’abonnement', page: 'pipeline' },
       { ton: 'plum', icone: 'repeat', nom: 'Revenu chaque mois', valeur: N.argent(b.mrr), sous: N.pluriel(b.activeCount, 'client actif', 'clients actifs'), page: 'clients' }];
-    return el(Carte, { titre: 'Argent à faire rentrer', class: 'ceo-argent', sous: 'Ce qui est dû, proposé et déjà signé' }, el('ul', {}, l.map(function (x) {
-      var dedans = [el('span', { key: 'i', class: 'tp-ic' }, ic(x.icone, 16)), el('span', { key: 'n', class: 'td-nom' }, el('b', {}, x.nom), el('small', {}, x.sous)), el('strong', { key: 'v' }, x.valeur)];
+    return el(Carte, { icone: 'coins', titre: 'Argent à faire rentrer', class: 'ceo-argent', sous: 'Ce qui est dû, proposé et déjà signé' }, el('ul', {}, l.map(function (x) {
+      var dedans = [el('span', { key: 'i', class: 'tp-ic' }, ic(x.icone, 19)), el('span', { key: 'n', class: 'td-nom' }, el('b', {}, x.nom), el('small', {}, x.sous)), el('strong', { key: 'v' }, x.valeur)];
       return el('li', { key: x.nom, class: 'tone-' + x.ton }, N.autorise(x.page) ? el('button', { type: 'button', onClick: function () { N.aller(x.page); } }, dedans) : el('div', {}, dedans));
     })));
   }
@@ -187,11 +185,11 @@
       { nom: 'Rendez-vous de la semaine', n: semaine.rdv, but: Number(s.targetRdvWeek) || 0 },
       { nom: 'Appels de la semaine', n: semaine.appels, but: Number(s.targetCallsWeek) || 0 },
       { nom: 'Chiffre d’affaires du mois', n: mois, but: Number(s.targetCaMonth) || 0, argent: true }].concat(e && modules ? [{ nom: 'Équipe formée', n: formes, but: e.membres.length }] : []);
-    return el(Carte, { titre: 'Objectifs', class: 'ceo-buts', sous: 'Cette semaine et ce mois', actions: N.autorise('settings') ? el(Lien, { onClick: function () { N.aller('settings'); } }, 'Modifier') : null },
+    return el(Carte, { icone: 'target', titre: 'Objectifs', class: 'ceo-buts', sous: 'Cette semaine et ce mois', actions: N.autorise('settings') ? el(Lien, { onClick: function () { N.aller('settings'); } }, 'Modifier') : null },
       el('ul', {}, l.map(function (x) {
         var part = x.but ? Math.min(100, Math.round(x.n / x.but * 100)) : 0, f = x.argent ? N.argent : N.nombre;
         return el('li', { key: x.nom, class: part >= 100 ? 'fini' : '' }, el('div', {}, el('span', {}, x.nom), el('b', {}, x.but ? f(x.n) + ' / ' + f(x.but) : f(x.n))),
-          el(N.Jauge, { value: x.n, max: x.but || 1, tone: part >= 100 ? 'good' : 'accent' }), el('small', {}, !x.but ? 'Aucun objectif' : part >= 100 ? 'Atteint' : part + ' %'));
+          el(N.Jauge, { value: x.n, max: x.but || 1, tone: 'accent' }), el('small', {}, !x.but ? 'Aucun objectif' : part >= 100 ? 'Atteint' : part + ' %'));
       })));
   }
 
@@ -211,19 +209,19 @@
       l.forEach(function (x) { var k = metier(x.m).trim(); (o[k] = o[k] || { nom: k, membres: 0, sims: [], passe: [] }).membres++; o[k].sims = o[k].sims.concat(x.sims); o[k].passe = o[k].passe.concat(simulations(e, now - 60 * J, now - 30 * J, x.m.id)); });
       return Object.keys(o).map(function (k) { var g = o[k]; return { nom: k, membres: g.membres, note: note(g.sims), avant: note(g.passe) }; }).sort(function (a, b) { return (b.note == null ? -1 : b.note) - (a.note == null ? -1 : a.note) || b.membres - a.membres; });
     }, [l]);
-    var metiers = groupes.length > 1 && v[0] === 'metiers', vus = tout[0] || l.length < 7 ? l : l.slice(0, 5);
+    var metiers = groupes.length > 1 && v[0] === 'metiers', vus = tout[0] || l.length < 7 ? l : l.slice(0, 6);
     function valeur(x) { return x.note == null ? el('span', { class: 'ceo-sans' }, 'pas de simulation') : el('span', { class: 'ceo-note' }, el('b', {}, Math.round(x.note)), el(Ecart, { n: x.note, avant: x.avant })); }
-    return el(Carte, { titre: 'Votre équipe', class: 'ceo-equipe', sous: 'Note moyenne des simulations sur 30 jours', actions: [
+    return el(Carte, { icone: 'users', titre: 'Votre équipe', class: 'ceo-equipe', sous: 'Note moyenne des simulations sur 30 jours', actions: [
       groupes.length > 1 ? el(N.Segments, { key: 's', size: 'sm', value: v[0], onChange: v[1], options: [{ value: 'membres', label: 'Par membre' }, { value: 'metiers', label: 'Par métier' }] }) : null,
       window.bsMessages && window.bsMessages.organigramme ? el(N.BoutonIcone, { key: 'o', icon: 'users', label: 'Voir l’organigramme', variant: 'secondary', class: 'auj-petit', onClick: function () { window.bsMessages.organigramme(); } }) : null] },
     metiers ? el('ul', { class: 'ceo-metiers' }, groupes.map(function (g) {
-      return el('li', { key: g.nom }, el('span', { class: 'td-nom' }, el('b', {}, g.nom), el('small', {}, N.pluriel(g.membres, 'membre'))), el('i', { class: 'rap-voie' }, el('i', { style: { width: (g.note || 0) + '%' } })), valeur(g));
-    })) : el('ul', { class: 'ceo-membres' }, vus.map(function (x) {
+      return el('li', { key: g.nom }, el('span', { class: 'td-nom' }, el('b', {}, g.nom), el('small', {}, N.pluriel(g.membres, 'membre'))), el('i', { class: 'voie' }, el('i', { style: { width: (g.note || 0) + '%' } })), valeur(g));
+    })) : el('ul', { class: 'ceo-membres', 'data-n': vus.length }, vus.map(function (x) {
       return el('li', { key: x.m.id }, el(Anneau, { membre: x.m, note: x.note }), el('span', { class: 'td-nom' }, el('b', { translate: 'no' }, x.m.name), el('small', {}, metier(x.m))), valeur(x),
         x.m.id === moi || !window.bsMessages ? el('span', { class: 'puce' }, 'Vous') : el(N.BoutonIcone, { icon: 'message-circle', label: texte('Écrire à {0}', x.m.name), variant: 'secondary', class: 'auj-petit', onClick: function () { window.bsMessages.ecrireA(x.m.id); } }));
     })),
     !metiers && l.length > vus.length ? el('button', { type: 'button', class: 'auj-plus', onClick: function () { tout[1](true); } }, el('span', {}, T('Voir les {0} autres', l.length - vus.length)), ic('chevronDown', 14)) : null,
-    e.membres.length < 2 && N.autorise('settings') ? el('div', { class: 'auj-libre' }, ic('userPlus', 18), el('p', {}, 'Vous êtes seul aux commandes pour l’instant.'), el(Lien, { onClick: function () { N.aller('settings'); } }, 'Inviter un membre')) : null);
+    e.membres.length < 2 && N.autorise('settings') ? el('div', { class: 'auj-libre' }, ic('userPlus', 18), el('p', {}, 'Vous êtes la seule personne de l’équipe pour l’instant.'), el(Lien, { onClick: function () { N.aller('settings'); } }, 'Inviter un membre')) : null);
   }
   function ilya(t) {
     var s = (Date.now() - t) / 1000, j = Math.floor(s / 86400);
@@ -238,7 +236,7 @@
       e.formation.forEach(function (f) { if (f.vuLe) r.push({ t: ms(f.vuLe), m: o[f.userId], quoi: 'a suivi un module de formation', sous: titres[f.module], note: f.quiz == null ? '' : f.quiz + ' / 10', bon: f.quiz >= 7 }); });
       return r.filter(function (x) { return x.m && x.t && x.t <= Date.now() + 6e4; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 6);
     }, [p.equipe]);
-    return el(Carte, { titre: 'Activité de l’équipe', class: 'ceo-activite' }, l.length ? el('ul', {}, l.map(function (x, i) {
+    return el(Carte, { icone: 'activity', titre: 'Activité de l’équipe', class: 'ceo-activite' }, l.length ? el('ul', {}, l.map(function (x, i) {
       return el('li', { key: i }, el(Portrait, { membre: x.m, size: 34 }), el('div', {}, el('p', {}, el('b', { translate: 'no' }, x.m.name), ' ', el('span', {}, x.quoi)), el('small', {}, x.sous ? el('span', {}, x.sous) : null, el('time', {}, ilya(x.t)))), x.note ? el(N.Badge, { tone: x.bon ? 'emerald' : 'slate' }, el('span', { translate: 'no' }, x.note)) : null);
     })) : el('p', { class: 'tdb-note' }, 'Les simulations, les formations et les arrivées de l’équipe apparaîtront ici.'));
   }
@@ -256,9 +254,10 @@
     return el('div', { class: 'ceo' },
       el(Chiffres, { equipe: e }),
       el('div', { class: 'rap-deux' }, el(Performance, { jours: jours }), el(Points, { equipe: e, prospects: ps, erreur: s[0].erreur })),
-      el('div', { class: 'rap-trois' }, el(Argent, { donnees: d }), el(Objectifs, { donnees: d, jours: jours, equipe: e }), e ? el(Entrainement, { equipe: e }) : attente),
-      e ? el('div', { class: 'rap-deux' }, el(Equipe, { equipe: e }), el(Activite, { equipe: e })) : null,
-      el('a', { class: 'ceo-closer', href: CLOSER, target: '_blank', rel: 'noopener' }, el('span', { class: 'ceo-closer-ic' }, ic('headset', 20)), el('span', {}, el('b', {}, 'Entraînez l’équipe à la voix avec AI Closer Pro'), el('small', {}, 'Appels avec des prospects IA, analyse de chaque appel et coaching.')), el('span', { class: 'ceo-closer-va' }, el('span', {}, 'Découvrir'), ic('arrowRight', 15))));
+      el('div', { class: 'rap-moities' }, el(Argent, { donnees: d }), el(Objectifs, { donnees: d, jours: jours, equipe: e })),
+      el('div', { class: 'rap-moities' }, e ? el(Entrainement, { equipe: e }) : attente, e ? el(Activite, { equipe: e }) : attente),
+      e ? el(Equipe, { equipe: e }) : null,
+      el('a', { class: 'card ceo-closer', href: CLOSER, target: '_blank', rel: 'noopener' }, ic('headset', 28), el('span', {}, el('b', {}, 'Entraînez l’équipe à la voix avec AI Closer Pro'), el('small', {}, 'Appels avec des prospects IA, analyse de chaque appel et coaching.')), el('span', { class: 'btn btn-secondary' }, el('span', {}, 'Découvrir'), ic('arrowRight', 15))));
   }
 
   window.bsCeo = {

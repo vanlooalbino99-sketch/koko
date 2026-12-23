@@ -24,6 +24,15 @@
     return N.h(type, p, cle);
   }
   function ic(nom, taille, classe) { return el(N.Icone, { name: nom, size: taille || 18, class: classe || '' }); }
+  // Les mêmes, pour les modules qui écrivent leur page en HTML : une icône, et celle de la page devant son titre (comme N.EnTete).
+  function svg(nom, taille, classe) {
+    var x = N.Icone({ name: nom, size: taille || 18, class: classe || '' }).props;
+    return '<svg class="' + x.class.trim() + '" width="' + x.width + '" height="' + x.height + '" viewBox="' + x.viewBox + '" fill="none" stroke="currentColor" stroke-width="' + x['stroke-width'] + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.dangerouslySetInnerHTML.__html + '</svg>';
+  }
+  function pageIcone() {
+    var page = N.ecran.get().page, r = N.rubriques.concat(N.rubriquesBas).filter(function (x) { return x.id === page; })[0];
+    return r ? '<span class="page-icone">' + svg(N.icone(r), 36) + '</span>' : '';
+  }
   function lire(cle, defaut) { try { return JSON.parse(localStorage.getItem(cle)) || defaut; } catch (e) { return defaut; } }
   function garder(cle, valeur) { try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) { /* stockage bloqué */ } }
   function anglais(s) { return window.bsLangue ? window.bsLangue.t(s) : s; }
@@ -546,7 +555,7 @@
     brancher: function (noyau) { N = noyau; N.ecran.set({ notifsLues: lire(CLE_LUES, {}) }); },
     Menu: Menu, Entete: Entete, Onglets: Onglets, MenuMobile: MenuMobile, Recherche: Recherche,
     outils: outils,
-    el: el, icone: ic, lire: lire, garder: garder,
+    el: el, icone: ic, svg: svg, pageIcone: pageIcone, lire: lire, garder: garder,
     calme: function () { return document.documentElement.getAttribute('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; },
     useFormat: useFormat
   };

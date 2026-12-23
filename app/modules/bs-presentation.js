@@ -20,7 +20,7 @@
 
   var P = null; // la présentation en cours
   var DUREES = { titre: 6000, chiffres: 9000, graphique: 9000 }; // le temps de lire ; le résumé, lui, reste affiché
-  var VISIBLES = '.chart svg, .hbar, .funnel-row, .ring, .anneau:not(.vide), [data-pres-anim]';
+  var VISIBLES = '.chart svg, .ring, .anneau:not(.vide), [data-pres-anim]';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function txt(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
@@ -72,13 +72,7 @@
     var propre = carte.querySelector('[data-pres-ins]'), suite = carte.querySelector('[data-bsc]'), d = suite && json(suite.getAttribute('data-bsc'));
     if (propre) return json(propre.getAttribute('data-pres-ins')) || [];
     if (d && d.d && d.d.length) return lireSuite(d, carte);
-    var rangs = tous(carte, '.hbar'), etapes = tous(carte, '.funnel-row'), jauge = carte.querySelector('.ring-value');
-    var nom = function (r) { return txt(r.querySelector('.hbar-nom')); }, valeur = function (r) { return Array.prototype.map.call(r.querySelector('.hbar-value').childNodes, function (x) { return x.nodeType === 1 ? ' · ' + txt(x) : x.data; }).join('').replace(/\s+/g, ' ').replace(/^ · /, '').trim(); };
-    if (rangs.length) return [{ k: 'En tête', v: nom(rangs[0]), big: true }, { k: 'Valeur', v: valeur(rangs[0]) }].concat(rangs[1] ? [{ k: 'En 2e position', v: nom(rangs[1]) + ' · ' + valeur(rangs[1]) }] : []);
-    if (etapes.length > 1) {
-      var a = etapes[0], z = etapes[etapes.length - 1], etape = function (r) { return txt(r.querySelector('.funnel-label span')); }, n = function (r) { return +txt(r.querySelector('.funnel-value')).replace(/\D/g, '') || 0; };
-      return [{ k: etape(a) + ' → ' + etape(z), v: n(a) ? pct(n(z) / n(a) * 100) : '—', big: true }, { k: etape(a), v: txt(a.querySelector('.funnel-value')) }, { k: etape(z), v: txt(z.querySelector('.funnel-value')) }];
-    }
+    var jauge = carte.querySelector('.ring-value');
     return jauge ? [{ k: txt(carte.querySelector('.ring-sub')) || 'Progression', v: txt(jauge), big: true }] : [];
   }
 
@@ -99,10 +93,9 @@
     tous(c, '.chart-tip, .bsr-bulle, .card-actions, .field, .stepper, [data-pres-skip]').forEach(function (x) { x.remove(); });
     tous(c, 'button').forEach(function (b) { b.tabIndex = -1; });
     // Un graphique dessiné en pixels s'agrandit avec la diapositive.
-    tous(c, '.chart > svg, .flux, [data-pres-anim] > svg').forEach(function (s) {
+    tous(c, '.chart > svg, [data-pres-anim] > svg').forEach(function (s) {
       var l = +s.getAttribute('width'), h = +s.getAttribute('height');
       if (l && h) { s.setAttribute('viewBox', '0 0 ' + l + ' ' + h); s.removeAttribute('width'); s.removeAttribute('height'); s.style.aspectRatio = l + ' / ' + h; }
-      if (l && h && s.closest('.funnel')) s.closest('.funnel').style.setProperty('--r', l / h);
     });
     return c;
   }

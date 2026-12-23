@@ -1,0 +1,126 @@
+/* =====================================================================
+   BLACKSTART CRM — page « Calendrier » (modules/bs-calendrier.js)
+   --t est la couleur du type de rendez-vous, posée par le module sur chaque élément.
+   ===================================================================== */
+.bscal { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--ecart); align-items: start; }
+.bscal .card { padding: 18px; }
+
+/* ---- Barre : période, fuseau, vues ---- */
+.bscal-barre { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.bscal-periode { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bscal-periode > b { margin-left: 8px; font-size: 1.14em; font-weight: 650; letter-spacing: -.012em; color: var(--titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bscal-periode .icon-btn { --h: 32px; width: 32px; height: 32px; }
+.bscal-choix-date { position: relative; }
+.bscal-choix-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.bscal-choix-date:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bscal-fuseau { flex: 0 1 180px; min-width: 0; }
+.bscal-fuseau .select { width: 100%; height: 34px; padding-top: 0; padding-bottom: 0; font-size: var(--t-petit); }
+
+/* ---- Grille jour et semaine ---- */
+.bscal-g, .bscal-m { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.bscal-g-tete, .bscal-g-journee, .bscal-g-corps { display: grid; }
+.bscal-g-tete { border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.bscal-g :is(.bscal-g-tete, .bscal-g-journee, .bscal-g-corps) > * + * { border-left: 1px solid var(--border); }
+.bscal-jt { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px 7px; min-width: 0; color: var(--text-2); transition: background-color var(--vite); }
+.bscal-jt:hover { background: rgb(var(--text-rgb) / .045); }
+.bscal-jt span { font-size: var(--t-note); font-weight: 550; }
+.bscal-jt b { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 99px; font-size: 1.14em; font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
+.bscal-jt.auj span { color: var(--accent-text); }
+.bscal-jt.auj b { background: var(--accent); color: var(--on-accent); }
+.bscal-g-journee { border-bottom: 1px solid var(--border); }
+.bscal-g-journee > span { padding: 9px 8px; font-size: var(--t-note); text-align: right; color: var(--text-2); }
+.bscal-g-journee > div { display: flex; flex-direction: column; gap: 4px; padding: 5px; min-width: 0; }
+.bscal-g-defil { max-height: calc(100dvh - var(--topbar-h, 64px) - 268px); min-height: 380px; overflow-y: auto; scrollbar-width: thin; }
+.bscal-heures { display: flex; flex-direction: column; }
+.bscal-heures span { padding: 5px 8px 0 0; font-size: var(--t-note); text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.bscal-col { position: relative; cursor: copy; background-image: linear-gradient(to bottom, var(--border) 1px, transparent 1px); background-size: 100% var(--rh); background-position: 0 -1px; transition: background-color var(--vite); }
+.bscal-col:hover { background-color: var(--surface-2); }
+.bscal-col.auj, .bscal-g-journee > .auj { background-color: rgb(var(--accent-rgb) / .045); }
+.bscal-ici { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); pointer-events: none; }
+.bscal-ici::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+/* ---- Rendez-vous ---- */
+.bscal-ev, .bscal-pastille, .bscal-mc-ev { background: color-mix(in srgb, var(--t) 11%, var(--surface)); color: var(--titre); text-align: left; min-width: 0; transition: background-color var(--vite); }
+.bscal-ev:hover, .bscal-pastille:hover, .bscal-mc-ev:hover { background: color-mix(in srgb, var(--t) 20%, var(--surface)); }
+.bscal-ev { position: absolute; container-type: size; display: flex; padding: 5px 7px 5px 11px; border-radius: 8px; overflow: hidden; }
+.bscal-ev::before { content: ""; position: absolute; left: 4px; top: 5px; bottom: 5px; width: 3px; border-radius: 3px; background: var(--t); }
+.bscal-ev-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.22; }
+.bscal-ev-t > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bscal-ev-t small { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.bscal-ev-t b { font-size: 12px; font-weight: 650; }
+.bscal-ev-t > span { font-size: 11px; color: var(--text-2); }
+.bscal-ev-t em { margin-top: 2px; font-size: 11px; font-style: normal; font-weight: 600; color: var(--text-2); }
+.bscal-ev-t s { text-decoration: none; }
+.bscal-g.un .bscal-ev-t b { font-size: 13px; }
+/* Un rendez-vous n'affiche que ce qui tient dans sa case : rien n'est coupé à moitié. */
+@container (max-height: 62px) { .bscal-ev-t em { display: none; } }
+@container (max-height: 40px) { .bscal-ev-t > span { display: none; } }
+@container (max-width: 76px) { .bscal-ev-t s { display: none; } }
+.bscal-pastille { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 8px; border-radius: 7px; font-size: var(--t-note); font-weight: 550; }
+.bscal-pastille i, .bscal-mc-ev i, .bscal-pro li i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--t); }
+.bscal-pastille span, .bscal-mc-ev span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Mois ---- */
+.bscal-m-tete, .bscal-m-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.bscal-m-tete { border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.bscal-m-tete span { padding: 9px; text-align: center; font-size: var(--t-note); font-weight: 550; color: var(--text-2); }
+.bscal-mc { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 108px; padding: 6px; border: 0 solid var(--border); border-width: 0 1px 1px 0; cursor: pointer; transition: background-color var(--vite); }
+.bscal-mc:nth-child(7n) { border-right: 0; }
+.bscal-mc:nth-last-child(-n + 7) { border-bottom: 0; }
+.bscal-mc:hover { background: var(--surface-2); }
+.bscal-mc > b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: var(--t-petit); font-weight: 600; color: var(--titre); font-variant-numeric: tabular-nums; }
+.bscal-mc.hors { background: var(--surface-2); }
+.bscal-mc.hors > b { font-weight: 500; color: var(--text-3); }
+.bscal-mc.auj > b { background: var(--accent); color: var(--on-accent); }
+.bscal-mc-ev { display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 6px; font-size: 11px; }
+.bscal-mc-ev small { font-size: 1em; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.bscal-mc-plus { padding-left: 6px; font-size: 11px; font-weight: 550; color: var(--text-2); }
+
+/* ---- Colonne de droite ---- */
+.bscal-cote { display: flex; flex-direction: column; gap: var(--ecart); position: sticky; top: calc(var(--topbar-h, 64px) + 16px); }
+.bscal-cote ul { list-style: none; margin: 0; padding: 0; }
+.bscal-titre { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 28px; margin-bottom: 10px; }
+.bscal-titre h2 { flex: 1; font-size: 1em; font-weight: 650; color: var(--titre); }
+.bscal-titre .icon-btn { width: 28px; height: 28px; }
+.bscal-mini-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.bscal-mini-g > span { padding: 4px 0; font-size: var(--t-note); font-weight: 550; color: var(--text-2); }
+.bscal-mini-g button { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; font-size: var(--t-petit); color: var(--text); font-variant-numeric: tabular-nums; transition: background-color var(--vite); }
+.bscal-mini-g button:hover { background: var(--surface-3); }
+.bscal-mini-g button.hors { color: var(--text-3); }
+.bscal-mini-g button.sem { background: var(--accent-soft); }
+.bscal-mini-g button.sel { color: var(--accent-text); font-weight: 650; box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .45); }
+.bscal-mini-g button.auj { background: var(--accent); color: var(--on-accent); font-weight: 650; }
+.bscal-pro ul { margin: 0 -8px -6px; }
+.bscal-pro li button { display: grid; grid-template-columns: 7px 40px minmax(0, 1fr); align-items: start; gap: 9px; width: 100%; padding: 7px 8px; border-radius: 9px; text-align: left; transition: background-color var(--vite); }
+.bscal-pro li button:hover { background: var(--surface-2); }
+.bscal-pro li i { margin-top: 6px; }
+.bscal-pro time { font-size: var(--t-petit); font-weight: 600; color: var(--titre); font-variant-numeric: tabular-nums; }
+.bscal-pro time:empty { display: none; }
+.bscal-pro time:empty + span { grid-column: 2 / -1; }
+.bscal-pro li span { display: flex; flex-direction: column; min-width: 0; }
+.bscal-pro li :is(b, small) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bscal-pro li b { font-size: var(--t-petit); font-weight: 600; color: var(--titre); }
+.bscal-pro li small { font-size: var(--t-note); color: var(--text-2); }
+.bscal-vide { font-size: var(--t-petit); line-height: 1.45; color: var(--text-2); }
+.bscal-stats li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; color: var(--text); }
+.bscal-stats li + li { border-top: 1px solid var(--border); }
+.bscal-stats li:last-child { padding-bottom: 0; }
+.bscal-stats .ic { color: var(--icone); }
+.bscal-stats b { font-size: 1.14em; font-weight: 700; color: var(--titre); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1240px) {
+  .bscal { grid-template-columns: minmax(0, 1fr); }
+  .bscal-cote { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); align-items: start; }
+}
+@media (max-width: 760px) {
+  .bscal .card { padding: 14px; }
+  .bscal-barre { gap: 8px; }
+  .bscal-periode { flex-basis: 100%; }
+  .bscal-fuseau { flex: 1; }
+  .bscal-ev-t em, .bscal-ev-t > span { display: none; }
+  .bscal-ev { padding: 4px 4px 4px 9px; }
+  .bscal-ev::before { left: 3px; }
+  .bscal-mc { min-height: 62px; padding: 4px; }
+  .bscal-mc-ev { padding: 3px 4px; }
+  .bscal-mc-ev span { display: none; }
+}

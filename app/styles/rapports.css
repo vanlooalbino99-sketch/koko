@@ -2,7 +2,6 @@
    BLACKSTART CRM — rapports & analyses (modules/bs-rapports.js)
    La page reprend le cadre du tableau de bord (.tdb) et ses pièces ; ici, seulement ce qui lui est propre.
    ===================================================================== */
-.tdb-chiffres.rap-chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rap-deux { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .rap-moities { display: grid; gap: var(--ecart); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rap-reg-issues { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); }
@@ -21,16 +20,8 @@
 .rap-note .ic { flex: none; margin-top: 2px; color: var(--icone); }
 .rap-note strong { font-weight: 650; color: var(--titre); }
 
-/* ---- Lignes à barre ---- */
-.rap-lignes { display: flex; flex-direction: column; gap: 2px; }
-.rap-pipeline .rap-lignes { flex: 1; justify-content: space-between; max-height: 330px; }
-.rap-ligne { display: grid; grid-template-columns: minmax(104px, 34%) minmax(0, 1fr) 34px; align-items: center; column-gap: 16px; width: 100%; height: 32px; text-align: left; color: var(--text); }
-.rap-ligne > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rap-ligne b { font-weight: 650; text-align: right; color: var(--titre); font-variant-numeric: tabular-nums; }
-.rap-voie { display: block; height: 9px; border-radius: 99px; overflow: hidden; background: var(--surface-3); box-shadow: inset 0 1px 1px rgb(var(--ombre-rgb) / 0.05); }
-.rap-voie > i { display: block; height: 100%; border-radius: 99px; background: var(--c); transition: width var(--moyen) var(--ease); }
-button.rap-ligne { border-radius: var(--radius-sm); padding: 0 8px; margin: 0 -8px; width: calc(100% + 16px); transition: background-color var(--vite); }
-button.rap-ligne:hover { background: var(--surface-2); }
+/* ---- Résultats, pipeline ---- */
+.rap-pipeline .lignes { flex: 1; align-content: space-between; max-height: 330px; }
 .rap-total { display: flex; flex-direction: column; align-items: flex-end; margin-top: -5px; line-height: 1.25; }
 .rap-total strong { font-size: 1.43em; font-weight: 700; letter-spacing: -0.02em; color: var(--titre); font-variant-numeric: tabular-nums; }
 .rap-total span { font-size: var(--t-note); color: var(--text-2); }
@@ -146,7 +137,6 @@ button.rap-ligne:hover { background: var(--surface-2); }
 /* ---- Recomposition ---- */
 @container tdb (max-width: 960px) {
   .tdb-chiffres.rap-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tdb-chiffres.rap-chiffres > .chiffre { grid-column: auto; }
   :is(.rap-deux, .rap-reg-issues) { grid-template-columns: minmax(0, 1fr); }
   .rap-moities .anneau-large { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .rap-moities .anneau-large .anneau { width: 160px; }
@@ -158,7 +148,6 @@ button.rap-ligne:hover { background: var(--surface-2); }
   .rap-moities, .bsn-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @container tdb (max-width: 640px) {
-  .tdb-chiffres.rap-chiffres > .chiffre:first-child { grid-column: auto; }
   .tdb.rap .page-actions .segmented { grid-column: auto; }
   .rap-reg { grid-template-columns: minmax(0, 1fr); }
   .rap-detail .large { display: none; }

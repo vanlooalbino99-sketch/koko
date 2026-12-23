@@ -192,7 +192,7 @@
     var s = document.createElement('style'); s.id = 'bsmk-css'; s.textContent = CSS; document.head.appendChild(s);
   }
   function tete(titre, sous, actions) {
-    return '<div class="page-head"><div class="page-head-text"><h1 class="page-title">' + esc(titre) + '</h1><p class="page-sub">' + esc(sous) + '</p></div>' +
+    return '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">' + esc(titre) + '</h1><p class="page-sub">' + esc(sous) + '</p></div>' +
       (actions ? '<div class="page-actions">' + actions + '</div>' : '') + '</div>';
   }
   function tuile(nom) { return window.bsIcones && window.bsIcones.tuile ? window.bsIcones.tuile(nom) : ''; }

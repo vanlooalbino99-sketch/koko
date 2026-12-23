@@ -408,7 +408,7 @@
       (estAdmin ? '<a class="lien" href="#/entrainement"><span>Ouvrir Simulations IA</span>' + ic('arrow-right', 14) + '</a>' : '') + '</div>' : '';
     var garde = el.querySelector('[data-z=chat]');
     if (!garde) {
-      el.innerHTML = '<div class="bsasp"><header class="page-head"><div class="page-head-text"><h1 class="page-title">Assistants IA</h1><p class="page-sub">Une équipe de spécialistes à vos côtés : ils proposent, vous décidez de ce qui s’applique</p></div></header>' +
+      el.innerHTML = '<div class="bsasp"><header class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Assistants IA</h1><p class="page-sub">Une équipe de spécialistes à vos côtés : ils proposent, vous décidez de ce qui s’applique</p></div></header>' +
         '<div data-z="bandeau"></div><div class="bsasp-corps"><nav class="card bsasp-grille" data-z="cartes" aria-label="Assistants"></nav><div class="bsasp-chat" data-z="chat"></div></div><div data-z="modal"></div></div>';
       garde = el.querySelector('[data-z=chat]');
     }

@@ -28,7 +28,7 @@
 .bsas-bulle :is(ul, ol):not(.bsas-aides) { margin: 6px 0 0; padding-left: 19px; }
 .bsas-bulle li + li { margin-top: 3px; }
 .bsas-bulle.ia { align-self: flex-start; max-width: 100%; border-bottom-left-radius: 5px; }
-.bsas-bulle.moi { align-self: flex-end; max-width: 88%; border-bottom-right-radius: 5px; border-color: transparent; background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); color: var(--on-accent); }
+.bsas-bulle.moi { align-self: flex-end; max-width: 88%; border-bottom-right-radius: 5px; border-color: transparent; background: var(--accent); color: var(--on-accent); }
 .bsas-bulle.info { border-style: dashed; color: var(--text-2); }
 .bsas-ecrit { color: var(--text-2); }
 .bsas-tag { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 5px; padding: 2px 8px; border-radius: 99px; background: rgb(255 255 255 / .2); font-size: .88em; font-weight: 600; }

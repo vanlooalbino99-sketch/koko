@@ -423,7 +423,7 @@
   var ONGLETS = [['potentiel', 'Potentiel', 'trending-up'], ['creations', 'Nouvelles entreprises', 'sparkles'], ['concurrence', 'Concurrence', 'users']];
   function rendre() {
     if (!racine || !racine.isConnected) return;
-    window.bsSaisie(racine, '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Marché</h1><p class="page-sub">Où sont vos prochains clients : taille du marché, nouvelles entreprises et concurrence, chiffres officiels à l’appui</p></div></div>' +
+    window.bsSaisie(racine, '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Marché</h1><p class="page-sub">Où sont vos prochains clients : taille du marché, nouvelles entreprises et concurrence, chiffres officiels à l’appui</p></div></div>' +
       '<div role="tablist" class="segmented bsmar-tabs">' + ONGLETS.map(function (o) {
         return '<button type="button" role="tab" aria-selected="' + (ui.onglet === o[0]) + '" class="seg' + (ui.onglet === o[0] ? ' active' : '') + '" data-onglet="' + o[0] + '">' + ic(o[2], 14) + '<span>' + o[1] + '</span></button>';
       }).join('') + '</div>' +

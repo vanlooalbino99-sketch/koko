@@ -669,10 +669,10 @@
     '.bsent-titre h2,.bsent-entete h2{margin:0;font-size:20px;font-weight:750;letter-spacing:-.01em;color:var(--text)}.bsent-titre p{margin:4px 0 0;font-size:13px;color:var(--text-2);line-height:1.45}' +
     '.bsent-cherche{position:relative;display:block;margin:14px 0 12px}.bsent-cherche svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--text-3);pointer-events:none}.bsent-cherche input{width:100%;box-sizing:border-box;padding-left:34px}' +
     '.bsent-puces{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}' +
-    '.bsent-puce{flex:none;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);border-radius:9px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.bsent-puce.on{background:var(--neon,var(--accent));border-color:transparent;color:#fff}' +
+    '.bsent-puce{flex:none;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);border-radius:9px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.bsent-puce.on{background:var(--accent-soft);border-color:rgb(var(--accent-rgb)/.4);color:var(--accent-text)}' +
     '.bsent-liste{display:flex;flex-direction:column;gap:8px}' +
     '.bsent-sc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:14px;padding:10px 8px 10px 10px;font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}' +
-    '.bsent-sc:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}.bsent-sc.on{border-color:var(--neon,var(--accent));box-shadow:0 0 0 1px var(--neon,var(--accent)),0 12px 30px -18px var(--neon,var(--accent))}' +
+    '.bsent-sc:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}.bsent-sc.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}' +
     '.bsent-sc>svg{width:14px;height:14px;flex:none;color:var(--text-3)}' +
     '.bsent-tuile{width:42px;height:42px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--t),color-mix(in srgb,var(--t) 55%,#0b1220));font-weight:750;font-size:14px}.bsent-tuile svg{width:21px;height:21px}' +
     '.bsent-sc-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.bsent-sc-txt b{font-size:13.5px;line-height:1.25}.bsent-sc-txt small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;font-size:11.5px;color:var(--text-3)}.bsent-sc-txt small svg{width:12px;height:12px}' +
@@ -697,7 +697,7 @@
     '.bsent-details{font-size:13.5px}.bsent-details summary{cursor:pointer;color:var(--text-2);font-weight:600}' +
     '.bsent-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bsent-act small{color:var(--text-3);font-size:12.5px;flex-basis:100%}' +
     '.bsent-go svg{width:17px;height:17px;margin-right:6px;vertical-align:-3px}' +
-    '.bsent-mode{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--vs-ligne);border-radius:var(--radius-lg);background:var(--surface-2)}.bsent-mode button{border:0;border-radius:calc(var(--radius-lg) - 4px);background:transparent;color:var(--text-2);padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.bsent-mode button:hover:not(.on){color:var(--text)}.bsent-mode button.on{background:var(--vs-ba);color:#fff;box-shadow:0 6px 14px -8px var(--vs-ba)}' +
+    '.bsent-mode{display:inline-flex;gap:2px;padding:3px;border:0;border-radius:11px;background:var(--surface-3)}.bsent-mode button{border:0;border-radius:7px;background:transparent;color:var(--text-2);padding:0 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;height:30px}.bsent-mode button:hover:not(.on){color:var(--text)}.bsent-mode button.on{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border-2)}' +
     '.bsent-msg{border-radius:10px;padding:10px 14px;font-size:13.5px;margin-top:10px;background:var(--surface-2);border:1px solid var(--border);line-height:1.45}.bsent-msg.ok{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}.bsent-msg.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}' +
     '.bsent-cle{border:1px dashed var(--border);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5}.bsent-cle ol{margin:6px 0 10px;padding-left:20px}.bsent-cle form{display:flex;gap:8px;flex-wrap:wrap}.bsent-cle input{flex:1;min-width:0}' +
     '.bsent-lien{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}' +
@@ -717,7 +717,7 @@
     '@media (max-width:560px){.bsent-vx-t{flex-wrap:wrap}.bsent-vx-txt{flex-basis:calc(100% - 50px)}.bsent-vx-t .toggle{margin-left:50px}}' +
     '.bsent-appel{display:flex;flex-direction:column;gap:12px;margin-top:14px}' +
     '.bsent-barre{display:flex;align-items:center;gap:12px;border:1px solid var(--neon-line-hi,var(--border));border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface-2))}' +
-    '.bsent-orbe{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--neon,var(--accent)) 70%,#fff),var(--neon,var(--accent)) 60%,#0b1a3d);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent),0 0 22px -4px var(--neon,var(--accent))}.bsent-orbe svg{width:22px;height:22px}' +
+    '.bsent-orbe{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--accent)}.bsent-orbe svg{width:22px;height:22px}' +
     '.bsent-barre>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bsent-barre b{font-size:14.5px}.bsent-barre small{font-size:12.5px;color:var(--text-2)}' +
     '.bsent-chrono{font-variant-numeric:tabular-nums;font-weight:700;color:var(--text-2);margin-left:6px}' +
     '.bsent-etat{font-size:12.5px;font-weight:600;color:var(--text-2)}.bsent-etat.vendeur{color:var(--good)}.bsent-etat.erreur{color:var(--bad)}' +
@@ -735,7 +735,7 @@
     '.bsent-onde{display:flex;align-items:center;gap:3px;height:40px;flex:1;max-width:170px;justify-content:center}.bsent-onde i{width:3px;height:6px;border-radius:2px;background:linear-gradient(180deg,#60a5fa,#a78bfa);opacity:.45}' +
     '.bsent-onde.lui i,.bsent-onde.moi i{opacity:1;animation:bsent-o 1s ease-in-out infinite}.bsent-onde i:nth-child(3n){animation-delay:.15s}.bsent-onde i:nth-child(3n+1){animation-delay:.35s}.bsent-onde i:nth-child(4n){animation-delay:.55s}' +
     '@keyframes bsent-o{0%,100%{height:6px}50%{height:34px}}' +
-    '.bsent-mic{width:64px;height:64px;border-radius:50%;flex:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#3b82f6,#6366f1);box-shadow:0 10px 28px -10px #3b82f6}.bsent-mic svg{width:26px;height:26px}' +
+    '.bsent-mic{width:56px;height:56px;border-radius:50%;flex:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--sur-plein);background:var(--plein)}.bsent-mic svg{width:26px;height:26px}' +
     '.bsent-mic.on{background:#16a34a;animation:bsent-on 1.6s infinite}.bsent-mic:disabled{opacity:.55;cursor:default}' +
     '@keyframes bsent-on{0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}70%{box-shadow:0 0 0 14px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}' +
     '.bsent-fin{width:46px;height:46px;border-radius:50%;flex:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;background:#ef4444}.bsent-fin svg{width:22px;height:22px}.bsent-fin:disabled{opacity:.5}' +
@@ -1107,7 +1107,7 @@
     if (texte) { racine.querySelector('input[name=recherche]').value = texte; filtrer(texte); }
   }
   function tete() {
-    return '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Simulations IA</h1><p class="page-sub">Entraînez-vous face à un prospect joué par l’IA, à la voix, puis appelez pour de vrai.</p></div></div>';
+    return '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Simulations IA</h1><p class="page-sub">Entraînez-vous face à un prospect joué par l’IA, à la voix, puis appelez pour de vrai.</p></div></div>';
   }
 
   function compteRendu() {

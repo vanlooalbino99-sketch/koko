@@ -262,68 +262,37 @@
       ] });
   }
 
-  // ---------------------------------------------------------------- classement (barres horizontales)
-  // data : { label, value, sub, color, avant, apres } ; avant = un drapeau ou une icône devant le nom, apres = une pastille.
+  // ---------------------------------------------------------------- lignes à barre : un nom, sa barre, son nombre
+  // data : { id, label, value, sub, color, avant, apres, bulle } ; avant = un drapeau ou une icône devant le nom, apres = une pastille.
+  function mot(s) { return window.bsLangue ? window.bsLangue.t(s) : s; }
+  function ligne(e, d, part, couleur, clic, fin) {
+    return e(clic ? 'button' : 'div', { type: clic ? 'button' : undefined, class: 'ligne', style: couleur ? { '--c': couleur } : undefined, title: d.titre, onClick: clic && function () { clic(d); }, children: [
+      e('span', { class: 'ligne-nom', children: [d.avant, e('span', { class: 'ligne-texte', children: d.label }), d.apres] }),
+      e('i', { class: 'voie', children: e('i', { style: { width: (part > 0 ? Math.max(3, Math.min(100, part * 100)) : 0) + '%' } }) }),
+    ].concat(fin) });
+  }
+  // Ce que le mode présentation retient des lignes : leurs noms et leurs nombres.
+  function enSuite(data, format) { return JSON.stringify({ t: 'bar', d: data.filter(function (d) { return d.value; }).map(function (d) { return { l: mot(d.label), v: [d.value], f: [String(format(d.value))] }; }) }); }
   function hbars(P, H) {
-    var e = H.e, data = P.data, format = P.format || H.He, clic = P.onClick;
+    var e = H.e, data = P.data, format = P.format || H.He;
     if (!data.length) return e('div', { class: 'chart-empty', children: P.emptyText || 'Aucune donnée' });
     var max = P.max || Math.max.apply(null, [1].concat(data.map(function (d) { return d.value; })));
-    return e('div', { class: 'hbars', children: data.map(function (d) {
-      var c = d.color || P.color;
-      return e(clic ? 'button' : 'div', { type: clic ? 'button' : undefined, class: 'hbar' + (clic ? ' hbar-click' : ''), onClick: clic && function () { clic(d); }, title: d.label + ' : ' + format(d.value), children: [
-        e('span', { class: 'hbar-top', children: [
-          e('span', { class: 'hbar-label', children: [d.color && e('i', { class: 'g-pastille', style: { '--c': d.color } }), d.avant, e('span', { class: 'hbar-nom', children: d.label }), d.apres] }),
-          e('span', { class: 'hbar-value', children: [format(d.value), d.sub && e('span', { class: 'hbar-sub', children: [' ', d.sub] })] }),
-        ] }),
-        e('span', { class: 'hbar-track', children: d.value > 0 && e('span', { class: 'hbar-fill', style: Object.assign({ width: Math.max(1.5, Math.min(100, d.value / max * 100)) + '%' }, accent(c) ? {} : { '--c': c }) }) }),
-      ] });
+    return e('div', { class: 'lignes', 'data-pres-anim': '', 'data-bsc': enSuite(data, format), children: data.map(function (d) {
+      return ligne(e, Object.assign({ titre: mot(d.label) + ' : ' + (d.bulle || format(d.value)) }, d), d.value / max, d.color || P.color, P.onClick, e('b', { children: [format(d.value), d.sub && e('small', { children: d.sub })] }));
     }) });
   }
 
-  // ---------------------------------------------------------------- entonnoir : un flux qui s'amincit d'étape en étape
-  // Tracé du flux : t = position le long du flux, s = écart au milieu. Couché (ordinateur) ou debout (téléphone).
-  function contour(centres, demi, L, E, debout) {
-    var p = function (t, s) { return debout ? f1(E / 2 + s) + ' ' + f1(t) : f1(t) + ' ' + f1(E / 2 + s); }, n = centres.length, d = 'M' + p(0, -demi[0]) + 'L' + p(centres[0], -demi[0]), i, m;
-    for (i = 1; i < n; i++) { m = (centres[i - 1] + centres[i]) / 2; d += 'C' + p(m, -demi[i - 1]) + ' ' + p(m, -demi[i]) + ' ' + p(centres[i], -demi[i]); }
-    d += 'L' + p(L, -demi[n - 1]) + 'L' + p(L, demi[n - 1]) + 'L' + p(centres[n - 1], demi[n - 1]);
-    for (i = n - 2; i >= 0; i--) { m = (centres[i] + centres[i + 1]) / 2; d += 'C' + p(m, demi[i + 1]) + ' ' + p(m, demi[i]) + ' ' + p(centres[i], demi[i]); }
-    return d + 'L' + p(0, demi[0]) + 'Z';
-  }
-  // Du bleu nuit (départ) au cyan (arrivée), quel que soit le nombre d'étapes.
-  function teinteEtape(i, n) {
-    var t = n > 1 ? i / (n - 1) * 4 : 2, a = Math.floor(t), reste = Math.round((t - a) * 100), un = 'var(--flux-' + (a + 1) + ')';
-    return reste ? 'color-mix(in srgb, var(--flux-' + (a + 2) + ') ' + reste + '%, ' + un + ')' : un;
-  }
+  // ---------------------------------------------------------------- étapes : les mêmes lignes, avec la part qui passe de l'une à l'autre
   function funnel(P, H) {
-    var e = H.e, etapes = P.steps, n = etapes.length, max = Math.max(1, etapes[0] ? etapes[0].value : 1);
-    var ni = H.Ni(), etat = H.M(null), k = H.M(function () { return cleUnique('fl'); })[0], W = ni[1], survol = etat[0], viser = etat[1];
-    var debout = W > 0 && W < 74 * n + 20, LIGNE = 62, L = debout ? LIGNE * n : W, E = debout ? Math.min(132, W * .4) : (P.height || 172), pas = L / n, FENTE = 3;
-    var centres = etapes.map(function (s, i) { return pas * (i + .5); }), demi = etapes.map(function (s) { return Math.max(1.5, s.value / max * E / 2); });
-    var taux = etapes.map(function (s, i) { return i ? (etapes[i - 1].value ? Math.round(s.value / etapes[i - 1].value * 1000) / 10 : null) : 100; });
-    var ecrit = function (v) { return v == null ? '—' : v.toLocaleString('fr-FR') + ' %'; };
-    var svg = W > 0 && n > 0 && e('svg', { class: 'flux', width: debout ? E : W, height: debout ? L : E, 'aria-hidden': 'true', children: [
-      e('defs', { children: e('clipPath', { id: k, children: e('path', { d: contour(centres, demi, L, E, debout) }) }) }),
-      e('g', { 'clip-path': 'url(#' + k + ')', children: etapes.map(function (s, i) {
-        var a = pas * i + (i ? FENTE / 2 : 0), l = pas - (i ? FENTE / 2 : 0) - (i < n - 1 ? FENTE / 2 : 0);
-        return e('rect', Object.assign({ class: 'flux-part' + (survol != null && survol !== i ? ' g-retrait' : ''), style: { fill: teinteEtape(i, n) } }, debout ? { x: 0, y: f1(a), width: E, height: f1(l) } : { x: f1(a), y: 0, width: f1(l), height: E }));
-      }) }),
-    ] });
-    var bulle = !debout && survol != null && etapes[survol], avant = survol > 0 ? etapes[survol - 1] : null;
-    return e('div', { class: 'funnel' + (debout ? ' debout' : ''), ref: ni[0], style: { '--n': n, '--e': E + 'px', '--l': LIGNE + 'px' }, onMouseLeave: function () { viser(null); }, children: [
-      e('div', { class: 'funnel-etapes', role: 'list', children: etapes.map(function (s, i) {
-        return e('div', { class: 'funnel-row' + (survol === i ? ' vu' : ''), role: 'listitem', onMouseEnter: function () { viser(i); }, children: [
-          e('div', { class: 'funnel-label', children: [e('i', { style: { background: teinteEtape(i, n) } }), e('span', { children: s.label })] }),
-          e('div', { class: 'funnel-value', children: s.value.toLocaleString('fr-FR') }),
-          e('div', { class: 'funnel-rate', title: i ? 'Part de l’étape précédente' : undefined, children: ecrit(taux[i]) }),
-        ] });
-      }) }),
-      e('div', { class: 'funnel-dessin', style: { height: debout ? L : E }, onMouseMove: debout ? undefined : function (ev) { var r = ev.currentTarget.getBoundingClientRect(); viser(Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n)))); }, children: [
-        svg,
-        bulle && e(H.Vi, { tip: { x: Math.min(Math.max(centres[survol], 104), W - 104), y: Math.max(20, E / 2 - demi[survol] - 6), title: bulle.label,
-          rows: [{ color: teinteEtape(survol, n), value: bulle.value.toLocaleString('fr-FR'), label: 'À cette étape' }, { color: 'var(--g-attenue)', value: ecrit(Math.round(bulle.value / max * 1000) / 10), label: 'Part du départ' }]
-            .concat(avant && avant.value > bulle.value ? [{ color: 'var(--g-reste)', value: (avant.value - bulle.value).toLocaleString('fr-FR'), label: 'Arrêtés avant cette étape' }] : []) } }),
-      ] }),
-    ] });
+    var e = H.e, etapes = P.steps, n = etapes.length, max = Math.max(1, n ? etapes[0].value : 1);
+    var ecrit = function (v) { return (Math.round(v * 1000) / 10).toLocaleString('fr-FR') + ' %'; };
+    return e('div', { class: 'lignes lignes-etapes', 'data-pres-anim': '', 'data-bsc': enSuite(etapes, H.He), children: etapes.map(function (s, i) {
+      var avant = i ? etapes[i - 1].value : 0, titre = mot(s.label) + ' : ' + [mot('{0} du départ').replace('{0}', ecrit(s.value / max)), avant > s.value ? mot('{0} arrêtés avant').replace('{0}', (avant - s.value).toLocaleString('fr-FR')) : ''].filter(Boolean).join(' · ');
+      return ligne(e, { label: s.label, titre: titre }, s.value / max, 'var(--flux-' + (n > 5 ? Math.round(i / (n - 1) * 4) + 1 : i + 1) + ')', null, [
+        e('b', { children: s.value.toLocaleString('fr-FR') }),
+        e('span', { class: 'ligne-taux', title: i ? 'Part de l’étape précédente' : undefined, children: !i ? '' : avant ? ecrit(s.value / avant) : '—' }),
+      ]);
+    }) });
   }
 
   // ---------------------------------------------------------------- anneau d'objectif

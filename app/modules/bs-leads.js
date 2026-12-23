@@ -530,7 +530,7 @@
     }
     function render() {
       if (state.onglet === 'linkedin' && window.bsLinkedin) {
-        root.innerHTML = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Nouveaux leads</h1>' +
+        root.innerHTML = '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Nouveaux leads</h1>' +
           '<p class="page-sub">Des décideurs trouvés sur LinkedIn, notés selon vos critères, leur entreprise vérifiée dans la base officielle.</p></div></div>' +
           onglets() + '<div class="bsli-root"></div>';
         window.bsLinkedin.monter(root.querySelector('.bsli-root'));
@@ -539,7 +539,7 @@
       var s = secteurOf(prefs.secteur), st = state.stats, rest = restants();
       var nMasques = state.leads.filter(masque).length, nWa = state.leads.filter(function (l) { return waDe(l); }).length;
       var html =
-        '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Nouveaux leads</h1>' +
+        '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Nouveaux leads</h1>' +
         '<p class="page-sub">De vraies entreprises en activité, tirées de la base officielle Sirene. Chaque lot est nouveau : jamais deux fois le même lead.</p></div></div>' + onglets() +
         '<section class="card bsl-form" aria-label="Critères">' +
         '<div class="bsl-secteurs" role="tablist" aria-label="Secteur">' + SECTEURS.map(function (x) {
@@ -641,21 +641,21 @@
   var CSS = [
     '.bsl-root{display:flex;flex-direction:column;gap:16px;min-width:0}',
     '.bsl-root .page-head{margin-bottom:0}',
-    '.bsl-onglets{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);align-self:flex-start;max-width:100%;overflow-x:auto}',
-    '.bsl-onglet{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:0;border-radius:10px;background:none;color:var(--text-2);font-weight:650;font-size:.92em;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s}',
+    '.bsl-onglets{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--surface-3);border:0;align-self:flex-start;max-width:100%;overflow-x:auto}',
+    '.bsl-onglet{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border:0;border-radius:8px;background:none;color:var(--text-2);font-weight:600;font-size:.92em;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s}',
     '.bsl-onglet:hover{color:var(--text)}',
-    '.bsl-onglet.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgb(0 0 0/.12)}',
+    '.bsl-onglet.on{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--border-2)}',
     '.bsl-onglet b{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#0a66c2;color:#fff;font-size:.78em;display:inline-grid;place-items:center}',
     '.bsl-form{padding:16px;display:flex;flex-direction:column;gap:14px}',
     '.bsl-secteurs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px}',
     '.bsl-secteurs::-webkit-scrollbar{display:none}',
-    '.bsl-sect{flex:none;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-weight:600;font-size:.86em;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s}',
+    '.bsl-sect{flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border-2);background:var(--surface);color:var(--text-2);font-weight:600;font-size:.86em;white-space:nowrap;transition:background-color .15s,color .15s,border-color .15s}',
     '.bsl-sect:hover{color:var(--text);border-color:rgb(var(--text-rgb)/.28)}',
-    '.bsl-sect.on{background:var(--accent);border-color:var(--accent);color:#fff}',
+    '.bsl-sect.on{background:var(--accent-soft);border-color:rgb(var(--accent-rgb)/.4);color:var(--accent-text)}',
     '.bsl-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.9fr);gap:12px}',
     '.bsl-grid select:disabled{opacity:.55;cursor:not-allowed}',
     '.bsl-go{display:flex;align-items:center;gap:14px;flex-wrap:wrap}',
-    '.bsl-gen{height:42px;padding:0 18px}',
+    '.bsl-gen{padding:0 16px}',
     '.bsl-meta{font-size:.82em;color:var(--text-3)}',
     '.bsl-msg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:var(--radius-sm,10px);border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-size:.9em}',
     '.bsl-msg>span{flex:1;min-width:200px}',

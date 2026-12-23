@@ -76,7 +76,7 @@
     '#bs-tel header .bstel-logo{width:24px;height:24px;border-radius:7px}#bs-tel header b{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '#bs-tel header button{border:0;background:none;color:var(--text-2);cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:20px;line-height:1}#bs-tel header button:hover{background:var(--surface-3,rgba(127,127,127,.15))}' +
     '#bs-tel iframe{flex:1;width:100%;border:0;background:#fff}' +
-    '#bs-tel-btn{position:fixed;right:20px;bottom:20px;z-index:59;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;display:none;align-items:center;justify-content:center;color:#fff;background:#14b8a6;box-shadow:0 10px 26px -8px rgba(20,184,166,.9),0 2px 6px rgba(0,0,0,.25)}' +
+    '#bs-tel-btn{position:fixed;right:20px;bottom:20px;z-index:59;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;display:none;align-items:center;justify-content:center;color:#fff;background:#14b8a6}' +
     '#bs-tel-btn.on{display:inline-flex}#bs-tel-btn.appel{background:#ef4444;animation:bstelpouls 1.2s infinite}#bs-tel-btn i{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--bg,#111)}#bs-tel-btn.pret i{background:#22c55e}' +
     '@keyframes bstelpouls{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}50%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}' +
     '@media (max-width:1023px){#bs-tel-btn{right:auto;left:16px;bottom:calc(80px + env(safe-area-inset-bottom))}#bs-tel{right:0;bottom:0;left:0;top:0;width:auto;height:auto;border-radius:0;border:0}}' +
@@ -240,7 +240,7 @@
   function rendre() {
     if (!racine || !racine.isConnected) return;
     var act = document.activeElement, garder = act && racine.contains(act) && act.name === 'numero' ? act.value : null;
-    var tete = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Téléphone</h1><p class="page-sub">Appelez vos prospects avec Ringover sans quitter le CRM : chaque appel est noté sur la fiche.</p></div></div>';
+    var tete = '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Téléphone</h1><p class="page-sub">Appelez vos prospects avec Ringover sans quitter le CRM : chaque appel est noté sur la fiche.</p></div></div>';
     if (!pref.actif) {
       racine.innerHTML = tete + '<section class="card bstel-card"><header class="card-head"><div class="bstel-fh"><span class="bstel-logo">' + LOGO + '</span><div><h3 class="card-title">Ringover dans le CRM</h3><p class="card-sub">Votre ligne Ringover, directement dans le CRM.</p></div></div></header>' +
         '<ul class="bstel-liste"><li>Le téléphone Ringover s’ouvre dans une fenêtre du CRM et reste ouvert quand vous changez de page.</li>' +

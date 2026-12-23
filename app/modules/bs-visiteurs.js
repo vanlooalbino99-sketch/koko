@@ -266,10 +266,10 @@
   function Chiffres(p) {
     var t = p.periode && p.periode.totals, vide = !t, dec = function (v) { return v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }); };
     return el('div', { class: 'bsv-kpis' }, el(EnLigne, { direct: p.direct }),
-      el(K.Chiffre, { label: 'Visiteurs', value: vide ? '–' : N.nombre(t.visitors), sub: vide ? '' : t.returning ? T(t.returning > 1 ? 'dont {0} déjà venus' : 'dont {0} déjà venu', t.returning) : t.visitors ? 'tous nouveaux' : 'aucune visite' }),
-      el(K.Chiffre, { label: 'Pages vues', value: vide ? '–' : N.nombre(t.pageviews), sub: vide ? '' : t.sessions ? T('{0} par visite', dec(t.pageviews / t.sessions)) : 'aucune page ouverte' }),
-      el(K.Chiffre, { label: 'Temps moyen', value: vide ? '–' : t.avgPageSeconds ? dureePrecise(t.avgPageSeconds) : '—', sub: 'par page' }),
-      el(K.Chiffre, { label: 'Inscriptions', value: vide ? '–' : N.nombre(t.signups), sub: vide ? '' : t.visitors ? T('{0} des visiteurs', K.part(t.signups, t.visitors)) : 'aucun visiteur' }));
+      el(K.Chiffre, { icone: 'users', label: 'Visiteurs', value: vide ? '–' : N.nombre(t.visitors), sub: vide ? '' : t.returning ? T(t.returning > 1 ? 'dont {0} déjà venus' : 'dont {0} déjà venu', t.returning) : t.visitors ? 'tous nouveaux' : 'aucune visite' }),
+      el(K.Chiffre, { icone: 'file-text', label: 'Pages vues', value: vide ? '–' : N.nombre(t.pageviews), sub: vide ? '' : t.sessions ? T('{0} par visite', dec(t.pageviews / t.sessions)) : 'aucune page ouverte' }),
+      el(K.Chiffre, { icone: 'clock', label: 'Temps moyen', value: vide ? '–' : t.avgPageSeconds ? dureePrecise(t.avgPageSeconds) : '—', sub: 'par page' }),
+      el(K.Chiffre, { icone: 'user-plus', label: 'Inscriptions', value: vide ? '–' : N.nombre(t.signups), sub: vide ? '' : t.visitors ? T('{0} des visiteurs', K.part(t.signups, t.visitors)) : 'aucun visiteur' }));
   }
 
   /* ---------------- Carte ---------------- */
@@ -372,7 +372,7 @@
     var L = p.direct, l = L ? L.visitors.slice().sort(function (a, b) { return (b.user ? 1 : 0) - (a.user ? 1 : 0) || new Date(b.sessionStartedAt) - new Date(a.sessionStartedAt); }) : [];
     var arrives = {}; if (suivi) suivi.neuf.forEach(function (x) { if (x.arrive) arrives[x.v.id] = 1; });
     var t = L && +new Date(L.at);
-    return el(K.Carte, { titre: 'En ce moment', class: 'card-flush bsv-now', puce: L && L.total ? N.pluriel(L.total, 'personne') : null },
+    return el(K.Carte, { icone: 'eye', titre: 'En ce moment', class: 'card-flush bsv-now', puce: L && L.total ? N.pluriel(L.total, 'personne') : null },
       !L ? el('div', { class: 'bsv-defile' }, el(Lignes, { n: 5 }))
         : l.length ? el('div', { class: 'bsv-defile', onMouseLeave: function () { p.viser(null); } }, l.slice(0, 60).map(function (v) {
           var cle = cleDe(v), a = appareil(v.device);
@@ -403,7 +403,7 @@
   }
   function Activite(p) {
     var l = suivi ? suivi.fil : [], gens = (p.gens && p.gens.people || []).slice(0, 8), partiel = suivi && suivi.depuis > suivi.a - (FENETRE - 1) * MIN;
-    return el(K.Carte, { titre: 'Activité récente', class: 'card-flush bsv-activite', sous: p.pret && partiel ? K.texte('Depuis {0}', heure(suivi.depuis)) : '30 dernières minutes' },
+    return el(K.Carte, { icone: 'activity', titre: 'Activité récente', class: 'card-flush bsv-activite', sous: p.pret && partiel ? K.texte('Depuis {0}', heure(suivi.depuis)) : '30 dernières minutes' },
       !p.direct || !p.pret ? el('div', { class: 'bsv-defile' }, el(Lignes, { n: 5 }))
         : l.length ? el('ol', { class: 'bsv-defile bsv-fil' }, l.map(function (x) {
           var g = GENRES[x.type];
@@ -428,7 +428,7 @@
     if (o && p.direct) p.direct.visitors.forEach(function (v) { page(v).ici++; });
     l.sort(function (a, b) { return b.value - a.value || b.ici - a.ici; });
     l.forEach(function (x) { if (x.ici) x.apres = el('span', { class: 'bsv-ici', title: K.texte(x.ici > 1 ? '{0} personnes sur cette page' : '{0} personne sur cette page', x.ici) }, el('i', {}), x.ici); });
-    return el(K.Carte, { titre: 'Pages consultées', class: 'bsv-pages', actions: l.some(function (x) { return x.ici; }) ? el('span', { class: 'bsv-ici' }, el('i', {}), 'en ce moment') : null },
+    return el(K.Carte, { icone: 'file-text', titre: 'Pages consultées', class: 'bsv-pages', actions: l.some(function (x) { return x.ici; }) ? el('span', { class: 'bsv-ici' }, el('i', {}), 'en ce moment') : null },
       !o ? el(Lignes, { n: 6, rond: false })
         : l.length ? el(N.Classement, { data: l.slice(0, 8), format: function (n) { return N.pluriel(n, 'vue'); } })
           : el(N.Vide, { compact: true, icon: 'fileText', title: 'Aucune page vue sur la période', text: p.jours < 30 ? 'Choisissez une période plus longue.' : 'Les pages les plus lues s’affichent ici.' }));
@@ -437,8 +437,8 @@
     var o = p.periode, l = [], autres = 0;
     (o ? o.sources : []).forEach(function (s) { if (SOURCES[s.source]) l.push({ id: s.source, nom: s.source, couleur: SOURCES[s.source], n: s.sessions }); else autres += s.sessions; });
     if (autres) l.push({ id: 'autres', nom: 'Autres sites', couleur: 'var(--g-reste)', n: autres });
-    return el(K.Carte, { titre: 'Sources de trafic', class: 'bsv-sources' }, !o ? el('div', { class: 'bsv-anneau-attente' }, el('span', { class: 'sk sk-rond' })) : [
-      el(K.Anneau, { key: 'a', parts: l, label: 'Visites par source', unite: 'visites', unite1: 'visite' }),
+    return el(K.Carte, { icone: 'target', titre: 'Sources de trafic', class: 'bsv-sources' }, !o ? el('div', { class: 'bsv-anneau-attente' }, el('span', { class: 'sk sk-rond' })) : [
+      el(K.Anneau, { key: 'a', large: !!l.length, parts: l, label: 'Visites par source', unite: 'visites', unite1: 'visite' }),
       l.length ? null : el('p', { key: 'v', class: 'bsv-calme' }, 'Partagez le lien du SaaS : la source de chaque visite s’affiche ici.')]);
   }
 
@@ -457,7 +457,7 @@
   }
   function Courbe(p) {
     var o = p.periode, l = N.useMemo(function () { return o ? points(o) : []; }, [o]);
-    return el(K.Carte, { titre: p.jours === 1 ? 'Visiteurs heure par heure' : 'Visiteurs jour par jour', class: 'bsv-chart', sous: o ? N.pluriel(o.totals.visitors, 'visiteur') + ' · ' + N.pluriel(o.totals.sessions, 'visite') : '' },
+    return el(K.Carte, { icone: 'chart-column', titre: p.jours === 1 ? 'Visiteurs heure par heure' : 'Visiteurs jour par jour', class: 'bsv-chart', sous: o ? N.pluriel(o.totals.visitors, 'visiteur') + ' · ' + N.pluriel(o.totals.sessions, 'visite') : '' },
       !o ? el('span', { class: 'sk', style: { height: 262 } }) : o.totals.visitors ? el(N.Barres, { data: l, height: 262, tendance: false, series: [{ key: 'visitors', label: 'Visiteurs', unit: 'visiteurs', color: 'var(--accent)' }], detail: function (x) { return [{ color: 'var(--g-attenue)', value: N.nombre(x.pageviews), label: 'pages vues' }]; } })
         : el(N.Vide, { compact: true, icon: 'barChart', title: p.jours === 1 ? 'Aucune visite aujourd’hui' : 'Aucune visite sur la période', text: 'Le graphique se remplit à la première visite.' },
           p.jours < 30 ? el(N.Bouton, { size: 'sm', variant: 'soft', onClick: function () { p.choisir(30); } }, 'Voir 30 jours') : null));
@@ -469,7 +469,7 @@
     if (o && vue === 'appareils') l = o.devices.map(function (x) { var a = appareil(x.device); return { label: a[0], avant: ic(a[1], 15), value: x.visitors }; });
     total = N.somme(l, function (x) { return x.value; });
     l.forEach(function (x) { x.sub = K.part(x.value, total); });
-    return el(K.Carte, { titre: vue === 'appareils' ? 'Leurs appareils' : 'D’où ils viennent', class: 'bsv-repartition', actions: el(N.Segments, { size: 'sm', value: vue, onChange: c[1], options: [{ value: 'pays', label: 'Pays' }, { value: 'villes', label: 'Villes' }, { value: 'appareils', label: 'Appareils' }] }) },
+    return el(K.Carte, { icone: vue === 'appareils' ? 'smartphone' : 'map-pin', titre: vue === 'appareils' ? 'Leurs appareils' : 'D’où ils viennent', class: 'bsv-repartition', actions: el(N.Segments, { size: 'sm', value: vue, onChange: c[1], options: [{ value: 'pays', label: 'Pays' }, { value: 'villes', label: 'Villes' }, { value: 'appareils', label: 'Appareils' }] }) },
       !o ? el(Lignes, { n: 5, rond: false }) : l.length ? el(N.Classement, { data: l.slice(0, 6) }) : el(N.Vide, { compact: true, icon: 'mapPin', title: 'Aucune visite sur la période' }));
   }
 
@@ -481,7 +481,7 @@
     var d = defaut ? p.gens : autre.data || autre.avant, attente = !defaut && !autre.data && !autre.err, err = defaut ? p.err : autre.err;
     N.useStore(N.donnees, function (s) { return s.prospects; });
     function vider() { q[1](''); r[1](''); g[1]('all'); }
-    return el(K.Carte, { titre: 'Toutes les personnes', class: 'card-flush bsv-people', sous: 'Chaque compte et chaque visiteur, avec son parcours complet', actions: [
+    return el(K.Carte, { icone: 'users', titre: 'Toutes les personnes', class: 'card-flush bsv-people', sous: 'Chaque compte et chaque visiteur, avec son parcours complet', actions: [
       el('label', { key: 'q', class: 'search bsv-search' }, ic('search', 16), el('input', { class: 'search-input', type: 'search', value: saisie, placeholder: 'Nom, e-mail, ville, source…', 'aria-label': 'Chercher une personne', onInput: function (e) { q[1](e.target.value); } })),
       el('div', { key: 'k', class: 'segmented', role: 'group', 'aria-label': 'Personnes affichées' }, [['all', 'Tous'], ['members', 'Comptes'], ['anonymous', 'Anonymes']].map(function (k) {
         return el('button', { key: k[0], type: 'button', 'data-kind': k[0], 'aria-pressed': String(genre === k[0]), class: N.classes('seg', genre === k[0] && 'active'), onClick: function () { g[1](k[0]); n[1](MONTREES); } }, k[1]);

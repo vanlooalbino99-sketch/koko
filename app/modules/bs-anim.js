@@ -62,19 +62,15 @@
       chacun(c.querySelectorAll('.g-point, .bs-val'), function (x) { paraitre(x, r + 620); });
     }
   }
-  function classement(el, r) {
-    chacun(el.querySelectorAll('.hbar-fill'), function (b, i) { jouer(b, [{ clipPath: 'inset(0 100% 0 0 round 4px)' }, { clipPath: 'inset(0 0 0 0 round 4px)' }], 520, r + Math.min(i, 8) * 32); });
-  }
-  function entonnoir(el, r) {
-    var debout = el.classList.contains('debout');
-    jouer(el.querySelector('.flux'), [{ clipPath: debout ? 'inset(-20px -20px 100% -20px)' : 'inset(-20px 100% -20px -20px)' }, { clipPath: 'inset(-20px -20px -20px -20px)' }], 760, r, TRACE);
+  function lignes(el, r) {
+    chacun(el.querySelectorAll('.voie > i'), function (b, i) { jouer(b, [{ clipPath: 'inset(0 100% 0 0 round 99px)' }, { clipPath: 'inset(0 0 0 0 round 99px)' }], 520, r + Math.min(i, 8) * 32); });
   }
   function anneau(el, r) { jouer(el.querySelector('svg'), [{ opacity: 0, transform: 'rotate(-38deg) scale(.94)' }, { opacity: 1, transform: 'none' }], 640, r); }
   function objectif(el, r) {
     var a = el.querySelector('.ring-arc'), d = a && (a.getAttribute('stroke-dasharray') || '').split(' ');
     if (d && d[1]) jouer(a, [{ strokeDasharray: '0 ' + d[1] }, { strokeDasharray: d.join(' ') }], 760, r, TRACE);
   }
-  var GENRES = [['.chart', graphique], ['.hbars', classement], ['.funnel', entonnoir], ['.anneau', anneau], ['.ring', objectif], ['.kpi', function (el, r) { compter(el.querySelector('.kpi-value'), r, 620); }]];
+  var GENRES = [['.chart', graphique], ['.lignes', lignes], ['.anneau', anneau], ['.ring', objectif], ['.kpi', function (el, r) { compter(el.querySelector('.kpi-value'), r, 620); }]];
   var CIBLES = GENRES.map(function (g) { return g[0]; }).join(',');
   function animer(el, retard) { GENRES.some(function (g) { if (el.matches(g[0])) { g[1](el, retard || 0); return true; } }); }
 

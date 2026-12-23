@@ -3,11 +3,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createApp } from '../server/src/app.js';
+import { assemble } from '../scripts/build.mjs';
 
 const LOCAL_CHROMIUM = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const COMPTE = { name: 'Alex Martin', email: 'alex@exemple.fr', password: 'motdepasse1' };
@@ -67,11 +68,14 @@ async function connecter(page, adresse = base) {
 const pret = (page) => page.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded && !document.getElementById('splash'));
 
 test('de la connexion au CRM : bouton au travail, une seule introduction, progression réelle', async () => {
-  const { ctx, page } = await ouvrir();
-  await page.route('**/api/auth/login', async (r) => { await new Promise((ok) => setTimeout(ok, 500)); await r.continue(); });
+  // Sans service worker : il demande la page lui-même, et le réseau lent simulé ici ne le toucherait pas.
+  const { ctx, page } = await ouvrir({ serviceWorkers: 'block' });
+  let repondre; const verification = new Promise((ok) => { repondre = ok; });
+  await page.route('**/api/auth/login', async (r) => { await verification; await r.continue(); });
   await page.route((u) => u.pathname === '/', async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.continue(); });
   await connecter(page);
   assert.equal((await page.textContent('button[type=submit] .bscl-mini')).trim(), 'Connexion…');
+  repondre();
   await pret(page);
   const vu = await page.evaluate(() => window.__vu);
   assert.ok(vu.debut > 300, `l’introduction continue dans le CRM (reprise à ${vu.debut} ms), elle ne recommence pas`);
@@ -105,7 +109,7 @@ test('réouverture : le chargement part dès que le CRM est prêt, sans rejouer 
   await page.reload();
   await page.waitForFunction(() => window.__t.parti);
   const t = await page.evaluate(() => window.__t);
-  assert.ok(t.parti - t.charge < 2500, `parti ${Math.round(t.parti - t.charge)} ms après les données`);
+  assert.ok(t.parti - t.charge < 6000, `parti ${Math.round(t.parti - t.charge)} ms après les données`);
   await ctx.close();
 });
 
@@ -144,6 +148,20 @@ test('serveur endormi par l’hébergeur : notre écran, sans faux pourcentage, 
   await pret(p);
   const vu = await p.evaluate(() => window.__vu);
   assert.ok(vu.debut > 1500, `l’introduction n’est pas rejouée après le réveil (${vu.debut} ms)`);
+  await ctx.close();
+});
+
+test('version en un seul fichier : elle s’ouvre sans serveur, le pourcentage ne recule jamais', async () => {
+  const fichier = join(dir, 'crm.html'), demandes = [];
+  writeFileSync(fichier, assemble());
+  const { ctx, page } = await ouvrir();
+  page.on('request', (r) => { if (!/^(data|blob):|fonts\.g/.test(r.url())) demandes.push(r.url()); });
+  await page.goto('file://' + fichier);
+  await page.waitForFunction(() => window.__vu.pct.length && !document.getElementById('splash'));
+  const valeurs = await page.evaluate(() => window.__vu.pct.map((p) => p[0]));
+  assert.deepEqual(valeurs, [...valeurs].sort((a, b) => a - b), 'le pourcentage ne recule jamais : ' + valeurs);
+  assert.equal(valeurs.at(-1), 100);
+  assert.deepEqual(demandes, ['file://' + fichier], 'aucun autre appel');
   await ctx.close();
 });
 

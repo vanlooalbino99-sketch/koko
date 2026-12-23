@@ -32,6 +32,9 @@ test('le CRM arrive en page légère : chargement d’abord, scripts séparés, 
     assert.match(r.headers.get('cache-control'), /immutable/);
     assert.equal(new URL(a, base).searchParams.get('v'), createHash('sha256').update(js).digest('hex').slice(0, 10), 'la version est celle du contenu');
   }
+  // Empreinte d'une autre version (mise en ligne en cours) : servie, mais pas gardée.
+  const ailleurs = await demander(adresses[0].replace(/v=.*/, 'v=0000000000'));
+  assert.equal(ailleurs.status, 200); assert.equal(ailleurs.headers.get('cache-control'), 'no-cache');
   // La progression affichée est le poids réel des scripts : leur somme fait bien 100 %.
   const total = +/attendu\((\d+)\)/.exec(html)[1], lus = [...html.matchAll(/demarrage\.charge\((\d+)\)/g)].reduce((n, m) => n + +m[1], 0);
   assert.equal(lus, total);

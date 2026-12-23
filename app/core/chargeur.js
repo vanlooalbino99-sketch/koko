@@ -160,7 +160,7 @@
   /* Démarrage : trois étapes réelles. Les scripts comptent pour 70 % (au poids de chacun), les données pour 22 %,
      l'affichage pour le reste. Le pourcentage affiché est donc toujours du travail vraiment terminé. */
   var demarrage = (function () {
-    var hote = document.getElementById('splash'), total = 0, lu = 0, vue = null, parti = false;
+    var hote = document.getElementById('splash'), total = 0, lu = 0, vue = null, parti = false, rang = 0;
     if (hote) { vue = complet(hote); vue.inconnu(mot('modules')); }
     function sortir() {
       if (!hote || parti) return; parti = true;
@@ -168,12 +168,14 @@
     }
     // Une erreur au démarrage ne doit jamais laisser le chargement en travers de la page.
     setTimeout(sortir, 25000);
+    // Les étapes peuvent se croiser (données déjà là, dernier script encore en route) : l'affichage ne recule jamais.
+    function etape(n, v, t) { if (!vue || n < rang) return; rang = n; vue.progres(v, t); }
     return {
       attendu: function (poids) { total = poids; },
-      charge: function (poids) { lu += poids; if (vue && total) vue.progres(.7 * Math.min(1, lu / total), mot('modules')); },
-      donnees: function () { if (vue) vue.progres(.7, mot('donnees')); },
-      recues: function () { if (vue) vue.progres(.92, mot('affichage')); },
-      pret: function () { if (vue) vue.progres(1, mot('pret')); sortir(); }
+      charge: function (poids) { lu += poids; if (total) etape(1, .7 * Math.min(1, lu / total), mot('modules')); },
+      donnees: function () { etape(2, .7, mot('donnees')); },
+      recues: function () { etape(3, .92, mot('affichage')); },
+      pret: function () { etape(4, 1, mot('pret')); sortir(); }
     };
   })();
 

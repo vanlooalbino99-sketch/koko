@@ -55,6 +55,13 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   // Voix off de la formation (fichiers MP3 nommés par l'empreinte du texte : jamais modifiés, cache long).
   app.use('/voix', express.static(join(ROOT, 'app', 'voix'), { immutable: true, maxAge: '30d', fallthrough: false, index: false }));
   // Logo en verre 3D de la page de connexion (Three.js assemblé par npm run build:verre).
+  // Scripts du CRM, versionnés par leur contenu (scripts/build.mjs) : gardés un an par le navigateur, relus seulement
+  // quand ils changent. Un script chargé hors de la page n'apprend rien : les données passent par /api.
+  const scripts = { immutable: true, maxAge: '365d', fallthrough: false, index: false };
+  app.use('/app/modules', express.static(join(ROOT, 'app', 'modules'), scripts));
+  app.use('/app/core', express.static(join(ROOT, 'app', 'core'), scripts));
+  app.use('/app/formation', express.static(join(ROOT, 'app', 'formation'), scripts));
+  app.use('/app/polices', express.static(join(ROOT, 'app', 'polices'), scripts));
   // Outils PDF du navigateur (devis et factures joints aux mails), servis par le CRM plutôt que par un CDN.
   const VENDOR = { 'jspdf.umd.min.js': 'jspdf/dist/jspdf.umd.min.js', 'html2canvas.min.js': 'html2canvas/dist/html2canvas.min.js' };
   app.get('/vendor/:f', (req, res) => {
@@ -104,10 +111,10 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   });
 
   // Le CRM : assemblé une fois au démarrage (à chaque requête en développement, pour voir ses modifications).
-  let html = dev ? null : assemble();
+  let html = dev ? null : assemble({ separe: true });
   app.get('/', (req, res) => {
     if (!req.user) return res.redirect('/connexion');
-    const page = html || assemble();
+    const page = html || assemble({ separe: true });
     const conf = JSON.stringify({ user: req.user, version: VERSION, ...(googleMapsKey && peut(req.user, 'carte') ? { carte: { google: googleMapsKey } } : {}) }).replace(/</g, '\\u003c');
     res.set('Cache-Control', 'no-store').type('html')
       .send(page.replace('<head>', `<head>\n<script id="bs-serveur-conf">window.BS_SERVER=${conf};</script>`));

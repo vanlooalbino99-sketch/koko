@@ -1219,7 +1219,14 @@
     verifierCadre();
   }
 
-  window.bsEntrainement = { monter: monter, fiche: fiche, _etat: S, _noteScript: noteScript, _repliqueScript: repliqueScript };
+  // Moyenne de chaque compétence sur le dernier appel noté de chaque scénario (radar du tableau de bord).
+  function competences() {
+    var l = Object.keys(P.appels).map(function (k) { return P.appels[k] && P.appels[k].n && P.appels[k].n.competences; }).filter(Boolean);
+    function moyenne(v) { return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; }
+    var axes = COMP.map(function (c) { return { label: c[1], value: moyenne(l.map(function (x) { return x[c[0]]; }).filter(function (x) { return typeof x === 'number'; })) }; });
+    return { n: l.length, axes: axes, moyenne: moyenne(axes.map(function (a) { return a.value; }).filter(function (x) { return x != null; })) };
+  }
+  window.bsEntrainement = { monter: monter, fiche: fiche, competences: competences, _etat: S, _noteScript: noteScript, _repliqueScript: repliqueScript };
   // Historique de cet appareil : envoyé une fois au serveur, sans attendre une visite de la page.
   if (window.BS_SERVER) setTimeout(partagerHistorique, 5000);
 })();

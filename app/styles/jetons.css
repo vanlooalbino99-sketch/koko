@@ -1,0 +1,236 @@
+/* =====================================================================
+   BLACKSTART CRM — jetons du système de design
+   Couleurs, tailles, rayons, ombres et rythme des mouvements, en clair et en sombre. Tout le reste de l'interface ne
+   se sert que de ces variables : pour changer une couleur, c'est ici. Mode d'emploi : docs/systeme-de-design.md.
+
+   Le thème « BlackStart » (par défaut) vit dans ce fichier. Les autres thèmes de Réglages › Apparence écrivent leurs
+   propres couleurs sur <html> (fonction da() du cœur) et gardent le reste.
+   Chaque texte passe le contraste AA (4,5:1) sur chaque surface où il est posé.
+   ===================================================================== */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../polices/inter-latin.woff2") format("woff2");
+}
+
+:root {
+  /* ---- Police et tailles ---- */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --fs: 14px;
+  /* Échelle en em : elle suit « Taille du texte » des réglages. */
+  --t-page: 1.715em;    /* 24 px : titre de page */
+  --t-valeur: 1.86em;   /* 26 px : chiffre clé */
+  --t-carte: 1.072em;   /* 15 px : titre de carte, de fenêtre */
+  --t-petit: 0.93em;    /* 13 px : menu, tableaux, boutons */
+  --t-note: 0.858em;    /* 12 px : sous-titres, légendes, badges */
+
+  /* ---- Formes ---- */
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  /* ---- Espacements (grille de 4) ---- */
+  --pad: 16px;
+  --row-pad: 12px;
+  --ecart: 16px;        /* entre deux cartes */
+
+  /* ---- Coquille ---- */
+  --sidebar-w: 244px;
+  --rail-w: 68px;
+  --topbar-h: 64px;
+
+  /* ---- Mouvements : courts, jamais en boucle ---- */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --vite: .12s;
+  --moyen: .2s;
+  --lent: .32s;
+
+  /* ---- Marque ---- */
+  --nuit: #101B36;
+  --marine: #172B55;
+  --violet: #7457F5;
+  --bleu: #3978F6;
+  --blanc: #FFFFFF;
+
+  /* ---- Menu : bleu nuit dans les deux modes ---- */
+  --menu-1: #171A31;
+  --menu-2: #12152A;
+  --menu-texte: #D9DCEC;
+  --menu-texte-2: #9BA0B7;
+  --menu-icone: #A3A8BF;
+  --menu-accent: #B7A8FF;
+  --menu-trait: rgb(255 255 255 / 0.075);
+  --menu-survol: rgb(255 255 255 / 0.06);
+  --menu-carte: rgb(255 255 255 / 0.045);
+
+  /* ---- Alias provisoires : anciens noms encore lus par quelques modules ---- */
+  --series-1: var(--g-1);
+  --series-2: var(--g-2);
+  --series-3: var(--g-3);
+  --vg-1: var(--g-1); --vg-2: var(--g-2); --vg-3: var(--g-3); --vg-4: var(--g-4); --vg-5: var(--g-5); --vg-6: var(--g-6);
+  --vs-a: var(--accent-1); --vs-b: var(--accent); --vs-ba: var(--accent-1); --vs-bb: var(--accent-2);
+  --vs-ligne: var(--border); --vs-ombre: var(--shadow-xs); --vs-rigole: var(--surface-3);
+  --display: var(--font);
+}
+@media (max-width: 767px) { :root { --topbar-h: 56px; } }
+
+/* ---------------- Clair ---------------- */
+:root,
+[data-scheme="light"] {
+  color-scheme: light;
+  --bg: #F5F7FB;
+  --bg-rgb: 245 247 251;
+  --barre: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-rgb: 255 255 255;
+  --surface-2: #F7F8FC;
+  --surface-3: #EEF1F8;
+  --border: #E6E9F2;
+  --border-2: #D5DBE9;
+  --titre: #101B36;
+  --text: #172033;
+  --text-rgb: 23 32 51;
+  --text-2: #46526A;
+  --text-3: #5E6A81;
+
+  --accent: #6C4EF1;
+  --accent-rgb: 108 78 241;
+  --accent-1: #7457F5;
+  --accent-2: #6546EE;
+  --accent-hover: #5A3BE0;
+  --accent-strong: #5D3FE4;
+  --accent-soft: rgb(108 78 241 / 0.09);
+  --accent-soft-2: rgb(108 78 241 / 0.16);
+  --accent-text: #5B3FE0;
+  --on-accent: #FFFFFF;
+  --ring: rgb(108 78 241 / 0.42);
+
+  --good: #0B7A4B;  --good-rgb: 16 163 98;
+  --warn: #9A5B00;  --warn-rgb: 240 160 32;
+  --bad: #C62A47;   --bad-rgb: 225 57 88;
+  --info: #1D5BDB;  --info-rgb: 57 120 246;
+
+  /* Graphiques : six teintes distinctes deux à deux, daltonisme compris, dans n'importe quel ordre. Une couleur reste
+     attachée à la même chose partout (violet = rendez-vous, vert = client…). Au-delà de six : --g-reste. */
+  --g-1: #5B43F2;
+  --g-2: #F08A45;
+  --g-3: #D23FB4;
+  --g-4: #0E8A5C;
+  --g-5: #2B9FE0;
+  --g-6: #8C1D54;
+  --g-reste: #A6AEC2;
+  --g-attenue: #CFC6FB;   /* deuxième partie d'une pile : la même chose, en retrait */
+  --grid: #EAEDF5;
+  --axis: #D5DBE9;
+  --flux-1: #2E5BFF;
+  --flux-2: #4A2BFF;
+  --flux-3: #8A2BF8;
+  --flux-4: #BE2EF2;
+  --flux-5: #F58A7E;
+
+  --ombre-rgb: 16 27 54;
+  --shadow-xs: 0 1px 2px rgb(var(--ombre-rgb) / 0.04);
+  --shadow-sm: 0 1px 2px rgb(var(--ombre-rgb) / 0.05), 0 2px 8px -4px rgb(var(--ombre-rgb) / 0.08);
+  --shadow-md: 0 2px 4px rgb(var(--ombre-rgb) / 0.05), 0 12px 28px -12px rgb(var(--ombre-rgb) / 0.18);
+  --shadow-lg: 0 4px 12px rgb(var(--ombre-rgb) / 0.07), 0 28px 64px -20px rgb(var(--ombre-rgb) / 0.32);
+  --voile: rgb(16 21 42 / 0.42);
+}
+
+/* ---------------- Sombre ---------------- */
+[data-scheme="dark"] {
+  color-scheme: dark;
+  --bg: #0E1122;
+  --bg-rgb: 14 17 34;
+  --barre: #12162A;
+  --surface: #161A2E;
+  --surface-rgb: 22 26 46;
+  --surface-2: #1C2138;
+  --surface-3: #242A45;
+  --border: #252B47;
+  --border-2: #353D60;
+  --titre: #F6F7FD;
+  --text: #EDF0FA;
+  --text-rgb: 237 240 250;
+  --text-2: #B9C1DA;
+  --text-3: #949EBD;
+
+  --accent: #7A5EF7;
+  --accent-rgb: 122 94 247;
+  --accent-1: #7C60F8;
+  --accent-2: #694BEF;
+  --accent-hover: #6A4DF0;
+  --accent-strong: #8B72FA;
+  --accent-soft: rgb(122 94 247 / 0.17);
+  --accent-soft-2: rgb(122 94 247 / 0.28);
+  --accent-text: #B5A6FF;
+  --on-accent: #FFFFFF;
+  --ring: rgb(139 114 250 / 0.6);
+
+  --good: #4ADE9B;  --good-rgb: 52 201 137;
+  --warn: #F7BE5C;  --warn-rgb: 240 169 58;
+  --bad: #FF8FA3;   --bad-rgb: 244 84 112;
+  --info: #8FB8FF;  --info-rgb: 83 140 255;
+
+  --g-1: #7C68FF;
+  --g-2: #E27A35;
+  --g-3: #D54CB8;
+  --g-4: #1BA673;
+  --g-5: #38A6E4;
+  --g-6: #B0305A;
+  --g-reste: #5D678A;
+  --g-attenue: #453C86;
+  --grid: #232945;
+  --axis: #353D60;
+  --flux-1: #3D6BFF;
+  --flux-2: #5A3DFF;
+  --flux-3: #9440FA;
+  --flux-4: #C744F2;
+  --flux-5: #F28C80;
+
+  --ombre-rgb: 3 5 14;
+  --shadow-xs: 0 1px 2px rgb(var(--ombre-rgb) / 0.3);
+  --shadow-sm: 0 1px 2px rgb(var(--ombre-rgb) / 0.35), 0 2px 8px -4px rgb(var(--ombre-rgb) / 0.4);
+  --shadow-md: 0 2px 6px rgb(var(--ombre-rgb) / 0.35), 0 14px 30px -12px rgb(var(--ombre-rgb) / 0.6);
+  --shadow-lg: 0 6px 16px rgb(var(--ombre-rgb) / 0.4), 0 32px 72px -20px rgb(var(--ombre-rgb) / 0.8);
+  --voile: rgb(6 8 18 / 0.62);
+  --menu-1: #14172B;
+  --menu-2: #101324;
+}
+
+[data-density="compact"] {
+  --pad: 12px;
+  --row-pad: 8px;
+  --ecart: 12px;
+}
+
+/* ---------------- Tons (statuts, catégories) ----------------
+   --t : couleur pleine (point, bordure, fond léger) ; --tt : le même ton en texte, lisible sur son fond léger. */
+.tone-blue { --t: 57 120 246; --tt: #1D5BDB; }
+.tone-sky { --t: 14 165 233; --tt: #0369A1; }
+.tone-violet { --t: 116 87 245; --tt: #5B3FE0; }
+.tone-indigo { --t: 99 102 241; --tt: #4338CA; }
+.tone-emerald { --t: 16 185 129; --tt: #047857; }
+.tone-rose { --t: 244 63 94; --tt: #BE123C; }
+.tone-orange { --t: 249 115 22; --tt: #B93C0B; }
+.tone-amber { --t: 245 158 11; --tt: #92500A; }
+.tone-slate { --t: 148 163 184; --tt: #475569; }
+.tone-cyan { --t: 6 182 212; --tt: #0E7490; }
+.tone-pink { --t: 210 63 180; --tt: #A3218A; }
+.tone-plum { --t: 158 40 98; --tt: #8C1D54; }
+.tone-accent { --t: var(--accent-rgb); --tt: var(--accent-text); }
+[data-scheme="dark"] .tone-blue { --tt: #9CC0FF; }
+[data-scheme="dark"] .tone-sky { --tt: #7DD3FC; }
+[data-scheme="dark"] .tone-violet { --tt: #C2B5FF; }
+[data-scheme="dark"] .tone-indigo { --tt: #B0B8FF; }
+[data-scheme="dark"] .tone-emerald { --tt: #6EE7B7; }
+[data-scheme="dark"] .tone-rose { --tt: #FDA4AF; }
+[data-scheme="dark"] .tone-orange { --tt: #FDBA74; }
+[data-scheme="dark"] .tone-amber { --tt: #FCD34D; }
+[data-scheme="dark"] .tone-slate { --tt: #CBD5E1; }
+[data-scheme="dark"] .tone-cyan { --tt: #67E8F9; }
+[data-scheme="dark"] .tone-pink { --tt: #F5A8E4; }
+[data-scheme="dark"] .tone-plum { --tt: #F2A3C4; }

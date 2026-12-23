@@ -16,7 +16,12 @@
   function num(v) { return Number(v) || 0; }
   function f1(v) { return Math.round(v * 10) / 10; }
   function mix(c, p, other) { return 'color-mix(in srgb, ' + c + ' ' + p + '%, ' + (other || 'transparent') + ')'; }
-  function textW(s, size) { return String(s).length * size * 0.62 + 4; }
+  var regle = null; // largeur exacte d'un texte dans la police de la page
+  function textW(s, size) {
+    regle = regle || document.createElement('canvas').getContext('2d');
+    regle.font = '650 ' + size + 'px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif');
+    return regle.measureText(String(s)).width;
+  }
 
   // Droite des moindres carrés sur toutes les périodes affichées.
   function regress(ys) {
@@ -35,6 +40,7 @@
   function periodOf(data) {
     var d0 = data[0] || {}, lab = String(d0.label || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ.]/g, '').trim();
     var tip = String(d0.tipLabel || '').toLowerCase();
+    if (/^semaine/.test(tip)) return 'semaine';
     if (MOIS.indexOf(lab.split(' ')[0]) >= 0) return 'mois';
     if (/lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche/.test(tip + ' ' + lab) || /^\d{1,2}$/.test(lab)) return 'jour';
     if (/^(s|sem)\s?\d/.test(lab)) return 'semaine';
@@ -115,8 +121,8 @@
         e('path', { d: dd, class: 'bs-trend-halo' }),
         de && e('path', { d: de, class: 'bs-trend-ext' }),
         e('path', { d: dd, class: 'bs-trend-line' }),
-        seg[0] <= 1e-6 && e('circle', { cx: f1(x0), cy: f1(y0), r: 3, class: 'bs-trend-dot' }),
-        seg[2] >= n - 1 - 1e-6 && e('circle', { cx: f1(x1), cy: f1(y1), r: 3.6, class: 'bs-trend-dot' }),
+        seg[0] <= 1e-6 && e('circle', { cx: f1(x0), cy: f1(y0), r: 2.6, class: 'bs-trend-dot' }),
+        seg[2] >= n - 1 - 1e-6 && e('circle', { cx: f1(x1), cy: f1(y1), r: 3.2, class: 'bs-trend-dot' }),
       ] }));
     });
     if (!tg.length) return null;
@@ -126,7 +132,7 @@
       return (one ? '' : series[rg.k].label + ' ') + (flat ? '→ stable' : (rg.a > 0 ? '↗ ' : '↘ ') + st + ' / ' + unit);
     });
     var txt = (one ? 'Tendance ' : 'Tendances ') + parts.join(' · ');
-    var lw = textW(txt, 10.5) + 30, lx = Math.max(2, Math.min(o.L + 2, o.W - lw - 2));
+    var lw = textW(window.bsLangue ? window.bsLangue.t(txt) : txt, 10.5) + 34, lx = Math.max(2, Math.min(o.L + 2, o.W - lw - 2));
     tg.push(e('g', { class: 'bs-trend-key', children: [
       e('title', { children: titles.join('\n') }),
       e('rect', { x: f1(lx), y: 4, width: f1(lw), height: 20, rx: 10, class: 'bs-trend-pill' }),
@@ -148,14 +154,13 @@
   }
 
   var CSS = [
-    // Droite dorée, nette et plate : un liseré de la couleur du fond la détache des barres.
-    '.chart{--bs-tr:#fbbf24}',
-    '[data-scheme="light"] .chart{--bs-tr:#d97706}',
+    // Droite sombre et fine : un liseré de la couleur de la carte la détache des barres, sans leur voler la vedette.
+    '.chart{--bs-tr:var(--titre)}',
     '.bs-trends{pointer-events:none}',
-    '.bs-trend-band{fill:var(--bs-tc);fill-opacity:.09;stroke:none}',
-    '.bs-trend-halo{fill:none;stroke:rgb(var(--surface-rgb));stroke-width:5;stroke-linecap:round;opacity:.9}',
-    '.bs-trend-line{fill:none;stroke:var(--bs-tc);stroke-width:2.2;stroke-linecap:round}',
-    '.bs-trend-ext{fill:none;stroke:var(--bs-tc);stroke-width:1.8;stroke-dasharray:4 5;stroke-linecap:round;opacity:.85}',
+    '.bs-trend-band{fill:var(--bs-tc);fill-opacity:.055;stroke:none}',
+    '.bs-trend-halo{fill:none;stroke:rgb(var(--surface-rgb));stroke-width:4.4;stroke-linecap:round;opacity:.9}',
+    '.bs-trend-line{fill:none;stroke:var(--bs-tc);stroke-width:1.7;stroke-linecap:round}',
+    '.bs-trend-ext{fill:none;stroke:var(--bs-tc);stroke-width:1.6;stroke-dasharray:3 5;stroke-linecap:round;opacity:.8}',
     '.bs-trend-dot{fill:var(--bs-tc);stroke:rgb(var(--surface-rgb));stroke-width:2}',
     '.bs-trend-key{pointer-events:auto;cursor:help}',
     '.bs-trend-pill{fill:rgb(var(--surface-rgb)/.92);stroke:rgb(var(--text-rgb)/.14)}',

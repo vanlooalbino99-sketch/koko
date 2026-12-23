@@ -1,0 +1,101 @@
+# Tableau de bord (bs-tableau) et graphiques (bs-graphiques).
+Vos appels, vos rendez-vous et vos revenus, face à vos objectifs ⇒ Your calls, meetings and revenue against your goals
+vs semaine préc. ⇒ vs last week
+vs mois préc. ⇒ vs last month
+vs année préc. ⇒ vs last year
+vs période préc. ⇒ vs previous period
+vs 30 j préc. ⇒ vs previous 30 days
+vs 90 j préc. ⇒ vs previous 90 days
+Dates choisies ⇒ Custom dates
+Comparé à la même durée, du {0} au {1} ⇒ Compared with the same length of time, {0} to {1}
+Choisir la période ⇒ Choose the period
+Du ⇒ From
+Au ⇒ To
+première période suivie ⇒ first period tracked
+aucun appel ⇒ no calls
+aucun appel chronométré ⇒ no timed calls
+au total ⇒ in total
+Choisir la mesure ⇒ Choose the measure
+Par nombre ⇒ By count
+Par durée ⇒ By duration
+Par nombre d’appels ⇒ By number of calls
+Par durée des appels ⇒ By call duration
+Passez vos premiers appels ou choisissez une période plus longue. ⇒ Make your first calls or pick a longer period.
+Vos appels, étape par étape ⇒ Your calls, step by step
+Entonnoir ⇒ Funnel
+Appels qui deviennent un client : ⇒ Calls that become a client:
+Plus grosse perte : ⇒ Biggest drop:
+Part de l’étape précédente ⇒ Share of the previous step
+du départ ⇒ of the start
+arrêtés à cette étape ⇒ stopped at this step
+Vos objectifs ⇒ Your goals
+Objectif hebdo ramené à la période ⇒ Weekly goal scaled to the period
+Aucun objectif ⇒ No goal
+encore {0}, soit {1} par jour ⇒ {0} to go, {1} a day
+{0} de moins que prévu ⇒ {0} short
+Modifier mes objectifs ⇒ Edit my goals
+Non joints ⇒ Not reached
+Objectif/jour ⇒ Goal/day
+Objectif/semaine ⇒ Goal/week
+Moyenne par jour ouvré ⇒ Average per working day
+Moyenne par semaine ⇒ Average per week
+Moyenne par mois ⇒ Average per month
+Meilleure semaine ⇒ Best week
+Meilleur mois ⇒ Best month
+jours ouvrés d’affilée ⇒ working days in a row
+jour ouvré ⇒ working day
+Points clés ⇒ Key takeaways
+Calculés à partir de vos appels et de vos fiches ⇒ Worked out from your calls and records
+Vos prochains points clés apparaîtront ici dès vos premiers appels. ⇒ Your next takeaways will show up here after your first calls.
+{0} prospects attendent votre appel depuis plus d’un jour. ⇒ {0} prospects have been waiting for your call for over a day.
+{0} prospect attend votre appel depuis plus d’un jour. ⇒ {0} prospect has been waiting for your call for over a day.
+À appeler aujourd’hui ⇒ To call today
+{0} prospects sont prévus aujourd’hui. ⇒ {0} prospects are planned for today.
+{0} prospect est prévu aujourd’hui. ⇒ {0} prospect is planned for today.
+Factures impayées ⇒ Unpaid invoices
+{0} à encaisser sur {1} factures échues. ⇒ {0} to collect on {1} overdue invoices.
+{0} à encaisser sur {1} facture échue. ⇒ {0} to collect on {1} overdue invoice.
+Voir les paiements ⇒ View payments
+Devis sans réponse ⇒ Unanswered quotes
+{0} devis envoyés depuis plus de 7 jours, pour {1}. ⇒ {0} quotes sent over 7 days ago, worth {1}.
+{0} devis envoyé depuis plus de 7 jours, pour {1}. ⇒ {0} quote sent over 7 days ago, worth {1}.
+Voir les devis ⇒ View quotes
+Votre meilleur créneau ⇒ Your best time slot
+Entre {0} et {1}, vous joignez {2} des contacts, contre {3} en moyenne. ⇒ Between {0} and {1} you reach {2} of contacts, against {3} on average.
+Voir les rapports ⇒ View reports
+Plus de rendez-vous ⇒ More meetings
+Moins de rendez-vous ⇒ Fewer meetings
+{0} des contacts joints acceptent un rendez-vous, contre {1} avant. ⇒ {0} of contacts reached accept a meeting, against {1} before.
+S’entraîner ⇒ Practise
+Canal le plus rentable ⇒ Best performing channel
+{0} : {1} clients signés sur {2} prospects. ⇒ {0}: {1} clients signed out of {2} prospects.
+Voir les sources ⇒ View sources
+Prospects sans relance ⇒ Prospects without follow-up
+{0} prospects n’ont aucune relance prévue. ⇒ {0} prospects have no follow-up planned.
+Revenus ⇒ Revenue
+Contrats signés et revenu récurrent ⇒ Signed contracts and recurring revenue
+client actif ⇒ active client
+clients actifs ⇒ active clients
+La courbe du MRR démarre avec votre premier abonnement signé. ⇒ The MRR curve starts with your first signed subscription.
+Derniers appels ⇒ Latest calls
+Aucun appel enregistré ⇒ No calls recorded
+Chaque appel passé depuis une fiche apparaît ici. ⇒ Every call made from a record shows up here.
+Pipeline en cours ⇒ Open pipeline
+Aucun prospect en cours ⇒ No open prospects
+Vos compétences ⇒ Your skills
+Moyenne de vos simulations notées ⇒ Average of your scored simulations
+Vos scores apparaîtront après votre première simulation notée. ⇒ Your scores will show up after your first scored simulation.
+Faire une simulation ⇒ Run a simulation
+Continuer à s’entraîner ⇒ Keep practising
+Chiffres jour par jour (CSV) ⇒ Day by day figures (CSV)
+Liste des appels (CSV) ⇒ List of calls (CSV)
+Imprimer ou PDF ⇒ Print or PDF
+Heure ⇒ Time
+Durée (s) ⇒ Duration (s)
+facture ⇒ invoice
+factures ⇒ invoices
+appel ⇒ call
+appels ⇒ calls
+jour ⇒ day
+jours ⇒ days
+RDV ⇒ meetings

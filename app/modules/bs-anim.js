@@ -42,9 +42,8 @@
     'html[data-motion="reduced"] .chart svg circle{animation:none!important}',
     '@media (prefers-reduced-motion:reduce){.chart svg circle{animation:none!important}}',
     // Bouton « Présenter »
-    '.bs-pres-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:calc(var(--radius-sm) + 3px);border:1px solid var(--vs-ligne);background:var(--surface);box-shadow:0 1px 2px rgb(20 26 70/.05);color:var(--text);font:inherit;font-weight:600;font-size:.94em;cursor:pointer;transition:border-color .15s,box-shadow .15s}',
-    '.bs-pres-btn:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--surface));box-shadow:0 10px 20px -14px rgb(40 54 160/.6)}',
-    '.bs-pres-btn kbd{font:inherit;font-size:.78em;padding:1px 6px;border-radius:6px;background:var(--surface-3);color:var(--text-2)}',
+    '.bs-pres-btn kbd{margin-right:-4px}',
+    '@media (max-width:1239px){.bs-pres-btn{width:var(--champ-h,38px);padding:0;justify-content:center}.bs-pres-btn :is(span,kbd){display:none}}',
     // Présentation plein écran
     '#bs-pres{position:fixed;inset:0;z-index:450;color:#fff;font-family:var(--font,system-ui);overflow:hidden;background:#05070d;opacity:0;transition:opacity .45s ease;--pa:var(--accent,#387cd5);--pa-rgb:var(--accent-rgb,56 124 213)}',
     '#bs-pres.on{opacity:1}',
@@ -502,7 +501,6 @@
   }
 
   // ---------------------------------------------------------------- bouton « Présenter »
-  var PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
   function presentable() {
     var main = document.getElementById('main');
     return !!(main && main.querySelector('.chart svg, .hbars, .funnel, [data-pres-carte]'));
@@ -513,8 +511,8 @@
     var head = main.querySelector('.page-head');
     if (!head || head.querySelector('.bs-pres-btn') || !presentable()) return;
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'bs-pres-btn'; b.title = 'Mode présentation : diaporama plein écran (touche P)';
-    b.innerHTML = PLAY + '<span>Présenter</span><kbd>P</kbd>';
+    b.type = 'button'; b.className = 'btn btn-secondary bs-pres-btn'; b.title = 'Mode présentation : diaporama plein écran (touche P)'; b.setAttribute('aria-label', 'Présenter');
+    b.innerHTML = window.bsIcones.icon('play', 16) + '<span>Présenter</span><kbd class="kbd">P</kbd>';
     b.addEventListener('click', function () { present(); });
     (head.querySelector('.page-actions') || head).appendChild(b);
   }

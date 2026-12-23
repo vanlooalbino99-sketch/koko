@@ -87,7 +87,7 @@
   motif(/^Client sans contact depuis (\d+) jours$/, function (_, j) { return 'Client without contact for ' + j + ' days'; });
   motif(/^, (\S+ %) des prospects deviennent clients\.$/, function (_, x) { return ', ' + x + ' of prospects become clients.'; });
   motif(/^La source est celle de la fiche du prospect\. Dépense = budget mensuel × (\S+) mois\.$/, function (_, x) { return "The source is the one on the prospect's record. Spend = monthly budget × " + x + ' months.'; });
-  motif(/^(Tendances?) (.+)$/, function (_, k, x) { return (k === 'Tendance' ? 'Trend ' : 'Trends ') + x.replace(/période/g, 'period').replace(/\bRDV\b/g, 'Meetings'); });
+  motif(/^(Tendances?) (.+)$/, function (_, k, x) { return (k === 'Tendance' ? 'Trend ' : 'Trends ') + x.replace(/période/g, 'period').replace(/jour/g, 'day').replace(/semaine/g, 'week').replace(/mois/g, 'month').replace(/créneau/g, 'slot').replace(/\bRDV\b/g, 'Meetings'); });
   motif(/^Mise à jour le (.+)$/, function (_, x) { return 'Updated on ' + x; });
   motif(/^Marquer « (.+) » comme faite$/, function (_, x) { return 'Mark "' + x + '" as done'; });
   motif(/^Nouvelle tâche pour (.+?)(…)?$/, function (_, x, e) { return 'New task for ' + x + (e || ''); });
@@ -102,6 +102,9 @@
   motif(/^Ce créneau génère (\S+) % de réponses en plus que la moyenne\.$/, function (_, x) { return 'This time slot gets ' + x + '% more answers than average.'; });
   motif(/^(\d+) h – (\d+) h$/, function (_, a, b) { return a + ':00 – ' + b + ':00'; });
   motif(/^(\d+) \/ (\d+) rendez-vous$/, function (_, a, b) { return a + ' / ' + b + ' meetings'; });
+  motif(/^(\d+ \/ \d+) (.+)$/, function (_, n, x) { var r = brut(x); return r == null ? null : n + ' ' + r; });
+  motif(/^(\d+) derniers jours$/, function (_, n) { return 'Last ' + n + ' days'; });
+  motif(/^Objectif (\d[\d\s\u00a0\u202f.,]*(?:€|%)?)$/, function (_, x) { return 'Goal ' + x; });
   motif(/^(\S+) sur (\S+)$/, function (_, a, b) { return /\d/.test(a) && /\d/.test(b) ? a + ' of ' + b : null; });
   motif(/^(Module|Tuto) (\d+) sur (\d+)( ·)?$/, function (_, k, a, b, p) { return (k === 'Tuto' ? 'Tutorial ' : 'Module ') + a + ' of ' + b + (p || ''); });
   motif(/^depuis le (.+)$/, function (_, x) { return 'since ' + x; });

@@ -1,0 +1,63 @@
+# Menu, barre du haut, notifications, recherche (bs-coquille) et écran de démarrage.
+Pilotage ⇒ Overview
+Ressources ⇒ Resources
+Mon espace ⇒ My workspace
+Sur cet appareil ⇒ On this device
+Replier le menu ⇒ Collapse the menu
+Déplier le menu ⇒ Expand the menu
+Lancer la session ⇒ Start calling
+Voir le tableau de bord ⇒ View dashboard
+à appeler ⇒ to call
+prospect à appeler ⇒ prospect to call
+prospects à appeler ⇒ prospects to call
+Toutes les modifications sont enregistrées ⇒ All changes are saved
+Vos dernières modifications partent vers le serveur ⇒ Your latest changes are on their way to the server
+Hors connexion ⇒ Offline
+Vos modifications partiront dès le retour du réseau ⇒ Your changes will be sent as soon as you are back online
+Échec de l’enregistrement ⇒ Not saved
+Nouvel essai en cours ⇒ Trying again
+Session expirée ⇒ Session expired
+Reconnexion en cours ⇒ Signing you back in
+Enregistré ⇒ Saved
+Les données sont gardées dans ce navigateur ⇒ Data is kept in this browser
+Lien copié ⇒ Link copied
+Copie impossible dans ce navigateur ⇒ This browser can't copy
+Plein écran refusé par le navigateur ⇒ The browser refused full screen
+Copier le lien de la page ⇒ Copy the link to this page
+Imprimer la page ⇒ Print this page
+Emplacement ⇒ Location
+Actions de la page ⇒ Page actions
+nouvelle notification ⇒ new notification
+nouvelles notifications ⇒ new notifications
+Aide ⇒ Help
+Personnaliser l’apparence ⇒ Customise the look
+Relance en retard ⇒ Overdue follow-up
+Appel prévu ⇒ Call planned
+Tâche en retard ⇒ Overdue task
+Tâche du jour ⇒ Due today
+Facture impayée ⇒ Unpaid invoice
+Devis expiré ⇒ Quote expired
+Équipe et automatisations ⇒ Team and automations
+message non lu ⇒ unread message
+messages non lus ⇒ unread messages
+message de groupe non lu ⇒ unread group message
+messages de groupe non lus ⇒ unread group messages
+visio en cours ⇒ video call in progress
+visios en cours ⇒ video calls in progress
+e-mail de campagne à envoyer ⇒ campaign email to send
+e-mails de campagne à envoyer ⇒ campaign emails to send
+Tout marquer comme lu ⇒ Mark all as read
+Toutes ⇒ All
+Nouvelles ⇒ New
+Les relances en retard, les rendez-vous du jour et les impayés arrivent ici. ⇒ Overdue follow-ups, today's meetings and unpaid invoices show up here.
+Ouvrir le calendrier ⇒ Open the calendar
+CA signé ce mois ⇒ Signed this month
+Appels cette semaine ⇒ Calls this week
+Relances en retard ⇒ Overdue follow-ups
+Factures en retard ⇒ Overdue invoices
+Récents ⇒ Recent
+Les plus récents ⇒ Most recent
+Réponse ⇒ Answer
+Chercher dans ⇒ Search in
+Essayez un nom, une ville, un numéro de téléphone ou de facture. ⇒ Try a name, a city, a phone number or an invoice number.
+Écouter le son ⇒ Play the sound

@@ -16,20 +16,29 @@
 
   // Même liste que server/src/acces.js (ACCES), dans le même ordre.
   var RUBRIQUES = [
+    { groupe: 'Pilotage', items: [
+      { id: 'dashboard', label: 'Tableau de bord' }, { id: 'today', label: 'Aujourd’hui' }, { id: 'agenda', label: 'Calendrier' },
+      { id: 'tasks', label: 'Tâches' }] },
     { groupe: 'Prospection', items: [
-      { id: 'today', label: 'Aujourd’hui' }, { id: 'entrainement', label: 'Simulations IA' }, { id: 'agenda', label: 'Calendrier' }, { id: 'prospects', label: 'Prospects' },
-      { id: 'leads', label: 'Nouveaux leads', serveur: true }, { id: 'pipeline', label: 'Pipeline' }, { id: 'tasks', label: 'Tâches' }] },
+      { id: 'prospects', label: 'Prospects' }, { id: 'leads', label: 'Nouveaux leads', serveur: true }, { id: 'pipeline', label: 'Pipeline' },
+      { id: 'telephone', label: 'Téléphone (Ringover)' }, { id: 'mail', label: 'Mail', serveur: true },
+      { id: 'entrainement', label: 'Simulations IA' }] },
     { groupe: 'Ventes', items: [
-      { id: 'telephone', label: 'Téléphone (Ringover)' }, { id: 'mail', label: 'Mail', serveur: true }, { id: 'devis', label: 'Devis & factures' }, { id: 'clients', label: 'Clients' }, { id: 'payments', label: 'Paiements' }] },
+      { id: 'devis', label: 'Devis & factures' }, { id: 'clients', label: 'Clients' }, { id: 'payments', label: 'Paiements' }] },
     { groupe: 'Marketing', items: [
-      { id: 'campagnes', label: 'Campagnes (séquences de mails)' }, { id: 'modeles', label: 'Modèles de messages' }, { id: 'contenu', label: 'Contenu (publications)' }, { id: 'sources', label: 'Sources & ROI' }] },
+      { id: 'campagnes', label: 'Campagnes (séquences de mails)' }, { id: 'modeles', label: 'Modèles de messages' },
+      { id: 'contenu', label: 'Contenu (publications)' }, { id: 'sources', label: 'Sources & ROI' }] },
     { groupe: 'Automatisation', items: [
       { id: 'assistants', label: 'Assistants IA', serveur: true }, { id: 'automatisations', label: 'Automatisations' }] },
     { groupe: 'Équipe', items: [
-      { id: 'messages', label: 'Messages', serveur: true }, { id: 'groupes', label: 'Groupes', serveur: true }, { id: 'visio', label: 'Visio', serveur: true }] },
+      { id: 'messages', label: 'Messages', serveur: true }, { id: 'groupes', label: 'Groupes', serveur: true },
+      { id: 'visio', label: 'Visio', serveur: true }] },
     { groupe: 'Analyse', items: [
-      { id: 'dashboard', label: 'Tableau de bord' }, { id: 'reports', label: 'Rapports' }, { id: 'carte', label: 'Carte clients' }, { id: 'visiteurs', label: 'Visiteurs en direct du SaaS', serveur: true }, { id: 'comptes', label: 'Comptes SaaS (suspendre, réactiver)', serveur: true }, { id: 'marche', label: 'Marché (potentiel, nouvelles entreprises, concurrence)' }] },
-    { groupe: 'Autres', items: [
+      { id: 'reports', label: 'Rapports' }, { id: 'carte', label: 'Carte clients' },
+      { id: 'visiteurs', label: 'Visiteurs en direct du SaaS', serveur: true },
+      { id: 'comptes', label: 'Comptes SaaS (suspendre, réactiver)', serveur: true },
+      { id: 'marche', label: 'Marché (potentiel, nouvelles entreprises, concurrence)' }] },
+    { groupe: 'Ressources', items: [
       { id: 'formations', label: 'Formations', serveur: true }, { id: 'tools', label: 'Outils' }] },
     { groupe: 'Réglages', items: [
       { id: 'settings.company', label: 'Entreprise' }, { id: 'settings.goals', label: 'Objectifs' },

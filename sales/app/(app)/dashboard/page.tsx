@@ -21,6 +21,7 @@ import {
 } from '@/components/cockpit/charts';
 import { card, CardTitle, enter, KpiCard, LiveBadge, RankList, ViewAll } from '@/components/cockpit/panel';
 import { PeriodMenu } from '@/components/cockpit/period-menu';
+import { PubVideo } from '@/components/pub/pub-video';
 import { AiIntelligence } from '@/components/intelligence/ai-intelligence';
 import { GenerateButton } from '@/components/scenarios/generate-button';
 import { ScenarioCard } from '@/components/scenarios/scenario-card';
@@ -235,6 +236,27 @@ export default async function DashboardPage({ searchParams }: Props) {
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {d.voiceOff}
         </p>
       )}
+
+      {/* Pub BlackStart en 10 secondes (format carré), lancée une fois quand on la voit. */}
+      <section aria-labelledby="pub-title" className={cn(card, 'grid items-center gap-5 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] sm:gap-7')} style={enter(1)}>
+        <PubVideo
+          src={`/pub/v1/pub-carre-${locale === 'en' ? 'en' : 'fr'}.mp4`}
+          poster={`/pub/v1/pub-carre-${locale === 'en' ? 'en' : 'fr'}.jpg`}
+          width={720}
+          height={720}
+          label={d.pub.label}
+          play={d.pub.play}
+          replay={d.pub.replay}
+          className="rounded-2xl ring-1 ring-bs-line"
+        />
+        <div className="min-w-0">
+          <h2 id="pub-title" className="font-display text-[22px] leading-tight font-bold tracking-[-0.025em] text-bs-ink">{d.pub.title}</h2>
+          <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-bs-ink-2 text-pretty">{d.pub.text}</p>
+          <Link href="/scenarios" className="bs-btn bs-btn-primary mt-5">
+            <Play className="size-4 fill-current" aria-hidden="true" /> {d.intel.emptyCta}
+          </Link>
+        </div>
+      </section>
 
       {personalFirst && personalSection}
 

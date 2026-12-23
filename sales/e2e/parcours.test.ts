@@ -1085,6 +1085,8 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
       return sum;
     });
   await wave.waitFor();
+  // La vague ne s'anime que visible à l'écran : la carte de la pub la fait descendre sous la ligne de flottaison.
+  await wave.scrollIntoViewIfNeeded();
   const waveBefore = await waveFrame();
   await page.waitForTimeout(600);
   assert.notEqual(await waveFrame(), waveBefore, 'la vague de points ondule');

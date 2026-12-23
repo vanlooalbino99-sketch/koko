@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, CirclePlay, Plus } from 'lucide-react';
 import { LegalLinks } from '@/components/legal/legal-page';
 import { VoixAnneau } from '@/components/verre/anneau';
+import { PubVideo } from '@/components/pub/pub-video';
 import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import type { Locale } from '@/lib/domain';
 import { planLimits } from '@/lib/billing/plans';
@@ -67,6 +68,35 @@ export function Audience({ t }: { t: Dictionary }) {
 const SOPHIE = 1036;
 
 // L'appel : le prospect au centre, sa voix en couronne de verre autour de lui, et la conversation posée dessus.
+// Pub BlackStart en 10 secondes (vidéos d'albino refaites en français et en anglais, public/pub/v1).
+export function Pub({ t, locale }: { t: Dictionary; locale: string }) {
+  const l = t.landing.pub;
+  const lang = locale === 'en' ? 'en' : 'fr';
+  return (
+    <section aria-labelledby="pub-title" className="mx-auto max-w-[1280px] px-4 pt-16 sm:px-6 lg:pt-24">
+      <SectionHeading
+        id="pub-title"
+        eyebrow={l.eyebrow}
+        title={
+          <>
+            {l.titleStart}
+            <span className="bs-accent-text">{l.titleAccent}</span>
+          </>
+        }
+        subtitle={l.text}
+      />
+      {/* Format large sur ordinateur et tablette, carré sur téléphone (textes lisibles). Une vidéo cachée n'est jamais
+          téléchargée : elle n'entre pas dans l'écran. */}
+      <div className="bs-card mx-auto mt-12 hidden max-w-[1120px] overflow-hidden rounded-[28px] p-0 sm:block">
+        <PubVideo src={`/pub/v1/pub-large-${lang}.mp4`} poster={`/pub/v1/pub-large-${lang}.jpg`} width={1280} height={720} label={l.label} play={l.play} replay={l.replay} />
+      </div>
+      <div className="bs-card mx-auto mt-10 max-w-[480px] overflow-hidden rounded-[24px] p-0 sm:hidden">
+        <PubVideo src={`/pub/v1/pub-carre-${lang}.mp4`} poster={`/pub/v1/pub-carre-${lang}.jpg`} width={720} height={720} label={l.label} play={l.play} replay={l.replay} />
+      </div>
+    </section>
+  );
+}
+
 export function Simulation({ t }: { t: Dictionary }) {
   const s = t.landing.simulation;
   return (
@@ -189,7 +219,7 @@ export function Capabilities({ t }: { t: Dictionary }) {
                     <VerreIcon name={CAPABILITY_ICONS[i] ?? 'sparkles'} size={54} />
                     <span className="font-display text-[18.5px] font-semibold tracking-[-0.015em] text-bs-ink">{c.title}</span>
                     {c.soon && (
-                      <span className="rounded-full bg-[#fff4e5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#a8481a] ring-1 ring-[#ffe1bf]">
+                      <span className="rounded-full bg-[#e6f0ff] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0b3a8f] ring-1 ring-[#cfe0ff]">
                         {l.capabilitiesSoon}
                       </span>
                     )}
@@ -203,7 +233,7 @@ export function Capabilities({ t }: { t: Dictionary }) {
         <div className="bs-card relative mt-6 grid gap-8 overflow-hidden rounded-[28px] p-7 sm:p-10 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-10 lg:pl-8">
           <VerreIcon name="package-open" size={190} className="bs-objet -my-4 -ml-3 lg:my-0 lg:ml-0" />
           <div>
-            <span className="rounded-full bg-[#fff4e5] px-2.5 py-1 text-[12px] font-semibold text-[#a8481a] ring-1 ring-[#ffe1bf]">{l.capabilitiesSoon}</span>
+            <span className="rounded-full bg-[#e6f0ff] px-2.5 py-1 text-[12px] font-semibold text-[#0b3a8f] ring-1 ring-[#cfe0ff]">{l.capabilitiesSoon}</span>
             <h3 className="mt-4 font-display text-[clamp(26px,3vw,38px)] leading-[1.06] font-bold tracking-[-0.035em] text-bs-ink">{l.byopTitle}</h3>
             <p className="mt-3 text-[16px] leading-relaxed text-bs-ink-2 text-pretty">{l.byopText}</p>
           </div>

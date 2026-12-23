@@ -87,7 +87,7 @@ export function AppShell({
   return (
     <div className="bs-light bs-app-light min-h-dvh bg-bs-soft lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       {/* Colonne blanche sur toute la hauteur ; la barre elle-même reste collée en haut de l'écran. */}
-      <div className="hidden border-r border-bs-line bg-white lg:block">
+      <div className="bs-arrive-gauche hidden border-r border-bs-line bg-white lg:block">
         <aside className="sticky top-0 flex h-dvh flex-col gap-6 px-4 pt-6 pb-4">
           <Link href="/dashboard" className="rounded-lg px-2">
             <Wordmark product={t.common.appName} />
@@ -102,7 +102,7 @@ export function AppShell({
         </aside>
       </div>
       <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-bs-line bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="bs-arrive-haut sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-bs-line bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <details className="group lg:hidden">
             <summary
               className="grid size-10 cursor-pointer list-none place-items-center rounded-xl border border-bs-line bg-white text-bs-ink [&::-webkit-details-marker]:hidden"

@@ -212,7 +212,7 @@
   }
   .bs-chip[data-tone='orange'],
   [data-tone='orange'] {
-    --tone: #e2733c;
+    --tone: #0a9ee6;
   }
   .bs-chip[data-tone='pink'],
   [data-tone='pink'] {

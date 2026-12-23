@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { VerreCadre } from '@/components/verre/defs';
 import { cn } from '@/lib/utils';
 
@@ -7,9 +8,9 @@ import { cn } from '@/lib/utils';
 // barres. Une seule entrée en fondu, puis des graphiques immobiles : aucune animation qui tourne en boucle. Les
 // bulles passent par l'attribut data-tip (components/charts/chart-tips.tsx).
 
-export const TONES = { violet: '#7a35ff', blue: '#2457ff', green: '#0f9f70', orange: '#f5834a', pink: '#e03fcf' } as const;
+export const TONES = { violet: '#7a35ff', blue: '#2457ff', green: '#0f9f70', orange: '#0a9ee6', pink: '#e03fcf' } as const;
 // Seconde teinte de chaque dégradé : le verre tire vers une couleur voisine en haut des barres et au bout des traits.
-const TONES_2 = { violet: '#b04bff', blue: '#6a5bff', green: '#35c993', orange: '#ffb27a', pink: '#ff86b0' } as const;
+const TONES_2 = { violet: '#b04bff', blue: '#6a5bff', green: '#35c993', orange: '#5fd6ff', pink: '#ff86b0' } as const;
 export type ChartTone = keyof typeof TONES;
 
 const INK = '#17172b';
@@ -296,7 +297,8 @@ export function Gauge({ value, label, tip }: { value: number | null; label: stri
 
 // Ordre fixe, vérifié pour les daltoniens (skill dataviz : deux voisines ne se confondent jamais) ; chaque part garde
 // aussi son nom et sa valeur en légende.
-export const SERIES_COLORS = ['#4a35ff', '#f28a4e', '#d63fc6', '#0f9f70', '#2f9bf0', '#b04bff', '#e0a43a', '#7f86a8', '#ff86b0'] as const;
+// Plus d'orange ni d'ocre (demande d'albino, 23 décembre) : bleu nuit et cyan BlackStart à leur place.
+export const SERIES_COLORS = ['#4a35ff', '#0b2a6b', '#d63fc6', '#0f9f70', '#2f9bf0', '#b04bff', '#04b8e8', '#7f86a8', '#ff86b0'] as const;
 export const PLAN_COLORS = { standard: TONES.blue, advanced: TONES.violet, premium: TONES.pink } as const;
 
 // Anneau épais : une part par segment (séparées par un fin espace blanc), total au centre.
@@ -315,11 +317,16 @@ export function Donut({
   const total = segments.reduce((n, s) => n + s.value, 0);
   const r = 60;
   const c = 2 * Math.PI * r;
+  const masque = `bs-anneau-${useId().replace(/:/g, '')}`;
   let offset = 0;
   return (
     <svg viewBox="0 0 160 160" aria-hidden="true" className="mx-auto h-auto w-full overflow-visible">
+      {/* Arrivée : l'anneau se remplit d'un seul tour, dans le sens des parts (app/bs-arrivee.css). */}
+      <mask id={masque} maskUnits="userSpaceOnUse" x="-20" y="-20" width="200" height="200">
+        <circle cx="80" cy="80" r={r} fill="none" stroke="#fff" strokeWidth="40" pathLength={400} transform="rotate(-90 80 80)" className="bs-arrive-balaye" />
+      </mask>
       <circle cx="80" cy="80" r={r} fill="none" stroke={TRACK} strokeWidth="22" />
-      <g className="bs-fade-once bs-verre">
+      <g className="bs-verre" mask={`url(#${masque})`}>
         {total > 0 &&
           segments
             .filter((s) => s.value > 0)
@@ -415,8 +422,8 @@ export function FunnelFlow({ values, label, tips, className }: { values: number[
 }
 
 // Couleurs des tuiles (et des pastilles de légende) ; texte foncé de la même famille, lisible sur la teinte.
-export const HEX_COLORS = ['#4a35ff', '#f28a4e', '#d63fc6', '#0f9f70', '#2f9bf0', '#b04bff'] as const;
-const HEX_TEXT = ['#3420c4', '#a3461a', '#9c2b8f', '#0b6e4d', '#14639f', '#6f22b8'] as const;
+export const HEX_COLORS = ['#4a35ff', '#0b2a6b', '#d63fc6', '#0f9f70', '#2f9bf0', '#b04bff'] as const;
+const HEX_TEXT = ['#3420c4', '#0b1c34', '#9c2b8f', '#0b6e4d', '#14639f', '#6f22b8'] as const;
 
 // Santé en nid d'abeille : un anneau hexagonal découpé en tuiles teintées (une par facette, nom et valeur dedans),
 // score global dans l'hexagone blanc central. Les couleurs suivent l'ordre des tuiles.

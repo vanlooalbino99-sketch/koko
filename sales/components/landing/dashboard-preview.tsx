@@ -18,9 +18,9 @@ export type ChartPeriod = { points: { label: string; value: number; prev: number
 const NAV_ICONS: LucideIcon[] = [LayoutDashboard, AudioLines, Sparkles, ChartLine, History, Users, Settings];
 const KPI_ICONS: VerreName[] = ['audio-lines', 'target', 'gauge', 'clock'];
 const KPI_TONES = ['violet', 'green', 'blue', 'orange'] as const;
-const TONE_HEX: Record<(typeof KPI_TONES)[number], string> = { violet: '#7a35ff', green: '#0f9f70', blue: '#2457ff', orange: '#f28a4e' };
+const TONE_HEX: Record<(typeof KPI_TONES)[number], string> = { violet: '#7a35ff', green: '#0f9f70', blue: '#2457ff', orange: '#0a9ee6' };
 // Ordre vérifié pour les daltoniens (skill dataviz) : deux anneaux voisins ne se confondent jamais.
-const SKILL_COLORS = ['#4a35ff', '#f28a4e', '#d63fc6', '#0f9f70'];
+const SKILL_COLORS = ['#4a35ff', '#0b2a6b', '#d63fc6', '#0f9f70'];
 // Portraits des prospects d'exemple (photos générées de public/faces/hd1), dans l'ordre de p.recent.
 const FACES = [1036, 1019, 1029, 1055];
 const LEVEL_TONES = ['violet', 'blue', 'pink', 'violet'] as const;

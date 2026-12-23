@@ -1,78 +1,219 @@
 # Visiteurs en direct (bs-visiteurs) : visites du SaaS lues par le CRM.
 Visiteurs en direct ⇒ Live visitors
-Visiteurs en direct du SaaS ⇒ Live SaaS visitors
-Qui visite votre SaaS en ce moment, d’où, sur quelle page, et tout son parcours ⇒ Who is on your SaaS right now, from where, on which page, and their whole journey
+Qui est sur votre SaaS en ce moment, d’où, et ce que chacun y fait ⇒ Who is on your SaaS right now, from where, and what each person is doing
 Aujourd’hui ⇒ Today
 7 jours ⇒ 7 days
 30 jours ⇒ 30 days
-En ce moment ⇒ Right now
-Sur la période ⇒ Over the period
-Clients identifiés ⇒ Identified customers
-Visiteurs anonymes ⇒ Anonymous visitors
-Visiteur anonyme ⇒ Anonymous visitor
-en ligne maintenant ⇒ online now
-clients identifiés ⇒ identified customers
-pages vues ⇒ page views
-inscriptions ⇒ sign-ups
-visiteurs revenus ⇒ returning visitors
-visiteurs aujourd’hui ⇒ visitors today
-Visiteurs heure par heure ⇒ Visitors hour by hour
-Visiteurs jour par jour ⇒ Visitors day by day
-Pages les plus vues ⇒ Top pages
-D’où ils viennent ⇒ Where they come from
-Pays ⇒ Countries
-Appareils ⇒ Devices
-Ordinateur ⇒ Desktop
-Téléphone ⇒ Phone
-Tablette ⇒ Tablet
-Historique par personne ⇒ History by person
-Personne ⇒ Person
-Lieu ⇒ Location
-Dernière visite ⇒ Last visit
-Visites ⇒ Visits
-Pages ⇒ Pages
-Venu par ⇒ Came from
-Tous ⇒ All
-Comptes ⇒ Accounts
-Anonymes ⇒ Anonymous
-Afficher plus ⇒ Show more
-en ce moment ⇒ right now
-Accès direct ⇒ Direct
-Personne sur le SaaS pour l’instant. ⇒ Nobody on the SaaS right now.
-Chaque visiteur apparaît ici quelques secondes après son arrivée. ⇒ Each visitor shows up here a few seconds after arriving.
-Pas encore de données sur la période. ⇒ No data for this period yet.
-Aucune visite enregistrée pour l’instant. ⇒ No visits recorded yet.
-Pas encore dans le CRM ⇒ Not in the CRM yet
-Ajouter aux prospects ⇒ Add to prospects
-Voir les prospects ⇒ See prospects
-Parcours, visite par visite ⇒ Journey, visit by visit
-première source ⇒ first source
-première visite ⇒ first visit
 Connexion au SaaS… ⇒ Connecting to the SaaS…
 Le SaaS se réveille… ⇒ The SaaS is waking up…
 Hors ligne ⇒ Offline
-Lien avec le SaaS à brancher ⇒ SaaS link to set up
-Les chiffres arrivent tout seuls dès qu’il répond. ⇒ Figures will appear as soon as it answers.
-Personne sur le site en ce moment : la carte s’allume dès qu’un visiteur arrive. ⇒ Nobody on the site right now: the map lights up as soon as a visitor arrives.
-Aucune visite localisée sur la période. ⇒ No located visits in this period.
-Disponible dans la version équipe (serveur Blackstart) : qui visite votre SaaS en ce moment, d’où, et tout son parcours. ⇒ Available in the team version (Blackstart server): who is visiting your SaaS right now, from where, and their whole journey.
-Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application. ⇒ Names are shown only for customers who accepted tracking in the application.
-Les navigateurs qui refusent le suivi (Global Privacy Control) ne sont pas comptés, sauf ceux des clients qui l’ont accepté dans l’application. ⇒ Browsers that refuse tracking (Global Privacy Control) are not counted, except those of customers who accepted it in the application.
-Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, molette pour zoomer ⇒ Visitor map: drag to move or spin the globe, scroll to zoom
-Visiteurs affichés ⇒ Visitors shown
-Fond de carte ⇒ Map style
-Globe et imagerie satellite ⇒ Globe and satellite imagery
-Satellite ⇒ Satellite
-Plan ⇒ Map
-Cadrer sur les visiteurs ⇒ Fit to visitors
-Monde entier ⇒ Whole world
-# Repères de la carte (textes dessinés sur le canevas, traduits par bsLangue.t)
-Nouveau visiteur ⇒ New visitor
+Actualisé toutes les 10 secondes ⇒ Updated every 10 seconds
+Le SaaS se réveille : jusqu’à une minute ⇒ The SaaS is waking up: up to a minute
+Son hébergement gratuit s’endort après 15 minutes sans visite. Les chiffres arrivent tout seuls dès qu’il répond. ⇒ Its free hosting falls asleep after 15 minutes without a visit. Figures appear by themselves as soon as it answers.
+Nouvel essai automatique dans quelques secondes. ⇒ Trying again in a few seconds.
+Actualiser maintenant ⇒ Refresh now
+# Unités (les nombres passent devant)
+personne ⇒ person
+personnes ⇒ people
 visiteur ⇒ visitor
 visiteurs ⇒ visitors
+visite ⇒ visit
+visites ⇒ visits
+page ⇒ page
+pages ⇒ pages
+vue ⇒ view
+vues ⇒ views
 compte ⇒ account
 comptes ⇒ accounts
 identifié ⇒ identified
 identifiés ⇒ identified
 ville ⇒ city
 villes ⇒ cities
+il y a {0} ⇒ {0} ago
+hier ⇒ yesterday
+# Chiffres clés
+En ligne maintenant ⇒ Online now
+dont {0} clients identifiés ⇒ {0} identified customers
+dont {0} client identifié ⇒ {0} identified customer
+aucun client identifié ⇒ no identified customer
+personne pour l’instant ⇒ nobody for now
+Personnes en ligne, minute par minute : {0} au plus haut des 30 dernières minutes ⇒ People online, minute by minute: {0} at the highest of the last 30 minutes
+Maintenant ⇒ Now
+maintenant ⇒ now
+avant l’ouverture de la page ⇒ before the page was opened
+dont {0} déjà venus ⇒ {0} returning
+dont {0} déjà venu ⇒ {0} returning
+tous nouveaux ⇒ all new
+aucune visite ⇒ no visits
+aucune page ouverte ⇒ no pages opened
+{0} par visite ⇒ {0} per visit
+Visiteurs ⇒ Visitors
+Inscriptions ⇒ Sign-ups
+Temps moyen ⇒ Average time
+par page ⇒ per page
+{0} des visiteurs ⇒ {0} of visitors
+aucun visiteur ⇒ no visitors
+# Carte
+Carte des visiteurs ⇒ Visitor map
+Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, molette pour zoomer ⇒ Visitor map: drag to move or spin the globe, scroll to zoom
+Visiteurs affichés ⇒ Visitors shown
+Sur la période ⇒ Over the period
+Fond de carte ⇒ Map style
+Satellite ⇒ Satellite
+Plan ⇒ Map
+Cadrer sur les visiteurs ⇒ Fit to visitors
+Monde entier ⇒ Whole world
+Plein écran ⇒ Full screen
+Quitter le plein écran ⇒ Exit full screen
+Clients identifiés ⇒ Identified customers
+Visiteurs anonymes ⇒ Anonymous visitors
+Visiteur anonyme ⇒ Anonymous visitor
+Nouveau visiteur ⇒ New visitor
+{0} en ce moment ⇒ {0} right now
+{0} et {1} autres ⇒ {0} and {1} others
+{0} et {1} autre ⇒ {0} and {1} other
+et {0} de plus ⇒ and {0} more
+personnes en ligne ⇒ people online
+personne en ligne ⇒ person online
+Lieu inconnu ⇒ Unknown location
+Le globe s’allume dès qu’un visiteur arrive. ⇒ The globe lights up as soon as a visitor arrives.
+Aucune visite localisée sur la période. ⇒ No located visits in this period.
+Imagerie © Esri, Maxar, Earthstar Geographics ⇒ Imagery © Esri, Maxar, Earthstar Geographics
+Noms © Esri, HERE, Garmin ⇒ Names © Esri, HERE, Garmin
+Imagerie et plan © Google ⇒ Imagery and map © Google
+# En ce moment
+En ce moment ⇒ Right now
+en ce moment ⇒ right now
+En ligne ⇒ Online
+Arrivée à {0} ⇒ Arrived at {0}
+Personne sur le SaaS pour l’instant ⇒ Nobody on the SaaS right now
+Chaque visiteur apparaît ici quelques secondes après son arrivée. ⇒ Each visitor shows up here a few seconds after arriving.
+Dernières visites ⇒ Latest visits
+Nom affiché seulement pour les clients qui ont accepté le suivi dans l’application. ⇒ Names are shown only for customers who accepted tracking in the application.
+# Activité récente
+Activité récente ⇒ Recent activity
+30 dernières minutes ⇒ Last 30 minutes
+Depuis {0} ⇒ Since {0}
+Arrivée par {0}, sur {1} ⇒ Arrived from {0}, on {1}
+Arrivée directe, sur {0} ⇒ Arrived directly, on {0}
+Ouvre {0} ⇒ Opened {0}
+De retour sur {0} ⇒ Back on {0}
+Compte créé ⇒ Account created
+Fin de visite : {0} pages en {1} ⇒ Visit ended: {0} pages in {1}
+Fin de visite : {0} page en {1} ⇒ Visit ended: {0} page in {1}
+Dernière page : {0} ⇒ Last page: {0}
+Le fil commence maintenant. Vues juste avant : ⇒ The feed starts now. Seen just before:
+Rien depuis 30 minutes. Les dernières personnes venues : ⇒ Nothing for 30 minutes. The latest people to visit:
+Aucune activité pour l’instant ⇒ No activity yet
+Arrivées, pages ouvertes et inscriptions s’affichent ici au fil de l’eau. ⇒ Arrivals, opened pages and sign-ups show up here as they happen.
+# Pages du SaaS
+Accueil ⇒ Home
+Offres ⇒ Pricing
+Démo ⇒ Demo
+Inscription ⇒ Sign-up
+Connexion ⇒ Sign-in
+Premiers pas ⇒ Onboarding
+Scénarios ⇒ Scenarios
+Nouveau scénario ⇒ New scenario
+Générer un scénario ⇒ Generate a scenario
+Appel d’entraînement ⇒ Practice call
+Modifier un scénario ⇒ Edit a scenario
+Fiche scénario ⇒ Scenario page
+Rapport d’appel ⇒ Call report
+Abonnement ⇒ Subscription
+Mentions légales ⇒ Legal notice
+Administration ⇒ Administration
+# Pages, sources, répartition
+Pages consultées ⇒ Pages viewed
+{0} personnes sur cette page ⇒ {0} people on this page
+{0} personne sur cette page ⇒ {0} person on this page
+Aucune page vue sur la période ⇒ No page views in this period
+Choisissez une période plus longue. ⇒ Choose a longer period.
+Les pages les plus lues s’affichent ici. ⇒ The most read pages show up here.
+Sources de trafic ⇒ Traffic sources
+Visites par source ⇒ Visits by source
+Autres sites ⇒ Other sites
+Accès direct ⇒ Direct
+Aucune visite sur la période ⇒ No visits in this period
+Partagez le lien du SaaS : la source de chaque visite s’affiche ici. ⇒ Share the link to the SaaS: the source of each visit shows up here.
+Visiteurs heure par heure ⇒ Visitors hour by hour
+Visiteurs jour par jour ⇒ Visitors day by day
+pages vues ⇒ page views
+De {0} à {1} ⇒ From {0} to {1}
+Aucune visite aujourd’hui ⇒ No visits today
+Le graphique se remplit à la première visite. ⇒ The chart fills up with the first visit.
+Voir 30 jours ⇒ See 30 days
+D’où ils viennent ⇒ Where they are
+Leurs appareils ⇒ Their devices
+Pays ⇒ Countries
+Villes ⇒ Cities
+Appareils ⇒ Devices
+Ordinateur ⇒ Desktop
+Téléphone ⇒ Phone
+Tablette ⇒ Tablet
+# Toutes les personnes
+Toutes les personnes ⇒ Everyone
+Chaque compte et chaque visiteur, avec son parcours complet ⇒ Every account and every visitor, with their whole journey
+Nom, e-mail, ville, source… ⇒ Name, email, city, source…
+Chercher une personne ⇒ Search for a person
+Personnes affichées ⇒ People shown
+Tous ⇒ All
+Comptes ⇒ Accounts
+Anonymes ⇒ Anonymous
+Personne ⇒ Person
+Lieu ⇒ Location
+Dernière page ⇒ Last page
+Dernière visite ⇒ Last visit
+Visites ⇒ Visits
+Pages ⇒ Pages
+Première source ⇒ First source
+Afficher plus ⇒ Show more
+Historique indisponible ⇒ History unavailable
+Le SaaS n’a pas répondu. Nouvel essai automatique dans quelques secondes. ⇒ The SaaS did not answer. Trying again in a few seconds.
+Personne ne correspond ⇒ Nobody matches
+Essayez un nom, un e-mail, une ville ou une source. ⇒ Try a name, an email, a city or a source.
+Tout afficher ⇒ Show everyone
+Aucune visite enregistrée pour l’instant ⇒ No visits recorded yet
+La liste commence avec le premier visiteur du SaaS. ⇒ The list starts with the first visitor to the SaaS.
+Lieu donné à la ville près d’après l’adresse IP, jamais l’adresse elle-même : ⇒ Location is accurate to the city, from the IP address, never the address itself:
+Les navigateurs qui refusent le suivi (Global Privacy Control) ne sont pas comptés, sauf ceux des clients qui l’ont accepté dans l’application. ⇒ Browsers that refuse tracking (Global Privacy Control) are not counted, except those of customers who accepted it in the application.
+# Parcours d'une personne
+Parcours ⇒ Journey
+Parcours de la personne ⇒ This person’s journey
+Parcours indisponible ⇒ Journey unavailable
+Déjà dans vos prospects ⇒ Already in your prospects
+Pas encore dans vos prospects ⇒ Not in your prospects yet
+Son compte, son forfait et sa source sont repris dans la fiche. ⇒ Their account, plan and source are copied to the record.
+Ajouté à vos prospects ⇒ Added to your prospects
+Ouvrir la fiche ⇒ Open the record
+première source ⇒ first source
+première visite ⇒ first visit
+Forfait ⇒ Plan
+Gratuit ⇒ Free
+Appels terminés ⇒ Completed calls
+Parcours, visite par visite ⇒ Journey, visit by visit
+Aucune page vue enregistrée. ⇒ No page views recorded.
+Les 400 dernières pages vues sont affichées. ⇒ Showing the last 400 page views.
+# Export
+Personnes et visites (CSV) ⇒ People and visits (CSV)
+Chiffres heure par heure (CSV) ⇒ Hour by hour figures (CSV)
+Première visite ⇒ First visit
+Pages vues ⇒ Page views
+# Lien à brancher, version en un seul fichier
+SAAS_URL manquante. ⇒ SAAS_URL is missing.
+SAAS_ANALYTICS_KEY manquante. ⇒ SAAS_ANALYTICS_KEY is missing.
+SAAS_ANALYTICS_KEY trop courte (24 caractères au moins). ⇒ SAAS_ANALYTICS_KEY is too short (at least 24 characters).
+Le SaaS refuse la clé : SAAS_ANALYTICS_KEY (CRM) doit être identique à ANALYTICS_API_KEY (SaaS). ⇒ The SaaS refuses the key: SAAS_ANALYTICS_KEY (CRM) must be the same as ANALYTICS_API_KEY (SaaS).
+Reliez votre SaaS pour voir ses visiteurs ⇒ Connect your SaaS to see its visitors
+Une clé secrète partagée entre les deux services, et le direct s’allume. Elle reste sur les serveurs, jamais dans le navigateur. ⇒ One secret key shared by both services, and the live view comes on. It stays on the servers, never in the browser.
+Créez une clé ⇒ Create a key
+Une suite de lettres et de chiffres impossible à deviner. ⇒ A string of letters and digits nobody can guess.
+Créer et copier ⇒ Create and copy
+Dans le service du SaaS ⇒ In the SaaS service
+Collez-la dans cette variable d’environnement : ⇒ Paste it into this environment variable:
+Dans le service du CRM ⇒ In the CRM service
+Collez la même clé ici, puis rechargez la page : ⇒ Paste the same key here, then reload the page:
+Clé copiée : collez la même aux deux endroits ⇒ Key copied: paste the same one in both places
+Copie refusée par le navigateur ⇒ The browser refused to copy
+Disponible dans la version équipe ⇒ Available in the team version
+Le direct a besoin du serveur Blackstart, qui lit les visites de votre SaaS. Ce fichier seul ne peut pas le joindre. ⇒ The live view needs the Blackstart server, which reads the visits to your SaaS. This file cannot reach it on its own.

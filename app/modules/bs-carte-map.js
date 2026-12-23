@@ -301,7 +301,7 @@
       var lo0 = Math.atan2(vy, vx), lc = Math.asin(clamp(vz / nn, -1, 1));
       pts.forEach(function (p) { var la = p.lat * DEG, lo = p.lon * DEG; cmax = Math.max(cmax, Math.acos(clamp(Math.sin(lc) * Math.sin(la) + Math.cos(lc) * Math.cos(la) * Math.cos(lo - lo0), -1, 1))); });
       var av = Math.max(40, Math.min((W - P[1] - P[3]) / 2, (H - P[0] - P[2]) / 2));
-      var S = cmax > 1.25 ? sWorld() : Math.max(sWorld(), av / Math.sin(Math.max(cmax, 0.004)));
+      var S = cmax > 1.25 ? sWorld() : Math.max(sWorld(), av / Math.sin(Math.max(cmax, o.ouverture || 0.004)));
       if (S >= sB()) return false; // petite zone : cadrage précis sur la carte plate
       lc = clamp(lc, -LATMAX, LATMAX);
       flyTo(lo0, mercY(lc), S * Math.cos(lc), ms);
@@ -314,8 +314,8 @@
         var a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
         pts.forEach(function (p) { var m = merc(p.lon, p.lat); a = Math.min(a, m[0]); b = Math.min(b, m[1]); c = Math.max(c, m[0]); d = Math.max(d, m[1]); });
         var P = pad || o.padding, w = Math.max(40, W - P[1] - P[3]), h = Math.max(40, H - P[0] - P[2]);
-        // Étendue minimale : une vingtaine de kilomètres autour d'une ville seule.
-        var span = Math.max(c - a, (d - b) * w / h, 0.006);
+        // Étendue minimale : une vingtaine de kilomètres autour d'une ville seule, ou l'ouverture demandée (radians).
+        var span = Math.max(c - a, (d - b) * w / h, o.ouverture ? 2 * o.ouverture : 0.006);
         var kk = Math.min(w / span, h / Math.max(d - b, span * h / w));
         flyTo((a + c) / 2 + (P[1] - P[3]) / 2 / kk, (b + d) / 2 + (P[2] - P[0]) / 2 / kk, kk, ms);
       };
@@ -372,9 +372,14 @@
     }
     function attribution(c) {
       c.font = '600 10px Inter,system-ui,sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom';
-      var w = c.measureText(src.attr).width + 12;
-      c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(W - w, H - 16, w, 16);
-      c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(src.attr, W - 6, H - 3); c.textAlign = 'left';
+      // Écran étroit : une ligne pour l'imagerie, une pour les noms.
+      var attr = T(src.attr), lignes = c.measureText(attr).width + 12 > W ? attr.split(' · ').reverse() : [attr];
+      lignes.forEach(function (l, i) {
+        var w = c.measureText(l).width + 12, y = H - 16 * (i + 1);
+        c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(W - w, y, w, 16);
+        c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(l, W - 6, y + 13);
+      });
+      c.textAlign = 'left';
     }
     // Noms : océans, pays (plus grands d'abord) puis villes (les plus peuplées d'abord), sans chevauchement.
     function drawNames(c) {

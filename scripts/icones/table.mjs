@@ -56,7 +56,7 @@ const LISTE = `
   database=database keyboard=keyboard command=command menu=list list=list-bullets list-checks=list-checks list-todo=list-checks
   table=table kanban=kanban grid=squares-four layout-grid=squares-four layout-dashboard=squares-four dashboard=squares-four
   panelLeft=sidebar-simple more=dots-three aj-points=dots-three points=dots-three moreV=dots-three-vertical grip=dots-six-vertical
-  maximize=corners-out fullscreen=corners-out workflow=flow-arrow route=path network=graph webhook=webhooks-logo
+  maximize=corners-out fullscreen=corners-out minimize=corners-in workflow=flow-arrow route=path network=graph webhook=webhooks-logo
   bell=bell star=star etoile=star heart=heart bookmark=bookmark-simple tag=tag flag=flag flame=fire target=target crosshair=crosshair
   award=medal trophy=trophy crown=crown-simple medal=medal gem=diamond gift=gift epingle=push-pin thumbs-up=thumbs-up sourire=smiley smile=smiley
   trendUp=trend-up trending-up=trend-up trendDown=trend-down trending-down=trend-down

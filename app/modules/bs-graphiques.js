@@ -99,7 +99,8 @@
   }
 
   // ---------------------------------------------------------------- barres
-  // P.empile : les séries s'empilent (une période = une barre) au lieu d'être côte à côte.
+  // P.empile : les séries s'empilent (une période = une barre) au lieu d'être côte à côte. P.tendance: false retire la
+  // ligne de tendance, quand la suite des barres suit l'heure du jour et non une évolution.
   function bar(P, H) {
     var e = H.e, data = P.data, series = P.series, format = P.format || H.He, objectif = P.target, empile = !!P.empile && series.length > 1;
     var ni = H.Ni(), etat = H.M(null), W = ni[1], survol = etat[0], viser = etat[1], n = empile ? 1 : series.length;
@@ -110,7 +111,7 @@
     // La tendance d'un graphique empilé suit le total de chaque période.
     var tSeries = empile ? [{ key: '_total', label: P.totalLabel || 'Total', color: 'var(--accent)' }] : series;
     var tData = empile ? data.map(function (d) { return Object.assign({}, d, { _total: total(d) }); }) : data;
-    var tendance = !!(window.bsTendance && window.bsTendance.utile(tData, tSeries));
+    var tendance = P.tendance !== false && !!(window.bsTendance && window.bsTendance.utile(tData, tSeries));
 
     // La barre la plus haute porte sa valeur : une seule étiquette, le reste se lit sur l'axe et au survol.
     var record = -1;
@@ -144,7 +145,7 @@
         e('line', { x1: G, x2: W, y1: Y(objectif), y2: Y(objectif), class: 'chart-target' }),
         P.targetLabel !== false && e('text', { x: W - 2, y: Y(objectif) - 6, class: 'chart-axis', 'text-anchor': 'end', children: [P.targetLabel || 'Objectif', ' ', format(objectif)] }),
       ] }),
-      window.bsTendance && window.bsTendance.trace({ e: e, data: tData, series: tSeries, format: format, L: G, W: W, slot: pas, gw: lg, bw: lb, gap: 2, Y: Y, max: ech.max }),
+      tendance && window.bsTendance.trace({ e: e, data: tData, series: tSeries, format: format, L: G, W: W, slot: pas, gw: lg, bw: lb, gap: 2, Y: Y, max: ech.max }),
       record >= 0 && survol == null && e('text', { x: f1(Math.min(W - 18, gauche(record) + lb / 2)), y: f1(Y(sommet(data[record])) - 8), 'text-anchor': 'middle', class: 'bs-val g-valeur', children: empile ? format(sommet(data[record])) : ecrit(data[record], 0) }),
       data.map(function (d, i) {
         return e('g', { children: [
@@ -166,7 +167,7 @@
         title: vu.tipLabel || vu.label,
         rows: series.map(function (s, k) { return { color: teinte(s), value: ecrit(vu, k), label: series.length > 1 ? s.label : s.unit || '' }; })
           .concat(P.detail ? P.detail(vu) : [])
-          .concat(window.bsTendance ? window.bsTendance.lignes({ data: tData, series: tSeries, format: format }, survol) : []),
+          .concat(tendance ? window.bsTendance.lignes({ data: tData, series: tSeries, format: format }, survol) : []),
       } })] });
   }
 
@@ -207,6 +208,7 @@
   }
 
   // ---------------------------------------------------------------- classement (barres horizontales)
+  // data : { label, value, sub, color, avant, apres } ; avant = un drapeau ou une icône devant le nom, apres = une pastille.
   function hbars(P, H) {
     var e = H.e, data = P.data, format = P.format || H.He, clic = P.onClick;
     if (!data.length) return e('div', { class: 'chart-empty', children: P.emptyText || 'Aucune donnée' });
@@ -215,7 +217,7 @@
       var c = d.color || P.color;
       return e(clic ? 'button' : 'div', { type: clic ? 'button' : undefined, class: 'hbar' + (clic ? ' hbar-click' : ''), onClick: clic && function () { clic(d); }, title: d.label + ' : ' + format(d.value), children: [
         e('span', { class: 'hbar-top', children: [
-          e('span', { class: 'hbar-label', children: [d.color && e('i', { class: 'g-pastille', style: { '--c': d.color } }), d.label] }),
+          e('span', { class: 'hbar-label', children: [d.color && e('i', { class: 'g-pastille', style: { '--c': d.color } }), d.avant, e('span', { class: 'hbar-nom', children: d.label }), d.apres] }),
           e('span', { class: 'hbar-value', children: [format(d.value), d.sub && e('span', { class: 'hbar-sub', children: [' ', d.sub] })] }),
         ] }),
         e('span', { class: 'hbar-track', children: d.value > 0 && e('span', { class: 'hbar-fill', style: Object.assign({ width: Math.max(1.5, Math.min(100, d.value / max * 100)) + '%' }, accent(c) ? {} : { '--c': c }) }) }),

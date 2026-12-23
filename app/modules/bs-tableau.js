@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   if (window.bsTableau) return;
-  var N = null, C = null, el = null;
+  var N = null, C = null, K = null, el = null, T = null, texte = null, pc = null, Carte = null, Lien = null, Chiffre = null, Evolution = null;
   var CLE = 'bs-tableau', SEMAINES = 4.33;
   var PERIODES = [
     { id: 'week', court: 'Semaine', nom: 'Cette semaine', avant: 'vs semaine préc.' },
@@ -26,16 +26,7 @@
 
   /* ---------------- Outils ---------------- */
   function ic(nom, taille, classe) { return C.icone(nom, taille, classe); }
-  function T(modele) { // phrase traduite avec ses valeurs en gras : T('Il reste {0} appels', 12)
-    var v = Array.prototype.slice.call(arguments, 1), s = window.bsLangue ? window.bsLangue.t(modele) : modele;
-    return s.split(/(\{\d\})/).map(function (m) { var k = /^\{(\d)\}$/.exec(m); return k ? el('strong', { translate: 'no' }, v[k[1]]) : m; });
-  }
-  function texte(modele) { // la même phrase, sans mise en forme (infobulles)
-    var v = Array.prototype.slice.call(arguments, 1), s = window.bsLangue ? window.bsLangue.t(modele) : modele;
-    return s.replace(/\{(\d)\}/g, function (_, k) { return v[k]; });
-  }
   function dec(v) { return v.toLocaleString('fr-FR', { maximumFractionDigits: 1 }); }
-  function pc(a, b) { return dec(N.part(a, b)) + ' %'; }
   function propre(l) { return String(l).replace(/[^\p{L}\p{N}\s/’'().-]/gu, '').trim(); } // « Client signé 🎉 » → « Client signé »
   function dateDe(c) { var p = c.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
   function cle(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -153,30 +144,6 @@
     return l.sort(function (x, y) { return x.rang - y.rang; }).slice(0, 4);
   }
 
-  /* ---------------- Petits morceaux ---------------- */
-  function Evolution(p) {
-    var e = p.avant ? N.evolution(p.valeur, p.avant) : null;
-    if (e == null) return null;
-    var bien = e > 0, nul = e === 0;
-    return el('span', { class: N.classes('delta', nul ? 'delta-nul' : bien ? 'delta-good' : 'delta-bad') }, nul ? null : ic(bien ? 'arrow-up-right' : 'arrow-down-right', 13), (e > 0 ? '+' : '') + e + ' %');
-  }
-  function Chiffre(p) {
-    return el('div', { class: N.classes('kpi', 'tdb-chiffre', p.courbe && 'avec-courbe'), title: p.bulle },
-      el('div', { class: 'kpi-label' }, p.label),
-      el('div', { class: 'kpi-value' }, p.value),
-      el('div', { class: 'kpi-foot' }, p.evolution, el('span', { class: 'kpi-sub' }, p.sub)),
-      p.courbe ? el('svg', { class: 'tdb-mini', viewBox: '0 0 72 30', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: window.bsGraphiques.mini(p.courbe, 72, 30) } }) : null);
-  }
-  function Carte(p) {
-    return el('section', { class: N.classes('card', p.class), 'aria-label': p.titre },
-      el('header', { class: 'card-head' },
-        el('div', { class: 'card-title-wrap' }, p.icone ? el('span', { class: 'card-icon' }, ic(p.icone, 17)) : null,
-          el('div', { class: 'min-w-0' }, el('div', { class: 'tdb-titre' }, el('h2', { class: 'card-title' }, p.titre), p.puce ? el('span', { class: 'puce' }, p.puce) : null), p.sous ? el('p', { class: 'card-sub' }, p.sous) : null)),
-        p.actions ? el('div', { class: 'card-actions' }, p.actions) : null),
-      p.children);
-  }
-  function Lien(p) { return el('button', { type: 'button', class: 'lien', onClick: p.onClick }, el('span', {}, p.children), ic('arrowRight', 14)); }
-
   /* ---------------- Choix de la période ---------------- */
   function Periode(p) {
     var o = N.useState(false), ouvert = o[0], ouvrir = o[1], boite = N.useRef(null), b = p.bornes;
@@ -206,31 +173,16 @@
 
   /* ---------------- Résultats des appels (anneau) ---------------- */
   function Resultats(p) {
-    var m = N.useState('par'), mesure = m[0], mesurer = m[1], v = N.useState(null), vise = v[0], viser = v[1], c = p.chiffres;
-    var noms = {}; N.RESULTATS.forEach(function (r) { noms[r.id] = propre(r.label); });
-    var parts = RESULTATS.map(function (r) { return { id: r[0], nom: noms[r[0]], couleur: r[1], n: c[mesure][r[0]] || 0 }; }).filter(function (x) { return x.n > 0; });
-    var total = N.somme(parts, function (x) { return x.n; }), temps = mesure === 'temps';
-    var dessin = N.useMemo(function () { return window.bsGraphiques.anneau(parts.map(function (x) { return { n: x.n, c: x.couleur, a: 'data-r="' + x.id + '"' }; })); }, [JSON.stringify(parts)]);
-    var ecrit = function (n) { return temps ? minutes(n) : N.nombre(n); }, montre = parts.filter(function (x) { return x.id === vise; })[0];
-    function survoler(ev) { var a = ev.target.closest && ev.target.closest('[data-r]'); viser(a ? a.getAttribute('data-r') : null); }
+    var m = N.useState('par'), mesure = m[0], mesurer = m[1], c = p.chiffres, temps = mesure === 'temps', noms = {};
+    N.RESULTATS.forEach(function (r) { noms[r.id] = propre(r.label); });
+    var parts = RESULTATS.map(function (r) { return { id: r[0], nom: noms[r[0]], couleur: r[1], n: c[mesure][r[0]] || 0 }; });
     return el(Carte, { titre: 'Résultats des appels', class: 'tdb-resultats', actions: c.appels ? el(N.MenuDeroulant, {
       width: 200, trigger: el('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'aria-label': 'Choisir la mesure' }, el('span', {}, temps ? 'Par durée' : 'Par nombre'), ic('chevronDown', 13)),
       items: [{ label: 'Par nombre d’appels', active: !temps, onClick: function () { mesurer('par'); } }, { label: 'Par durée des appels', active: temps, disabled: !c.duree, onClick: function () { mesurer('temps'); } }]
     }) : null },
-    el('div', { class: N.classes('tdb-anneau', vise && 'vise', !total && 'vide'), 'data-pres-anim': total ? '' : undefined, 'data-pres-ins': total ? JSON.stringify(insAnneau(parts, total, ecrit)) : undefined, onMouseLeave: function () { viser(null); } },
-      el('svg', { viewBox: '0 0 160 160', role: 'img', 'aria-label': 'Résultats des appels', 'data-vise': vise || undefined, onMouseOver: survoler, dangerouslySetInnerHTML: { __html: dessin } }),
-      vise ? el('style', {}, '.tdb-anneau.vise [data-r]:not([data-r="' + vise + '"]){opacity:.32}') : null,
-      el('div', { class: 'tdb-centre' }, montre ? [el('strong', { key: 'v' }, ecrit(montre.n)), el('span', { key: 'n' }, montre.nom)]
-        : [el('strong', { key: 'v' }, ecrit(total)), el('span', { key: 'n' }, temps ? 'au total' : total > 1 ? 'appels' : 'appel')])),
-    total ? el('ul', { class: 'tdb-legende' }, parts.map(function (x) {
-      return el('li', { key: x.id, class: vise === x.id ? 'vu' : '', style: { '--c': x.couleur }, onMouseEnter: function () { viser(x.id); }, onMouseLeave: function () { viser(null); } },
-        el('span', { class: 'tl-nom' }, x.nom), el('span', { class: 'tl-valeur' }, ecrit(x.n)), el('b', {}, pc(x.n, total)));
-    })) : el(N.Vide, { compact: true, title: 'Aucun appel sur la période', text: 'Passez vos premiers appels ou choisissez une période plus longue.' },
+    el(K.Anneau, { parts: parts, label: 'Résultats des appels', ecrire: temps ? minutes : N.nombre, unite: temps ? 'au total' : 'appels', unite1: temps ? 'au total' : 'appel' }),
+    c.appels ? null : el(N.Vide, { compact: true, title: 'Aucun appel sur la période', text: 'Passez vos premiers appels ou choisissez une période plus longue.' },
       el(N.Bouton, { size: 'sm', variant: 'soft', onClick: function () { p.choisir({ id: 'd90' }); } }, '90 derniers jours')));
-  }
-  function insAnneau(parts, total, ecrit) {
-    var l = parts.slice().sort(function (a, b) { return b.n - a.n; });
-    return [{ k: 'En tête', v: l[0].nom, big: true }, { k: 'Part', v: pc(l[0].n, total) }].concat(l[1] ? [{ k: 'En 2e position', v: l[1].nom + ' · ' + ecrit(l[1].n) }] : []);
   }
 
   /* ---------------- Étapes (flux) ---------------- */
@@ -421,7 +373,10 @@
   }
 
   window.bsTableau = {
-    brancher: function (noyau) { N = noyau; C = window.bsCoquille; el = C.el; },
+    brancher: function (noyau) {
+      N = noyau; C = window.bsCoquille; K = window.bsKit; el = C.el;
+      T = K.phrase; texte = K.texte; pc = K.part; Carte = K.Carte; Lien = K.Lien; Chiffre = K.Chiffre; Evolution = K.Evolution;
+    },
     Page: Page, bornes: bornes, chiffres: chiffres, rythme: rythme
   };
 })();

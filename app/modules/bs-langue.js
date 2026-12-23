@@ -111,8 +111,8 @@
   motif(/^(\S+) sur (\S+)$/, function (_, a, b) { return /\d/.test(a) && /\d/.test(b) ? a + ' of ' + b : null; });
   motif(/^(Module|Tuto) (\d+) sur (\d+)( ·)?$/, function (_, k, a, b, p) { return (k === 'Tuto' ? 'Tutorial ' : 'Module ') + a + ' of ' + b + (p || ''); });
   motif(/^depuis le (.+)$/, function (_, x) { return 'since ' + x; });
-  motif(/^Il y a (\d+) (min|minutes?|h|heures?|jours?|semaines?|mois|ans?)$/, function (_, n, u) {
-    var U = { min: 'min', minute: 'minute', minutes: 'minutes', h: 'h', heure: 'hour', heures: 'hours', jour: 'day', jours: 'days', semaine: 'week', semaines: 'weeks', mois: n > 1 ? 'months' : 'month', an: 'year', ans: 'years' };
+  motif(/^[Ii]l y a (\d+) (min|minutes?|h|heures?|j|jours?|semaines?|mois|ans?)$/, function (_, n, u) {
+    var U = { min: 'min', minute: 'minute', minutes: 'minutes', h: 'h', heure: 'hour', heures: 'hours', j: 'd', jour: 'day', jours: 'days', semaine: 'week', semaines: 'weeks', mois: n > 1 ? 'months' : 'month', an: 'year', ans: 'years' };
     return n + ' ' + U[u] + ' ago';
   });
   motif(/^Dans (\d+) (min|minutes?|h|heures?|jours?|semaines?|mois)$/, function (_, n, u) {

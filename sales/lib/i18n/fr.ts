@@ -56,13 +56,16 @@ export const fr = {
   },
   landing: {
     pub: {
-      eyebrow: 'BlackStart en 10 secondes',
-      titleStart: 'Votre prospect IA décroche, ',
-      titleAccent: 'vous apprenez à signer.',
-      text: 'Un appel réaliste, chaque objection renvoyée, puis le coaching qui montre la bonne réponse. Regardez comment ça se passe.',
-      label: 'Vidéo de présentation de BlackStart Closer Pro, sans son : le prospect IA décroche, renvoie une objection de prix et le coaching propose la réponse.',
-      play: 'Lire la vidéo',
-      replay: 'Revoir',
+      eyebrow: 'BlackStart en action',
+      titleStart: 'On s’entraîne ici, ',
+      titleAccent: 'on signe sur le terrain.',
+      text: 'Un appel réaliste, chaque objection renvoyée, puis le coaching qui montre la bonne réponse.',
+      temps: [
+        { kicker: 'Entraînement vocal IA', start: 'Votre prospect IA ', accent: 'décroche.', text: 'Il parle, hésite et vous coupe la parole, comme un vrai client.' },
+        { kicker: 'Objections réelles', start: 'Il vous renvoie ', accent: 'chaque objection.', text: 'Prix, timing, concurrent : vous rejouez jusqu’à trouver la bonne réponse.' },
+        { kicker: 'Coaching après l’appel', start: 'Un score pour ', accent: 'chaque compétence.', text: 'La meilleure formulation et l’exercice suivant arrivent quelques secondes après l’appel.' },
+        { kicker: 'BlackStart AI Closer Pro', start: 'Entraînez-vous. Vendez mieux. ', accent: 'Signez plus.', text: 'Le coaching commercial par IA qui vous prépare à chaque appel.' },
+      ],
     },
     nav: {
       label: 'Navigation principale',
@@ -321,12 +324,13 @@ export const fr = {
     perDay: '{n} appels par jour (moyenne sur 7 jours)',
   },
   dashboard: {
-    pub: {
-      title: 'BlackStart en 10 secondes',
-      text: 'Le prospect IA décroche, renvoie l’objection, le coach montre la réponse. À vous de jouer.',
-      label: 'Vidéo de présentation de BlackStart Closer Pro, sans son.',
-      play: 'Lire la vidéo',
-      replay: 'Revoir',
+    passe: {
+      eyebrow: 'Prochain niveau',
+      text: 'Chaque appel noté fait avancer le ballon. Attrapez-le pour passer au niveau suivant.',
+      textTop: 'Le ballon est attrapé : gardez ce niveau sur des scénarios plus exigeants.',
+      label: 'Passe de ballon : {pct} du chemin parcouru vers le niveau {level}.',
+      labelTop: 'Passe de ballon réussie : niveau Expert atteint.',
+      you: 'Vous',
     },
     greeting: 'Bonjour {name}',
     subtitle: 'Votre entraînement en un coup d\'œil.',

@@ -431,6 +431,25 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.waitForTimeout(500);
   assert.ok((await audienceX()) < audienceStart, 'la bande du public visé défile vers la gauche');
   assert.equal(await page.getByRole('list').filter({ hasText: 'Closers high-ticket' }).count(), 1);
+  // Pub : une vraie animation dessinée (plus de vidéo), qui se joue seule, sans bouton (demande d'albino du 2026-12-23).
+  // Les blocs encore sous l'écran attendent, transparents, puis entrent quand on y arrive (« des animations à chaque
+  // défilement »).
+  const cta = page.getByText('Votre prochain appel commence ici');
+  const opacity = () => cta.evaluate((el) => getComputedStyle(el.closest('.bs-defile') ?? el).opacity);
+  assert.equal(await opacity(), '0', 'le bandeau final attend d\'être à l\'écran');
+  const pub = page.locator('.bs-pub');
+  await pub.scrollIntoViewIfNeeded();
+  assert.equal(await page.locator('video').count(), 0, 'plus de vidéo sur l\'accueil');
+  assert.equal(await pub.getByRole('button').count(), 0, 'la pub n\'a aucun bouton');
+  const scene = pub.locator('svg[data-actif]');
+  await page.waitForFunction(() => (document.querySelector('.bs-pub svg[data-actif]')?.childElementCount ?? 0) > 0);
+  const frame = await scene.innerHTML();
+  await page.waitForTimeout(400);
+  assert.notEqual(await scene.innerHTML(), frame, 'la scène de la pub bouge toute seule');
+  await cta.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1200);
+  assert.equal(await opacity(), '1', 'le bandeau final entre une fois à l\'écran');
+  await page.waitForFunction(() => [...document.querySelectorAll('svg[data-scene]')].some((s) => s.childElementCount > 0));
   // Offres : sans clé Stripe, les visiteurs voient que le paiement en ligne ouvre bientôt (demande d'albino) ;
   // Starter, Pro et Team le rappellent juste au-dessus de leur bouton, qui mène à l'inscription (compte Free).
   const pricing = page.locator('#tarifs');
@@ -476,6 +495,12 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   assert.equal(await page.getByText('Aucune simulation pour l\'instant.').count(), 1);
   const recommended = page.locator('section[aria-labelledby="reco"] a[href^="/scenarios/"]');
   assert.equal(await recommended.count(), 3);
+  // « Prochain niveau » : deux personnes dessinées se font une passe ; sans XP, le ballon reste au départ et la personne
+  // arme son lancer (aucun progrès inventé).
+  const pass = page.locator('section[aria-labelledby="passe-title"] svg[role="img"]');
+  await pass.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => (document.querySelector('section[aria-labelledby="passe-title"] svg[role="img"]')?.childElementCount ?? 0) > 0);
+  assert.match((await pass.getAttribute('aria-label')) ?? '', /\b0\s%/);
   await shot(page, '03-dashboard');
 
   // Catalogue : 26 scénarios, filtre par langue, recherche.
@@ -1085,7 +1110,7 @@ test('rapport : Claude analyse l\'appel, scores justifiés par des citations vé
       return sum;
     });
   await wave.waitFor();
-  // La vague ne s'anime que visible à l'écran : la carte de la pub la fait descendre sous la ligne de flottaison.
+  // La vague ne s'anime que visible à l'écran : la carte de la passe la fait descendre sous la ligne de flottaison.
   await wave.scrollIntoViewIfNeeded();
   const waveBefore = await waveFrame();
   await page.waitForTimeout(600);

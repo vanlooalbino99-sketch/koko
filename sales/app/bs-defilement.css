@@ -1,0 +1,120 @@
+/* Animations au défilement et personnages animés (demandes d'albino du 2026-12-24 : « des animations sur chaque scroll
+   sur le SaaS », « une animation vraie », sans bouton). Les blocs .bs-defile de l'accueil font leur entrée quand on
+   arrive dessus (components/defilement/defilement.tsx retient ceux qui ne sont pas à l'écran à l'ouverture). Une seule
+   fois par bloc, courte, puis rien ne bouge ; jamais si l'utilisateur réduit les animations. Toujours « backwards » :
+   une entrée finie ne fige aucun transform. */
+
+.bs-defile {
+  animation: bs-defile 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+/* Variante latérale (colonnes gauche et droite d'une section). */
+.bs-defile-gauche {
+  animation-name: bs-defile-gauche;
+}
+.bs-defile-droite {
+  animation-name: bs-defile-droite;
+}
+
+@keyframes bs-defile {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.985);
+  }
+}
+@keyframes bs-defile-gauche {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+@keyframes bs-defile-droite {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+/* Pub animée de l'accueil (components/personnages/pub-anime.tsx) : un temps à la fois. Le texte du temps qui arrive
+   monte ligne par ligne ; la scène qui part s'efface pendant que la suivante se construit. */
+.bs-pub-scene {
+  background:
+    radial-gradient(70% 60% at 60% 45%, rgb(4 104 255 / 0.07), transparent 70%),
+    #f6f9fe;
+}
+.bs-pub-dessin {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.bs-pub-dessin[data-actif] {
+  opacity: 1;
+}
+.bs-pub-temps {
+  visibility: hidden;
+  transition: visibility 0s linear 0.45s;
+}
+.bs-pub-temps[data-actif] {
+  visibility: visible;
+  transition: none;
+}
+.bs-pub-temps > * {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+.bs-pub-temps[data-actif] > * {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s ease,
+    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bs-pub-temps[data-actif] > :nth-child(1) {
+  transition-delay: 0.1s;
+}
+.bs-pub-temps[data-actif] > :nth-child(2) {
+  transition-delay: 0.2s;
+}
+.bs-pub-temps[data-actif] > :nth-child(3) {
+  transition-delay: 0.32s;
+}
+
+/* Personnages : couleurs du CRM (variables lues par bs-personnages.js). */
+.bs-light {
+  --p-encre: #0b1c34;
+  --p-bleu: #0468ff;
+  --p-cyan: #04cffd;
+  --p-blanc: #fff;
+  --p-gris: #c9d6ea;
+  --p-pale: #dce8fb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-defile {
+    animation: none;
+  }
+  .bs-pub-dessin,
+  .bs-pub-temps,
+  .bs-pub-temps > * {
+    transition: none;
+  }
+  .bs-pub-barres {
+    display: none;
+  }
+}
+
+@media print {
+  .bs-defile,
+  .bs-enter,
+  .bs-arrive-carte,
+  .bs-fade-once,
+  .bs-draw-once,
+  .bs-arrive-balaye {
+    animation: none !important;
+  }
+  .bs-draw-once {
+    stroke-dashoffset: 0;
+  }
+}

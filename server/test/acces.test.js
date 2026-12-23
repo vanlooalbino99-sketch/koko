@@ -77,5 +77,6 @@ test('même liste de rubriques côté navigateur et côté serveur, menus du CRM
   const cles = [...src.matchAll(/\{ id: '([\w.]+)', label:/g)].map((m) => m[1]);
   assert.deepEqual(cles, ACCES);
   const app = readFileSync(new URL('../../app/core/app.min.js', import.meta.url), 'utf8');
-  assert.ok(app.includes('__bsOk(') && app.includes('__bsNav($t)'), 'les branchements du menu sont toujours là');
+  const menu = readFileSync(new URL('../../app/modules/bs-coquille.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('__bsOk(') && app.includes('menuAutorise:__bsNav') && menu.includes('N.menuAutorise(N.rubriques)'), 'les branchements du menu sont toujours là');
 });

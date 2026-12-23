@@ -71,7 +71,8 @@
     var e = p.avant ? N.evolution(p.valeur, p.avant) : null;
     if (e == null) return null;
     var bien = e > 0, nul = e === 0;
-    return el('span', { class: N.classes('delta', nul ? 'delta-nul' : bien ? 'delta-good' : 'delta-bad') }, nul ? null : ic(bien ? 'arrow-up-right' : 'arrow-down-right', 13), (e > 0 ? '+' : '') + e + ' %');
+    return el('span', { class: N.classes('delta', nul ? 'delta-nul' : bien ? 'delta-good' : 'delta-bad') }, nul ? null : ic(bien ? 'arrow-up-right' : 'arrow-down-right', 13),
+      e >= 1000 ? '× ' + (p.valeur / p.avant).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : (e > 0 ? '+' : '') + e + ' %'); // de 2 à 29 appels : « × 14,5 » se lit mieux que « +1350 % »
   }
   function Chiffre(p) {
     return el('div', { class: N.classes('kpi', 'chiffre', p.courbe && 'avec-courbe', p.class), title: p.bulle },

@@ -73,7 +73,9 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
     if (!f) return res.status(404).end();
     res.set('Cache-Control', 'public, max-age=604800').sendFile(join(ROOT, 'node_modules', f));
   });
-  // Logo en verre 3D de la page de connexion (Three.js assemblé par npm run build:verre).
+  // Capture du CRM montrée sur la page de connexion (npm run apercu), versionnée par ?v=.
+  app.use('/apercu', express.static(join(ROOT, 'app', 'apercu'), { maxAge: '30d', fallthrough: false, index: false }));
+  // Moteur en verre 3D et images de la refonte précédente.
   app.use('/verre', express.static(join(ROOT, 'app', 'verre'), { maxAge: '7d', fallthrough: false, index: false }));
   // Bibliothèque d'icônes deux tons de Réglages › Icônes du menu (chargée à la demande, versionnée par ?v=).
   app.use('/icones', express.static(join(ROOT, 'app', 'icones'), { maxAge: '30d', fallthrough: false, index: false }));

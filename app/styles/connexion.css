@@ -1,0 +1,97 @@
+/* =====================================================================
+   BLACKSTART CRM — Page de connexion (server/src/pages.js, core/connexion.js)
+   À gauche, une vitrine bleu nuit avec le vrai CRM ; à droite, le formulaire. Au téléphone, le formulaire seul.
+   Couleurs et tailles : styles/jetons.css, en clair comme en sombre.
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html { height: 100%; background: var(--surface); }
+[data-scheme="dark"] { background: var(--bg); }
+body { min-height: 100vh; min-height: 100dvh; font: 400 15px/1.5 var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+svg { display: block; flex: none; }
+.cx { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(460px, 1fr); }
+
+/* ---- Vitrine ---- */
+.cx-vitrine { position: relative; isolation: isolate; display: flex; flex-direction: column; margin: 12px 0 12px 12px; padding: clamp(32px, 3.4vw, 56px) 0 0 clamp(32px, 3.8vw, 64px); border-radius: 22px; overflow: hidden; color: #fff; background: radial-gradient(70% 60% at 96% 4%, rgb(116 87 245 / .58), transparent 68%), radial-gradient(60% 52% at 0 100%, rgb(57 120 246 / .42), transparent 70%), linear-gradient(155deg, var(--nuit), var(--marine)); }
+.cx-marque { display: inline-flex; align-items: center; gap: 12px; }
+.cx-marque svg { width: 30px; height: 34px; }
+.cx-marque b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.cx-marque small { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .13em; opacity: .74; }
+.cx-vitrine h2 { max-width: 13em; margin-top: clamp(36px, 7vh, 84px); padding-right: 32px; font-size: clamp(34px, 3.4vw, 54px); font-weight: 680; letter-spacing: -.042em; line-height: 1.06; text-wrap: balance; }
+.cx-vitrine p { max-width: 31em; margin-top: 18px; padding-right: 32px; font-size: 17px; line-height: 1.5; color: rgb(255 255 255 / .8); text-wrap: pretty; }
+/* Vraie capture du CRM (npm run apercu) : elle dépasse à droite et en bas, comme une fenêtre posée derrière le bord. */
+.cx-apercu { position: relative; flex: 1; min-height: 260px; margin-top: clamp(28px, 5vh, 56px); }
+.cx-apercu img { position: absolute; left: 0; top: 0; width: max(118%, 1000px); height: auto; border-radius: 14px 0 0; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 50px 100px -30px rgb(2 5 20 / .8); }
+.cx-apercu::after { content: ""; position: absolute; inset: auto 0 0 -64px; height: 150px; background: linear-gradient(transparent, rgb(16 27 54 / .9) 72%); }
+.cx-exemple { position: absolute; z-index: 1; left: 0; bottom: 24px; font-size: 13px; font-weight: 550; color: rgb(255 255 255 / .92); }
+/* Image d'ambiance de l'équipe (Réglages › Ambiance) : elle remplace l'aperçu. */
+.photo .cx-vitrine { background-size: cover; background-position: center; }
+.photo .cx-vitrine::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(16 27 54 / .72), rgb(16 27 54 / .34) 55%, rgb(16 27 54 / .8)); }
+.photo .cx-apercu { display: none; }
+
+/* ---- Formulaire ---- */
+.cx-cote { display: flex; flex-direction: column; padding: 24px clamp(24px, 3.4vw, 48px); }
+.cx-haut { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 38px; }
+.cx-haut .cx-marque { display: none; margin-right: auto; color: var(--titre); }
+.cx-langues { display: flex; padding: 3px; border-radius: 10px; background: var(--surface-3); }
+.cx-langues button { height: 30px; padding: 0 11px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--text-2); transition: background-color var(--vite), color var(--vite); }
+.cx-langues button:hover { color: var(--titre); }
+.cx-langues [aria-pressed="true"] { background: var(--surface); color: var(--titre); box-shadow: 0 1px 2px rgb(16 27 54 / .14); }
+[data-scheme="dark"] .cx-langues [aria-pressed="true"] { background: var(--border-2); }
+.cx-rond { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); transition: background-color var(--vite), color var(--vite); }
+.cx-rond:hover { background: var(--surface-3); color: var(--titre); }
+[data-scheme="light"] .cx-soleil, [data-scheme="dark"] .cx-lune { display: none; }
+main { width: min(380px, 100%); margin: auto; padding: 32px 0; }
+h1 { font-size: 30px; font-weight: 700; letter-spacing: -.034em; line-height: 1.15; color: var(--titre); }
+.cx-sous { margin-top: 8px; color: var(--text-2); text-wrap: pretty; }
+form { display: grid; gap: 18px; margin-top: 30px; }
+.cx-champ { display: grid; gap: 7px; }
+.cx-champ label { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.cx-saisie { position: relative; }
+input { width: 100%; height: 46px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--border-2); background: var(--surface); outline: none; box-shadow: 0 1px 2px rgb(16 27 54 / .04); transition: border-color var(--vite), box-shadow var(--vite); }
+[data-scheme="dark"] input { background: var(--surface-2); }
+input::placeholder { color: var(--text-3); opacity: 1; }
+input:hover { border-color: var(--text-3); }
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3.5px var(--accent-soft-2); }
+input[aria-invalid="true"] { border-color: var(--bad); }
+input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3.5px rgb(var(--bad-rgb) / .16); }
+input:-webkit-autofill { -webkit-text-fill-color: var(--text); box-shadow: inset 0 0 0 60px var(--surface); }
+[data-scheme="dark"] input:-webkit-autofill { box-shadow: inset 0 0 0 60px var(--surface-2); }
+.cx-saisie:has(.cx-oeil) input { padding-right: 50px; }
+.cx-oeil { position: absolute; right: 5px; top: 5px; }
+.cx-oeil[aria-pressed="false"] svg:last-child, .cx-oeil[aria-pressed="true"] svg:first-child { display: none; }
+.cx-aide { margin-top: -10px; font-size: 13px; color: var(--text-2); }
+.cx-aide:empty { display: none; }
+.cx-erreur { display: flex; gap: 9px; padding: 11px 13px; border-radius: var(--radius); font-size: 14px; font-weight: 550; line-height: 1.45; color: var(--bad); background: rgb(var(--bad-rgb) / .09); }
+.cx-erreur svg { margin-top: 1px; }
+.cx-erreur:has(span:empty) { display: none; }
+.cx-envoi { height: 46px; margin-top: 4px; border-radius: var(--radius); font-weight: 650; color: #fff; background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); box-shadow: 0 1px 2px rgb(var(--accent-rgb) / .35), 0 10px 22px -12px rgb(var(--accent-rgb) / .9), inset 0 1px 0 rgb(255 255 255 / .18); transition: filter var(--vite), box-shadow var(--moyen); }
+.cx-envoi:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 1px 2px rgb(var(--accent-rgb) / .35), 0 14px 26px -12px rgb(var(--accent-rgb) / 1), inset 0 1px 0 rgb(255 255 255 / .18); }
+.cx-envoi:active:not(:disabled) { filter: brightness(.96); }
+:is(.cx-envoi, .cx-rond, .cx-langues button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cx-note { margin-top: 24px; font-size: 13.5px; color: var(--text-2); text-wrap: pretty; }
+.cx-bas { width: min(380px, 100%); margin: 0 auto; font-size: 12.5px; color: var(--text-3); }
+
+/* ---- Arrivée : une fois, puis plus rien ne bouge ---- */
+@keyframes cx-monte { from { opacity: 0; transform: translateY(12px); } }
+main { animation: cx-monte .5s var(--ease) backwards; }
+.cx-vitrine :is(h2, p) { animation: cx-monte .6s .06s var(--ease) backwards; }
+.cx-apercu img { animation: cx-monte .8s .14s var(--ease) backwards; }
+@media (prefers-reduced-motion: reduce) { main, .cx-vitrine :is(h2, p), .cx-apercu img { animation: none; } }
+[data-motion="reduced"] :is(main, .cx-vitrine h2, .cx-vitrine p, .cx-apercu img) { animation: none; }
+
+/* ---- Tablette et téléphone : le formulaire seul ---- */
+@media (max-width: 979px) {
+  .cx { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .cx-vitrine { display: none; }
+  .cx-cote { padding: max(16px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom)); }
+  .cx-haut .cx-marque { display: inline-flex; }
+  main { padding: 28px 0 40px; }
+  input { font-size: 16px; } /* en dessous, le téléphone zoome sur le champ */
+  .cx-bas { text-align: center; }
+  .photo .cx { grid-template-rows: 21vh minmax(0, 1fr); }
+  .photo .cx-vitrine { display: block; margin: 0; border-radius: 0 0 22px 22px; }
+  .photo .cx-vitrine > * { display: none; }
+}
+@media (min-width: 980px) and (max-height: 700px) { .cx-vitrine h2 { margin-top: 32px; font-size: 36px; } .cx-apercu { margin-top: 28px; } }

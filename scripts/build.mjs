@@ -27,6 +27,9 @@ export function adressesPolices() {
   return readdirSync(join(APP, 'polices')).filter((n) => n.endsWith('.woff2')).map(adressePolice);
 }
 
+/** Feuille de style telle que la version serveur la sert, polices versionnées (pages hors du CRM). */
+export const feuille = (href) => polices(read(href), true);
+
 /** Adresses des scripts de la version serveur (la page de connexion les demande d'avance). */
 export function scripts() {
   return [...read('index.html').matchAll(SCRIPT)].map((m) => ({ src: m[2], adresse: `/app/${m[2]}?v=${empreinte(read(m[2]))}` }));

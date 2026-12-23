@@ -184,28 +184,35 @@
     var e = H.e, data = P.data, format = P.format || H.He, couleur = accent(P.color) ? 'var(--accent)' : P.color;
     var ni = H.Ni(), etat = H.M(null), cle = H.M(function () { return cleUnique('co'); })[0];
     var W = ni[1], survol = etat[0], viser = etat[1], n = data.length;
-    var ech = H.zi(Math.max.apply(null, data.map(function (d) { return num(d.value); })));
-    var haut = (P.height || 200) + 14, G = marge(ech, format), D = 12, B = 26, T = 26, ih = haut - B - T, iw = Math.max(0, W - G - D);
+    // Un jour sans mesure (value: null) n'est pas un zéro : la courbe relie les jours connus, marqués d'un point.
+    var connus = [], ech = P.max ? { max: P.max, step: P.max / 4 } : H.zi(Math.max.apply(null, data.map(function (d) { return num(d.value); })));
+    data.forEach(function (d, i) { if (d.value != null) connus.push(i); });
+    var haut = (P.height || 200) + 14, G = marge(ech, format), D = 12, B = 26, T = 26, ih = haut - B - T, iw = Math.max(0, W - G - D), troue = connus.length < n;
     var X = function (i) { return G + (n > 1 ? iw * i / (n - 1) : iw / 2); }, Y = function (v) { return T + ih - num(v) / ech.max * ih; };
-    var pts = data.map(function (d, i) { return [X(i), Y(d.value)]; }), trait = courbe(pts), fin = pts[n - 1];
-    var saute = n > 1 ? Math.ceil(38 / Math.max(iw / (n - 1), 1)) : 1;
+    var pts = data.map(function (d, i) { return [X(i), Y(d.value)]; }), suite = connus.map(function (i) { return pts[i]; }), trait = suite.length ? courbe(suite) : '', der = connus[connus.length - 1], fin = pts[der];
+    var long = Math.max.apply(null, data.map(function (d) { return String(d.label).length; })), saute = n > 1 ? Math.ceil(Math.max(38, long * 6.2 + 14) / Math.max(iw / (n - 1), 1)) : 1;
+    // La dernière valeur s'écrit au-dessus du point, ou dessous quand la courbe descend vers lui.
+    var veille = suite[suite.length - 2], sous = fin && veille && veille[1] < fin[1] - 5 && fin[1] + 24 < T + ih;
     function pointer(ev) {
       var r = ev.currentTarget.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-      viser(Math.max(0, Math.min(n - 1, Math.round((x - G) / (iw || 1) * (n - 1)))));
+      var pres = null;
+      connus.forEach(function (i) { if (pres == null || Math.abs(X(i) - x) < Math.abs(X(pres) - x)) pres = i; });
+      viser(pres);
     }
-    var vise = survol != null && pts[survol];
+    var vise = survol != null && connus.indexOf(survol) >= 0 && pts[survol];
     return e('div', { class: 'chart', ref: ni[0], style: { height: haut }, onMouseLeave: function () { viser(null); },
-      'data-bsc': JSON.stringify({ t: 'line', s: [P.label || ''], d: data.map(function (d) { return { l: d.tipLabel || d.label, v: [num(d.value)], f: [format(d.value)] }; }) }),
+      'data-bsc': JSON.stringify({ t: 'line', s: [P.label || ''], d: data.filter(function (d) { return d.value != null; }).map(function (d) { return { l: d.tipLabel || d.label, v: [num(d.value)], f: [format(d.value)] }; }) }),
       children: [
         W > 0 && n > 0 && e('svg', { width: W, height: haut, role: 'img', 'aria-label': P.label, onMouseMove: pointer, onTouchStart: pointer, onTouchMove: pointer, children: [
           e('defs', { children: degrade(e, cle, [0, T, 0, T + ih], [[0, couleur, .2], [.75, couleur, .03], [1, couleur, 0]]) }),
           e('rect', { width: W, height: haut, fill: 'transparent' }),
           grille(e, graduations(ech.max, ech.step), G, W - D, Y, format),
-          e('path', { d: trait + 'L' + f1(fin[0]) + ' ' + (T + ih) + 'L' + f1(pts[0][0]) + ' ' + (T + ih) + 'Z', fill: 'url(#' + cle + ')', 'data-bs-area': '' }),
+          fin && e('path', { d: trait + 'L' + f1(fin[0]) + ' ' + (T + ih) + 'L' + f1(suite[0][0]) + ' ' + (T + ih) + 'Z', fill: 'url(#' + cle + ')', 'data-bs-area': '' }),
           vise && e('line', { x1: vise[0], x2: vise[0], y1: T, y2: T + ih, class: 'chart-cross' }),
-          e('path', { d: trait, class: 'bs-line g-trait', style: { stroke: couleur }, stroke: 'currentColor' }),
-          e('circle', { cx: f1((vise || fin)[0]), cy: f1((vise || fin)[1]), r: 4.5, class: 'g-point', style: { fill: couleur } }),
-          !vise && e('text', { x: f1(Math.min(fin[0] + 6, W - 2)), y: f1(fin[1] - 13), 'text-anchor': 'end', class: 'bs-val g-valeur', children: format(data[n - 1].value) }),
+          fin && e('path', { d: trait, class: 'bs-line g-trait', style: { stroke: couleur }, stroke: 'currentColor' }),
+          troue && connus.map(function (i) { return e('circle', { cx: f1(pts[i][0]), cy: f1(pts[i][1]), r: 2.6, style: { fill: couleur } }, i); }),
+          fin && e('circle', { cx: f1((vise || fin)[0]), cy: f1((vise || fin)[1]), r: 4.5, class: 'g-point', style: { fill: couleur } }),
+          fin && !vise && e('text', { x: f1(Math.min(fin[0] + 6, W - 2)), y: f1(fin[1] + (sous ? 22 : -13)), 'text-anchor': der < n / 6 ? 'start' : 'end', class: 'bs-val g-valeur', children: format(data[der].value) }),
           data.map(function (d, i) { return (n - 1 - i) % saute === 0 && e('text', { x: X(i), y: haut - 6, class: 'chart-axis', 'text-anchor': i === n - 1 && n > 2 ? 'end' : 'middle', dx: i === n - 1 && n > 2 ? 10 : 0, children: d.label }); }),
         ] }),
         vise && data[survol] && e(H.Vi, { tip: {

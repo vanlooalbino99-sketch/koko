@@ -22,6 +22,7 @@
     var v = Array.prototype.slice.call(arguments, 1);
     return mot(modele).replace(/\{(\d)\}/g, function (_, k) { return valeur(v[k]); });
   }
+  function heure(h) { return window.bsLangue && window.bsLangue.langue === 'en' ? h + ':00' : h + ' h'; }
   function part(a, b) { return N.part(a, b).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %'; }
 
   /* ---------------- Pays ---------------- */
@@ -125,7 +126,7 @@
 
   window.bsKit = {
     brancher: function (noyau) { N = noyau; el = window.bsCoquille.el; },
-    mot: mot, phrase: phrase, texte: texte, part: part, pays: pays,
+    mot: mot, phrase: phrase, texte: texte, heure: heure, part: part, pays: pays,
     Drapeau: Drapeau, Carte: Carte, Lien: Lien, Nombre: Nombre, Evolution: Evolution, Chiffre: Chiffre, Anneau: Anneau, Tiroir: Tiroir
   };
 })();

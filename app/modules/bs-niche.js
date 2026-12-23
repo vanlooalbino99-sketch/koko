@@ -7,6 +7,7 @@
  *   métier (étiquette posée par le générateur de leads), pour voir quelle niche marche le mieux.
  * - « Générer des leads dans ma niche » ouvre le générateur réglé sur ce client idéal.
  * La rubrique Rapports appelle window.bsNiche.monter(élément) ; sans ce module, elle s'affiche sans ce suivi.
+ * Styles : styles/rapports.css (« Client idéal »).
  */
 (function () {
   'use strict';
@@ -26,8 +27,9 @@
   }
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
   function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+  function part(a, b) { return pct(a, b) + ' %'; }
+  function tx() { return window.bsKit.texte.apply(null, arguments); } // phrase traduite avec ses valeurs
   function euro(v) { return Math.round(v || 0).toLocaleString('fr-FR') + ' €'; }
-  function plural(n, one, many) { return n + ' ' + (n > 1 ? (many || one + 's') : one); }
   function secteurs() { return (window.bsLeads && window.bsLeads.SECTEURS) || []; }
   function metierById(id) {
     var out = null;
@@ -101,7 +103,6 @@
   function monter(root) {
     if (!root || root.getAttribute('data-bsn')) return;
     root.setAttribute('data-bsn', '1');
-    ensureCss();
     var ui = { edit: false, periode: 'tout', brouillon: null };
     var timer = 0, unsub = window.__bsStore ? window.__bsStore.subscribe(function () {
       if (!root.isConnected) { if (unsub) unsub(); return; }
@@ -121,29 +122,28 @@
         return '<span class="bsn-chip">' + ic(icn, 13) + esc(x[1]) + '</span>';
       }).join('');
     }
-    function kpi(label, value, sub, icon, tone) {
-      return '<div class="kpi"><div class="kpi-top"><span class="kpi-label">' + esc(label) + '</span><span class="kpi-icon tone-' + tone + '">' + ic(icon, 15) + '</span></div>' +
-        '<div class="kpi-value">' + value + '</div><div class="kpi-foot"><span class="kpi-sub">' + sub + '</span></div></div>';
+    function kpi(label, value, sub) {
+      return '<div class="kpi chiffre"><div class="kpi-label">' + esc(label) + '</div><div class="kpi-value">' + value + '</div><div class="kpi-foot"><span class="kpi-sub">' + sub + '</span></div></div>';
     }
     function entonnoir(b, h) {
       var etapes = [['Prospects', b.n, h.n], ['Contactés', b.contactes, h.contactes], ['RDV obtenus', b.rdv, h.rdv], ['Clients signés', b.clients, h.clients]];
       return '<div class="bsn-funnel">' + etapes.map(function (e, i) {
         var w = b.n ? Math.max(2, e[1] / b.n * 100) : 0, wh = h.n ? Math.max(2, e[2] / h.n * 100) : 0;
         var step = i ? pct(e[1], etapes[i - 1][1]) : 100, steph = i ? pct(e[2], etapes[i - 1][2]) : 100;
-        return '<div class="bsn-step"><div class="bsn-step-h"><span>' + e[0] + '</span><b>' + e[1] + '</b>' + (i ? '<em>' + step + ' % de l’étape précédente</em>' : '') + '</div>' +
+        return '<div class="bsn-step"><div class="bsn-step-h"><span>' + e[0] + '</span><b>' + e[1] + '</b>' + (i ? '<em>' + tx('{0} de l’étape précédente', step + ' %') + '</em>' : '') + '</div>' +
           '<div class="bsn-bar"><i style="width:' + w + '%"></i></div>' +
-          (h.n ? '<div class="bsn-bar ref" title="Hors niche : ' + e[2] + (i ? ' (' + steph + ' %)' : '') + '"><i style="width:' + wh + '%"></i></div>' : '') + '</div>';
+          (h.n ? '<div class="bsn-bar ref" title="' + tx('Hors niche : {0}', e[2] + (i ? ' (' + steph + ' %)' : '')) + '"><i style="width:' + wh + '%"></i></div>' : '') + '</div>';
       }).join('') + '</div>' +
-        (h.n ? '<div class="bsn-legend"><span><i></i>Ma niche</span><span><i class="ref"></i>Hors niche (' + h.n + ')</span></div>' : '');
+        (h.n ? '<div class="bsn-legend"><span><i></i>Ma niche</span><span><i class="ref"></i>' + tx('Hors niche ({0})', h.n) + '</span></div>' : '');
     }
     function tableau(titre, lignes, cibles) {
       if (!lignes.length) return '';
-      return '<div class="bsn-table"><h4>' + esc(titre) + '</h4><div class="table-wrap"><table class="table"><thead><tr><th>' + esc(titre.replace(/^Par /, '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</th><th class="num">Prospects</th><th class="num">Contactés</th><th class="num">RDV</th><th class="num">Clients</th><th class="num">Conversion</th><th class="num">Abonnements</th></tr></thead><tbody>' +
+      return '<div class="bsn-table"><h3>' + esc(titre) + '</h3><div class="table-wrap"><table class="table"><thead><tr><th>' + esc(titre.replace(/^Par /, '').replace(/^./, function (c) { return c.toUpperCase(); })) + '</th><th class="num">Prospects</th><th class="num">Contactés</th><th class="num">Rendez-vous obtenus</th><th class="num">Clients signés</th><th class="num">Conversion</th><th class="num">Abonnements</th></tr></thead><tbody>' +
         lignes.map(function (l) {
           var cible = cibles.indexOf(l.id) >= 0;
           return '<tr' + (cible ? ' class="cible"' : '') + '><td><span class="bsn-name">' + esc(l.label) + (cible ? '<span class="bsn-tag">Cible</span>' : '') + '</span></td>' +
             '<td class="num">' + l.b.n + '</td><td class="num">' + l.b.contactes + '</td><td class="num">' + l.b.rdv + '</td><td class="num">' + l.b.clients + '</td>' +
-            '<td class="num"><span class="bsn-conv"><i style="width:' + Math.min(100, l.b.conv) + '%"></i></span>' + l.b.conv + ' %</td><td class="num">' + (l.b.mrr ? euro(l.b.mrr) + '/m' : '–') + '</td></tr>';
+            '<td class="num"><span class="bsn-taux"><i class="bsn-conv"><i style="width:' + Math.min(100, l.b.conv) + '%"></i></i><span>' + l.b.conv + ' %</span></span></td><td class="num">' + (l.b.mrr ? euro(l.b.mrr) + '/mois' : '–') + '</td></tr>';
         }).join('') + '</tbody></table></div></div>';
     }
     function editeur() {
@@ -155,7 +155,7 @@
           var on = d.secteurs.indexOf(s.id) >= 0;
           return '<button type="button" class="bsn-opt' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-sect="' + esc(s.id) + '">' + (on ? ic('check', 13) : '') + esc(s.id) + '</button>';
         }).join('') + '</div></div>' +
-        '<div class="field"><span class="field-label">Métiers <span class="field-hint">(facultatif' + (visibles.length ? '' : ' : choisissez d’abord un secteur') + ')</span></span>' +
+        '<div class="field"><span class="field-label">Métiers <span class="field-hint">' + (visibles.length ? 'facultatif' : 'facultatif, choisissez d’abord un secteur') + '</span></span>' +
         (visibles.length ? visibles.map(function (s) {
           return '<div class="bsn-pick sub"><small>' + esc(s.id) + '</small>' + s.metiers.map(function (m) {
             var on = d.metiers.indexOf(m.id) >= 0;
@@ -196,17 +196,18 @@
       var fiables = lignesSect.filter(function (l) { return l.b.n >= MIN_ECHANTILLON; });
       if (fiables.length > 1) {
         var best = fiables.slice().sort(function (x, y) { return y.b.conv - x.b.conv || y.b.n - x.b.n; })[0];
-        if (best.b.clients) notes.push('Meilleure conversion : <b>' + esc(best.label) + '</b>, ' + best.b.clients + ' client' + (best.b.clients > 1 ? 's' : '') + ' sur ' + best.b.n + ' prospects (' + best.b.conv + ' %).' + (cibSect.length && cibSect.indexOf(best.id) < 0 ? ' Ce secteur n’est pas dans votre client idéal.' : ''));
+        if (best.b.clients) notes.push(tx(best.b.clients > 1 ? 'Meilleure conversion : {0}, {1} clients sur {2} prospects ({3}).' : 'Meilleure conversion : {0}, un client sur {2} prospects ({3}).', '<b>' + esc(window.bsKit.mot(best.label)) + '</b>', best.b.clients, best.b.n, best.b.conv + ' %') +
+          (cibSect.length && cibSect.indexOf(best.id) < 0 ? ' ' + tx('Ce secteur n’est pas dans votre client idéal.') : ''));
       }
       if (!vide && b.n >= MIN_ECHANTILLON && h.n >= MIN_ECHANTILLON) {
         var hc = pct(h.clients, h.n);
-        notes.push(b.conv > hc ? 'Votre niche convertit mieux que le reste : ' + b.conv + ' % contre ' + hc + ' %.' : b.conv < hc ? 'Votre niche convertit moins bien que le reste : ' + b.conv + ' % contre ' + hc + ' %. À surveiller.' : 'Votre niche convertit comme le reste (' + b.conv + ' %).');
+        notes.push(b.conv === hc ? tx('Votre niche convertit comme le reste ({0}).', b.conv + ' %') : tx(b.conv > hc ? 'Votre niche convertit mieux que le reste : {0} contre {1}.' : 'Votre niche convertit moins bien que le reste : {0} contre {1}. À surveiller.', b.conv + ' %', hc + ' %'));
       }
-      if (!vide && b.n && b.contactes < b.n) notes.push(plural(b.n - b.contactes, 'prospect de la niche reste', 'prospects de la niche restent') + ' à contacter.');
-      if (!vide && b.n < MIN_ECHANTILLON && b.n >= 0) notes.push(b.n ? 'Encore peu de fiches dans votre niche (' + b.n + ') : les taux deviendront parlants à partir de ' + MIN_ECHANTILLON + '.' : 'Aucune fiche ne correspond encore à votre client idéal sur cette période.');
+      if (!vide && b.n && b.contactes < b.n) notes.push(tx('Prospects de la niche encore à contacter : {0}.', b.n - b.contactes));
+      if (!vide && b.n < MIN_ECHANTILLON) notes.push(b.n ? tx('Encore peu de fiches dans votre niche ({0}) : les taux deviendront parlants à partir de {1}.', b.n, MIN_ECHANTILLON) : tx('Aucune fiche ne correspond encore à votre client idéal sur cette période.'));
 
       root.innerHTML = '<section class="card bsn-card">' +
-        '<header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic('target', 15) + '</span><div><h3 class="card-title">Suivi de ma niche</h3><p class="card-sub">Votre client idéal et ses résultats, comparés au reste de vos prospects</p></div></div>' +
+        '<header class="card-head"><div class="card-title-wrap"><div><h2 class="card-title">Suivi de ma niche</h2><p class="card-sub">Votre client idéal et ses résultats, comparés au reste de vos prospects</p></div></div>' +
         '<div class="card-actions bsn-head-act"><div class="segmented" role="tablist" aria-label="Période">' + PERIODES.map(function (p) {
           return '<button type="button" role="tab" class="seg' + (ui.periode === p[0] ? ' active' : '') + '" aria-selected="' + (ui.periode === p[0]) + '" data-per="' + p[0] + '">' + p[1] + '</button>';
         }).join('') + '</div></div></header>' +
@@ -216,14 +217,14 @@
             (vide || (window.bsAcces && !window.bsAcces.peut('leads')) ? '' : '<button type="button" class="btn btn-primary btn-sm" data-act="gen">' + ic('sparkles', 14) + 'Générer des leads dans ma niche</button>') + '</span></div>') +
         (vide ? '' :
           '<div class="kpis bsn-kpis">' +
-          kpi('Prospects dans la niche', b.n, pct(b.n, all.length) + ' % de vos prospects' + (b.generes ? ' · ' + b.generes + ' générés' : ''), 'users', 'blue') +
-          kpi('Contactés', b.contactes, b.n ? pct(b.contactes, b.n) + ' % de la niche' : '–', 'phone', 'cyan') +
-          kpi('RDV obtenus', b.rdv, b.contactes ? pct(b.rdv, b.contactes) + ' % des contactés' : '–', 'calendar', 'violet') +
-          kpi('Clients signés', b.clients, b.n ? 'Conversion ' + b.conv + ' %' + (h.n ? ' (hors niche ' + pct(h.clients, h.n) + ' %)' : '') : '–', 'star', 'emerald') +
+          kpi('Prospects dans la niche', b.n, tx('{0} de vos prospects', part(b.n, all.length)) + (b.generes ? ' · ' + tx('{0} générés', b.generes) : '')) +
+          kpi('Contactés', b.contactes, b.n ? tx('{0} de la niche', part(b.contactes, b.n)) : '–') +
+          kpi('RDV obtenus', b.rdv, b.contactes ? tx('{0} des contactés', part(b.rdv, b.contactes)) : '–') +
+          kpi('Clients signés', b.clients, !b.n ? '–' : h.n ? tx('{0} de conversion, {1} hors niche', b.conv + ' %', part(h.clients, h.n)) : tx('{0} de conversion', b.conv + ' %')) +
           '</div>' +
-          '<div class="bsn-grid"><div class="bsn-block"><h4>Parcours de la niche</h4>' + (b.n ? entonnoir(b, h) : '<p class="bsn-empty">Aucune fiche de votre niche sur cette période.</p>') + '</div>' +
-          '<div class="bsn-block"><h4>Ce que disent les chiffres</h4>' + (notes.length ? '<ul class="bsn-notes">' + notes.map(function (n) { return '<li>' + ic('info', 14) + '<span>' + n + '</span></li>'; }).join('') + '</ul>' : '<p class="bsn-empty">Pas encore assez de données.</p>') +
-          (b.mrr ? '<p class="bsn-mrr">' + ic('trending-up', 14) + 'Abonnements de la niche : <b>' + euro(b.mrr) + ' / mois</b> (' + plural(b.actifs, 'client actif', 'clients actifs') + ')</p>' : '') + '</div></div>') +
+          '<div class="bsn-grid"><div class="bsn-block"><h3>Parcours de la niche</h3>' + (b.n ? entonnoir(b, h) : '<p class="bsn-empty">Aucune fiche de votre niche sur cette période.</p>') + '</div>' +
+          '<div class="bsn-block"><h3>Ce que disent les chiffres</h3>' + (notes.length ? '<ul class="bsn-notes">' + notes.map(function (n) { return '<li>' + ic('info', 14) + '<span>' + n + '</span></li>'; }).join('') + '</ul>' : '<p class="bsn-empty">Pas encore assez de données.</p>') +
+          (b.mrr ? '<p class="bsn-mrr">' + ic('trending-up', 14) + '<span>' + tx(b.actifs > 1 ? 'Abonnements de la niche : {0} par mois, {1} clients actifs.' : 'Abonnements de la niche : {0} par mois, un client actif.', '<b>' + window.bsLangue.nombres(euro(b.mrr)) + '</b>', b.actifs) + '</span></p>' : '') + '</div></div>') +
         tableau('Par secteur', lignesSect, cibSect) +
         tableau('Par métier', lignesMet, cibMet) +
         (!lignesMet.length && !ui.edit ? '<p class="bsn-foot">' + ic('info', 13) + '<span>Le suivi par métier se remplit avec les leads ajoutés depuis « Nouveaux leads » (étiquette du métier sur la fiche).</span></p>' : '') +
@@ -270,67 +271,6 @@
       if (ev.target && ev.target.name === 'taille' && ui.brouillon) ui.brouillon.taille = ev.target.value;
     });
     render();
-  }
-
-  var CSS = [
-    '.bsn-root{min-width:0}',
-    '.bsn-card{display:flex;flex-direction:column;gap:16px;min-width:0}',
-    '.bsn-card .card-head{margin-bottom:0;flex-wrap:wrap}',
-    '.bsn-ideal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}',
-    '.bsn-ideal-l{font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-right:4px}',
-    '.bsn-none{font-size:.88em;color:var(--text-2);flex:1;min-width:200px}',
-    '.bsn-ideal-act{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}',
-    '.bsn-chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font-size:.8em;font-weight:600;background:var(--accent-soft);color:var(--accent-text,var(--accent));max-width:100%}',
-    '.bsn-chip svg{flex:none}',
-    '.bsn-kpis{margin:0}',
-    '.bsn-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}',
-    '.bsn-block{min-width:0}',
-    '.bsn-block h4,.bsn-table h4{margin:0 0 10px;font-size:.86em;font-weight:650;color:var(--text-2)}',
-    '.bsn-funnel{display:flex;flex-direction:column;gap:12px}',
-    '.bsn-step-h{display:flex;align-items:baseline;gap:8px;font-size:.86em;margin-bottom:5px;flex-wrap:wrap}',
-    '.bsn-step-h span{color:var(--text-2)}',
-    '.bsn-step-h b{font-size:1.05em}',
-    '.bsn-step-h em{font-style:normal;font-size:.88em;color:var(--text-3);margin-left:auto}',
-    '.bsn-bar{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}',
-    '.bsn-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#22d3ee));transition:width .5s cubic-bezier(.2,.8,.2,1)}',
-    '.bsn-bar.ref{height:5px;margin-top:3px}',
-    '.bsn-bar.ref i{background:rgb(var(--text-rgb)/.28)}',
-    '.bsn-legend{display:flex;gap:16px;margin-top:10px;font-size:.78em;color:var(--text-3)}',
-    '.bsn-legend span{display:inline-flex;align-items:center;gap:6px}',
-    '.bsn-legend i{width:14px;height:6px;border-radius:999px;background:var(--accent)}',
-    '.bsn-legend i.ref{background:rgb(var(--text-rgb)/.28)}',
-    '.bsn-notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.87em;color:var(--text-2)}',
-    '.bsn-notes li{display:flex;gap:8px;align-items:flex-start}',
-    '.bsn-notes svg,.bsn-mrr svg,.bsn-foot svg{flex:none;margin-top:2px;color:var(--text-3)}',
-    '.bsn-notes b{color:var(--text)}',
-    '.bsn-mrr{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;font-size:.87em;color:var(--text-2)}',
-    '.bsn-empty{margin:0;font-size:.86em;color:var(--text-3)}',
-    '.bsn-table .table td{padding:9px 12px;border-bottom:1px solid var(--border);white-space:nowrap}',
-    '.bsn-table .table tr:last-child td{border-bottom:0}',
-    '.bsn-table .table .num{text-align:right}',
-    '.bsn-table tr.cible td{background:color-mix(in srgb,var(--accent) 7%,transparent)}',
-    '.bsn-name{display:inline-flex;align-items:center;gap:8px;font-weight:600}',
-    '.bsn-tag{font-size:.72em;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--accent);color:#fff}',
-    '.bsn-conv{display:inline-block;width:46px;height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin-right:8px;vertical-align:middle}',
-    '.bsn-conv i{display:block;height:100%;background:#10b981}',
-    '.bsn-foot{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:.8em;color:var(--text-3)}',
-    '.bsn-edit{display:flex;flex-direction:column;gap:16px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2)}',
-    '.bsn-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
-    '.bsn-pick.sub{margin-top:6px}',
-    '.bsn-pick small{width:100%;font-size:.76em;color:var(--text-3);font-weight:600}',
-    '.bsn-opt{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-weight:600;font-size:.84em;transition:background-color .15s,color .15s,border-color .15s}',
-    '.bsn-opt.sm{height:28px;font-size:.8em;padding:0 10px}',
-    '.bsn-opt:hover{color:var(--text);border-color:rgb(var(--text-rgb)/.28)}',
-    '.bsn-opt.on{background:var(--accent);border-color:var(--accent);color:#fff}',
-    '.bsn-row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}',
-    '.bsn-actions{display:flex;gap:8px;flex-wrap:wrap}',
-    '@media (max-width:900px){.bsn-grid{grid-template-columns:1fr}}',
-    '@media (max-width:560px){.bsn-row2{grid-template-columns:1fr}.bsn-ideal-act{margin-left:0;width:100%}.bsn-ideal-act .btn{flex:1;justify-content:center}.bsn-head-act{width:100%}.bsn-step-h em{margin-left:0;width:100%}}',
-  ].join('\n');
-  function ensureCss() {
-    if (document.getElementById('bs-niche-css')) return;
-    var s = document.createElement('style'); s.id = 'bs-niche-css'; s.textContent = CSS;
-    (document.head || document.documentElement).appendChild(s);
   }
 
   window.bsNiche = { monter: monter, _interne: { dansNiche: dansNiche, dansZone: dansZone, bilan: bilan } };

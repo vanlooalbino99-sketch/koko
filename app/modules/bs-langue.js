@@ -56,7 +56,12 @@
       .replace(espaces ? /(\d)\s(?=\d{3}(?!\d))/g : /(\d)[\u00a0\u202f](?=\d{3}(?!\d))/g, '$1,')
       .replace(/(\d)\s%/g, '$1%')
       .replace(/(\d{1,3}(?:\s\d{3})+(?:\.\d+)?|\d[\d.,]*)\s?([kM])?\s?€/g, function (_, n, k) { return '€' + n.replace(/\s/g, ',') + (k || ''); })
-      .replace(/^(€[\d.,]+[kM]?)\/m$/, '$1/mo');
+      .replace(/^(€[\d.,]+[kM]?)\/m$/, '$1/mo').replace(/(€[\d.,]+[kM]?)(\s?\/\s?)mois(?![a-z])/g, '$1$2month');
+  }
+  // Une somme au milieu d'un texte inconnu (« ARR 20 976 € ») prend quand même l'écriture anglaise.
+  var SOMME = /(^|[^\d.,])(\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s?([kM])?\s?€(\s?\/\s?mois(?![a-z]))?/g;
+  function sommes(s) {
+    return s.replace(SOMME, function (_, avant, n, k, mois) { return avant + '€' + n.replace(/\s/g, ',').replace(/,(\d{1,2})$/, '.$1') + (k || '') + (mois ? mois.replace('mois', 'month') : ''); });
   }
   function nombres(s) { return langue === 'en' && typeof s === 'string' && /\d/.test(s) && NOMBRE.test(s) ? chiffres(s) : s; }
 
@@ -69,7 +74,7 @@
     if (!c || c.indexOf('{{') >= 0) return s; // modèles de messages : texte de l'utilisateur
     if (NOMBRE.test(c)) return /\d/.test(c) ? a + chiffres(c) + z : s;
     var r = brut(c.replace(/\s+/g, ' '));
-    return r == null ? s : a + (/\d/.test(r) ? chiffres(r, /\d[\u00a0\u202f]\d{3}/.test(c)) : r) + z;
+    return r == null ? a + sommes(c) + z : a + (/\d/.test(r) ? chiffres(r, /\d[\u00a0\u202f]\d{3}/.test(c)) : r) + z;
   }
   window.bsLangue = { langue: langue, choisir: choisir, t: t, nombres: nombres, motif: motif };
   if (langue !== 'en') return;
@@ -79,8 +84,9 @@
   motif(/^(\d[\d\s  .,]*)\s*(%|€)?\s+(.+)$/, function (_, n, u, reste) {
     var r = brut(reste); return r == null ? null : n + (u || '') + ' ' + r;
   });
-  // Texte connu suivi d'un nombre ou d'un compte entre parenthèses : « Clients (12) », « Relancer 3 ».
-  motif(/^(.+?)\s*(\(\d[^)]*\)|\d[\d\s  .,]*)$/, function (_, debut, n) {
+  // Texte connu suivi d'un nombre ou d'un compte entre parenthèses : « Clients (12) », « Relancer 3 ». Un numéro
+  // attaché (« DEV-2026-003 ») n'est pas un compte.
+  motif(/^(.*?[^\s\d\-/.#])\s*(\(\d[^)]*\)|\d[\d\s  .,]*)$/, function (_, debut, n) {
     var r = brut(debut); return r == null ? null : r + ' ' + n;
   });
   // Texte connu suivi d'un avancement : « Analyse… 12/41 ».
@@ -119,6 +125,7 @@
   motif(/^(\d+) h – (\d+) h$/, function (_, a, b) { return a + ':00 – ' + b + ':00'; });
   motif(/^(\d+) \/ (\d+) rendez-vous$/, function (_, a, b) { return a + ' / ' + b + ' meetings'; });
   motif(/^(\d+ \/ \d+) (.+)$/, function (_, n, x) { var r = brut(x); return r == null ? null : n + ' ' + r; });
+  motif(/^(\d+) j$/, function (_, n) { return n + ' d'; });
   motif(/^(\d+) derniers jours$/, function (_, n) { return 'Last ' + n + ' days'; });
   motif(/^Objectif (\d[\d\s\u00a0\u202f.,]*(?:€|%)?)$/, function (_, x) { return 'Goal ' + x; });
   motif(/^(\S+) sur (\S+)$/, function (_, a, b) { return /\d/.test(a) && /\d/.test(b) ? a + ' of ' + b : null; });

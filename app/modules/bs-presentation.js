@@ -30,17 +30,18 @@
   function pct(v, signe) { return (signe && v > 0 ? '+' : '') + v.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 }) + ' %'; }
 
   /* ---------------- Ce qu'il faut retenir d'un graphique ---------------- */
-  // Une suite de jours, de mois… a un meilleur moment et une évolution ; des catégories ont une première place.
+  // Une suite de jours, de mois… a un meilleur moment et une évolution ; des catégories ont une première place. Toutes les
+  // étiquettes doivent dire la même chose : « Lost / Declined » n'est pas un mois de décembre.
   var TEMPS = [
     [/^de \d+ h|^from \d+ h/i, 'Heure la plus active', null, 'Moyenne par heure'],
     [/lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday/i, 'Meilleur jour', 'Dernier jour vs veille', 'Moyenne par jour'],
     [/\bsem\b|semaine|\bweek\b/i, 'Meilleure semaine', 'Dernière semaine vs précédente', 'Moyenne par semaine'],
-    [/janv|f[ée]vr|mars|avr|mai|juin|juil|ao[ûu]t|sept|oct|nov|d[ée]c|\bjan|\bfeb|\bmar|\bapr|\bmay|\bjun|\bjul|\baug/i, 'Meilleur mois', 'Dernier mois vs précédent', 'Moyenne par mois']
+    [/^(janv|f[ée]vr|mars|avr|mai|juin|juil|ao[ûu]t|sept|oct|nov|d[ée]c|jan|feb|mar|apr|may|jun|jul|aug|sep)[a-zéû]*\.?( \d{4})?$/i, 'Meilleur mois', 'Dernier mois vs précédent', 'Moyenne par mois']
   ];
   function lireSuite(d, carte) {
     var points = d.d, v = points.map(function (p) { return +(p.v && p.v[0]) || 0; }), n = v.length, haut = v.indexOf(Math.max.apply(null, v)), l = [];
-    var ecrit = function (i) { return points[i].f ? String(points[i].f[0]) : v[i].toLocaleString('fr-FR'); }, noms = points.map(function (p) { return p.l; }).join(' ');
-    var temps = TEMPS.filter(function (t) { return t[0].test(noms); })[0], suite = d.s && d.s.length > 1 ? ' · ' + d.s[0] : '';
+    var ecrit = function (i) { return points[i].f ? String(points[i].f[0]) : v[i].toLocaleString('fr-FR'); }, temps = TEMPS.filter(function (t) { return points.every(function (p) { return t[0].test(p.l); }); })[0];
+    var suite = d.s && d.s.length > 1 ? ' · ' + d.s[0] : '';
     if (!(v[haut] > 0)) return l;
     if (d.t === 'line') {
       var debut = v.findIndex(Boolean);
@@ -119,7 +120,7 @@
     }
     el.innerHTML = '<header><h2>' + esc(s.titre) + '</h2>' + (s.sous ? '<p class="pres-sous">' + esc(s.sous) + '</p>' : '') + '</header>';
     if (s.type === 'chiffres') {
-      var grille = document.createElement('div'); grille.className = 'pres-grille'; grille.style.setProperty('--n', s.noeuds.length);
+      var grille = document.createElement('div'); grille.className = 'pres-grille'; grille.style.setProperty('--n', s.noeuds.length); grille.setAttribute('data-n', s.noeuds.length);
       s.noeuds.forEach(function (n) { grille.appendChild(copie(n)); });
       el.appendChild(grille);
     } else if (s.type === 'graphique') {

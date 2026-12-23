@@ -107,7 +107,8 @@
 
   // ---------------------------------------------------------------- barres
   // P.empile : les séries s'empilent (une période = une barre) au lieu d'être côte à côte. P.tendance: false retire la
-  // ligne de tendance, quand la suite des barres suit l'heure du jour et non une évolution.
+  // ligne de tendance, quand la suite des barres suit l'heure du jour et non une évolution. Une donnée { vif: true } garde
+  // seule la pleine couleur.
   function bar(P, H) {
     var e = H.e, data = P.data, series = P.series, format = P.format || H.He, objectif = P.target, empile = !!P.empile && series.length > 1;
     var ni = H.Ni(), etat = H.M(null), W = ni[1], survol = etat[0], viser = etat[1], n = empile ? 1 : series.length;
@@ -130,7 +131,7 @@
     var Y = function (v) { return T + ih - v / ech.max * ih; };
     var saute = pas < 26 ? Math.ceil(26 / Math.max(pas, 1)) : 1;
     var gauche = function (i) { return G + pas * i + (pas - lg) / 2; };
-    var teinte = function (s) { return accent(s.color) ? 'var(--accent-1)' : s.color; };
+    var teinte = function (s) { return accent(s.color) ? 'var(--accent-1)' : s.color; }, vedette = data.some(function (d) { return d.vif; });
 
     var dessin = W > 0 && e('svg', { width: W, height: haut, role: 'img', children: [
       survol != null && e('rect', { x: f1(G + pas * survol + 1), y: T - 6, width: f1(Math.max(0, pas - 2)), height: ih + 6, rx: 8, class: 'g-bande' }),
@@ -145,7 +146,7 @@
             jeu = base ? 2 : 0; base += v; y1 = Y(base);
             return e('path', { class: 'bs-pile', d: tube(gauche(i), y1, lb, Math.max(1, y0 - y1 - jeu), dernier ? 4 : 0), style: { fill: teinte(s) } });
           }
-          return e('g', { class: 'bs-col', children: e('path', { d: tube(gauche(i) + k * (lb + 2), Y(v), lb, T + ih - Y(v)), style: { fill: teinte(s) } }) });
+          return e('g', { class: 'bs-col', children: e('path', { d: tube(gauche(i) + k * (lb + 2), Y(v), lb, T + ih - Y(v)), style: { fill: vedette && !d.vif && survol !== i ? 'var(--g-attenue)' : teinte(s) } }) });
         }) });
       }) }),
       objectif > 0 && e('g', { class: 'g-objectif', children: [

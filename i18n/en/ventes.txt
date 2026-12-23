@@ -330,3 +330,34 @@ Où sont vos prochains clients : taille du marché, nouvelles entreprises et con
 est dans le CRM, à appeler aujourd'hui. ⇒ is in the CRM, to call today.
 entreprises trouvées ⇒ companies found
 entreprises dans la zone ⇒ companies in the area
+{0} entreprises ⇒ {0} companies
+{0} entreprise ⇒ {0} company
+{0} devis ⇒ {0} quotes
+1 devis ⇒ 1 quote
+{0} paiements ⇒ {0} payments
+{0} paiement ⇒ {0} payment
+{0} tâche à faire ⇒ {0} task to do
+Leads créés ⇒ Leads created
+Devenus clients ⇒ Became clients
+Créés chaque mois, et ceux qui ont signé ⇒ Created each month, and those who signed
+Fiches localisées ⇒ Located records
+sur {0} fiches ⇒ of {0} records
+sur {0} fiche ⇒ of {0} record
+sur votre territoire ⇒ in your territory
+{0} % de vos fiches ⇒ {0}% of your records
+En négociation ⇒ In negotiation
+{0} projets chiffrés ⇒ {0} quoted projects
+{0} projet chiffré ⇒ {0} quoted project
+Clients et prospects par ville ⇒ Clients and prospects by city
+Chaque évènement s'allume à son tour sur la carte ⇒ Each event lights up in turn on the map
+{0} fiches ⇒ {0} records
+{0} fiche ⇒ {0} record
+Non localisées ⇒ Not located
+Recherche de {0} lieu(x)… ⇒ Searching for {0} place(s)…
+{0} lieu(x) trouvé(s) sur {1}. ⇒ {0} place(s) found out of {1}.
+Seulement les leads avec WhatsApp ⇒ Only leads with WhatsApp
+{0} nouveaux leads ⇒ {0} new leads
+{0} nouveau lead ⇒ {0} new lead
+{0} masqués ⇒ {0} hidden
+{0} masqué ⇒ {0} hidden
+stockés sur cet appareil ⇒ stored on this device

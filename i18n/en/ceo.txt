@@ -78,3 +78,71 @@ Part des simulations des 30 derniers jours notées 70/100 ou plus ⇒ Share of s
 Requêtes envoyées à Claude (simulations, assistants, rédaction) depuis le 1er du mois ⇒ Requests sent to Claude (simulations, assistants, writing) since the 1st of the month
 Ma prospection du jour ⇒ My prospecting today
 Vos prospects, vos appels et vos rendez-vous. ⇒ Your prospects, calls and meetings.
+La performance de votre entreprise en un coup d'œil ⇒ Your company's performance at a glance
+Membres connectés ou actifs ces 30 derniers jours (messages, simulations, formation) ⇒ Members signed in or active over the last 30 days (messages, simulations, courses)
+sur {0}, en 30 jours ⇒ of {0}, in 30 days
+en 7 jours ⇒ in 7 days
+Part des simulations des 30 derniers jours notées 70 sur 100 ou plus ⇒ Share of the last 30 days' simulations scored 70 out of 100 or more
+notées 70 ou plus ⇒ scored 70 or more
+Simulations, assistants et rédaction depuis le 1er du mois ⇒ Simulations, assistants and writing since the 1st of the month
+Requêtes IA ⇒ AI requests
+ce mois ⇒ this month
+ce mois, {0} % du mois dernier ⇒ this month, {0}% of last month
+Performance de l'équipe ⇒ Team performance
+Les 7 derniers jours, face aux 7 précédents ⇒ The last 7 days vs. the previous 7
+Les 30 derniers jours, face aux 30 précédents ⇒ The last 30 days vs. the previous 30
+Choisir une mesure ⇒ Choose a metric
+Score des simulations ⇒ Simulation score
+Note moyenne des simulations IA, par jour ⇒ Average AI simulation score, per day
+Part des appels où le contact a décroché, par jour ⇒ Share of answered calls, per day
+Conversion en rendez-vous ⇒ Meeting conversion
+Part des contacts joints qui acceptent un rendez-vous, par jour ⇒ Share of contacts reached who agree to a meeting, per day
+Durée d'un appel ⇒ Call length
+Durée moyenne d'un appel, par jour ⇒ Average call length, per day
+Clients signés, par jour ⇒ Clients signed, per day
+Rien à mesurer sur la période ⇒ Nothing to measure over this period
+La courbe démarre avec les premières simulations notées. ⇒ The curve starts with the first scored simulations.
+La courbe démarre avec les premiers appels. ⇒ The curve starts with the first calls.
+À accompagner ⇒ Needs coaching
+Lui écrire ⇒ Message them
+{0} simulations cette semaine, contre {1} la semaine d'avant. ⇒ {0} simulations this week, vs. {1} the week before.
+{0} simulation cette semaine, contre {1} la semaine d'avant. ⇒ {0} simulation this week, vs. {1} the week before.
+Aucune simulation cette semaine. Dix minutes par jour suffisent pour progresser. ⇒ No simulation this week. Ten minutes a day is enough to improve.
+Lancer une simulation IA ⇒ Start an AI simulation
+{0} membres n'ont pas encore commencé la formation. ⇒ {0} members haven't started the courses yet.
+{0} membre n'a pas encore commencé la formation. ⇒ {0} member hasn't started the courses yet.
+Voir la formation ⇒ Open the courses
+{0} prospects attendent un rappel, le plus ancien depuis {1} jours. ⇒ {0} prospects are waiting for a callback, the oldest for {1} days.
+{0} prospect attend un rappel, depuis {1} jours. ⇒ {0} prospect has been waiting for a callback for {1} days.
+Quelles décisions prendre cette semaine ? ⇒ Which decisions should I make this week?
+Où est-ce que je perds de l'argent ? ⇒ Where am I losing money?
+Points clés de la semaine ⇒ This week's key points
+Ce qui demande une décision de votre part ⇒ What needs a decision from you
+Demandez à l'assistant CEO… ⇒ Ask the CEO assistant…
+Simulations IA de ce mois, par thème ⇒ This month's AI simulations, by topic
+Simulations du mois par thème ⇒ This month's simulations by topic
+Aucune simulation ce mois ⇒ No simulation this month
+Chaque simulation notée montre où l'équipe est forte et où elle bute. ⇒ Each scored simulation shows where the team is strong and where it struggles.
+Tout est payé ⇒ Everything is paid
+{0}, dont {1} en retard ⇒ {0}, {1} overdue
+{0} réponses attendues ⇒ {0} answers pending
+{0} réponse attendue ⇒ {0} answer pending
+Aucun devis envoyé ⇒ No quote sent
+Affaires en cours ⇒ Open deals
+Revenu chaque mois ⇒ Monthly revenue
+Argent à faire rentrer ⇒ Money to collect
+Ce qui est dû, proposé et déjà signé ⇒ What is due, quoted and already signed
+Rendez-vous de la semaine ⇒ This week's meetings
+Équipe formée ⇒ Team trained
+Cette semaine et ce mois ⇒ This week and this month
+Atteint ⇒ Reached
+Votre équipe ⇒ Your team
+Note moyenne des simulations sur 30 jours ⇒ Average simulation score over 30 days
+Par membre ⇒ By member
+Vous êtes la seule personne de l'équipe pour l'instant. ⇒ You are the only person on the team for now.
+Inviter un membre ⇒ Invite a member
+a suivi un module de formation ⇒ completed a course module
+Les simulations, les formations et les arrivées de l'équipe apparaîtront ici. ⇒ The team's simulations, courses and new arrivals will show up here.
+Entraînez l'équipe à la voix avec AI Closer Pro ⇒ Train the team out loud with AI Closer Pro
+Appels avec des prospects IA, analyse de chaque appel et coaching. ⇒ Calls with AI prospects, analysis of each call and coaching.
+Découvrir ⇒ Discover

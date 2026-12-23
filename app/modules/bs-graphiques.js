@@ -1,23 +1,22 @@
-/* Blackstart CRM : graphiques en verre soufflé (barres, courbes, classements, entonnoir, anneaux, régularité).
+/* Blackstart CRM : graphiques (barres, courbes, barres empilées, classements, entonnoir, anneaux, régularité, radar).
  *
- * L'interface appelle window.bsCharts pour chaque graphique ; sans ce module, elle dessine ses versions plates.
- * Mêmes données, mêmes classes et même attribut data-bsc que les versions plates : la courte apparition et le
- * mode présentation (bs-anim), la courbe de tendance (bs-tendance) et l'infobulle fonctionnent sans changement.
- * - Le relief vient des filtres #bsVerre et #bsVerreFin d'index.html, posés une seule fois par graphique, sur le
- *   groupe des tracés, jamais sur un texte.
- * - Les couleurs viennent de styles/verre.css (--vs-*, --vg-*) et suivent la couleur d'accent des Réglages.
- * Tout est immobile : seul le survol change le dessin.
+ * L'interface appelle window.bsCharts pour chaque graphique ; les modules qui dessinent eux-mêmes utilisent
+ * window.bsGraphiques. Un seul style partout : aplats francs (bleu, bleu nuit, cyan), courbes fines à points creux posées
+ * sur un voile de couleur, lignes de grille pâles, pas de relief ni d'ombre dans le dessin.
+ * Couleurs : --g-1 à --g-7, --g-reste, --g-attenue et --g-ligne (styles/jetons.css).
+ * L'attribut data-bsc sert à l'apparition et au mode présentation (bs-anim). Rien ne bouge une fois affiché.
  */
 (function () {
   'use strict';
   if (window.bsCharts) return;
 
   var numero = 0;
+  function cleUnique(p) { return p + (++numero); }
   function num(v) { return Number(v) || 0; }
   function f1(v) { return Math.round(v * 10) / 10; }
-  function melange(c, p, autre) { return 'color-mix(in srgb, ' + c + ' ' + p + '%, ' + autre + ')'; }
-  // Couleur d'accent ou première série seule : le dégradé bleu-violet de l'interface.
-  function accent(c) { return !c || c === 'var(--accent)' || c === 'var(--series-1)'; }
+  function f2(v) { return Math.round(v * 100) / 100; }
+  // Couleur d'accent, ou couleur non précisée : le bleu des graphiques.
+  function accent(c) { return !c || c === 'var(--accent)' || c === 'var(--series-1)' || c === 'var(--g-1)'; }
 
   // Courbe lissée qui passe par chaque point sans jamais dépasser une valeur ; un point absent coupe le trait.
   function courbe(points) {
@@ -30,209 +29,322 @@
     });
     return d;
   }
-  // Tube vertical posé sur l'axe : sommet arrondi, pied presque droit.
-  function tube(x, y, l, h) {
-    var r = Math.min(l / 2, h, 11), p = Math.min(3, l / 2, Math.max(0, h - r));
-    return 'M' + f1(x) + ',' + f1(y + h - p) + 'V' + f1(y + r) + 'Q' + f1(x) + ',' + f1(y) + ' ' + f1(x + r) + ',' + f1(y) + 'H' + f1(x + l - r) +
-      'Q' + f1(x + l) + ',' + f1(y) + ' ' + f1(x + l) + ',' + f1(y + r) + 'V' + f1(y + h - p) + 'Q' + f1(x + l) + ',' + f1(y + h) + ' ' + f1(x + l - p) + ',' + f1(y + h) +
-      'H' + f1(x + p) + 'Q' + f1(x) + ',' + f1(y + h) + ' ' + f1(x) + ',' + f1(y + h - p) + 'Z';
+  // Barre verticale posée sur l'axe : sommet arrondi (4 px), pied droit.
+  function tube(x, y, l, h, rayon) {
+    var r = Math.min(rayon == null ? 4 : rayon, l / 2, h);
+    return 'M' + f1(x) + ',' + f1(y + h) + 'V' + f1(y + r) + 'Q' + f1(x) + ',' + f1(y) + ' ' + f1(x + r) + ',' + f1(y) + 'H' + f1(x + l - r) +
+      'Q' + f1(x + l) + ',' + f1(y) + ' ' + f1(x + l) + ',' + f1(y + r) + 'V' + f1(y + h) + 'Z';
   }
-  // Anneau de parts en tubes de verre (viewBox 160 × 160) : un jeu entre deux parts, le tube entier quand il n'y en a
-  // qu'une. Une part minuscule garde la place d'une bille ; les autres se partagent le reste du tour.
-  // parts : { n: valeur, c: couleur, a: attributs de plus }
+
+  // ---------------------------------------------------------------- anneau
+  // Part d'anneau à bouts droits : le jeu entre deux parts garde la même largeur du bord extérieur au bord intérieur.
+  function secteur(a0, a1, ri, re, jeu) {
+    function pt(r, a) { return f2(80 + r * Math.sin(a)) + ' ' + f2(80 - r * Math.cos(a)); }
+    if (a1 - a0 > Math.PI * 2 - 1e-6) { // une seule part : le tour complet
+      return 'M80 ' + (80 - re) + 'A' + re + ' ' + re + ' 0 1 1 79.99 ' + (80 - re) + 'ZM80 ' + (80 - ri) + 'A' + ri + ' ' + ri + ' 0 1 0 80.01 ' + (80 - ri) + 'Z';
+    }
+    var eo = Math.asin(jeu / 2 / re), ei = Math.asin(jeu / 2 / ri), o0 = a0 + eo, o1 = a1 - eo, i0 = a0 + ei, i1 = a1 - ei, grand = a1 - a0 > Math.PI ? 1 : 0;
+    if (i1 <= i0) i0 = i1 = (i0 + i1) / 2;
+    return 'M' + pt(re, o0) + 'A' + re + ' ' + re + ' 0 ' + grand + ' 1 ' + pt(re, o1) + 'L' + pt(ri, i1) + 'A' + ri + ' ' + ri + ' 0 ' + grand + ' 0 ' + pt(ri, i0) + 'Z';
+  }
+  // Anneau (viewBox 160 × 160), à placer dans un <svg>. Les parts commencent à midi. Une part minuscule reste visible ;
+  // les autres se partagent le reste du tour. parts : { n: valeur, c: couleur, a: attributs de plus }
   function anneau(parts) {
-    var R = 58, E = 21, tour = 2 * Math.PI * R, off = 0, l = parts.filter(function (p) { return p.n > 0; }), jeu = l.length > 1 ? E + 4 : 0;
+    var RE = 74, RI = 49, JEU = 2.6, TOUR = Math.PI * 2, l = parts.filter(function (p) { return p.n > 0; });
+    if (!l.length) return '<circle cx="80" cy="80" r="' + (RE + RI) / 2 + '" class="g-voie" stroke-width="' + (RE - RI) + '"/>';
     var somme = function (t) { return t.reduce(function (s, p) { return s + p.n; }, 0); };
-    var petites = l.filter(function (p) { return p.n / somme(l) * tour < jeu; }), base = somme(l) - somme(petites), reste = tour - petites.length * jeu;
-    return '<circle cx="80" cy="80" r="' + R + '" class="vs-rigole" stroke-width="' + E + '"/>' + (l.length ? '<g class="vs-tube">' + l.map(function (p) {
-      var part = petites.indexOf(p) >= 0 ? jeu : p.n / base * reste;
-      var c = '<circle ' + (p.a || '') + ' cx="80" cy="80" r="' + R + '" fill="none" stroke="' + p.c + '" stroke-width="' + E + '" stroke-linecap="round" stroke-dasharray="' +
-        Math.max(.1, part - jeu).toFixed(2) + ' ' + tour.toFixed(2) + '" stroke-dashoffset="' + (-off - jeu / 2).toFixed(2) + '" transform="rotate(-90 80 80)"/>';
-      off += part;
-      return c;
-    }).join('') + '</g>' : '');
+    var mini = l.length > 1 ? (JEU + 2.4) / RI : 0, petites = l.filter(function (p) { return p.n / somme(l) * TOUR < mini; });
+    var base = somme(l) - somme(petites), reste = TOUR - petites.length * mini, a = 0;
+    return '<g class="g-parts">' + l.map(function (p) {
+      var part = petites.indexOf(p) >= 0 ? mini : p.n / base * reste, d = secteur(a, a + part, RI, RE, l.length > 1 ? JEU : 0);
+      a += part;
+      return '<path ' + (p.a || '') + ' d="' + d + '" style="fill:' + p.c + '" fill-rule="evenodd"/>';
+    }).join('') + '</g>';
   }
-  // Dégradé d'une barre : chacune reçoit toute la lumière, de son sommet à son pied, quelle que soit sa hauteur.
-  function degradeBarre(e, id, c1, c2) {
-    return e('linearGradient', { id: id, x1: 0, y1: 0, x2: 0, y2: 1, children: [e('stop', { offset: 0, style: { stopColor: c1 } }), e('stop', { offset: 1, style: { stopColor: c2 } })] });
-  }
-  // Dégradé d'une courbe, en unités du dessin (un trait plat n'a pas de hauteur à remplir).
+
+  // ---------------------------------------------------------------- outils
   function degrade(e, id, axe, arrets) {
     return e('linearGradient', { id: id, gradientUnits: 'userSpaceOnUse', x1: axe[0], y1: axe[1], x2: axe[2], y2: axe[3],
       children: arrets.map(function (a) { return e('stop', { offset: a[0], style: { stopColor: a[1], stopOpacity: a[2] == null ? 1 : a[2] } }); }) });
   }
+  // Voile de couleur sous une courbe : dense près du trait, absent sur l'axe.
+  function voile(e, id, couleur, haut, bas) { return degrade(e, id, [0, haut, 0, bas], [[0, couleur, .26], [.6, couleur, .1], [1, couleur, .02]]); }
+  function point(e, p, couleur, r, cle) { return e('circle', { cx: f1(p[0]), cy: f1(p[1]), r: r || 4.4, class: 'g-point', style: { stroke: couleur } }, cle); }
   function graduations(max, pas) { var l = []; for (var v = 0; v <= max + 1e-9; v += pas) l.push(v); return l; }
+  // Place d'un axe : celle de son plus long nombre.
+  var regle = null;
+  function marge(ech, format) {
+    regle = regle || document.createElement('canvas').getContext('2d');
+    regle.font = '12px Inter, sans-serif';
+    return Math.ceil(Math.max.apply(null, graduations(ech.max, ech.step).map(function (v) { return regle.measureText(String(format(v))).width; }))) + 14;
+  }
   function grille(e, valeurs, x1, x2, Y, format) {
     return valeurs.map(function (v) {
       return e('g', { children: [
-        e('line', { x1: x1, x2: x2, y1: Y(v), y2: Y(v), class: v === 0 ? 'chart-base' : 'chart-grid' }),
-        e('text', { x: x1 - 8, y: Y(v) + 4, class: 'chart-axis', 'text-anchor': 'end', children: format(v) }),
+        e('line', { x1: x1, x2: x2, y1: Math.round(Y(v)) + .5, y2: Math.round(Y(v)) + .5, class: v === 0 ? 'chart-base' : 'chart-grid' }),
+        e('text', { x: x1 - 10, y: Y(v) + 4, class: 'chart-axis', 'text-anchor': 'end', children: format(v) }),
       ] });
     });
   }
+  // Échelle de droite : autant de pas que l'axe de gauche, pour partager ses lignes, et des graduations rondes.
+  function echelleDroite(max, pas) {
+    var rond = [1, 2, 5, 10, 15, 20, 25, 50, 100, 200, 250, 500, 1000].filter(function (s) { return s * pas >= max; })[0] || Math.ceil(max / pas);
+    return { max: rond * pas, step: rond };
+  }
 
   // ---------------------------------------------------------------- barres
+  // P.empile : les séries s'empilent (une période = une barre) au lieu d'être côte à côte.
+  // P.lignes : courbes posées sur les barres { key, label, color, fmt, aire (voile dessous), droite (axe de droite) }.
+  // P.palette : couleurs prises à tour de rôle quand il n'y a qu'une série. Une donnée { vif: true } garde seule la pleine
+  // couleur. P.tendance: false retire la ligne de tendance, quand la suite des barres n'est pas une évolution.
   function bar(P, H) {
-    var e = H.e, data = P.data, series = P.series, format = P.format || H.He, objectif = P.target;
-    var ni = H.Ni(), etat = H.M(null), cle = H.M(function () { return 'bsv' + (++numero); })[0];
-    var W = ni[1], survol = etat[0], viser = etat[1], n = series.length;
+    var e = H.e, data = P.data, series = P.series, format = P.format || H.He, objectif = P.target, empile = !!P.empile && series.length > 1, lignes = P.lignes || [];
+    var ni = H.Ni(), etat = H.M(null), cle = H.M(function () { return cleUnique('ba'); })[0], W = ni[1], survol = etat[0], viser = etat[1], n = empile ? 1 : series.length;
     var valeur = function (d, k) { return num(d[series[k].key]); };
     var ecrit = function (d, k) { return series[k].fmt ? series[k].fmt(d[series[k].key]) : format(d[series[k].key]); };
-    var tendance = !!(window.bsTendance && window.bsTendance.utile(data, series));
+    var ecritLigne = function (d, l) { return d[l.key] == null ? '—' : l.fmt ? l.fmt(d[l.key]) : format(d[l.key]); };
+    var total = function (d) { return series.reduce(function (s, x, k) { return s + valeur(d, k); }, 0); };
+    var sommet = function (d) { return empile ? total(d) : Math.max.apply(null, series.map(function (s, k) { return valeur(d, k); })); };
+    // La tendance d'un graphique empilé suit le total de chaque période.
+    var tSeries = empile ? [{ key: '_total', label: P.totalLabel || 'Total', color: 'var(--accent)' }] : series;
+    var tData = empile ? data.map(function (d) { return Object.assign({}, d, { _total: total(d) }); }) : data;
+    var tendance = P.tendance !== false && !lignes.length && !!(window.bsTendance && window.bsTendance.utile(tData, tSeries));
 
     // La barre la plus haute porte sa valeur : une seule étiquette, le reste se lit sur l'axe et au survol.
     var record = -1;
-    if (n === 1) data.forEach(function (d, i) { if (valeur(d, 0) > 0 && (record < 0 || valeur(d, 0) > valeur(data[record], 0))) record = i; });
+    if (n === 1 && P.record !== false) data.forEach(function (d, i) { if (sommet(d) > 0 && (record < 0 || sommet(d) > sommet(data[record]))) record = i; });
 
-    var haut = (P.height || 200) + 14, G = 36, B = 24, T = tendance ? 46 : record >= 0 ? 24 : 10, ih = haut - B - T;
-    var ech = H.zi(Math.max.apply(null, [objectif || 0].concat(data.map(function (d) { return Math.max.apply(null, series.map(function (s, k) { return valeur(d, k); })); }))));
-    var pas = data.length ? Math.max(0, W - G - 4) / data.length : 0, lg = Math.min(pas * .62, n * 24 + (n - 1) * 3), lb = n ? (lg - (n - 1) * 3) / n : 0;
-    var Y = function (v) { return T + ih - v / ech.max * ih; };
+    var gauches = lignes.filter(function (l) { return !l.droite; }), droites = lignes.filter(function (l) { return l.droite; });
+    var plusHaut = function (l) { return Math.max.apply(null, [0].concat(l.reduce(function (t, x) { return t.concat(data.map(function (d) { return num(d[x.key]); })); }, []))); };
+    var ech = P.max ? { max: P.max, step: P.max / 4 } : H.zi(Math.max.apply(null, [objectif || 0, plusHaut(gauches)].concat(data.map(sommet)))), pas0 = Math.round(ech.max / ech.step);
+    var echD = droites.length ? echelleDroite(plusHaut(droites), pas0) : null, fmtD = droites.length && droites[0].fmt || format;
+    var haut = (P.height || 200) + 14, G = marge(ech, format), D = echD ? marge(echD, fmtD) : 0, F = W - D, B = 26, T = tendance ? 46 : record >= 0 ? 24 : 10, ih = haut - B - T;
+    var pas = data.length ? Math.max(0, F - G - 4) / data.length : 0, jeu = n > 1 ? 3 : 0, lg = Math.min(pas * (n > 1 ? .58 : .62), n * 26 + (n - 1) * jeu), lb = n ? (lg - (n - 1) * jeu) / n : 0;
+    var Y = function (v) { return T + ih - v / ech.max * ih; }, YD = function (v) { return T + ih - v / echD.max * ih; };
     var saute = pas < 26 ? Math.ceil(26 / Math.max(pas, 1)) : 1;
-    var gauche = function (i) { return G + pas * i + (pas - lg) / 2; };
+    var gauche = function (i) { return G + pas * i + (pas - lg) / 2; }, centre = function (i) { return G + pas * i + pas / 2; };
+    var vedette = data.some(function (d) { return d.vif; });
+    var teinte = function (s, i, d) {
+      if (vedette && d && !d.vif && survol !== i) return 'var(--g-attenue)';
+      if (P.palette && n === 1 && i != null) return P.palette[i % P.palette.length];
+      return accent(s.color) ? 'var(--g-1)' : s.color;
+    };
+    var traces = lignes.map(function (l) {
+      var y = l.droite ? YD : Y, pts = data.map(function (d, i) { return d[l.key] == null ? null : [centre(i), y(num(d[l.key]))]; });
+      return { l: l, pts: pts, suite: pts.filter(Boolean) };
+    });
 
     var dessin = W > 0 && e('svg', { width: W, height: haut, role: 'img', children: [
-      e('defs', { children: series.map(function (s, k) {
-        return n === 1 && accent(s.color) ? degradeBarre(e, cle + k, 'var(--vs-a)', 'var(--vs-b)') : degradeBarre(e, cle + k, melange(s.color, 74, '#fff'), s.color);
+      e('defs', { children: lignes.map(function (l, k) { return l.aire && voile(e, cle + k, l.color, T, T + ih); }) }),
+      survol != null && e('rect', { x: f1(G + pas * survol + pas * .04), y: T - 6, width: f1(Math.max(0, pas * .92)), height: ih + 6, rx: 10, class: 'g-bande' }),
+      grille(e, graduations(ech.max, ech.step), G, F, Y, format),
+      echD && graduations(echD.max, echD.step).map(function (v) { return e('text', { x: F + 10, y: YD(v) + 4, class: 'chart-axis', children: fmtD(v) }); }),
+      traces.map(function (t, k) {
+        if (!t.l.aire || t.suite.length < 2) return null;
+        return e('path', { d: courbe(t.suite) + 'L' + f1(t.suite[t.suite.length - 1][0]) + ' ' + (T + ih) + 'L' + f1(t.suite[0][0]) + ' ' + (T + ih) + 'Z', fill: 'url(#' + cle + k + ')', 'data-bs-area': '' });
+      }),
+      e('g', { class: 'g-barres', children: data.map(function (d, i) {
+        var base = 0;
+        return e('g', { class: 'bs-cat' + (survol != null && survol !== i ? ' g-retrait' : ''), children: series.map(function (s, k) {
+          var v = valeur(d, k), y0 = Y(base), y1, fente, dernier;
+          if (!(v > 0)) return null;
+          if (empile) { // 2 px de fond entre deux séries ; seul le sommet de la pile est arrondi
+            dernier = !series.slice(k + 1).some(function (x, q) { return valeur(d, k + 1 + q) > 0; });
+            fente = base ? 2 : 0; base += v; y1 = Y(base);
+            return e('path', { class: 'bs-pile', d: tube(gauche(i), y1, lb, Math.max(1, y0 - y1 - fente), dernier ? 4 : 0), style: { fill: teinte(s, i, d) } });
+          }
+          return e('g', { class: 'bs-col', children: e('path', { d: tube(gauche(i) + k * (lb + jeu), Y(v), lb, T + ih - Y(v)), style: { fill: teinte(s, i, d) } }) });
+        }) });
       }) }),
-      survol != null && e('rect', { x: G + pas * survol + 2, y: T - 6, width: Math.max(0, pas - 4), height: ih + 6, rx: 10, class: 'vs-survol' }),
-      grille(e, graduations(ech.max, ech.step), G, W, Y, format),
-      n === 1 && data.length <= 14 && e('g', { class: 'bs-ghosts', children: data.map(function (d, i) { return e('rect', { x: f1(gauche(i)), y: T, width: f1(lb), height: ih, rx: Math.min(lb / 2, 11), class: 'vs-voie' }); }) }),
-      e('g', { class: 'vs-tube', children: [
-        e('rect', { width: W, height: haut, fill: 'none' }),
-        data.map(function (d, i) {
-          return e('g', { class: 'bs-cat', children: series.map(function (s, k) {
-            var v = valeur(d, k);
-            return v > 0 && e('g', { class: 'bs-col', children: e('path', { d: tube(gauche(i) + k * (lb + 3), Y(v), lb, T + ih - Y(v)), fill: 'url(#' + cle + k + ')' }) });
-          }) });
-        }),
+      objectif > 0 && e('g', { class: 'g-objectif', children: [
+        e('line', { x1: G, x2: F, y1: Y(objectif), y2: Y(objectif), class: 'chart-target' }),
+        P.targetLabel !== false && e('text', { x: F - 2, y: Y(objectif) - 6, class: 'chart-axis', 'text-anchor': 'end', children: [P.targetLabel || 'Objectif', ' ', format(objectif)] }),
       ] }),
-      objectif > 0 && e('g', { children: [
-        e('line', { x1: G, x2: W, y1: Y(objectif), y2: Y(objectif), class: 'chart-target' }),
-        e('text', { x: W - 4, y: Y(objectif) - 5, class: 'chart-axis', 'text-anchor': 'end', children: [P.targetLabel || 'Objectif', ' ', format(objectif)] }),
-      ] }),
-      window.bsTendance && window.bsTendance.trace({ e: e, data: data, series: series, format: format, L: G, W: W, slot: pas, gw: lg, bw: lb, gap: 3, Y: Y, max: ech.max }),
-      record >= 0 && e('text', { x: f1(Math.min(W - 18, gauche(record) + lb / 2)), y: f1(Y(valeur(data[record], 0)) - 8), 'text-anchor': 'middle', class: 'bs-val vs-valeur', children: ecrit(data[record], 0) }),
+      tendance && window.bsTendance.trace({ e: e, data: tData, series: tSeries, format: format, L: G, W: W, slot: pas, gw: lg, bw: lb, gap: jeu, Y: Y, max: ech.max }),
+      traces.map(function (t) {
+        return e('g', { class: 'g-courbe', children: [e('path', { d: courbe(t.pts), class: 'bs-line g-trait', style: { stroke: t.l.color } }),
+          pas >= 18 ? t.pts.map(function (p, i) { return p && point(e, p, t.l.color, survol === i ? 5.4 : 4.4, i); }) : survol != null && t.pts[survol] && point(e, t.pts[survol], t.l.color, 5)] });
+      }),
+      record >= 0 && survol == null && e('text', { x: f1(Math.min(W - 18, gauche(record) + lb / 2)), y: f1(Y(sommet(data[record])) - 8), 'text-anchor': 'middle', class: 'bs-val g-valeur', children: empile ? format(sommet(data[record])) : ecrit(data[record], 0) }),
       data.map(function (d, i) {
         return e('g', { children: [
-          i % saute === 0 && e('text', { x: G + pas * i + pas / 2, y: haut - 6, class: 'chart-axis', 'text-anchor': 'middle', children: d.label }),
-          e('rect', { x: G + pas * i, y: T, width: pas, height: ih, fill: 'transparent', tabIndex: 0,
+          i % saute === 0 && e('text', { x: f1(centre(i)), y: haut - 6, class: 'chart-axis' + (d.fort ? ' fort' : ''), 'text-anchor': 'middle', children: d.label }),
+          e('rect', { x: f1(G + pas * i), y: T, width: f1(pas), height: ih, fill: 'transparent', tabIndex: 0,
+            'aria-label': (d.tipLabel || d.label) + ' : ' + series.map(function (s, k) { return mot(s.label) + ' ' + ecrit(d, k); }).concat(lignes.map(function (l) { return mot(l.label) + ' ' + ecritLigne(d, l); })).join(', '),
             onMouseEnter: function () { viser(i); }, onFocus: function () { viser(i); }, onBlur: function () { viser(null); }, onTouchStart: function () { viser(i); } }),
         ] });
       }),
     ] });
-    var vu = survol != null && data[survol];
+    var vu = survol != null && data[survol], cote = vu && centre(survol) > W / 2;
     return e('div', { class: 'chart', ref: ni[0], style: { height: haut }, onMouseLeave: function () { viser(null); },
-      'data-bsc': JSON.stringify({ t: 'bar', s: series.map(function (s) { return s.label; }), d: data.map(function (d) {
-        return { l: d.tipLabel || d.label, v: series.map(function (s, k) { return valeur(d, k); }), f: series.map(function (s, k) { return ecrit(d, k); }) };
+      'data-bsc': JSON.stringify({ t: 'bar', s: empile ? [P.totalLabel || 'Total'] : series.map(function (s) { return s.label; }), d: data.map(function (d) {
+        return empile ? { l: d.tipLabel || d.label, v: [total(d)], f: [format(total(d))] }
+          : { l: d.tipLabel || d.label, v: series.map(function (s, k) { return valeur(d, k); }), f: series.map(function (s, k) { return ecrit(d, k); }) };
       }) }),
       children: [dessin, vu && e(H.Vi, { tip: {
-        x: Math.min(Math.max(G + pas * survol + pas / 2, 70), W - 70),
-        y: Math.max(8, Y(Math.max.apply(null, series.map(function (s, k) { return valeur(vu, k); }))) - 12),
+        // Avec des courbes, l'infobulle se range à côté de la période : elle ne cache ni ses barres ni ses points.
+        cote: lignes.length ? cote ? 'gauche' : 'droite' : '',
+        x: lignes.length ? centre(survol) + (cote ? -1 : 1) * (pas / 2 + 6) : Math.min(Math.max(centre(survol), 90), W - 90),
+        y: lignes.length ? T : Math.max(8, Y(sommet(vu)) - 12),
         title: vu.tipLabel || vu.label,
-        rows: series.map(function (s, k) { return { color: s.color, value: ecrit(vu, k), label: n > 1 ? s.label : s.unit || '' }; })
-          .concat(window.bsTendance ? window.bsTendance.lignes({ data: data, series: series, format: format }, survol) : []),
+        rows: series.map(function (s, k) { return { color: teinte(s, survol, null), value: ecrit(vu, k), label: series.length > 1 || lignes.length ? s.label : s.unit || s.label || '' }; })
+          .concat(lignes.map(function (l) { return { color: l.color, value: ecritLigne(vu, l), label: l.label }; }))
+          .concat(P.detail ? P.detail(vu) : [])
+          .concat(tendance ? window.bsTendance.lignes({ data: tData, series: tSeries, format: format }, survol) : []),
       } })] });
   }
 
   // ---------------------------------------------------------------- courbe
+  // P.detail(donnée) : lignes de plus dans l'infobulle.
   function line(P, H) {
-    var e = H.e, data = P.data, format = P.format || H.He, couleur = P.color || 'var(--series-1)';
-    var ni = H.Ni(), etat = H.M(null), cle = H.M(function () { return 'bsv' + (++numero); })[0];
+    var e = H.e, data = P.data, format = P.format || H.He, couleur = accent(P.color) ? 'var(--g-ligne)' : P.color;
+    var ni = H.Ni(), etat = H.M(null), cle = H.M(function () { return cleUnique('co'); })[0];
     var W = ni[1], survol = etat[0], viser = etat[1], n = data.length;
-    var haut = (P.height || 200) + 14, G = 40, D = 14, B = 24, T = 26, ih = haut - B - T, iw = Math.max(0, W - G - D);
-    var ech = H.zi(Math.max.apply(null, data.map(function (d) { return num(d.value); })));
+    // Un jour sans mesure (value: null) n'est pas un zéro : la courbe relie les jours connus, marqués d'un point.
+    var connus = [], ech = P.max ? { max: P.max, step: P.max / 4 } : H.zi(Math.max.apply(null, data.map(function (d) { return num(d.value); })));
+    data.forEach(function (d, i) { if (d.value != null) connus.push(i); });
+    var haut = (P.height || 200) + 14, G = marge(ech, format) + 4, D = 16, B = 26, T = 12, ih = haut - B - T, iw = Math.max(0, W - G - D);
     var X = function (i) { return G + (n > 1 ? iw * i / (n - 1) : iw / 2); }, Y = function (v) { return T + ih - num(v) / ech.max * ih; };
-    var pts = data.map(function (d, i) { return [X(i), Y(d.value)]; }), trait = courbe(pts), fin = pts[n - 1];
-    var c1 = accent(couleur) ? 'var(--vs-a)' : melange(couleur, 80, '#fff'), c2 = accent(couleur) ? 'var(--vs-b)' : couleur;
-    var saute = n > 1 ? Math.ceil(34 / Math.max(iw / (n - 1), 1)) : 1;
+    var pts = data.map(function (d, i) { return [X(i), Y(d.value)]; }), suite = connus.map(function (i) { return pts[i]; }), trait = suite.length ? courbe(suite) : '', fin = suite[suite.length - 1];
+    // Chaque point de la courbe est marqué tant qu'il y a la place ; sinon, seulement le dernier et celui qu'on vise.
+    var marques = connus.length < n || iw / Math.max(1, n - 1) >= 20;
+    var long = Math.max.apply(null, data.map(function (d) { return String(d.label).length; })), saute = n > 1 ? Math.ceil(Math.max(38, long * 6.2 + 14) / Math.max(iw / (n - 1), 1)) : 1;
     function pointer(ev) {
       var r = ev.currentTarget.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-      viser(Math.max(0, Math.min(n - 1, Math.round((x - G) / (iw || 1) * (n - 1)))));
+      var pres = null;
+      connus.forEach(function (i) { if (pres == null || Math.abs(X(i) - x) < Math.abs(X(pres) - x)) pres = i; });
+      viser(pres);
     }
-    var vise = survol != null && pts[survol];
+    var vise = survol != null && connus.indexOf(survol) >= 0 && pts[survol];
     return e('div', { class: 'chart', ref: ni[0], style: { height: haut }, onMouseLeave: function () { viser(null); },
-      'data-bsc': JSON.stringify({ t: 'line', s: [P.label || ''], d: data.map(function (d) { return { l: d.tipLabel || d.label, v: [num(d.value)], f: [format(d.value)] }; }) }),
+      'data-bsc': JSON.stringify({ t: 'line', s: [P.label || ''], d: data.filter(function (d) { return d.value != null; }).map(function (d) { return { l: d.tipLabel || d.label, v: [num(d.value)], f: [format(d.value)] }; }) }),
       children: [
         W > 0 && n > 0 && e('svg', { width: W, height: haut, role: 'img', 'aria-label': P.label, onMouseMove: pointer, onTouchStart: pointer, onTouchMove: pointer, children: [
-          e('defs', { children: [
-            degrade(e, cle + 't', [G, 0, W - D, 0], [[0, c1], [1, c2]]),
-            degrade(e, cle + 'a', [0, T, 0, T + ih], [[0, c2, .3], [1, c2, 0]]),
-          ] }),
-          grille(e, graduations(ech.max, ech.step), G, W - D, Y, format),
-          e('path', { d: trait + 'L' + f1(fin[0]) + ' ' + (T + ih) + 'L' + f1(pts[0][0]) + ' ' + (T + ih) + 'Z', fill: 'url(#' + cle + 'a)', 'data-bs-area': '' }),
+          e('defs', { children: voile(e, cle, couleur, T, T + ih) }),
+          e('rect', { width: W, height: haut, fill: 'transparent' }),
+          grille(e, graduations(ech.max, ech.step), G, W - D + 6, Y, format),
+          fin && e('path', { d: trait + 'L' + f1(fin[0]) + ' ' + (T + ih) + 'L' + f1(suite[0][0]) + ' ' + (T + ih) + 'Z', fill: 'url(#' + cle + ')', 'data-bs-area': '' }),
           vise && e('line', { x1: vise[0], x2: vise[0], y1: T, y2: T + ih, class: 'chart-cross' }),
-          e('g', { class: 'vs-fil', children: [
-            e('rect', { width: W, height: haut, fill: 'none' }),
-            e('path', { d: trait, class: 'bs-line', fill: 'none', stroke: 'url(#' + cle + 't)', 'stroke-width': 5.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }),
-          ] }),
-          n > 1 && iw / (n - 1) >= 26 && pts.slice(0, -1).map(function (p) { return e('circle', { cx: f1(p[0]), cy: f1(p[1]), r: 3.8, class: 'vs-perle', style: { stroke: c2 } }); }),
-          e('circle', { cx: f1((vise || fin)[0]), cy: f1((vise || fin)[1]), r: 6, class: 'vs-perle grande', style: { stroke: c2 } }),
-          !vise && e('text', { x: f1(Math.min(fin[0] + 6, W - 2)), y: f1(fin[1] - 14), 'text-anchor': 'end', class: 'bs-val vs-valeur', children: format(data[n - 1].value) }),
+          fin && e('path', { d: trait, class: 'bs-line g-trait', style: { stroke: couleur }, stroke: 'currentColor' }),
+          marques ? connus.map(function (i) { return point(e, pts[i], couleur, survol === i ? 5.6 : 4.4, i); }) : fin && point(e, vise || fin, couleur, 5),
           data.map(function (d, i) { return (n - 1 - i) % saute === 0 && e('text', { x: X(i), y: haut - 6, class: 'chart-axis', 'text-anchor': 'middle', children: d.label }); }),
         ] }),
         vise && data[survol] && e(H.Vi, { tip: {
-          x: Math.min(Math.max(vise[0], 70), W - 70), y: Math.max(8, vise[1] - 16), title: data[survol].tipLabel || data[survol].label,
-          rows: [{ color: couleur, value: format(data[survol].value), label: P.label || '' }],
+          x: Math.min(Math.max(vise[0], 90), W - 90), y: Math.max(8, vise[1] - 14), title: data[survol].tipLabel || data[survol].label,
+          rows: [{ color: couleur, value: format(data[survol].value), label: P.label || '' }].concat(P.detail ? P.detail(data[survol]) : []),
         } }),
       ] });
   }
 
-  // ---------------------------------------------------------------- classement (barres horizontales)
+  // ---------------------------------------------------------------- barres couchées empilées
+  // P.lignes : { label, avant, apres, valeurs: { cle: nombre } } ; P.series : { key, label, color }. Une ligne = une barre.
+  function empilees(P, H) {
+    var e = H.e, series = P.series, format = P.format || H.He, etat = H.M(null), survol = etat[0], viser = etat[1];
+    var total = function (l) { return series.reduce(function (s, x) { return s + num(l.valeurs[x.key]); }, 0); };
+    var ech = H.zi(Math.max.apply(null, [1].concat(P.lignes.map(total)))), grads = graduations(ech.max, ech.step);
+    return e('div', { class: 'piles', role: 'list', onMouseLeave: function () { viser(null); },
+      'data-bsc': JSON.stringify({ t: 'bar', s: [P.totalLabel || 'Total'], d: P.lignes.map(function (l) { return { l: l.label, v: [total(l)], f: [format(total(l))] }; }) }),
+      children: [
+        e('div', { class: 'piles-lignes', children: P.lignes.map(function (l, i) {
+          var t = total(l);
+          return e('div', { class: 'pile', role: 'listitem', onMouseEnter: function () { viser(i); }, 'aria-label': l.label + ' : ' + series.map(function (s) { return mot(s.label) + ' ' + format(num(l.valeurs[s.key])); }).join(', '), children: [
+            e('span', { class: 'pile-nom', children: [l.avant, e('span', { translate: 'no', children: l.label })] }),
+            e('span', { class: 'pile-voie', children: [
+              e('span', { class: 'pile-grille', 'aria-hidden': 'true', children: grads.map(function (v) { return e('i', { style: { left: v / ech.max * 100 + '%' } }); }) }),
+              e('span', { class: 'pile-barre', style: { width: t / ech.max * 100 + '%' }, children: series.map(function (s) { var v = num(l.valeurs[s.key]); return v > 0 && e('i', { style: { flexGrow: v, background: s.color } }); }) }),
+              survol === i && e(H.Vi, { tip: { x: Math.min(78, Math.max(22, t / ech.max * 50)) + '%', y: -4, title: l.label,
+                rows: series.map(function (s) { return { color: s.color, value: format(num(l.valeurs[s.key])), label: s.label }; }).concat(P.detail ? P.detail(l) : []) } }),
+            ] }),
+            e('span', { class: 'pile-fin', children: l.apres }),
+          ] });
+        }) }),
+        e('div', { class: 'piles-axe', 'aria-hidden': 'true', children: e('span', { children: grads.map(function (v) { return e('i', { style: { left: v / ech.max * 100 + '%' }, children: format(v) }); }) }) }),
+      ] });
+  }
+
+  // ---------------------------------------------------------------- lignes à barre : un nom, sa barre, son nombre
+  // data : { id, label, value, sub, color, avant, apres, bulle } ; avant = un drapeau ou une icône devant le nom, apres = une pastille.
+  function mot(s) { return window.bsLangue ? window.bsLangue.t(s) : s; }
+  function ligne(e, d, part, couleur, clic, fin) {
+    return e(clic ? 'button' : 'div', { type: clic ? 'button' : undefined, class: 'ligne', style: couleur ? { '--c': couleur } : undefined, title: d.titre, onClick: clic && function () { clic(d); }, children: [
+      e('span', { class: 'ligne-nom', children: [d.avant, e('span', { class: 'ligne-texte', children: d.label }), d.apres] }),
+      e('i', { class: 'voie', children: e('i', { style: { width: (part > 0 ? Math.max(3, Math.min(100, part * 100)) : 0) + '%' } }) }),
+    ].concat(fin) });
+  }
+  // Ce que le mode présentation retient des lignes : leurs noms et leurs nombres.
+  function enSuite(data, format) { return JSON.stringify({ t: 'bar', d: data.filter(function (d) { return d.value; }).map(function (d) { return { l: mot(d.label), v: [d.value], f: [String(format(d.value))] }; }) }); }
   function hbars(P, H) {
-    var e = H.e, data = P.data, format = P.format || H.He, clic = P.onClick;
+    var e = H.e, data = P.data, format = P.format || H.He;
     if (!data.length) return e('div', { class: 'chart-empty', children: P.emptyText || 'Aucune donnée' });
     var max = P.max || Math.max.apply(null, [1].concat(data.map(function (d) { return d.value; })));
-    return e('div', { class: 'hbars', children: data.map(function (d) {
-      var c = d.color || P.color, part = d.value / max * 100;
-      return e('div', { class: 'hbar' + (clic ? ' hbar-click' : ''), onClick: clic && function () { clic(d); }, title: d.label + ' : ' + format(d.value), children: [
-        e('div', { class: 'hbar-top', children: [
-          e('span', { class: 'hbar-label', children: [d.color && e('i', { class: 'vs-bille', style: { '--c': d.color } }), d.label] }),
-          e('span', { class: 'hbar-value', children: [format(d.value), d.sub && e('span', { class: 'hbar-sub', children: [' ', d.sub] })] }),
-        ] }),
-        e('div', { class: 'hbar-track', children: d.value > 0 && e('span', { class: 'hbar-fill', style: Object.assign({ width: Math.max(2.5, Math.min(100, part)) + '%' }, accent(c) ? {} : { '--ta': melange(c, 78, '#fff'), '--tb': c }) }) }),
-      ] });
+    return e('div', { class: 'lignes', 'data-pres-anim': '', 'data-bsc': enSuite(data, format), children: data.map(function (d) {
+      return ligne(e, Object.assign({ titre: mot(d.label) + ' : ' + (d.bulle || format(d.value)) }, d), d.value / max, d.color || P.color, P.onClick, e('b', { children: [format(d.value), d.sub && e('small', { children: d.sub })] }));
     }) });
   }
 
-  // ---------------------------------------------------------------- entonnoir : des disques de verre de plus en plus étroits
+  // ---------------------------------------------------------------- étapes : les mêmes lignes, avec la part qui passe de l'une à l'autre
   function funnel(P, H) {
-    var e = H.e, etapes = P.steps, max = Math.max(1, etapes[0] ? etapes[0].value : 1), n = Math.max(1, etapes.length - 1);
-    return e('div', { class: 'funnel', children: etapes.map(function (s, i) {
-      var avant = i ? etapes[i - 1].value : null, taux = avant ? Math.round(s.value / avant * 1000) / 10 : null;
-      return e('div', { class: 'funnel-row', children: [
-        e('div', { class: 'funnel-label', children: s.label }),
-        e('div', { class: 'funnel-bar', children: e('span', { class: s.value ? '' : 'vide', style: { width: Math.max(5, s.value / max * 100) + '%', '--ta': melange('var(--vs-b)', Math.round(i / n * 100), 'var(--vs-a)'), '--tb': melange('var(--vs-b)', Math.round(30 + i / n * 70), 'var(--vs-a)') } }) }),
-        e('div', { class: 'funnel-value', children: s.value.toLocaleString('fr-FR') }),
-        e('div', { class: 'funnel-rate', children: taux != null ? taux.toLocaleString('fr-FR') + ' %' : i ? '—' : '' }),
-      ] });
+    var e = H.e, etapes = P.steps, n = etapes.length, max = Math.max(1, n ? etapes[0].value : 1);
+    var ecrit = function (v) { return (Math.round(v * 1000) / 10).toLocaleString('fr-FR') + ' %'; };
+    return e('div', { class: 'lignes lignes-etapes', 'data-pres-anim': '', 'data-bsc': enSuite(etapes, H.He), children: etapes.map(function (s, i) {
+      var avant = i ? etapes[i - 1].value : 0, titre = mot(s.label) + ' : ' + [mot('{0} du départ').replace('{0}', ecrit(s.value / max)), avant > s.value ? mot('{0} arrêtés avant').replace('{0}', (avant - s.value).toLocaleString('fr-FR')) : ''].filter(Boolean).join(' · ');
+      return ligne(e, { label: s.label, titre: titre }, s.value / max, 'var(--flux-' + (n > 5 ? Math.round(i / (n - 1) * 4) + 1 : i + 1) + ')', null, [
+        e('b', { children: s.value.toLocaleString('fr-FR') }),
+        e('span', { class: 'ligne-taux', title: i ? 'Part de l’étape précédente' : undefined, children: !i ? '' : avant ? ecrit(s.value / avant) : '—' }),
+      ]);
     }) });
   }
 
   // ---------------------------------------------------------------- anneau d'objectif
   function ring(P, H) {
-    var e = H.e, taille = P.size || 132, epais = (P.stroke || 12) + 3, part = P.max ? Math.min(1, P.value / P.max) : 0;
-    var r = (taille - epais) / 2 - 3, tour = 2 * Math.PI * r, m = taille / 2;
-    var ton = part >= 1 ? 'var(--good)' : part >= .6 ? 'var(--accent)' : 'var(--warn)';
+    var e = H.e, taille = P.size || 132, epais = P.stroke || 11, part = P.max ? Math.min(1, P.value / P.max) : 0;
+    var r = (taille - epais) / 2 - 1, tour = 2 * Math.PI * r, m = taille / 2, c = P.color || (part >= 1 ? 'rgb(var(--good-rgb))' : 'var(--accent)');
     return e('div', { class: 'ring', style: { width: taille, height: taille }, children: [
-      e('svg', { width: taille, height: taille, children: [
-        e('circle', { cx: m, cy: m, r: r, class: 'vs-rigole', 'stroke-width': epais }),
-        part > 0 && e('circle', { cx: m, cy: m, r: r, fill: 'none', stroke: ton, 'stroke-width': epais, 'stroke-linecap': 'round',
-          'stroke-dasharray': Math.max(.1, tour * part - (part < 1 ? epais * .5 : 0)) + ' ' + tour, transform: 'rotate(-90 ' + m + ' ' + m + ')', class: 'ring-arc' }),
+      e('svg', { width: taille, height: taille, 'aria-hidden': 'true', children: [
+        e('circle', { cx: m, cy: m, r: r, class: 'g-voie', 'stroke-width': epais }),
+        part > 0 && e('circle', { cx: m, cy: m, r: f1(r), fill: 'none', style: { stroke: c }, 'stroke-width': epais, 'stroke-linecap': 'round',
+          'stroke-dasharray': f1(Math.max(.1, tour * part - (part < 1 ? epais * .5 : 0))) + ' ' + f1(tour), transform: 'rotate(-90 ' + m + ' ' + m + ')', class: 'ring-arc' }),
       ] }),
       e('div', { class: 'ring-center', children: [e('div', { class: 'ring-value', children: P.label }), P.sub && e('div', { class: 'ring-sub', children: P.sub })] }),
     ] });
   }
 
-  // ---------------------------------------------------------------- régularité : un carreau de verre par jour
+  // ---------------------------------------------------------------- régularité : un carreau par jour
   function heat(P, H) {
     var format = P.format || function (v) { return v; }, max = Math.max.apply(null, [1].concat(P.days.map(function (d) { return d.value; })));
     return H.e('div', { class: 'heatmap', children: P.days.map(function (d) {
-      return H.e('span', { class: 'heat' + (d.value ? ' plein' : ''), title: d.title + ' : ' + format(d.value), style: d.value ? { '--p': Math.round(22 + d.value / max * 78) + '%' } : null });
+      return H.e('span', { class: 'heat' + (d.value ? ' plein' : ''), title: d.title + ' : ' + format(d.value), style: d.value ? { '--p': Math.round(24 + d.value / max * 76) + '%' } : null });
     }) });
   }
 
-  // Mêmes tracés pour les modules qui dessinent leurs propres graphiques (bs-rapports).
-  window.bsGraphiques = { courbe: courbe, tube: tube, anneau: anneau };
-  window.bsCharts = { bar: bar, line: line, hbars: hbars, funnel: funnel, ring: ring, heat: heat };
+  // ---------------------------------------------------------------- petite courbe d'un chiffre clé
+  // Rend le contenu d'un <svg viewBox="0 0 l h"> : une ligne, un voile de la même couleur, un point final.
+  function mini(valeurs, l, h, couleur) {
+    var v = valeurs.map(num), max = Math.max.apply(null, v.concat(1)), n = v.length, k = cleUnique('mi'), c = couleur || 'var(--accent)';
+    if (n < 2 || !v.some(Boolean)) return '';
+    var pts = v.map(function (x, i) { return [2 + (l - 6.5) * i / (n - 1), h - 4 - x / max * (h - 9)]; }), d = courbe(pts), fin = pts[n - 1];
+    return '<defs><linearGradient id="' + k + '" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:' + c + '" stop-opacity=".18"/><stop offset="1" style="stop-color:' + c + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + d + 'L' + f1(fin[0]) + ' ' + h + 'L2 ' + h + 'Z" fill="url(#' + k + ')"/><path d="' + d + '" fill="none" style="stroke:' + c + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + f1(fin[0]) + '" cy="' + f1(fin[1]) + '" r="3" style="fill:' + c + '"/>';
+  }
+
+  // ---------------------------------------------------------------- radar : une compétence par axe, de 0 à 100
+  // axes : { label, value } ; value null pour tous = la toile seule. Rend le contenu d'un <svg viewBox="0 0 240 190">.
+  function radar(axes, moyenne, sous) {
+    var n = axes.length, cx = 120, cy = 95, R = 62, vide = !axes.some(function (a) { return a.value != null; });
+    var pt = function (i, r) { var a = Math.PI * 2 * i / n; return [f1(cx + r * Math.sin(a)), f1(cy - r * Math.cos(a))]; };
+    var toile = [1, .72, .46].map(function (q) { return '<polygon class="radar-toile" points="' + axes.map(function (a, i) { return pt(i, R * q).join(','); }).join(' ') + '"/>'; }).join('');
+    var rayons = axes.map(function (a, i) { var p = pt(i, R), o = pt(i, vide ? R * .46 : 0); return '<line class="radar-rayon" x1="' + o[0] + '" y1="' + o[1] + '" x2="' + p[0] + '" y2="' + p[1] + '"/>'; }).join('');
+    var textes = axes.map(function (a, i) {
+      var p = pt(i, R + 11), s = Math.sin(Math.PI * 2 * i / n), cote = Math.abs(s) >= .2, ancre = !cote ? 'middle' : s > 0 ? 'start' : 'end';
+      var nom = window.bsLangue ? window.bsLangue.t(a.label) : a.label, l = cote && nom.length > 10 ? nom.replace(' ', '\n').split('\n') : [nom], dy = !cote ? (p[1] < cy ? -1 : 9) : 4 - (l.length - 1) * 6;
+      return '<text class="radar-nom" translate="no" text-anchor="' + ancre + '">' + l.map(function (x, k) { return '<tspan x="' + p[0] + '" y="' + f1(p[1] + dy + k * 12) + '">' + x + '</tspan>'; }).join('') + '</text>';
+    }).join('');
+    var forme = vide ? '' : '<polygon class="radar-forme" points="' + axes.map(function (a, i) { return pt(i, R * Math.max(4, Math.min(100, num(a.value))) / 100).join(','); }).join(' ') + '"/>' +
+      axes.map(function (a, i) { var p = pt(i, R * Math.max(4, Math.min(100, num(a.value))) / 100); return '<circle class="radar-point" cx="' + p[0] + '" cy="' + p[1] + '" r="3"/>'; }).join('');
+    return toile + rayons + forme + textes + '<text class="radar-moyenne" x="' + cx + '" y="' + (cy + 1) + '" text-anchor="middle">' + moyenne + '</text><text class="radar-sous" x="' + cx + '" y="' + (cy + 15) + '" text-anchor="middle">' + sous + '</text>';
+  }
+
+  window.bsGraphiques = { courbe: courbe, tube: tube, anneau: anneau, mini: mini, radar: radar };
+  window.bsCharts = { bar: bar, line: line, piles: empilees, hbars: hbars, funnel: funnel, ring: ring, heat: heat };
 })();

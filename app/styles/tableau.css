@@ -1,0 +1,171 @@
+/* =====================================================================
+   BLACKSTART CRM — tableau de bord (modules/bs-tableau.js)
+   La page se recompose selon la place réelle de la zone principale, pas selon l'écran : menu ouvert, replié ou absent.
+   ===================================================================== */
+.tdb { container: tdb / inline-size; display: flex; flex-direction: column; gap: var(--ecart); }
+.tdb > .page-head { margin-bottom: 4px; }
+.tdb .card { display: flex; flex-direction: column; }
+.tdb :where(ul, dl) { list-style: none; margin: 0; padding: 0; }
+
+/* ---- Choix des dates ---- */
+.periode { position: relative; }
+.periode-btn { font-weight: 550; font-variant-numeric: tabular-nums; }
+.periode-btn .ic { color: var(--text-3); }
+.menu.periode-menu { position: absolute; top: calc(100% + 8px); right: 0; width: 404px; max-width: calc(100vw - 24px); max-height: none; padding: 0; display: grid; grid-template-columns: 1fr 190px; overflow: hidden; }
+.periode-liste { padding: 8px; }
+.periode-dates { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface-2); border-left: 1px solid var(--border); }
+.periode-dates .btn { margin-top: auto; }
+
+/* ---- Le ballon de l'objectif ---- */
+.tdb-passe.card { display: grid; grid-template-columns: minmax(270px, 1fr) minmax(0, 1.25fr); align-items: center; gap: 12px 28px; padding: 6px 26px 0 24px; overflow: hidden; }
+.tdb-passe-texte { padding: 22px 0; min-width: 0; }
+.tdb-passe-nom { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-petit); font-weight: 600; color: var(--text-2); }
+.tdb-passe-nom .ic { color: var(--icone); }
+.tdb-passe h2 { margin: 8px 0 6px; font-size: clamp(18px, 1.9cqi, 22px); line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--titre); text-wrap: balance; }
+.tdb-passe p { margin: 0; font-size: var(--t-petit); color: var(--text-2); }
+.tdb-passe p b { font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
+.tdb-passe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.tdb-passe-dessin { display: block; width: 100%; height: 236px; align-self: end; }
+@container tdb (max-width: 700px) {
+  .tdb-passe.card { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 18px; gap: 0; }
+  .tdb-passe-dessin { order: -1; height: 190px; }
+  .tdb-passe-texte { padding: 14px 0 0; }
+}
+
+/* ---- Indicateurs ---- */
+.tdb-chiffres { display: grid; gap: var(--ecart); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* ---- Rangées ---- */
+.tdb-haut { display: grid; gap: var(--ecart); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tdb-milieu { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.tdb-bas { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) minmax(0, 1fr); }
+.tdb-bas > :nth-child(2):last-child { grid-column: 2 / -1; }
+
+/* ---- Résultats ---- */
+.tdb-resultats .empty { margin-top: auto; padding: 0 8px 6px; }
+
+/* ---- Étapes ---- */
+.tdb-etapes .lignes { margin: auto 0; }
+.tdb-bilan { display: grid; gap: 7px; margin-top: 20px; padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: var(--t-petit); color: var(--text-2); }
+.tdb-bilan > div { display: flex; align-items: center; gap: 8px; }
+.tdb-bilan .ic { color: var(--text-3); }
+.tdb-bilan b { margin-left: auto; font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
+.tdb-bilan b.text-good { color: var(--good); }
+.tdb-bilan small { font-size: 1em; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* ---- Objectifs ---- */
+.tdb-anneaux { display: flex; justify-content: space-evenly; align-items: flex-start; gap: 10px; margin: auto 0; }
+.tdb-but { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.tdb-but > strong { margin-top: 12px; font-size: var(--t-petit); font-weight: 600; color: var(--titre); }
+.tdb-but > span { font-size: var(--t-note); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tdb-reste { margin-top: 20px; font-size: var(--t-petit); }
+.tdb-reste li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 0; color: var(--text-2); }
+.tdb-reste li + li { border-top: 1px solid var(--border); }
+.tdb-reste li > span:first-child { display: flex; align-items: center; gap: 8px; }
+.tdb-reste li > span:first-child::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.tdb-reste strong { font-weight: 650; color: var(--titre); }
+.tdb-reste b { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text-2); }
+.tdb-reste .ok b { color: var(--good); }
+.tdb-regler { display: grid; gap: 10px; margin-top: 16px; animation: fadeIn .2s ease; }
+.tdb-pied { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.tdb-note { font-size: var(--t-petit); color: var(--text-2); text-wrap: pretty; }
+
+/* ---- Rythme ---- */
+.legend-tirets { width: 14px; height: 0; border-top: 1.5px dashed var(--text-3); }
+.legend-item b { font-weight: 650; color: var(--titre); }
+.tdb-rythme .chart { margin-top: auto; }
+.tdb-rythme .tdb-reperes { display: grid; grid-template-columns: repeat(4, auto); margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+.tdb-reperes > div + div { padding-left: 20px; border-left: 1px solid var(--border); }
+.tdb-reperes dt { font-size: var(--t-note); color: var(--text-3); }
+.tdb-reperes dd { margin: 0; font-size: 1.15em; font-weight: 700; letter-spacing: -0.015em; color: var(--titre); font-variant-numeric: tabular-nums; }
+.tdb-reperes small { display: block; font-size: 0.745em; font-weight: 500; letter-spacing: 0; line-height: 1.35; color: var(--text-2); }
+.tdb-reperes small::first-letter { text-transform: uppercase; }
+
+/* ---- Points clés ---- */
+.tdb-cles .tdb-point-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px 26px; }
+.tdb-cles .tdb-point-liste[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tdb-point-liste { display: flex; flex-direction: column; gap: 15px; }
+.tdb-point-liste li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
+.tp-ic { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--icone); }
+.tdb-point-liste b { font-weight: 600; color: var(--titre); }
+.tdb-point-liste p { font-size: var(--t-petit); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.tdb-point-liste p strong { font-weight: 650; color: var(--titre); font-variant-numeric: tabular-nums; }
+.tdb-point-liste .lien { margin-top: 4px; }
+.tdb-point-vide b { color: var(--titre); }
+.tdb-point-vide p { font-size: var(--t-petit); color: var(--text-2); margin-top: 3px; }
+
+/* ---- Revenus ---- */
+.tdb-rev { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.tdb-mrr { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tdb-mrr-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.tdb-mrr-tete > div { display: flex; flex-direction: column; }
+.tdb-mrr-tete strong { font-size: 2.15em; font-weight: 700; letter-spacing: -0.032em; line-height: 1.2; color: var(--titre); font-variant-numeric: tabular-nums; }
+.tdb-mrr-but { text-align: right; }
+.tdb-mrr-but span { font-weight: 650; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.tdb-mrr-but small { font-size: var(--t-note); color: var(--text-3); }
+.tdb-mrr-vide { font-size: var(--t-petit); color: var(--text-3); padding: 18px 0; }
+.tdb-cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--border); gap: 1px; }
+.tdb-case { background: var(--surface); padding: 15px 16px; display: flex; flex-direction: column; gap: 3px; text-align: left; min-width: 0; transition: background-color var(--vite); }
+.tdb-case .kpi-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.tdb-case .kpi-label .ic { color: var(--text-3); }
+.tdb-case strong { font-size: 1.29em; font-weight: 700; letter-spacing: -0.022em; color: var(--titre); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tdb-case .meter { margin-top: auto; }
+.tdb-case.clic:hover { background: var(--surface-2); }
+.tdb-case.clic:hover .kpi-label .ic { color: var(--accent-text); }
+
+/* ---- Derniers appels, pipeline, compétences ---- */
+.tdb-lignes { border-top: 1px solid var(--border); }
+.tdb-ligne { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 132px; align-items: center; gap: 12px; width: 100%; padding: 10px 20px; text-align: left; font-size: var(--t-petit); border-bottom: 1px solid var(--border); transition: background-color var(--vite); }
+.tdb-ligne:last-child { border-bottom: 0; }
+.tdb-ligne:hover { background: var(--surface-2); }
+.td-nom { display: flex; flex-direction: column; min-width: 0; }
+.td-nom b { font-weight: 600; color: var(--titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-nom small { font-size: 0.923em; color: var(--text-3); }
+.td-duree { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tdb-ligne .badge { justify-self: end; }
+.tdb-pipeline .lignes { flex: 1; align-content: space-between; max-height: 330px; }
+.radar { display: block; width: 100%; max-width: 300px; margin: auto; overflow: visible; }
+.radar-toile { fill: none; stroke: var(--border-2); stroke-width: 1; }
+.radar-toile:nth-of-type(3) { fill: var(--surface); }
+.radar-rayon { stroke: var(--border); stroke-width: 1; }
+.radar-forme { stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.radar-point { fill: var(--accent); stroke: var(--surface); stroke-width: 1.6; }
+.radar-nom { fill: var(--text-2); font-size: 9.6px; }
+.radar-moyenne { fill: var(--titre); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.radar-sous { fill: var(--text-3); font-size: 9.4px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+
+/* ---- Recomposition ---- */
+@container tdb (max-width: 1060px) {
+  .tdb-rev { grid-template-columns: minmax(0, 1fr); }
+  .tdb-bas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tdb-bas > .tdb-derniers { grid-column: 1 / -1; }
+  .tdb-bas > :nth-child(2):last-child { grid-column: 1 / -1; }
+}
+@container tdb (max-width: 900px) {
+  .tdb-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tdb-milieu { grid-template-columns: minmax(0, 1fr); }
+  .tdb-haut .anneau-large { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .tdb-haut .anneau-large .anneau { width: 160px; }
+  .tdb-haut .anneau-large .anneau-legende { width: 100%; }
+}
+@container tdb (max-width: 640px) {
+  .tdb-cles .tdb-point-liste[data-n] { grid-template-columns: minmax(0, 1fr); }
+  .tdb-chiffres { gap: 12px; }
+  .tdb-haut, .tdb-bas { grid-template-columns: minmax(0, 1fr); }
+  .tdb-rythme .tdb-reperes { grid-template-columns: minmax(0, 1fr); }
+  .tdb-reperes > div { display: flex; align-items: baseline; justify-content: space-between; padding: 5px 0; }
+  .tdb-reperes > div + div { padding-left: 0; border-left: 0; }
+  .tdb-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tdb-ligne { grid-template-columns: 32px minmax(0, 1fr) auto; padding: 10px 16px; }
+  .td-duree { display: none; }
+  .tdb .page-actions { width: 100%; flex-wrap: nowrap; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .tdb .page-actions .segmented { grid-column: 1 / -1; }
+  .tdb .page-actions .seg { flex: 1; justify-content: center; }
+  .tdb .page-actions .periode-btn { width: 100%; justify-content: flex-start; }
+  .tdb .page-actions .periode-btn .ic:last-child { margin-left: auto; }
+  .tdb-exporter { width: var(--h); padding: 0; }
+  .tdb-exporter span { display: none; }
+  .tdb-rythme .card-head { flex-direction: column; gap: 10px; }
+  .menu.periode-menu { grid-template-columns: 1fr; right: auto; left: 0; width: 280px; }
+  .periode-dates { border-left: 0; border-top: 1px solid var(--border); }
+}

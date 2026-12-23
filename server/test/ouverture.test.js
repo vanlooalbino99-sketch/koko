@@ -25,8 +25,9 @@ test('le CRM arrive en page légère : chargement d’abord, scripts séparés, 
   assert.ok(html.indexOf('id="splash"') < html.indexOf('bs-langue.js'), 'le chargement est posé avant les scripts');
   const adresses = [...html.matchAll(/<script(?: id="[^"]+")? src="([^"]+)" defer/g)].map((m) => m[1]);
   assert.ok(adresses.length > 40, `${adresses.length} scripts`);
-  assert.match(adresses.at(-2), /app\.min\.js/, 'le cœur arrive après les modules');
-  for (const a of [adresses[0], adresses.at(-2)]) {
+  const coeur = adresses.findIndex((a) => /app\.min\.js/.test(a));
+  assert.ok(coeur > adresses.findLastIndex((a) => /\/modules\//.test(a)), 'le cœur arrive après les modules');
+  for (const a of [adresses[0], adresses[coeur]]) {
     const r = await demander(a), js = await r.text();
     assert.equal(r.status, 200, a);
     assert.match(r.headers.get('cache-control'), /immutable/);

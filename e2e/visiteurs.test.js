@@ -20,11 +20,12 @@ const now = () => new Date().toISOString();
 const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
 const NADIA = { id: '6f1d2c3b-1a2b-4c3d-8e9f-0a1b2c3d4e5f', name: 'Nadia Kamau', email: 'nadia@kamau-telecom.co.ke', org: 'Kamau Telecom', plan: 'advanced', createdAt: ago(86400 * 3) };
 const NADIA_NAV = 'u:' + NADIA.id + ':desktop:Chrome:macOS';
+const DEBUT = { nadia: ago(260), paris: ago(90), dakar: ago(30) }; // une visite garde son heure de début
 function live() {
   const visitors = [
-      { id: NADIA_NAV, user: NADIA, path: liveExtra ? '/scenarios' : '/dashboard', title: liveExtra ? 'Scénarios' : 'Tableau de bord', country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', source: 'LinkedIn', sessionStartedAt: ago(260), lastSeenAt: ago(5), sessionPages: 4, sessions: 3, firstSeenAt: ago(86400 * 4), demo: false },
-      { id: 'navAnonParis000000001', user: null, path: '/pricing', title: 'Offres', country: 'FR', region: 'Ile-de-France', city: 'Paris', lat: 48.86, lon: 2.35, device: 'mobile', browser: 'Safari', os: 'iOS', source: 'Google', sessionStartedAt: ago(90), lastSeenAt: ago(8), sessionPages: 2, sessions: 1, firstSeenAt: ago(90), demo: false },
-      { id: 'navAnonDakar000000001', user: null, path: '/', title: 'AI Closer Pro', country: 'SN', region: 'Dakar', city: 'Dakar', lat: 14.69, lon: -17.44, device: 'mobile', browser: 'Chrome', os: 'Android', source: 'Facebook', sessionStartedAt: ago(30), lastSeenAt: ago(2), sessionPages: 1, sessions: 1, firstSeenAt: ago(30), demo: false },
+      { id: NADIA_NAV, user: NADIA, path: liveExtra ? '/scenarios' : '/dashboard', title: liveExtra ? 'Scénarios' : 'Tableau de bord', country: 'KE', region: 'Nairobi County', city: 'Nairobi', lat: -1.29, lon: 36.82, device: 'desktop', browser: 'Chrome', os: 'macOS', source: 'LinkedIn', sessionStartedAt: DEBUT.nadia, lastSeenAt: ago(5), sessionPages: 4, sessions: 3, firstSeenAt: ago(86400 * 4), demo: false },
+      { id: 'navAnonParis000000001', user: null, path: '/pricing', title: 'Offres', country: 'FR', region: 'Ile-de-France', city: 'Paris', lat: 48.86, lon: 2.35, device: 'mobile', browser: 'Safari', os: 'iOS', source: 'Google', sessionStartedAt: DEBUT.paris, lastSeenAt: ago(8), sessionPages: 2, sessions: 1, firstSeenAt: ago(90), demo: false },
+      { id: 'navAnonDakar000000001', user: null, path: '/', title: 'AI Closer Pro', country: 'SN', region: 'Dakar', city: 'Dakar', lat: 14.69, lon: -17.44, device: 'mobile', browser: 'Chrome', os: 'Android', source: 'Facebook', sessionStartedAt: DEBUT.dakar, lastSeenAt: ago(2), sessionPages: 1, sessions: 1, firstSeenAt: ago(30), demo: false },
   ];
   if (liveExtra) visitors.push({ id: 'navAnonLyon0000000001', user: null, path: '/pricing', title: 'Offres', country: 'FR', region: 'Auvergne-Rhône-Alpes', city: 'Lyon', lat: 45.76, lon: 4.84, device: 'desktop', browser: 'Firefox', os: 'Windows', source: 'Google', sessionStartedAt: ago(3), lastSeenAt: ago(1), sessionPages: 1, sessions: 1, firstSeenAt: ago(3), demo: false });
   return { at: now(), total: visitors.length, loggedIn: 1, visitors };
@@ -106,10 +107,9 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   // Chiffres du moment et de la période.
   await page.waitForFunction(() => /42/.test(document.querySelector('.bsv-kpis').textContent));
   const kpis = await page.textContent('.bsv-kpis');
-  assert.match(kpis, /3\s*en ligne maintenant/);
-  assert.match(kpis, /1\s*clients identifiés/);
-  assert.match(kpis, /133\s*pages vues/);
-  assert.match(kpis, /4\s*inscriptions/);
+  assert.match(kpis, /En ligne maintenant\s*3\s*dont 1 client identifié/);
+  assert.match(kpis, /Pages vues\s*133/);
+  assert.match(kpis, /Inscriptions\s*4/);
   // Liste « En ce moment » : le compte connecté d'abord, avec sa page, son lieu et sa source.
   const first = await page.textContent('.bsv-nowit:first-child');
   assert.match(first, /Nadia Kamau/);
@@ -121,8 +121,12 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   // Rappel : le nom n'apparaît qu'avec l'accord du client, donné dans l'application.
   assert.match(await page.textContent('.bsv-now'), /Nom affiché seulement pour les clients qui ont accepté le suivi/);
   assert.match(await page.textContent('.bsv-status'), /En direct/);
-  assert.match(await page.textContent('.bsv-tops'), /Google/);
-  assert.match(await page.textContent('.bsv-tops'), /France/);
+  assert.match(await page.textContent('.bsv-sources'), /Google/);
+  assert.match(await page.textContent('.bsv-repartition'), /France/);
+  // Pages de la période, avec les personnes qui s'y trouvent en ce moment.
+  const accueil = page.locator('.bsv-pages .hbar', { hasText: 'Accueil' });
+  await accueil.locator('.hbar-value', { hasText: /^61\s*vues$/ }).waitFor(); // le nombre monte à l'ouverture
+  assert.equal(await accueil.locator('.bsv-ici').textContent(), '1');
   // La clé du SaaS ne quitte jamais le serveur du CRM.
   assert.ok(!(await page.content()).includes(KEY));
   assert.ok(asks.every((a) => a.auth === `Bearer ${KEY}`));
@@ -162,7 +166,7 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   const detail = Object.fromEntries(e.etiquettes.map((x) => [x.nom, x.detail]));
   assert.equal(detail.Nairobi, 'Nadia Kamau · Tableau de bord');
   assert.equal(detail.Paris, 'Visiteur anonyme · Offres');
-  assert.equal(detail.Dakar, 'Visiteur anonyme · AI Closer Pro');
+  assert.equal(detail.Dakar, 'Visiteur anonyme · Accueil');
   // Bulle d'aide du repère de Nairobi. Le globe peut encore finir son vol (images lentes sans carte graphique) :
   // on relit la position du repère avant chaque essai.
   const box = await page.locator('.bsv-canvas').boundingBox();
@@ -187,10 +191,17 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
     const p = document.querySelector('.bsv-canvas').bsCarte.etat().pings;
     return p.some((x) => x.texte === 'Nouveau visiteur · Offres' && x.lon === 4.84 && x.lat === 45.76) && p.some((x) => x.texte === 'Nadia Kamau · Scénarios' && x.lon === 36.82);
   }, null, { timeout: 15000 });
+  // Les mêmes événements dans l'activité récente, et le compte à jour.
+  const fil = await page.textContent('.bsv-activite');
+  assert.match(fil, /Nadia Kamau\s*Ouvre Scénarios/);
+  assert.match(fil, /Visiteur anonyme\s*Arrivée par Google, sur Offres/);
+  assert.doesNotMatch(fil, /Fin de visite/); // tout le monde est encore là
+  assert.match(await page.textContent('.bsv-enligne'), /En ligne maintenant\s*4/);
+  assert.equal(await page.locator('.bsv-minutes .bsv-barres span').count(), 30);
   liveExtra = false;
 
   // Période : 7 jours.
-  await page.click('[data-per="7"]');
+  await page.click('.page-actions .seg >> text=7 jours');
   await page.waitForFunction(() => /Visiteurs jour par jour/.test(document.querySelector('.bsv-chart').textContent));
   assert.ok(asks.some((a) => a.view === 'overview'));
   // Historique : filtre et recherche.
@@ -203,27 +214,30 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   // Parcours de Nadia (ses pages connectée, visite par visite), puis ajout aux prospects.
   await page.click('.bsv-nowit:first-child');
   await page.waitForSelector('.bsv-tl');
-  const panel = await page.textContent('.bsv-dpanel');
+  const panel = await page.textContent('.bsv-drawer');
   assert.match(panel, /nadia@kamau-telecom\.co\.ke/);
   assert.match(panel, /Kamau Telecom/);
-  assert.match(panel, /Forfait Avancé/);
-  assert.match(panel, /5 simulations/);
+  assert.match(panel, /Forfait\s*Pro/);
+  assert.match(panel, /Simulations\s*5/);
   assert.match(panel, /LinkedIn \(lancement\)/);
   assert.equal(await page.locator('.bsv-sess').count(), 2);
   assert.equal(await page.locator('.bsv-sess ul>li').count(), 4);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'visiteurs-parcours.png') });
-  await page.click('[data-act=ajouter]');
-  await page.waitForSelector('.bsv-dcrm a[href="#/prospects"]');
+  await page.click('.bsv-dcrm >> text=Ajouter');
+  await page.waitForSelector('.bsv-dcrm >> text=Ouvrir la fiche');
   const p = await page.evaluate(() => window.__bsStore.get().prospects.find((x) => x.email === 'nadia@kamau-telecom.co.ke'));
   assert.equal(p.contact, 'Nadia Kamau');
   assert.equal(p.entreprise, 'Kamau Telecom');
   assert.equal(p.ville, 'Nairobi');
   assert.equal(p.canal, 'SaaS AI Closer Pro');
   assert.equal(p.priorite, 'haute');
-  assert.deepEqual(p.tags, ['SaaS', 'Avancé']);
-  // Échap ferme le tiroir ; quitter la rubrique le retire de la page.
+  assert.deepEqual(p.tags, ['SaaS', 'Pro']);
+  // Échap ferme le tiroir et rend le focus à la personne choisie ; quitter la rubrique le retire de la page.
   await page.keyboard.press('Escape');
-  assert.ok(await page.locator('.bsv-drawer').isHidden());
+  await page.waitForFunction(() => !document.querySelector('.bsv-drawer'));
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('data-key')), NADIA.id);
+  await page.click('.bsv-nowit:first-child');
+  await page.waitForSelector('.bsv-drawer .bsv-tl');
   await page.evaluate(() => { location.hash = '#/prospects'; });
   await page.waitForFunction(() => !document.querySelector('.bsv-drawer'));
   assert.deepEqual(errors, []);

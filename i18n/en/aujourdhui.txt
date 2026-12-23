@@ -1,0 +1,57 @@
+# Aujourd'hui : bs-aujourdhui.js
+Ma journée ⇒ My day
+Vue CEO ⇒ CEO view
+{0} appels à passer ⇒ {0} calls to make
+{0} appel à passer ⇒ {0} call to make
+{0} rendez-vous ⇒ {0} meetings
+1 rendez-vous ⇒ 1 meeting
+À faire maintenant ⇒ Up next
+En retard de {0} jours ⇒ {0} days overdue
+En retard d'un jour ⇒ 1 day overdue
+Prévu aujourd'hui ⇒ Due today
+Prévu à {0} ⇒ Due at {0}
+Prospect précédent ⇒ Previous prospect
+Prospect suivant ⇒ Next prospect
+Prévu ⇒ Due
+Dernier échange ⇒ Last contact
+Jamais appelé ⇒ Never called
+Valeur possible ⇒ Potential value
+Pas de numéro sur la fiche ⇒ No phone number on the record
+Enchaîner les {0} appels ⇒ Make all {0} calls in a row
+Enchaîner vos appels du jour ⇒ Make today's calls in a row
+Reporter ⇒ Postpone
+Prochaine échéance : {0}, {1}. ⇒ Next due: {0}, {1}.
+Ajoutez des prospects ou planifiez vos prochains rappels. ⇒ Add prospects or schedule your next callbacks.
+Les appeler ⇒ Call them
+Encore {0} appels pour votre objectif de la semaine. ⇒ {0} more calls to reach your weekly target.
+Encore {0} appel pour votre objectif de la semaine. ⇒ {0} more call to reach your weekly target.
+Encore {0} appels pour votre objectif du jour. ⇒ {0} more calls to reach today's target.
+Encore {0} appel pour votre objectif du jour. ⇒ {0} more call to reach today's target.
+Objectif du jour ⇒ Today's target
+Jours ouvrés d'affilée avec au moins un appel ⇒ Working days in a row with at least one call
+{0} jours d'affilée ⇒ {0} days in a row
+Fixez vos objectifs dans les réglages. ⇒ Set your targets in Settings.
+Objectif d'appels atteint, bravo ! ⇒ Call target reached, well done!
+Comparés à hier, à la même heure ⇒ Compared with yesterday at the same time
+comme hier ⇒ same as yesterday
+Tâche terminée ⇒ Task completed
+Votre agenda ⇒ Your schedule
+Ce qui aurait déjà dû être fait ⇒ Already past due
+Choisir un jour ⇒ Choose a day
+Auj. ⇒ Today
+Rien de prévu aujourd'hui. ⇒ Nothing scheduled today.
+Rien de prévu ce jour-là. ⇒ Nothing scheduled that day.
+Planifier un appel ⇒ Schedule a call
+Voir les {0} autres ⇒ See the {0} others
+Voir l'autre ⇒ See the other one
+Les fiches à faire avancer, avec leur chance de signer ⇒ Records to move forward, with their chance of closing
+Aucun prospect ne correspond ⇒ No matching prospect
+Essayez un autre onglet, une autre recherche ou retirez les filtres. ⇒ Try another tab, another search, or clear the filters.
+Votre activité ⇒ Your activity
+Appels et e-mails par jour ⇒ Calls and emails per day
+vs. 7 jours d'avant ⇒ vs. previous 7 days
+vs. 30 jours d'avant ⇒ vs. previous 30 days
+Au total ⇒ In total
+Rendez-vous obtenu ⇒ Meeting booked
+Vos appels, e-mails et rendez-vous apparaîtront ici. ⇒ Your calls, emails and meetings will show up here.
+Votre assistant IA ⇒ Your AI assistant

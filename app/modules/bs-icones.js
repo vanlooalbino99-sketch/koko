@@ -1,6 +1,8 @@
 
-/* Blackstart CRM : icônes du menu (Réglages › Icônes du menu).
+/* Blackstart CRM : icônes de l'interface et icônes du menu (Réglages › Icônes du menu).
  *
+ * - Toute l'interface utilise une seule famille d'icônes au trait (bs-icones-ui.js). Deux styles : « Contour » (par
+ *   défaut) et « Deux tons », qui montre en plus la forme de fond de chaque icône.
  * - Chaque rubrique du menu (Aujourd'hui, Agenda, Formations…) peut recevoir une autre icône, choisie parmi
  *   près de 1 000 icônes classées par thème (bibliothèque bs-icones-lib.js), avec une recherche en français
  *   et des idées adaptées à chaque rubrique.
@@ -20,8 +22,7 @@
   if (window.bsIcones) return;
 
   var LIB = window.bsIconesLib || { d: {}, t: {}, g: [], s: '', i: {} };
-  var PLEINES = window.bsIconesPleines || {};
-  var PLEINES_UI = window.bsIconesPleinesUi || { noms: {}, svg: {} };
+  var UI = window.bsIconesUi || { menu: {}, noms: {}, traces: {} };
   var SERVER = !!window.BS_SERVER;
   var CACHE_KEY = 'bs-icones';
   var NAV = [
@@ -131,56 +132,16 @@
     puzzle: 'puzzle', cle2: 'key', medaille: 'medal award', trophee: 'trophy', etoiles: 'sparkles star',
   };
 
-  // ---------------------------------------------------------------- icônes en verre 3D (style « Verre 3D », par défaut)
-  // Images calculées dans Blender, servies par le CRM depuis /verre/v1 : i/ en couleur (64 px pour le menu, 192 px pour
-  // les en-têtes, les tuiles et les cartes), n/ en verre neutre pour prendre une couleur choisie. La version HTML
-  // autonome n'a pas de serveur : elle garde les icônes deux tons.
-  var VERRE_URL = '/verre/v1/';
-  var VERRE = {};
-  ('activity award badge-check banknote bell book-open bookmark bot brain briefcase building calendar-check calendar-clock calendar-days calendar-plus ' +
-    'camera chart-column chart-line chart-pie chart-spline circle-alert circle-check circle-dollar-sign circle-play circle-plus circle-x clipboard-list ' +
-    'clock coins contact copy cpu credit-card crown database download dumbbell ear euro eye file-pen-line file-text flag flame folder-open funnel gauge ' +
-    'gem gift globe graduation-cap hand-coins handshake headphones headset heart hourglass images inbox infinity key-round languages layout-dashboard ' +
-    'layout-grid layout-template library lightbulb link list-checks lock mail map map-pinned megaphone message-circle messages-square mic monitor network ' +
-    'package palette panel-left percent phone phone-call phone-incoming phone-off phone-outgoing plug plus presentation printer radar receipt refresh-cw ' +
-    'repeat rocket rotate-ccw search send settings shapes shield-check sliders-horizontal sparkles square-check-big square-kanban square-pen star sun tag ' +
-    'target thumbs-up ticket timer trending-down trending-up triangle-alert trophy upload user user-round user-round-cog user-round-plus user-round-search ' +
-    'user-round-x users users-round video volume-2 wallet workflow wrench zap audio-lines door-open drama heart-handshake message-circle-question-mark ' +
-    'message-square-quote package-open play shuffle sprout layers alarm-clock snowflake moon pencil log-out user-round-minus satellite id-card audio-waveform ' +
-    'smartphone tablet compass footprints radio cloud server keyboard').split(' ').forEach(function (n) { VERRE[n] = n; });
-  // Autres noms des mêmes icônes dans le CRM.
-  var VERRE_ALIAS = {
-    tel: 'phone', phoneCall: 'phone-call', phoneOff: 'phone-off', sms: 'message-circle', 'message-square': 'message-circle', calendar: 'calendar-days', calendrier: 'calendar-days',
-    calendarClock: 'calendar-clock', 'cal-plus': 'calendar-plus', userPlus: 'user-round-plus', 'user-plus': 'user-round-plus', 'user-search': 'user-round-search', 'user-check': 'user-round',
-    'user-cog': 'user-round-cog', batiment: 'building', 'building-2': 'building', fileText: 'file-text', doc: 'file-text', file: 'file-text', fileSheet: 'file-text', files: 'copy',
-    card: 'credit-card', checkSquare: 'square-check-big', 'square-check': 'square-check-big', 'check-circle': 'circle-check', history: 'rotate-ccw', telecharger: 'download', 'ia-send': 'send',
-    alert: 'triangle-alert', info: 'circle-alert', micro: 'mic', play: 'circle-play', lecture: 'circle-play', folder: 'folder-open', filter: 'funnel', 'list-filter': 'funnel', list: 'list-checks',
-    table: 'layout-dashboard', kanban: 'square-kanban', grid: 'layout-grid', etoile: 'star', barChart: 'chart-column', 'chart-bar': 'chart-column', lineChart: 'chart-line',
-    dashboard: 'layout-dashboard', sliders: 'sliders-horizontal', mapPin: 'map-pinned', 'map-pin': 'map-pinned', lien: 'link', book: 'book-open', medal: 'award', note: 'square-pen', 'sticky-note': 'square-pen', 'clipboard-check': 'clipboard-list',
-    refresh: 'refresh-cw', 'rap-pourcent': 'percent', hierarchy: 'network', volume: 'volume-2', box: 'package', key: 'key-round', trendingUp: 'trending-up', trendingDown: 'trending-down', trendUp: 'trending-up', trendDown: 'trending-down',
-    logout: 'log-out', check: 'circle-check', check2: 'circle-check', 'user-x': 'user-round-x', 'user-minus': 'user-round-minus', flocon: 'snowflake',
-  };
-  // Tracé des icônes de verre que la bibliothèque n'a pas, pour les petites tailles.
-  var TRACES = {
-    'phone-off': 'M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272|M22 2 2 22|M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473',
-  };
-  var VERRE_NAV = {
-    today: 'sun', agenda: 'calendar-days', prospects: 'users-round', leads: 'sparkles', pipeline: 'square-kanban', tasks: 'list-checks', telephone: 'phone', mail: 'mail', devis: 'file-text',
-    clients: 'briefcase', payments: 'wallet', campagnes: 'megaphone', modeles: 'layout-template', contenu: 'images', sources: 'chart-pie', assistants: 'bot', automatisations: 'workflow',
-    messages: 'message-circle', groupes: 'messages-square', visio: 'video', entrainement: 'mic', dashboard: 'gauge', reports: 'chart-line', carte: 'map-pinned', visiteurs: 'radar',
-    comptes: 'user-round-cog', marche: 'trending-up', formations: 'circle-play', tools: 'wrench', settings: 'settings',
-  };
-  // Emplacements assez grands pour une icône en verre. Tuiles : l'image remplace la tuile ; titres et vides : seulement le tracé.
-  // styles/verre.css donne la taille de chacun (--vt, --vm).
-  var VERRE_TUILES = '.kpi-icon,.card-icon,.modal-icon,.empty-icon,.file-ic,.bsceo-kpi-ic,.bsceo-obj-ic,.bsceo-dep-ic,.bsceo-logo,.bsaj-kpi-ic,.bsaj-acts-ic,.bscal-logo,.bscal-st-ic,.bsas-pastille,.bsau-ic,' +
-    '.bsent-tuile,.bsent-vx-ic,.bsr-logo,.bsr-kpi-ic,.bsr-tic,.bsr-act-ic,.bsr-reco-logo,.bsc-kic,.bsc-evi,.bsv-kic,.bsk-kic,.bsmar-kic,.bsau-kic,.bsi-cur,.bsi-big,.bsi-pk-s i,.bsm-av-grp,.bsas-logo';
-  var VERRE_ZONES = ':is(' + VERRE_TUILES + ',.dropzone,.bsmail-accueil,.bsceo-tete,.bsent-h3,.bsaj-tic,.bsc-card h3,.bsv-card h3,.bsv-dic,.bsv-empty,.bsl-empty,.bsk-empty,.bsmar-vide,.rec-orb)';
-
-  // Sommaire des Réglages et onglets : petites images de 64 px, en couleur au repos et en verre blanc sur la pastille active.
-  var VERRE_PETITES = 'building target palette sparkles shapes users bell database keyboard mic folder-open book-open mail file-text globe receipt'.split(' ');
-
+  // Icônes choisies avant la famille unique (réglages d'avant la version 3) : le menu reprend celles du CRM, et les
+  // anciennes restent à un clic, dans les packs (« Vos icônes d'avant »).
+  var avant = {};
+  function reprendre(icones, st, gardees) {
+    var m = clean(icones);
+    if (st && st.v === 3) { avant = clean(gardees); return m; }
+    avant = m; return {};
+  }
   var map = readCache();     // id de rubrique -> nom d'icône de la bibliothèque
-  var style = readStyle();   // { forme: verre | pleine | trait, trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
+  var style = readStyle();   // { forme: trait | duo, trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
   var STYLE_KEY = 'bs-icones-style';
   // Nuancier proposé pour les icônes (le sélecteur de couleur permet n'importe quelle autre teinte).
   var NUANCIER = ['#ffffff', '#cbd5e1', '#94a3b8', '#60a5fa', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9'];
@@ -319,15 +280,12 @@
     st = st && typeof st === 'object' ? st : {};
     var teintes = {};
     if (st.teintes && typeof st.teintes === 'object') NAV.forEach(function (n) { if (n.id && isHex(st.teintes[n.id])) teintes[n.id] = st.teintes[n.id].toLowerCase(); });
-    // Style enregistré avant l'arrivée du verre (sans « v ») : « Pleines » était le seul choix par défaut, il passe au verre.
-    // Un choix « Traits », ou tout choix fait depuis, est gardé.
-    var forme = ['verre', 'pleine', 'trait'].indexOf(st.forme) >= 0 ? st.forme : '';
-    if (!forme || (forme === 'pleine' && st.v !== 2)) forme = SERVER ? 'verre' : 'pleine';
-    if (forme === 'verre' && !SERVER) forme = 'pleine';
+    // Les styles d'avant la famille unique (« Verre 3D », « Pleines », « Traits ») passent au contour, trait normal.
+    var actuel = st.v === 3;
     return {
-      v: 2,
-      forme: forme,
-      trait: ['fin', 'normal', 'gras'].indexOf(st.trait) >= 0 ? st.trait : 'normal',
+      v: 3,
+      forme: actuel && st.forme === 'duo' ? 'duo' : 'trait',
+      trait: actuel && ['fin', 'normal', 'gras'].indexOf(st.trait) >= 0 ? st.trait : 'normal',
       couleur: ['neutre', 'accent', 'multi', 'perso'].indexOf(st.couleur) >= 0 ? st.couleur : 'neutre',
       perso: isHex(st.perso) ? st.perso.toLowerCase() : '#60a5fa',
       teintes: teintes,
@@ -345,49 +303,11 @@
     var el = document.getElementById('bs-icones-teintes');
     if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; document.head.insertBefore(el, document.getElementById('bs-main')); }
     el.textContent = Object.keys(style.teintes).map(function (id) {
-      return '.sidebar [data-nav="' + id + '"] .ic,.bottom-nav [data-nav="' + id + '"] .ic{color:' + style.teintes[id] + '!important}';
-    }).concat(style.forme === 'verre' ? reglesVerre() : []).join('\n');
+      return '[data-nav="' + id + '"]:not(.active) .ic{color:' + style.teintes[id] + '!important}';
+    }).join('\n');
   }
-  // Menu et en-têtes de page en verre. Une couleur choisie (accent, multicolore, personnalisée ou par rubrique) teinte le
-  // verre neutre ; la page active est en verre blanc sur sa pastille. Une rubrique à l'icône personnalisée garde cette icône
-  // dans le menu ; le titre de sa page garde l'image en verre, sinon sa place resterait vide.
-  function reglesVerre() {
-    var css = [], menu = 'html[data-bsi-forme="verre"] :is(.sidebar,.bottom-nav) ';
-    Object.keys(VERRE_NAV).forEach(function (id) {
-      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + VERRE_NAV[id] + '-192.webp)}');
-      if (map[id]) return;
-      var img = VERRE_NAV[id], z = menu + '[data-nav="' + id + '"]', c = teinte(id) || (style.couleur === 'accent' ? 'var(--accent)' : '');
-      css.push(z + ' .ic{--u:url(' + VERRE_URL + (c ? 'n/' : 'i/') + img + '-64.webp)}');
-      css.push(z + ' .ic,' + z + ' .ic:hover{background:var(--u) center/contain no-repeat}' + z + ' .ic>*{display:none}');
-      if (c) css.push(z + ' .ic{--c:' + c + ';background:var(--u) center/contain no-repeat,linear-gradient(45deg,color-mix(in srgb,var(--c) 82%,#1b1464),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#fff));background-blend-mode:hard-light;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}');
-      if (!style.teintes[id]) css.push(z + '.active .ic{--u:url(' + VERRE_URL + 'n/' + img + '-64.webp);background:var(--u) center/contain no-repeat;-webkit-mask:none;mask:none;filter:grayscale(1) contrast(.5) brightness(2.1)}');
-    });
-    // Téléphone : le bouton « Plus » n'a pas de rubrique à lui.
-    var plus = 'html[data-bsi-forme="verre"] .bottom-nav .bn-item:not([data-nav])';
-    css.push(plus + ' .ic{background:url(' + VERRE_URL + 'i/layout-grid-64.webp) center/contain no-repeat}' + plus + ' .ic>*{display:none}' +
-      plus + '.active .ic{background-image:url(' + VERRE_URL + 'n/layout-grid-64.webp);filter:grayscale(1) contrast(.5) brightness(2.1)}');
-    return css;
-  }
-  // Image d'une rubrique en grand (384 px), pour la première diapositive du mode présentation ; '' sans serveur.
-  function image(id) { return SERVER && VERRE_NAV[id] ? VERRE_URL + 'i/' + VERRE_NAV[id] + '-384.webp' : ''; }
-  function reglesPetites() {
-    var z = 'html[data-bsi-forme="verre"] :is(.sn-item,.tab,.bsl-onglet)', img = '>svg:has(>:is(' + VERRE_PETITES.map(function (n) { return '[data-v="' + n + '"]'; }).join(',') + '))';
-    return [z + img + '{width:20px;height:20px;background:var(--u) center/contain no-repeat}', z + img + '>[data-v]{display:none}',
-      z + ':is(.active,.on)' + img + '{background-image:var(--un);filter:grayscale(1) contrast(.5) brightness(2.1)}'].concat(VERRE_PETITES.map(function (n) {
-      return z + '>svg:has(>[data-v="' + n + '"]){--u:url(' + VERRE_URL + 'i/' + n + '-64.webp);--un:url(' + VERRE_URL + 'n/' + n + '-64.webp)}';
-    }));
-  }
-  // Rubrique ouverte, pour l'icône de l'en-tête de page. Dans un menu qui défile, elle reste toujours visible.
-  // L'application l'appelle à chaque changement de page (bsIcones.page) : un clic dans le menu n'émet pas « hashchange ».
-  function pageOuverte() {
-    document.documentElement.setAttribute('data-bs-page', (location.hash || '').replace(/^#\/?/, '').split(/[?/]/)[0] || 'today');
-    setTimeout(function () {
-      var b = document.querySelector('.sidebar .sb-scroll .nav-item.active');
-      if (b) b.scrollIntoView({ block: 'nearest' });
-    }, 80);
-  }
-  function readCache() { try { return clean(JSON.parse(localStorage.getItem(CACHE_KEY) || '{}')); } catch (e) { return {}; } }
-  function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); } catch (e) {} }
+  function readCache() { try { return reprendre(JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'), JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return {}; } }
+  function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {} }
   function clean(m) {
     var out = {};
     if (!m || typeof m !== 'object') return out;
@@ -400,39 +320,38 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ---------------------------------------------------------------- dessin
+  // Tracé d'une icône de la famille (grille de 256) dans le repère 24 × 24 des icônes du CRM. Le fond « ph-ton » n'est
+  // visible qu'en style « Deux tons » ; l'épaisseur du trait suit le réglage (styles/coquille.css).
+  function famille(nom) {
+    var t = UI.traces[nom];
+    if (!t) return '';
+    return svgCache[nom] || (svgCache[nom] = '<g class="ph" transform="scale(.09375)" fill="currentColor">' + (t[1] ? '<path class="ph-ton" d="' + t[1] + '"/>' : '') + '<path d="' + t[0] + '"/></g>');
+  }
+  // Icônes choisies dans la bibliothèque et celles, plus rares, que la famille n'a pas.
   function svg(name) {
-    if (name && name.indexOf('pleine-') === 0) return enVerre(VERRE_NAV[name.slice(7)], PLEINES[name.slice(7)] || '');
-    if (estDeux(name)) return svgDeux(name);
-    var trace = LIB.d[name] || TRACES[name];
-    if (!trace) return '';
-    return enVerre(name, svgCache[name] || (svgCache[name] = trace.split('|').map(function (d) { return '<path d="' + d + '"/>'; }).join('')));
+    var ph = plein(name);
+    if (ph) return ph;
+    if (estDeux(name)) return svgDeux(name).replace(/^<g ([^>]*) stroke="none">/, '<g class="ph" $1>').replace(' opacity=".35"', ' class="ph-ton"');
+    var trace = LIB.d[name];
+    return trace ? svgCache['lib-' + name] || (svgCache['lib-' + name] = trace.split('|').map(function (d) { return '<path d="' + d + '"/>'; }).join('')) : '';
   }
-  // Style « Verre 3D » : le tracé reste là pour les petites tailles, avec le nom de l'image que les emplacements assez
-  // grands (VERRE_ZONES) affichent à sa place.
-  function enVerre(name, traces) {
-    var n = style.forme === 'verre' && traces && (VERRE_ALIAS[name] || VERRE[name]);
-    return n ? '<g data-v="' + n + '">' + traces + '</g>' : traces;
-  }
-  // Une icône quelconque : celle de l'interface d'abord (mêmes noms que le menu d'origine), sinon la bibliothèque.
+  // Une icône quelconque : la famille, sinon la bibliothèque, sinon le tracé d'origine de l'interface.
   function inner(name) {
     var hs = window.__bsHs ? window.__bsHs() : null;
-    return (hs && hs[name]) || svg(name) || (hs && hs.circle) || '';
+    return svg(name) || (hs && (hs[name] || hs.circle)) || '';
   }
   function icon(name, size) {
-    var traces = inner(name);
-    if (traces.indexOf('data-v') < 0) traces = enVerre(name, traces);
-    return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + traces + '</svg>';
+    return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner(name) + '</svg>';
   }
   // Icône d'un titre de carte, pour les modules qui écrivent leur HTML : même balisage que l'interface.
   function tuile(name) { return '<span class="card-icon">' + icon(name, 16) + '</span>'; }
-  // Formes « verre » (par défaut) et « pleine » : l'icône de la rubrique ; forme « trait » : l'icône choisie ou celle d'origine.
-  function nav(id, def) { return estDeux(map[id]) ? map[id] : style.forme !== 'trait' && PLEINES[id] ? 'pleine-' + id : map[id] || def; }
-  // Même style pour le reste de l'interface (boutons, en-têtes, onglets) : la version deux tons d'une icône si elle existe,
-  // sinon '' et l'appelant garde son icône au trait. Le style « Traits » remet les traits partout.
-  // En « Verre 3D », une icône sans version deux tons garde le tracé de l'interface, avec le nom de son image.
+  // Icône d'une rubrique : celle choisie dans les réglages, sinon celle du CRM.
+  function nav(id, def) { return map[id] || (UI.menu[id] ? 'ph-' + UI.menu[id] : def); }
+  // Icône de la famille pour un nom du CRM (« phoneCall », « file-text »…) ou un nom de la bibliothèque (« ph-… »),
+  // sinon '' et l'appelant se rabat sur svg(nom).
   function plein(name) {
-    var n = style.forme !== 'trait' && PLEINES_UI.noms[name], hs = !n && style.forme === 'verre' && window.__bsHs ? window.__bsHs() : null;
-    return enVerre(name, (n && PLEINES_UI.svg[n]) || (hs && (VERRE_ALIAS[name] || VERRE[name]) && hs[name]) || '');
+    if (typeof name !== 'string') return '';
+    return famille(name.indexOf('ph-') === 0 ? name.slice(3) : UI.noms[name]);
   }
   function refresh() {
     rev++;
@@ -444,28 +363,26 @@
   // ---------------------------------------------------------------- enregistrement
   function amb() { return window.bsAmbiance && window.bsAmbiance.etat ? window.bsAmbiance : null; }
   function canEdit() { var a = amb(); return !a || a.etat().modifiable !== false; }
+  function reglages() { return { icones: map, iconesStyle: style, iconesAvant: avant }; }
   function save(next) {
     map = clean(next); writeCache(); applyStyle(); refresh();
     var a = amb();
-    if (a) return Promise.resolve(a.reglages({ icones: map }));
+    if (a) return Promise.resolve(a.reglages(reglages()));
     return Promise.resolve();
   }
   function saveStyle(patch) {
     style = cleanStyle(Object.assign({}, style, patch));
-    try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {}
-    applyStyle(); refresh();
+    writeCache(); applyStyle(); refresh();
     var a = amb();
-    if (a) return Promise.resolve(a.reglages({ iconesStyle: style }));
+    if (a) return Promise.resolve(a.reglages(reglages()));
     return Promise.resolve();
   }
   function syncFromAmbiance() {
     var a = amb(); if (!a) return;
     var c = a.etat().config || {};
     if (!a.etat().pret) return;
-    var next = clean(c.icones || {});
-    if (JSON.stringify(next) !== JSON.stringify(map)) { map = next; writeCache(); applyStyle(); refresh(); }
-    var st = cleanStyle(c.iconesStyle);
-    if (JSON.stringify(st) !== JSON.stringify(style)) { style = st; try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {} applyStyle(); refresh(); }
+    var next = reprendre(c.icones || {}, c.iconesStyle, c.iconesAvant), st = cleanStyle(c.iconesStyle);
+    if (JSON.stringify([next, st]) !== JSON.stringify([map, style])) { map = next; style = st; writeCache(); applyStyle(); refresh(); }
   }
   function hook() {
     var a = amb();
@@ -552,28 +469,20 @@
   function globalCss() {
     var st = document.createElement('style'); st.id = 'bs-icones-menu';
     var multi = Object.keys(TEINTES).map(function (id) {
-      return 'html[data-bsi-couleur="multi"] [data-nav="' + id + '"] .ic{color:' + TEINTES[id] + '}';
+      return 'html[data-bsi-couleur="multi"] [data-nav="' + id + '"]:not(.active) .ic{color:' + TEINTES[id] + '}';
     });
     st.textContent = [
-      // Mode sombre : rubriques du menu bien blanches (texte et icônes), active comprise.
-      '[data-scheme="dark"] .sidebar .nav-item,[data-scheme="dark"] .sidebar .nav-item:hover,[data-scheme="dark"] .sidebar .nav-item.active{color:#fff}',
-      '[data-scheme="dark"][data-bsi-couleur="neutre"] .sidebar .nav-item .ic{color:#fff}',
-      '[data-scheme="dark"] .bottom-nav .bn-item,[data-scheme="dark"] .bottom-nav .bn-item.active{color:#fff}',
-      'html[data-bsi-couleur="perso"] .sidebar .nav-item .ic,html[data-bsi-couleur="perso"] .bottom-nav .bn-item .ic{color:var(--bsi-perso)}',
-      'html[data-bsi-trait="fin"] .sidebar .nav-item .ic,html[data-bsi-trait="fin"] .bottom-nav .ic{stroke-width:1.5}',
-      'html[data-bsi-trait="gras"] .sidebar .nav-item .ic,html[data-bsi-trait="gras"] .bottom-nav .ic{stroke-width:2.6}',
-      'html[data-bsi-couleur="accent"] .sidebar .nav-item .ic{color:var(--accent-text,var(--accent))}',
-      '[data-scheme="light"][data-bsi-couleur="accent"] .sidebar .nav-item .ic{color:var(--accent)}',
-      'html[data-bsi-couleur="multi"] .sidebar .nav-item .ic{filter:drop-shadow(0 0 6px currentColor) saturate(1.1)}',
-      '[data-scheme="light"][data-bsi-couleur="multi"] .sidebar .nav-item .ic{filter:none}',
-      // Style « Verre 3D » : l'image prend la place du tracé, et de la tuile autour quand il y en a une.
-      'html[data-bsi-forme="verre"] :is(' + VERRE_TUILES + '):has(>svg>[data-v]){background:none!important;border-color:transparent!important;box-shadow:none!important}',
-      'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg:has(>[data-v]){width:var(--vt,100%);height:var(--vt,100%);margin:var(--vm,0);flex:none;background:var(--u) center/contain no-repeat}',
-      'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg>[data-v]{display:none}',
-    ].concat(multi, reglesPetites(), Object.keys(VERRE).map(function (n) {
-      return 'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg:has(>[data-v="' + n + '"]){--u:url(' + VERRE_URL + 'i/' + n + '-192.webp)}';
-    })).join('\n');
-    document.head.insertBefore(st, document.getElementById('bs-main'));
+      // Épaisseur du trait : la famille est dessinée à 16/256, on ajoute un contour plus ou moins épais.
+      '.ph{stroke:currentColor;stroke-width:4;stroke-linejoin:round}.ph-ton{stroke:none;opacity:.2;display:none}',
+      'html[data-bsi-trait="fin"] .ph{stroke-width:0}html[data-bsi-trait="gras"] .ph{stroke-width:11}',
+      'html[data-bsi-forme="duo"] .ph-ton{display:inline}',
+      // Couleur des icônes du menu : neutre (thème du menu), accent, personnalisée ou une par rubrique. La page ouverte
+      // garde son icône blanche sur sa pastille violette.
+      'html[data-bsi-couleur="perso"] [data-nav]:not(.active) .ic{color:var(--bsi-perso)}',
+      'html[data-bsi-couleur="accent"] .sidebar [data-nav]:not(.active) .ic{color:var(--menu-accent,var(--accent))}',
+      'html[data-bsi-couleur="accent"] .bottom-nav [data-nav]:not(.active) .ic{color:var(--accent-text)}',
+    ].concat(multi).join('\n');
+    (document.head || document.documentElement).appendChild(st);
   }
   var cssDone = false;
   function ensureCss() {
@@ -587,15 +496,15 @@
       '.bsi-gl:first-child{margin-top:0}',
       '.bsi-row{display:flex;align-items:center;gap:10px;width:100%;padding:5px 8px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--text-2);font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,color .15s}',
       '.bsi-row:hover{background:rgb(var(--text-rgb)/.05);color:var(--text)}',
-      '.bsi-row.sel{background:linear-gradient(180deg,rgb(var(--accent-rgb)/.2),rgb(var(--accent-rgb)/.1));border-color:rgb(var(--accent-rgb)/.45);color:var(--text);box-shadow:inset 0 1px 0 rgb(255 255 255/.08),0 6px 18px -8px rgb(var(--accent-rgb)/.6)}',
-      '.bsi-cur{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:10px;background:linear-gradient(180deg,rgb(var(--text-rgb)/.08),rgb(var(--text-rgb)/.03));border:1px solid var(--border);color:var(--text)}',
+      '.bsi-row.sel{background:var(--accent-soft);border-color:rgb(var(--accent-rgb)/.45);color:var(--text)}',
+      '.bsi-cur{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);color:var(--text)}',
       '.bsi-row[style] .bsi-cur{color:var(--bsi-t)}',
-      '.bsi-row.sel .bsi-cur{background:linear-gradient(180deg,rgb(var(--accent-rgb)),color-mix(in srgb,rgb(var(--accent-rgb)) 70%,#000));border-color:transparent;color:#fff;box-shadow:0 4px 12px -4px rgb(var(--accent-rgb)/.8)}',
+      '.bsi-row.sel .bsi-cur{background:var(--accent);border-color:transparent;color:#fff}',
       '.bsi-lab{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.bsi-mod{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgb(var(--accent-rgb)/.16);color:rgb(var(--accent-rgb))}',
-      '.bsi-pick{min-width:0;border:1px solid var(--border);border-radius:16px;padding:16px;background:linear-gradient(180deg,rgb(var(--text-rgb)/.035),transparent 60%)}',
+      '.bsi-pick{min-width:0;border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;background:var(--surface-2)}',
       '.bsi-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}',
-      '.bsi-big{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:16px;color:#fff;background:radial-gradient(120% 100% at 30% 15%,color-mix(in srgb,rgb(var(--accent-rgb)) 55%,#fff),rgb(var(--accent-rgb)) 45%,color-mix(in srgb,rgb(var(--accent-rgb)) 55%,#000));box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 10px 24px -10px rgb(var(--accent-rgb)/.9)}',
+      '.bsi-big{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:14px;color:var(--sur-plein);background:var(--plein)}',
       '.bsi-ht{flex:1;min-width:200px}',
       '.bsi-ht b{display:block;font-size:15.5px;color:var(--text);line-height:1.3}',
       '.bsi-ht span{font-size:13px;color:var(--text-3)}',
@@ -606,21 +515,21 @@
       '.bsi-chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:0 -4px 12px;padding:2px 4px 6px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}',
       '.bsi-chip{flex:none;white-space:nowrap;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s}',
       '.bsi-chip:hover{color:var(--text);border-color:rgb(var(--accent-rgb)/.4)}',
-      '.bsi-chip.on{background:rgb(var(--accent-rgb));border-color:rgb(var(--accent-rgb));color:#fff;box-shadow:0 4px 12px -5px rgb(var(--accent-rgb)/.9)}',
+      '.bsi-chip.on{background:var(--accent-soft);border-color:rgb(var(--accent-rgb)/.4);color:var(--accent-text)}',
       '.bsi-chip small{opacity:.7;font-weight:600;margin-left:3px}',
       '.bsi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:440px;overflow:auto;padding:2px;scrollbar-width:thin}',
       '.bsi-ic{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;border:1px solid transparent;background:rgb(var(--text-rgb)/.04);color:var(--text-2);cursor:pointer;transition:background .12s,color .12s,border-color .12s,transform .12s}',
-      '.bsi-ic:hover{background:rgb(var(--accent-rgb)/.14);color:var(--text);border-color:rgb(var(--accent-rgb)/.35);transform:translateY(-1px)}',
-      '.bsi-ic.on{background:linear-gradient(180deg,rgb(var(--accent-rgb)),color-mix(in srgb,rgb(var(--accent-rgb)) 70%,#000));color:#fff;border-color:transparent;box-shadow:0 6px 16px -6px rgb(var(--accent-rgb)/.9)}',
+      '.bsi-ic:hover{background:rgb(var(--accent-rgb)/.14);color:var(--text);border-color:rgb(var(--accent-rgb)/.35)}',
+      '.bsi-ic.on{background:var(--plein);color:var(--sur-plein);border-color:transparent}',
       '.bsi-ic:disabled{cursor:default;transform:none}',
       '.bsi-empty{padding:26px 8px;text-align:center;color:var(--text-3);font-size:13.5px}',
       '.bsi-foot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px}',
       '.bsi-lock{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:rgb(var(--text-rgb)/.05);color:var(--text-2);font-size:13px;margin-top:12px}',
       '.bsi-hint{font-size:12.5px;color:var(--text-3)}',
       '.bsi-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-top:14px}',
-      '.bsi-pack{position:relative;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:12px 13px 11px;border-radius:14px;border:1px solid var(--border);background:linear-gradient(180deg,rgb(var(--text-rgb)/.045),rgb(var(--text-rgb)/.015));color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s}',
-      '.bsi-pack:hover{border-color:rgb(var(--accent-rgb)/.45);transform:translateY(-1px);box-shadow:0 10px 24px -14px rgb(var(--accent-rgb)/.8)}',
-      '.bsi-pack.on{border-color:rgb(var(--accent-rgb)/.7);background:linear-gradient(180deg,rgb(var(--accent-rgb)/.16),rgb(var(--accent-rgb)/.05));box-shadow:inset 0 1px 0 rgb(255 255 255/.08),0 10px 26px -14px rgb(var(--accent-rgb)/.9)}',
+      '.bsi-pack{position:relative;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:12px 13px 11px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s}',
+      '.bsi-pack:hover{border-color:rgb(var(--accent-rgb)/.45)}',
+      '.bsi-pack.on{border-color:var(--accent);background:var(--accent-soft)}',
       '.bsi-pack:disabled{cursor:default;transform:none}',
       '.bsi-pk-h{display:flex;align-items:center;justify-content:space-between;gap:8px}',
       '.bsi-pk-h b{font-size:14px}',
@@ -638,7 +547,7 @@
       '.bsi-colors .bsi-st-l{margin-right:2px}',
       '.bsi-sw{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
       '.bsi-dot{width:24px;height:24px;border-radius:50%;border:2px solid rgb(var(--text-rgb)/.18);background:var(--c);cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}',
-      '.bsi-dot:hover{transform:scale(1.12)}',
+      '.bsi-dot:hover{}',
       '.bsi-dot.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px rgb(var(--accent-rgb))}',
       '.bsi-dot:disabled{cursor:default;transform:none}',
       '.bsi-pick-c{position:relative;width:30px;height:30px;border-radius:9px;overflow:hidden;border:1px solid var(--border);background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;flex:none}',
@@ -656,7 +565,7 @@
     if (!el || el.getAttribute('data-bsi')) return;
     el.setAttribute('data-bsi', '1');
     ensureCss();
-    // src : « deux » (icônes deux tons, par défaut) ou « trait » (icônes au trait).
+    // src : « deux » (Phosphor et Iconsax, par défaut) ou « trait » (Lucide).
     var ui = { sel: 'formations', q: '', cat: 'idees', src: SERVER ? 'deux' : 'trait' };
     function current(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; return nav(id, n && n.def); }
     function list() {
@@ -668,8 +577,8 @@
     function gridHtml(ro) {
       if (ui.src === 'deux' && !DEUX) {
         chargerDeux();
-        if (deuxEtat === 'charge') return BlackStartLoader.zone('Chargement des 2 405 icônes deux tons…');
-        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'Les icônes deux tons sont disponibles dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque deux tons n’a pas pu être chargée (connexion ?). Les icônes au trait restent disponibles.' : '') + '</div>';
+        if (deuxEtat === 'charge') return BlackStartLoader.zone('Chargement des 2 405 icônes…');
+        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'La bibliothèque principale est disponible dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque principale n’a pas pu être chargée (connexion ?). Le complément reste disponible.' : '') + '</div>';
       }
       var names = list(), cur = map[ui.sel] || '';
       if (!names.length) return '<div class="bsi-empty">Aucune icône pour « ' + esc(ui.q) + ' ». Essayez un autre mot : formation, argent, équipe, fusée…</div>';
@@ -692,12 +601,12 @@
         return '<button type="button" class="bsi-row' + (n.id === ui.sel ? ' sel' : '') + '" data-navsel="' + n.id + '"' + (teinte(n.id) && n.id !== ui.sel ? ' style="--bsi-t:' + teinte(n.id) + '"' : '') + '><span class="bsi-cur">' + icon(current(n.id), 17) + '</span><span class="bsi-lab">' + esc(n.label) + '</span>' + (map[n.id] || style.teintes[n.id] ? '<span class="bsi-mod">modifiée</span>' : '') + '</button>';
       }).join('') + '</nav>';
       var chips = [['idees', 'Idées pour « ' + selNav.label + ' »']].concat([['toutes', 'Toutes', total]]).concat(source(ui.src).g.map(function (g) { return [g[0], GROUPS[g[0]] || g[0], g[1].split(' ').length]; }));
-      var srcs = '<div role="tablist" class="segmented bsi-src" aria-label="Bibliothèque">' + [['deux', 'Deux tons', 2405], ['trait', 'Traits', nTrait]].map(function (o) {
+      var srcs = '<div role="tablist" class="segmented bsi-src" aria-label="Bibliothèque">' + [['deux', 'Principale', 2405], ['trait', 'Complément', nTrait]].map(function (o) {
         var on = ui.src === o[0];
         return '<button type="button" role="tab" aria-selected="' + on + '" class="seg' + (on ? ' active' : '') + '" data-src="' + o[0] + '"><span>' + o[1] + '</span><span class="seg-count">' + o[2].toLocaleString('fr-FR') + '</span></button>';
       }).join('') + '</div>';
       var right = '<div class="bsi-pick">' +
-        '<div class="bsi-head"><span class="bsi-big"' + (teinte(ui.sel) ? ' style="color:' + teinte(ui.sel) + ';background:radial-gradient(120% 100% at 30% 15%,#2a3448,#0b111c)"' : '') + '>' + icon(current(ui.sel), 30) + '</span><div class="bsi-ht"><b>Icône de « ' + esc(selNav.label) + ' »</b><span>' + (map[ui.sel] ? 'Icône choisie : ' + esc(nomLisible(map[ui.sel])) : 'Icône d’origine') + '</span></div>' +
+        '<div class="bsi-head"><span class="bsi-big"' + (teinte(ui.sel) ? ' style="color:' + teinte(ui.sel) + ';background:#0B1C34"' : '') + '>' + icon(current(ui.sel), 30) + '</span><div class="bsi-ht"><b>Icône de « ' + esc(selNav.label) + ' »</b><span>' + (map[ui.sel] ? 'Icône choisie : ' + esc(nomLisible(map[ui.sel])) : 'Icône d’origine') + '</span></div>' +
         (map[ui.sel] && !ro ? '<button type="button" class="btn btn-secondary btn-md" data-act="reset">Remettre l’icône d’origine</button>' : '') + '</div>' +
         colorRow(ro) +
         '<div class="bsi-tools">' + srcs + '<div class="search"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner('search') + '</svg>' +
@@ -721,8 +630,9 @@
         return '<button type="button" role="tab" aria-selected="' + on + '" class="seg' + (on ? ' active' : '') + '" data-st="' + key + ':' + o[0] + '"' + (ro ? ' disabled' : '') + '><span>' + o[1] + '</span></button>';
       }).join('') + '</div>';
     }
+    function packs() { return Object.keys(avant).length ? PACKS.concat({ id: 'avant', nom: 'Vos icônes d’avant', desc: 'Celles que vous aviez choisies avant le nouveau style', map: avant }) : PACKS; }
     function packsHtml(ro) {
-      return '<div class="bsi-packs" role="list" aria-label="Packs d’icônes">' + PACKS.map(function (pk) {
+      return '<div class="bsi-packs" role="list" aria-label="Packs d’icônes">' + packs().map(function (pk) {
         var on = samePack(pk);
         var strip = ORDRE.map(function (id) {
           var n = pk.map[id] || NAV.filter(function (x) { return x.id === id; })[0].def;
@@ -741,8 +651,8 @@
     }
     function styleRow(ro) {
       var nT = Object.keys(style.teintes).length;
-      return '<div class="bsi-style"><div class="bsi-st"><span class="bsi-st-l">Style</span>' + seg('forme', (SERVER ? [['verre', 'Verre 3D']] : []).concat([['pleine', 'Pleines (deux tons)'], ['trait', 'Traits']]), ro) + '</div><div class="bsi-st"><span class="bsi-st-l">Trait</span>' + seg('trait', [['fin', 'Fin'], ['normal', 'Normal'], ['gras', 'Gras']], ro) + '</div>' +
-        '<div class="bsi-st"><span class="bsi-st-l">Couleur</span>' + seg('couleur', [['neutre', style.forme === 'verre' ? 'D’origine' : 'Neutre'], ['accent', 'Accent'], ['multi', 'Multicolore'], ['perso', 'Personnalisée']], ro) + '</div>' +
+      return '<div class="bsi-style"><div class="bsi-st"><span class="bsi-st-l">Style</span>' + seg('forme', [['trait', 'Contour'], ['duo', 'Deux tons']], ro) + '</div><div class="bsi-st"><span class="bsi-st-l">Trait</span>' + seg('trait', [['fin', 'Fin'], ['normal', 'Normal'], ['gras', 'Gras']], ro) + '</div>' +
+        '<div class="bsi-st"><span class="bsi-st-l">Couleur</span>' + seg('couleur', [['neutre', 'Neutre'], ['accent', 'Accent'], ['multi', 'Multicolore'], ['perso', 'Personnalisée']], ro) + '</div>' +
         (style.couleur === 'perso' ? '<div class="bsi-st"><span class="bsi-st-l">Teinte du menu</span>' + swatches(style.perso, 'perso', ro) + '</div>' : '') +
         (nT && !ro ? '<button type="button" class="btn btn-ghost btn-sm" data-act="resetcol">Effacer les couleurs par rubrique (' + nT + ')</button>' : '') +
         '<div class="bsi-st"><span class="bsi-st-l">Animation</span><div role="tablist" class="segmented" aria-label="Animation des icônes">' + ANIMS.map(function (a) {
@@ -783,15 +693,13 @@
       if (t.hasAttribute('data-src')) { ui.src = t.getAttribute('data-src'); ui.cat = 'idees'; render(); return; }
       if (t.hasAttribute('data-anim')) { saveAnim(t.getAttribute('data-anim')); return; }
       if (t.hasAttribute('data-col')) { if (!canEdit()) return; var kc = t.getAttribute('data-col').split(':'); saveStyle(colorPatch(kc[0], kc[1])); return; }
-      if (t.hasAttribute('data-pack')) { if (!canEdit()) return; var pk = PACKS.filter(function (x) { return x.id === t.getAttribute('data-pack'); })[0]; if (pk) save(Object.assign({}, pk.map)); return; }
+      if (t.hasAttribute('data-pack')) { if (!canEdit()) return; var pk = packs().filter(function (x) { return x.id === t.getAttribute('data-pack'); })[0]; if (pk) save(Object.assign({}, pk.map)); return; }
       if (t.hasAttribute('data-st')) { if (!canEdit()) return; var kv = t.getAttribute('data-st').split(':'), p = {}; p[kv[0]] = kv[1]; saveStyle(p); return; }
       if (t.hasAttribute('data-navsel')) { ui.sel = t.getAttribute('data-navsel'); if (ui.cat === 'idees' || !ui.q) ui.cat = 'idees'; render(); return; }
       if (t.hasAttribute('data-cat')) { ui.cat = t.getAttribute('data-cat'); ui.q = ''; var qi = el.querySelector('[data-q]'); if (qi) qi.value = ''; renderGrid(); return; }
       if (!canEdit()) return;
       if (t.hasAttribute('data-ic')) {
-        // Une icône deux tons garde le style « Pleines » ; une icône au trait passe le menu au style « Traits ».
-        var choisie = t.getAttribute('data-ic'), next = Object.assign({}, map); next[ui.sel] = choisie;
-        if (!estDeux(choisie) && style.forme !== 'trait') saveStyle({ forme: 'trait' });
+        var next = Object.assign({}, map); next[ui.sel] = t.getAttribute('data-ic');
         save(next); garderDeux(); return;
       }
       var act = t.getAttribute('data-act');
@@ -820,9 +728,8 @@
     render();
   }
 
-  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, image: image, page: pageOuverte, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
-  applyStyle(); applyAnim(); pageOuverte();
-  window.addEventListener('hashchange', pageOuverte);
+  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
+  applyStyle(); applyAnim();
   if (document.head) { globalCss(); animCss(); } else document.addEventListener('DOMContentLoaded', function () { globalCss(); animCss(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();
 })();

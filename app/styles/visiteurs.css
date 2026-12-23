@@ -1,0 +1,253 @@
+/* =====================================================================
+   BLACKSTART CRM — Visiteurs en direct (modules/bs-visiteurs.js)
+   Même règle que le tableau de bord : la page se recompose selon la place de la zone principale, pas selon l'écran.
+   ===================================================================== */
+.bsv-root { container: bsv / inline-size; display: flex; flex-direction: column; gap: var(--ecart); }
+.bsv-root > .page-head { margin-bottom: 4px; }
+.bsv-root > .bsv-alerte { margin-bottom: 0; }
+.bsv-alerte b { font-weight: 650; color: var(--titre); }
+.bsv-alerte p { color: var(--text-2); margin-top: 1px; }
+
+/* ---- État du direct ---- */
+.bsv-status { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border-radius: var(--radius-sm); border: 1px solid var(--border-2); background: var(--surface); font-size: var(--t-note); font-weight: 600; color: var(--text-2); white-space: nowrap; box-shadow: var(--shadow-xs); }
+.bsv-status i { width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--good-rgb)); box-shadow: 0 0 0 3px rgb(var(--good-rgb) / 0.18); }
+.bsv-status.on { color: var(--good); }
+.bsv-status b { font-weight: 550; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.bsv-status.off { color: var(--bad); }
+.bsv-status.off i { background: rgb(var(--bad-rgb)); box-shadow: 0 0 0 3px rgb(var(--bad-rgb) / 0.16); }
+
+/* ---- Chiffres clés ---- */
+.bsv-kpis { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 1.9fr) repeat(4, minmax(0, 1fr)); }
+.bsv-enligne { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 22px; }
+.bsv-enligne > .kpi-label, .bsv-enligne > .kpi-value, .bsv-enligne > .kpi-foot { grid-column: 1; }
+.bsv-minutes { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.bsv-barres { flex: 1; display: flex; align-items: stretch; min-height: 44px; border-bottom: 1px solid var(--axis); }
+.bsv-barres span { flex: 1; display: flex; align-items: flex-end; min-width: 0; padding: 0 1px; }
+.bsv-barres i { flex: 1; border-radius: 2px 2px 0 0; background: var(--accent-1); transition: height .5s var(--ease), background-color var(--vite); }
+.bsv-barres span:not(:last-child) i { background: color-mix(in srgb, var(--accent) 46%, var(--surface)); }
+.bsv-barres span:hover i { background: var(--accent-strong); }
+.bsv-barres .nd { background: linear-gradient(var(--border-2), var(--border-2)) center bottom / 3px 1px no-repeat; }
+.bsv-axe { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.79em; color: var(--text-3); }
+
+/* ---- Rangées ---- */
+.bsv-direct { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); height: 520px; }
+.bsv-trois { display: grid; gap: var(--ecart); grid-template-columns: repeat(3, minmax(0, 1fr)); height: 464px; }
+.bsv-deux { display: grid; gap: var(--ecart); grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.bsv-direct > .card, .bsv-trois > .card, .bsv-deux > .card { display: flex; flex-direction: column; min-height: 0; }
+.bsv-defile { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-2) transparent; }
+
+/* ---- Carte ---- */
+.card.bsv-mapcard { position: relative; padding: 0; overflow: hidden; background: #E3ECF7; }
+[data-scheme="dark"] .card.bsv-mapcard { background: #0B1220; }
+.card.bsv-mapcard.sat { background: #070B1A; border-color: #1B2142; }
+.bsv-mapcard.plein { border: 0; border-radius: 0; }
+.bsv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.bsv-commandes { position: absolute; top: 14px; left: 14px; right: 62px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.bsv-commandes > * { pointer-events: auto; }
+/* Commandes posées sur la carte : claires sur le plan, bleu nuit sur le satellite. */
+.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne { background: var(--surface); border: 1px solid var(--border-2); border-radius: 10px; color: var(--text); }
+.bsv-choix { display: flex; gap: 2px; padding: 3px; }
+.bsv-outils { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 2px; padding: 3px; }
+.bsv-choix button, .bsv-outils button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 8px; font-size: var(--t-note); font-weight: 600; white-space: nowrap; transition: background-color var(--vite), color var(--vite); }
+.bsv-outils button { width: 32px; height: 32px; padding: 0; }
+.bsv-choix button:hover, .bsv-outils button:hover { background: rgb(var(--text-rgb) / 0.07); }
+.bsv-choix button[aria-pressed="true"] { background: var(--plein); color: var(--sur-plein); }
+.bsv-legende { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 16px; padding: 8px 13px; font-size: var(--t-note); font-weight: 550; }
+.bsv-legende span { display: inline-flex; align-items: center; gap: 7px; }
+.bsv-legende i, .bsv-tip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne) { background: #0B1C34; border-color: #24395A; color: #EDF3FD; box-shadow: none; }
+.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils) button:not([aria-pressed="true"]):hover { background: #1A3155; }
+.bsv-mapcard.sat .bsv-choix button[aria-pressed="true"] { background: #1465F0; }
+.bsv-personne { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); padding: 9px 15px; font-size: var(--t-petit); font-weight: 550; white-space: nowrap; }
+.bsv-tip { position: absolute; z-index: 3; width: 250px; padding: 11px 13px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-2); box-shadow: var(--shadow-md); font-size: var(--t-note); color: var(--text); pointer-events: none; animation: fadeIn .12s ease; }
+.bsv-tip > b { display: block; font-size: var(--t-petit); font-weight: 650; color: var(--titre); }
+.bsv-tip small { display: block; font-size: 1em; color: var(--text-2); }
+.bsv-tip .bsv-tip-n { display: block; margin-top: 3px; font-weight: 600; color: var(--accent-text); }
+.bsv-tip div { display: flex; align-items: center; gap: 7px; margin-top: 6px; white-space: nowrap; }
+.bsv-tip div span { font-weight: 550; }
+.bsv-tip em { font-style: normal; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; }
+.bsv-grand { position: absolute; left: 28px; top: 72px; display: flex; align-items: baseline; gap: 12px; color: #fff; text-shadow: 0 2px 14px rgb(4 7 20 / 0.8); }
+.bsv-grand strong { font-size: 5em; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.bsv-grand span span { font: inherit; }
+.bsv-grand > span { font-size: 1.3em; font-weight: 600; }
+.bsv-mapcard:not(.sat) .bsv-grand { color: var(--titre); text-shadow: 0 0 12px var(--surface); }
+
+/* ---- En ce moment ---- */
+.bsv-nowit { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; width: 100%; padding: 12px 20px; text-align: left; border-bottom: 1px solid var(--border); transition: background-color var(--vite); }
+.bsv-nowit:last-child { border-bottom: 0; }
+.bsv-now > .bsv-defile, .bsv-activite > .bsv-defile, .bsv-people > .bsv-defile { border-top: 1px solid var(--border); }
+.bsv-nowit:hover, .bsv-dernier:hover, .bsv-fait:hover { background: var(--surface-2); }
+.bsv-nowit.neuf, .bsv-fait.neuf { animation: bsvArrive .6s var(--ease) backwards; }
+@keyframes bsvArrive { from { opacity: 0; transform: translateY(-10px); background: var(--accent-soft-2); } 55% { background: var(--accent-soft); } }
+.bsv-nowit time { font-size: var(--t-note); line-height: 1.6; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.bsv-portrait { position: relative; display: inline-flex; align-self: start; }
+.bsv-portrait > i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--surface); }
+.bsv-anonyme { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; background: var(--surface-3); color: var(--text-2); }
+.bsv-qui { display: flex; flex-direction: column; min-width: 0; font-size: var(--t-petit); line-height: 1.45; color: var(--text-2); }
+.bsv-qui > * { min-width: 0; }
+.bsv-qui b { font-weight: 600; color: var(--titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bsv-nom { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.bsv-nom .badge { height: 19px; padding: 0 7px; }
+.bsv-page { font-weight: 550; color: var(--accent-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bsv-meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-size: var(--t-note); color: var(--text-2); }
+.bsv-meta > :not(:first-child):not(.bsv-app)::before { content: "·"; margin-right: 6px; color: var(--text-3); }
+.bsv-app { display: inline-flex; color: var(--text-3); }
+.bsv-ou { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.bsv-note { display: flex; gap: 8px; align-items: flex-start; padding: 11px 20px; border-top: 1px solid var(--border); background: var(--surface-2); font-size: var(--t-note); line-height: 1.4; color: var(--text-2); }
+.bsv-note .ic { flex: none; margin-top: 1px; color: var(--text-3); }
+.bsv-derniers { padding: 4px 0 8px; border-top: 1px solid var(--border); }
+.bsv-derniers h3 { padding: 12px 20px 4px; font-size: var(--t-note); font-weight: 600; color: var(--text-2); }
+.bsv-dernier { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px 20px; text-align: left; transition: background-color var(--vite); }
+.bsv-dernier time { font-size: var(--t-note); color: var(--text-3); }
+
+/* ---- Activité récente ---- */
+.bsv-fait { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 11px; align-items: center; width: 100%; padding: 9px 20px; text-align: left; transition: background-color var(--vite); }
+.bsv-genre { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: rgb(var(--t) / 0.12); color: var(--tt); }
+[data-scheme="dark"] .bsv-genre { background: rgb(var(--t) / 0.2); }
+.bsv-fait .bsv-qui > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bsv-fait .bsv-qui strong { font-weight: 600; color: var(--text); }
+.bsv-quand { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: var(--t-note); color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bsv-fil { list-style: none; margin: 0; padding: 6px 0 22px; }
+.bsv-activite > .bsv-defile { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.bsv-calme { padding: 14px 20px 6px; font-size: var(--t-petit); color: var(--text-2); }
+/* Rien à montrer : le message au milieu de la place, pas en haut d'une carte vide. */
+.bsv-defile:has(> .empty) { display: flex; flex-direction: column; }
+:is(.bsv-defile, .bsv-trois > .card, .bsv-deux > .card) > .empty { margin: auto; }
+.bsv-sources > .bsv-calme { margin: 0 auto auto; padding: 0; max-width: 260px; text-align: center; text-wrap: balance; }
+
+/* ---- Pages, sources, répartition ---- */
+.bsv-pages .lignes { flex: 1; align-content: space-between; max-height: 392px; }
+.bsv-ici { display: inline-flex; align-items: center; gap: 5px; flex: none; font-size: var(--t-note); font-weight: 600; color: var(--good); font-variant-numeric: tabular-nums; }
+.bsv-ici i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--good-rgb)); }
+.bsv-pages .card-head { align-items: center; }
+.bsv-repartition .card-head { flex-wrap: wrap; }
+.bsv-repartition .card-actions, .bsv-repartition .segmented { width: 100%; }
+.bsv-repartition .seg { flex: 1; justify-content: center; }
+.bsv-anneau-attente { margin: auto; }
+.bsv-anneau-attente .sk { width: 176px; height: 176px; }
+.bsv-chart .chart { margin-top: auto; }
+
+/* ---- Toutes les personnes ---- */
+.bsv-people > .card-head { align-items: center; flex-wrap: wrap; }
+.bsv-people .card-actions { flex-wrap: wrap; gap: 8px; }
+.bsv-search { width: 260px; }
+.bsv-search .search-input { height: 36px; }
+.bsv-table th:first-child, .bsv-table td:first-child { padding-left: 20px; }
+.bsv-table th:last-child, .bsv-table td:last-child { padding-right: 20px; }
+.bsv-table td { padding-top: 10px; padding-bottom: 10px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bsv-table td:first-child { max-width: 320px; }
+.bsv-ligne { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bsv-ligne .cell-main { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bsv-ligne .cell-sub { font-size: var(--t-note); overflow: hidden; text-overflow: ellipsis; }
+.bsv-etroit { display: none; }
+.bsv-attend { opacity: .55; transition: opacity var(--moyen); }
+.bsv-plus { display: flex; justify-content: center; padding: 12px; border-top: 1px solid var(--border); }
+.bsv-attente { display: flex; align-items: center; gap: 12px; padding: 13px 20px; }
+.bsv-attente > div { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.bsv-pages .bsv-attente, .bsv-repartition .bsv-attente { padding: 11px 0; }
+.bsv-pied { font-size: var(--t-note); line-height: 1.5; color: var(--text-3); }
+.bsv-pied a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---- Parcours d'une personne ---- */
+.bsv-dhead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bsv-mail { font-size: var(--t-petit); color: var(--accent-text); }
+.bsv-mail:hover { text-decoration: underline; }
+.bsv-dpanel { display: flex; flex-direction: column; gap: 22px; padding: 18px 20px 28px; }
+.bsv-dpanel h3 { margin-bottom: 10px; font-size: var(--t-petit); font-weight: 650; color: var(--titre); }
+.bsv-dpanel ul, .bsv-dpanel ol { list-style: none; margin: 0; padding: 0; }
+.bsv-dcrm { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--accent-soft); font-size: var(--t-petit); }
+.bsv-dcrm > .ic { flex: none; color: var(--accent-text); }
+.bsv-dcrm > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bsv-dcrm b { font-weight: 650; color: var(--titre); }
+.bsv-dcrm small { font-size: var(--t-note); color: var(--text-2); }
+.bsv-dstats { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, .95fr) minmax(0, 1.15fr) minmax(0, 1.1fr); border: 1px solid var(--border); border-radius: var(--radius); }
+.bsv-dstats > div { display: flex; flex-direction: column; padding: 12px 14px; min-width: 0; }
+.bsv-dstats > div + div { border-left: 1px solid var(--border); }
+.bsv-dstats b { font-size: 1.15em; font-weight: 700; letter-spacing: -0.015em; color: var(--titre); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bsv-dstats span { font-size: var(--t-note); color: var(--text-2); }
+.bsv-faits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; font-size: var(--t-petit); }
+.bsv-faits dt { font-size: var(--t-note); color: var(--text-3); }
+.bsv-faits dd { margin: 0; font-weight: 550; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.bsv-ddev li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); }
+.bsv-ddev .ic { color: var(--text-3); }
+.bsv-ddev time { font-size: var(--t-note); color: var(--text-3); }
+.bsv-tl { display: flex; flex-direction: column; gap: 20px; }
+.bsv-sess { position: relative; padding-left: 20px; }
+.bsv-sess::before { content: ""; position: absolute; left: 0; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.bsv-sess::after { content: ""; position: absolute; left: 4px; top: 21px; bottom: -14px; width: 1px; background: var(--border-2); }
+.bsv-sess:last-child::after { bottom: 4px; }
+.bsv-sh b { display: block; font-size: var(--t-petit); font-weight: 650; color: var(--titre); }
+.bsv-sh b::first-letter { text-transform: uppercase; }
+.bsv-sess ul { margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius); }
+.bsv-sess ul > li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 72px; gap: 12px; align-items: center; padding: 8px 13px; font-size: var(--t-petit); }
+.bsv-sess ul > li + li { border-top: 1px solid var(--border); }
+.bsv-sess time, .bsv-sess small { font-size: var(--t-note); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.bsv-sess small { text-align: right; color: var(--text-2); }
+.bsv-vue { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.bsv-vue b { font-weight: 550; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bsv-vue i { height: 3px; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, var(--surface)) var(--p), var(--surface-3) var(--p)); }
+
+/* ---- Lien à brancher ---- */
+.card.bsv-brancher { display: flex; flex-direction: column; align-items: center; padding: 44px 24px; text-align: center; }
+.bsv-brancher h2 { font-size: 1.29em; font-weight: 700; letter-spacing: -0.02em; color: var(--titre); }
+.bsv-brancher > p { max-width: 520px; margin-top: 4px; color: var(--text-2); text-wrap: pretty; }
+.bsv-brancher ol { list-style: none; counter-reset: etape; width: 100%; max-width: 640px; margin: 26px 0 0; padding: 0; text-align: left; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.bsv-brancher li { counter-increment: etape; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 15px 18px; font-size: var(--t-petit); }
+.bsv-brancher li + li { border-top: 1px solid var(--border); }
+.bsv-brancher li::before { content: counter(etape); width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--accent-soft); color: var(--accent-text); }
+.bsv-brancher li div { display: flex; flex-direction: column; }
+.bsv-brancher li b { font-weight: 650; color: var(--titre); }
+.bsv-brancher li span { color: var(--text-2); }
+.bsv-brancher code { font: 600 0.93em var(--mono); padding: 6px 10px; border-radius: 7px; background: var(--surface-3); color: var(--titre); }
+.bsv-brancher .bsv-raison { display: flex; align-items: center; gap: 7px; margin-top: 16px; font-size: var(--t-note); }
+
+/* ---- Recomposition ---- */
+@container bsv (max-width: 1060px) {
+  .bsv-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bsv-kpis > .bsv-enligne { grid-column: 1 / -1; }
+  .bsv-direct { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .bsv-trois { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 456px auto; height: auto; }
+  .bsv-trois > .bsv-sources { grid-column: 1 / -1; }
+  .bsv-table [data-large]:nth-child(n + 5) { display: none; }
+  .bsv-table th:nth-child(n + 5) { display: none; }
+}
+@container bsv (max-width: 780px) {
+  .bsv-direct, .bsv-deux { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .bsv-direct > .bsv-mapcard { height: 420px; }
+  .bsv-direct > .bsv-now { max-height: 460px; }
+}
+@container bsv (max-width: 640px) {
+  .bsv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .bsv-enligne { column-gap: 16px; }
+  .bsv-trois { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .bsv-trois > .bsv-activite { max-height: 400px; }
+  .bsv-direct > .bsv-mapcard { height: 400px; }
+  .bsv-commandes { flex-direction: column; align-items: flex-start; }
+  .bsv-fonds button span { display: none; }
+  .bsv-fonds button { padding: 0 9px; }
+  .bsv-legende { flex-direction: column; gap: 3px; padding: 7px 11px; bottom: 40px; left: 10px; }
+  .bsv-personne { white-space: normal; width: calc(100% - 48px); text-align: center; }
+  .bsv-root .page-actions { width: 100%; }
+  .bsv-root .page-actions .segmented { flex: 1; }
+  .bsv-root .page-actions .seg { flex: 1; justify-content: center; }
+  .bsv-people .card-actions, .bsv-people .card-title-wrap { width: 100%; }
+  .bsv-search { width: 100%; }
+  .bsv-people .segmented { width: 100%; }
+  .bsv-people .seg { flex: 1; justify-content: center; }
+  .bsv-repartition .card-head { flex-wrap: wrap; }
+  .bsv-repartition :is(.card-actions, .segmented) { width: 100%; }
+  .bsv-repartition .seg { flex: 1; justify-content: center; }
+  .bsv-table thead, .bsv-table [data-large] { display: none; }
+  .bsv-table td:first-child { max-width: 0; width: 100%; padding-left: 16px; }
+  .bsv-table .bsv-quand-td { font-size: var(--t-note); padding-right: 16px; vertical-align: top; padding-top: 14px; }
+  .bsv-etroit { display: flex; flex-wrap: wrap; column-gap: 6px; font-size: var(--t-note); }
+  .bsv-etroit > :not(:first-child)::before { content: "·"; margin-right: 6px; color: var(--text-3); }
+  .bsv-nowit, .bsv-fait, .bsv-dernier, .bsv-note, .bsv-calme, .bsv-derniers h3 { padding-left: 16px; padding-right: 16px; }
+  .bsv-brancher li { grid-template-columns: 28px minmax(0, 1fr); }
+  .bsv-brancher li > :last-child { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 480px) {
+  .bsv-dstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bsv-dstats > div:nth-child(3) { border-left: 0; }
+  .bsv-dstats > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
+}

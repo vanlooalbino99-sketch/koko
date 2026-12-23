@@ -462,8 +462,8 @@
       parler(b.texte, function () { if (A.fin) terminer(); else aMoi(); });
     }, function (e) {
       if (S.appel !== A) return;
-      if (e.code === 'SANS_CLE') { A.ia = false; S.ia = false; A.alerte = 'Claude n’est pas branché : le prospect continue sans IA.'; return repondre(A); }
-      A.etat = 'erreur'; A.alerte = e.message || 'Claude n’a pas pu répondre.'; majAppel();
+      if (e.code === 'SANS_CLE') { A.ia = false; S.ia = false; A.alerte = 'L’IA n’est pas branchée : le prospect continue sans elle.'; return repondre(A); }
+      A.etat = 'erreur'; A.alerte = e.message || 'L’IA n’a pas pu répondre.'; majAppel();
     });
   }
   function terminer() {
@@ -476,7 +476,7 @@
     var note = A.ia ? api('POST', '/api/ia/simulation/noter', { fiche: A.fiche, messages: A.messages, duree: A.duree }) : Promise.resolve(noteScript(A));
     note.then(function (n) { conclure(A, n); }, function (e) {
       if (S.appel !== A) return;
-      var n = noteScript(A); n.alerte = 'Claude n’a pas pu noter l’appel (' + (e.message || 'erreur') + ') : voici une note estimée.';
+      var n = noteScript(A); n.alerte = 'L’IA n’a pas pu noter l’appel (' + (e.message || 'erreur') + ') : voici une note estimée.';
       conclure(A, n);
     });
   }
@@ -489,7 +489,7 @@
     S.rapport = A.cle; S.onglet = 'analyse'; S.appel = null;
     memoriser({ at: rec.at, cle: A.cle, titre: A.titre, prospectId: rec.prospectId, nom: p ? p.entreprise : A.modele ? A.modele.persona.entreprise : 'Prospect type', niveau: A.niveau, note: n.note, mode: ia ? 'claude' : 'script' });
     partager(P.historique[0], A.duree, ia);
-    noterSurFiche(p, 'Simulation IA ' + (ia ? 'avec Claude' : 'sans IA') + ' sur ce prospect : ' + n.note + '/10' + (n.objectif_atteint ? ', objectif atteint' : '') + ' (' + NIVEAUX[A.niveau][0].toLowerCase() + ')');
+    noterSurFiche(p, 'Simulation IA ' + (ia ? 'avec l’IA' : 'sans IA') + ' sur ce prospect : ' + n.note + '/10' + (n.objectif_atteint ? ', objectif atteint' : '') + ' (' + NIVEAUX[A.niveau][0].toLowerCase() + ')');
     rendre();
     try { racine.querySelector('.bsent-onglets').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* rien */ }
   }
@@ -508,7 +508,7 @@
     el.innerHTML = t ? esc(A.dicte) + (A.interim ? ' <i>' + esc(A.interim) + '</i>' : '') : '<span>Parlez : votre réponse s’affiche ici, elle part toute seule quand vous vous arrêtez.</span>';
     var b = racine.querySelector('[data-act=envoyer-dicte]'); if (b) b.disabled = !A.dicte && !A.interim;
   }
-  var ETATS = { prospect: 'Le prospect parle…', vendeur: 'À vous', attente: 'Le prospect réfléchit…', notation: 'Claude note votre appel…', erreur: 'Problème', fini: 'Terminé' };
+  var ETATS = { prospect: 'Le prospect parle…', vendeur: 'À vous', attente: 'Le prospect réfléchit…', notation: 'L’IA note votre appel…', erreur: 'Problème', fini: 'Terminé' };
   function nomProspect(A) { return A.modele ? A.modele.persona.nom : A.prospect ? (A.prospect.contact || A.prospect.entreprise) : 'Prospect'; }
   // Clé de couleur de l'avatar : l'entreprise pour un prospect du CRM (comme dans ses listes), le nom pour un personnage.
   function cleAvatar(A) { return A.modele ? A.modele.persona.nom : A.prospect ? (A.prospect.entreprise || A.prospect.contact) : 'Prospect'; }
@@ -527,7 +527,7 @@
     var nom = nomProspect(A), sous = sousProspect(A), h = teinte(cleAvatar(A));
     fil.innerHTML = A.messages.map(function (m) { return bulle(m, nom, sous, h); }).join('') +
       (A.etat === 'attente' ? '<div class="bsent-msgl lui"><span class="bsent-av bs-av" style="--h:' + h + '">' + esc(initiales(nom)) + '</span><div class="bsent-bulle lui bsent-points"><span></span><span></span><span></span></div></div>' : '') +
-      (A.etat === 'notation' ? BlackStartLoader.zone('Claude note votre appel…') : '');
+      (A.etat === 'notation' ? BlackStartLoader.zone('L’IA note votre appel…') : '');
     fil.scrollTop = fil.scrollHeight;
     var etat = racine.querySelector('[data-z=etat]');
     if (etat) { etat.textContent = A.etat === 'vendeur' && A.mode === 'voix' && A.ecoute ? 'À vous : parlez' : ETATS[A.etat] || ''; etat.className = 'bsent-etat ' + A.etat; }
@@ -553,12 +553,12 @@
   function enregistrerCle(v) {
     S.cleEnvoi = true; S.cleMsg = null; rendre();
     api('PUT', '/api/ia/cle', { cle: v }).then(function (b) {
-      S.cleEnvoi = false; S.ia = true; S.source = b.source; S.voirCle = false; S.cleMsg = { k: 'ok', t: 'Claude est branché : lancez votre premier appel.' }; rendre();
+      S.cleEnvoi = false; S.ia = true; S.source = b.source; S.voirCle = false; S.cleMsg = { k: 'ok', t: 'L’IA est branchée : lancez votre premier appel.' }; rendre();
     }, function (e) { S.cleEnvoi = false; S.cleMsg = { k: 'warn', t: e.message }; rendre(); });
   }
   function retirerCle() {
-    if (!window.confirm('Retirer la clé Claude ? Le simulateur repassera en mode sans IA pour toute l’équipe.')) return;
-    api('DELETE', '/api/ia/cle').then(function (b) { S.ia = !!b.ia; S.source = b.ia ? 'env' : null; S.cleMsg = { k: 'ok', t: 'Clé Claude retirée.' }; rendre(); }, function (e) { S.cleMsg = { k: 'warn', t: e.message }; rendre(); });
+    if (!window.confirm('Retirer la clé IA ? Le simulateur repassera en mode sans IA pour toute l’équipe.')) return;
+    api('DELETE', '/api/ia/cle').then(function (b) { S.ia = !!b.ia; S.source = b.ia ? 'env' : null; S.cleMsg = { k: 'ok', t: 'Clé IA retirée.' }; rendre(); }, function (e) { S.cleMsg = { k: 'warn', t: e.message }; rendre(); });
   }
 
   // ---------------------------------------------------------------- voix réalistes : réglage (administrateurs)
@@ -626,160 +626,22 @@
   }
 
   // ---------------------------------------------------------------- affichage
-  var LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="bsent-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6366f1"/></linearGradient></defs><rect width="48" height="48" rx="11" fill="url(#bsent-g)"/><path d="M17 13h9c5.2 0 8.6 3 8.6 7.6S31.2 28 26 28h-3.4v7H17zm5.6 4.7v5.6h3c2.1 0 3.4-1.1 3.4-2.8s-1.3-2.8-3.4-2.8z" fill="#fff"/><circle cx="36" cy="12" r="3" fill="#fde68a"/></svg>';
-  // verre : nom de l'image que les tuiles et les titres affichent dans le style d'icônes « Verre 3D » (bs-icones).
-  function svg(d, plein, verre) { return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + (plein ? 'currentColor' : 'none') + '" stroke="' + (plein ? 'none' : 'currentColor') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (verre ? '<g data-v="' + verre + '">' + d + '</g>' : d) + '</svg>'; }
-  var IC = {
-    tel: svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>', false, 'phone'),
-    mic: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>', false, 'mic'),
-    raccrocher: svg('<path d="M2.6 14.6c5.4-4.8 13.4-4.8 18.8 0 .5.4.6 1.2.1 1.7l-2 2.2c-.4.4-1 .5-1.5.2l-2.6-1.4a1.2 1.2 0 0 1-.6-1.1v-1.9a12.4 12.4 0 0 0-5.6 0v1.9c0 .5-.2.9-.6 1.1l-2.6 1.4c-.5.3-1.1.2-1.5-.2l-2-2.2a1.2 1.2 0 0 1 .1-1.7z"/>', true),
-    claude: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.6 5.2 5.2-2.3-3.1 4.7 5.3 1.9-5.3 1.9 3.1 4.7-5.2-2.3L12 21.5l-1.6-5.2-5.2 2.3 3.1-4.7L3 12l5.3-1.9-3.1-4.7 5.2 2.3z" fill="#d97757"/></svg>',
-    horloge: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', false, 'clock'),
-    chevron: svg('<path d="M9 6l6 6-6 6"/>'),
-    recherche: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', false, 'search'),
-    plus: svg('<path d="M12 5v14M5 12h14"/>', false, 'plus'),
-    etincelle: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>', false, 'sparkles'),
-    cible: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', false, 'target'),
-    courbe: svg('<path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/>', false, 'chart-line'),
-    profil: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-1.8 2-2.6 3.5-2.6s2.7.8 3.5 2.6M14 10h4M14 14h3"/>', false, 'contact'),
-    batiment: svg('<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/>', false, 'building'),
-    lieu: svg('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', false, 'map-pinned'),
-    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
-    ext: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
-    onde: svg('<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>', false, 'audio-lines'),
-    couronne: svg('<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>', false, 'crown'),
-    relance: svg('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>', false, 'repeat'),
-    langue: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', false, 'globe'),
-    voix: svg('<path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', false, 'volume-2'),
-    lecture: svg('<path d="M8 5.5v13l10.5-6.5z"/>', true)
-  };
-  var TEINTE = { prospection: '#3b82f6', decouverte: '#06b6d4', objections: '#f97316', closing: '#eab308', relance: '#8b5cf6' };
-  var ICF = { prospection: IC.tel, decouverte: IC.recherche, objections: IC.cible, closing: IC.couronne, relance: IC.relance };
+  function ic(nom, taille, classe) { return window.bsCoquille.svg(nom, taille || 16, classe); }
+  var ICF = { prospection: 'phone', decouverte: 'search', objections: 'target', closing: 'handshake', relance: 'repeat' };
+  var TON = { facile: 'emerald', normal: 'blue', difficile: 'rose' };
   var COMP = [['ouverture', 'Ouverture'], ['ecoute', 'Écoute active'], ['questions', 'Questions'], ['valeur', 'Proposition de valeur'], ['objections', 'Objections'], ['conclusion', 'Conclusion']];
   // Compétence la plus faible → scénario pour la travailler.
   var EXO = { ouverture: ['agence', 'Accroche des 30 premières secondes'], ecoute: ['hotel', 'Écoute active et reformulation'], questions: ['saas-pme', 'Questions de découverte approfondies'],
     valeur: ['ia-b2b', 'Proposition de valeur chiffrée'], objections: ['prix', 'Gestion des objections sur le prix'], conclusion: ['closing', 'Techniques de closing'] };
 
-  var CSS = '.bsent-root{display:flex;flex-direction:column;gap:16px;container-type:inline-size}.bsent-root [hidden]{display:none!important}' +
-    '.bsent-3{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "d" "g"}' +
-    '.bsent-g{grid-area:g;min-width:0}.bsent-c{grid-area:c;min-width:0;display:flex;flex-direction:column;gap:16px}.bsent-d{grid-area:d;min-width:0;display:flex;flex-direction:column;gap:16px}' +
-    '@container (min-width:860px){.bsent-3{grid-template-columns:284px minmax(0,1fr);grid-template-areas:"g c" "g d";align-items:start}}' +
-    '@container (min-width:1120px){.bsent-3{grid-template-columns:284px minmax(0,1fr) 304px;grid-template-areas:"g c d"}}' +
-    '.bsent-root .card.bsent-p{padding:16px}' +
-    '.bsent-titre h2,.bsent-entete h2{margin:0;font-size:20px;font-weight:750;letter-spacing:-.01em;color:var(--text)}.bsent-titre p{margin:4px 0 0;font-size:13px;color:var(--text-2);line-height:1.45}' +
-    '.bsent-cherche{position:relative;display:block;margin:14px 0 12px}.bsent-cherche svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--text-3);pointer-events:none}.bsent-cherche input{width:100%;box-sizing:border-box;padding-left:34px}' +
-    '.bsent-puces{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}' +
-    '.bsent-puce{flex:none;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);border-radius:9px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.bsent-puce.on{background:var(--neon,var(--accent));border-color:transparent;color:#fff}' +
-    '.bsent-liste{display:flex;flex-direction:column;gap:8px}' +
-    '.bsent-sc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:14px;padding:10px 8px 10px 10px;font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}' +
-    '.bsent-sc:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}.bsent-sc.on{border-color:var(--neon,var(--accent));box-shadow:0 0 0 1px var(--neon,var(--accent)),0 12px 30px -18px var(--neon,var(--accent))}' +
-    '.bsent-sc>svg{width:14px;height:14px;flex:none;color:var(--text-3)}' +
-    '.bsent-tuile{width:42px;height:42px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--t),color-mix(in srgb,var(--t) 55%,#0b1220));font-weight:750;font-size:14px}.bsent-tuile svg{width:21px;height:21px}' +
-    '.bsent-sc-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.bsent-sc-txt b{font-size:13.5px;line-height:1.25}.bsent-sc-txt small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;font-size:11.5px;color:var(--text-3)}.bsent-sc-txt small svg{width:12px;height:12px}' +
-    '.bsent-reco{align-self:flex-start;font-style:normal;font-size:10.5px;font-weight:700;color:#fff;background:var(--neon,var(--accent));border-radius:6px;padding:1px 7px}' +
-    '.bsent-tags{display:flex;flex-wrap:wrap;gap:4px}.bsent-tags i{font-style:normal;font-size:10.5px;font-weight:650;border-radius:6px;padding:1px 6px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--text-2);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}' +
-    '.bsent-tags i.n-difficile{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.3);color:#fca5a5}.bsent-tags i.n-facile{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.3);color:#86efac}' +
-    'html[data-scheme="light"] .bsent-tags i.n-difficile{color:#b91c1c}html[data-scheme="light"] .bsent-tags i.n-facile{color:#15803d}' +
-    '.bsent-perso{border-style:dashed}.bsent-vide{margin:6px 0;font-size:13px;color:var(--text-3);line-height:1.5}' +
-    '.bsent-histo{margin-top:16px;border-top:1px solid var(--border);padding-top:12px}.bsent-histo h3{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--text-2)}' +
-    '.bsent-h{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}.bsent-h:last-child{border-bottom:0}.bsent-h>span{flex:1;min-width:0;display:flex;flex-direction:column}.bsent-h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.bsent-h small{color:var(--text-3);font-size:11.5px}' +
-    '.bsent-h em{font-style:normal;font-weight:750;font-variant-numeric:tabular-nums}.bsent-h button{flex:none}' +
-    '.n-b{color:var(--good)}.n-m{color:var(--moyen)}.n-f{color:var(--bad)}' +
-    '.bsent-entete{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}.bsent-entete>div{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}.bsent-entete h2{font-size:18px}' +
-    '.bsent-pill{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:5px 10px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2)}.bsent-pill.direct{background:var(--neon,var(--accent));color:#fff;border-color:transparent}.bsent-pill.fait{color:var(--good);border-color:rgba(34,197,94,.4)}' +
-    '.bsent-duree{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-2);white-space:nowrap}.bsent-duree svg{width:14px;height:14px}' +
-    '.bsent-brief{display:flex;flex-direction:column;gap:14px;margin-top:16px}.bsent-brief h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}.bsent-brief p{margin:0;font-size:14px;line-height:1.5;color:var(--text)}' +
-    '.bsent-objectif{border-left:3px solid var(--neon,var(--accent));padding:8px 12px;border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--accent) 9%,transparent)}' +
-    '.bsent-blocs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}' +
-    '.bsent-objs{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}.bsent-objs li{font-size:13px;border:1px solid var(--border);background:var(--surface-2);border-radius:9px;padding:5px 10px}' +
-    '.bsent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.bsent-grid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--text-2);min-width:0}.bsent-grid :is(select,input){width:100%;min-width:0;box-sizing:border-box}' +
-    '.bsent-fiche{display:block;box-sizing:border-box;width:100%;min-height:220px;resize:vertical;line-height:1.5;margin-top:10px;font-size:13.5px}' +
-    '.bsent-details{font-size:13.5px}.bsent-details summary{cursor:pointer;color:var(--text-2);font-weight:600}' +
-    '.bsent-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bsent-act small{color:var(--text-3);font-size:12.5px;flex-basis:100%}' +
-    '.bsent-go svg{width:17px;height:17px;margin-right:6px;vertical-align:-3px}' +
-    '.bsent-mode{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--vs-ligne);border-radius:var(--radius-lg);background:var(--surface-2)}.bsent-mode button{border:0;border-radius:calc(var(--radius-lg) - 4px);background:transparent;color:var(--text-2);padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.bsent-mode button:hover:not(.on){color:var(--text)}.bsent-mode button.on{background:var(--vs-ba);color:#fff;box-shadow:0 6px 14px -8px var(--vs-ba)}' +
-    '.bsent-msg{border-radius:10px;padding:10px 14px;font-size:13.5px;margin-top:10px;background:var(--surface-2);border:1px solid var(--border);line-height:1.45}.bsent-msg.ok{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}.bsent-msg.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}' +
-    '.bsent-cle{border:1px dashed var(--border);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5}.bsent-cle ol{margin:6px 0 10px;padding-left:20px}.bsent-cle form{display:flex;gap:8px;flex-wrap:wrap}.bsent-cle input{flex:1;min-width:0}' +
-    '.bsent-lien{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}' +
-    '.bsent-vx{border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;background:linear-gradient(135deg,color-mix(in srgb,#8b5cf6 7%,var(--surface)),var(--surface) 70%)}' +
-    '.bsent-vx.on{border-color:color-mix(in srgb,#8b5cf6 40%,var(--border))}' +
-    '.bsent-vx-t{display:flex;align-items:center;gap:12px}.bsent-vx-t .toggle{flex:none}' +
-    '.bsent-vx-ic{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#6366f1,#8b5cf6);box-shadow:0 8px 18px -10px #6366f1}.bsent-vx-ic svg{width:19px;height:19px}' +
-    '.bsent-vx-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.bsent-vx-txt b{font-size:14px;color:var(--text)}.bsent-vx-txt small{font-size:12.5px;color:var(--text-2);line-height:1.4}' +
-    '.bsent-vx-corps{margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px}' +
-    '.bsent-vx-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:12px}' +
-    '.bsent-vx-champ{display:flex;flex-direction:column;gap:6px;min-width:0}.bsent-vx-champ label{font-size:12.5px;font-weight:650;color:var(--text-2)}' +
-    '.bsent-vx-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bsent-vx-row :is(select,input){flex:1;min-width:150px}' +
-    '.bsent-vx-ecoute svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}' +
-    '.bsent-vx-etapes{margin:0;padding-left:20px;color:var(--text)}' +
-    '.bsent-vx-info{margin:0;font-size:12.5px;color:var(--text-2);line-height:1.45}' +
-    '.bsent-vx-pied{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--text-2)}.bsent-vx-actions{display:flex;gap:6px;flex-wrap:wrap}' +
-    '@media (max-width:560px){.bsent-vx-t{flex-wrap:wrap}.bsent-vx-txt{flex-basis:calc(100% - 50px)}.bsent-vx-t .toggle{margin-left:50px}}' +
-    '.bsent-appel{display:flex;flex-direction:column;gap:12px;margin-top:14px}' +
-    '.bsent-barre{display:flex;align-items:center;gap:12px;border:1px solid var(--neon-line-hi,var(--border));border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface-2))}' +
-    '.bsent-orbe{width:46px;height:46px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--neon,var(--accent)) 70%,#fff),var(--neon,var(--accent)) 60%,#0b1a3d);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent),0 0 22px -4px var(--neon,var(--accent))}.bsent-orbe svg{width:22px;height:22px}' +
-    '.bsent-barre>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bsent-barre b{font-size:14.5px}.bsent-barre small{font-size:12.5px;color:var(--text-2)}' +
-    '.bsent-chrono{font-variant-numeric:tabular-nums;font-weight:700;color:var(--text-2);margin-left:6px}' +
-    '.bsent-etat{font-size:12.5px;font-weight:600;color:var(--text-2)}.bsent-etat.vendeur{color:var(--good)}.bsent-etat.erreur{color:var(--bad)}' +
-    '.bsent-rouge{background:#ef4444;color:#fff;border-color:#ef4444}.bsent-rouge:hover{background:#dc2626}.bsent-rouge svg{width:16px;height:16px;margin-right:6px;vertical-align:-3px}' +
-    '.bsent-fil{display:flex;flex-direction:column;gap:12px;max-height:min(52vh,520px);min-height:200px;overflow-y:auto;padding:4px 2px}' +
-    '.bsent-msgl{display:flex;align-items:flex-end;gap:8px;max-width:88%}.bsent-msgl.moi{align-self:flex-end}.bsent-msgc{min-width:0;display:flex;flex-direction:column;gap:3px}.bsent-msgc small{font-size:12px;color:var(--text-3)}.bsent-msgc small b{color:var(--text);font-weight:650}' +
-    '.bsent-av{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:750;color:#fff;background:linear-gradient(135deg,#3b82f6,#6366f1)}.bsent-av.moi{background:linear-gradient(135deg,#14b8a6,#0ea5e9)}' +
-    '.bsent-bulle{padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.45;word-wrap:break-word}.bsent-bulle time{display:block;margin-top:4px;font-size:10.5px;opacity:.7;text-align:right;font-variant-numeric:tabular-nums}' +
-    '.bsent-bulle.lui{background:var(--neon,var(--accent));color:#fff;border-bottom-left-radius:4px}.bsent-bulle.moi{background:var(--surface-2);border:1px solid var(--border);border-bottom-right-radius:4px}' +
-    '.bsent-points{display:flex;gap:4px;padding:12px 14px}.bsent-points span{width:7px;height:7px;border-radius:50%;background:#fff;animation:bsent-p 1.2s infinite}.bsent-points span:nth-child(2){animation-delay:.2s}.bsent-points span:nth-child(3){animation-delay:.4s}' +
-    '@keyframes bsent-p{0%,80%,100%{opacity:.25}40%{opacity:1}}' +
-    '.bsent-alerte{border-radius:10px;padding:8px 12px;font-size:13.5px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45)}' +
-    '.bsent-console{border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--surface-2)}' +
-    '.bsent-ctrl{display:flex;align-items:center;justify-content:center;gap:14px}' +
-    '.bsent-onde{display:flex;align-items:center;gap:3px;height:40px;flex:1;max-width:170px;justify-content:center}.bsent-onde i{width:3px;height:6px;border-radius:2px;background:linear-gradient(180deg,#60a5fa,#a78bfa);opacity:.45}' +
-    '.bsent-onde.lui i,.bsent-onde.moi i{opacity:1;animation:bsent-o 1s ease-in-out infinite}.bsent-onde i:nth-child(3n){animation-delay:.15s}.bsent-onde i:nth-child(3n+1){animation-delay:.35s}.bsent-onde i:nth-child(4n){animation-delay:.55s}' +
-    '@keyframes bsent-o{0%,100%{height:6px}50%{height:34px}}' +
-    '.bsent-mic{width:64px;height:64px;border-radius:50%;flex:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#3b82f6,#6366f1);box-shadow:0 10px 28px -10px #3b82f6}.bsent-mic svg{width:26px;height:26px}' +
-    '.bsent-mic.on{background:#16a34a;animation:bsent-on 1.6s infinite}.bsent-mic:disabled{opacity:.55;cursor:default}' +
-    '@keyframes bsent-on{0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}70%{box-shadow:0 0 0 14px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}' +
-    '.bsent-fin{width:46px;height:46px;border-radius:50%;flex:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;background:#ef4444}.bsent-fin svg{width:22px;height:22px}.bsent-fin:disabled{opacity:.5}' +
-    '.bsent-voix{display:flex;align-items:center;gap:10px}.bsent-dicte{flex:1;min-width:0;min-height:42px;padding:8px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:14px;line-height:1.4}.bsent-dicte span{color:var(--text-3);font-size:13px}.bsent-dicte i{color:var(--text-3)}' +
-    '.bsent-clavier{display:flex;gap:8px}.bsent-clavier input{flex:1;min-width:0}' +
-    '.bsent-infos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--border);padding-top:10px}.bsent-infos span{display:flex;flex-direction:column;gap:1px;min-width:0}.bsent-infos small{font-size:11.5px;color:var(--text-3)}.bsent-infos b{font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.bsent-bas{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}' +
-    '.bsent-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin:-4px 0 12px}.bsent-tabs button{border:0;background:none;color:var(--text-2);font:inherit;font-size:13.5px;font-weight:600;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}.bsent-tabs button.on{color:var(--text);border-bottom-color:var(--neon,var(--accent))}' +
-    '.bsent-tl{display:grid;grid-template-columns:44px 74px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13.5px;line-height:1.45}.bsent-tl:last-of-type{border-bottom:0}.bsent-tl time{color:var(--text-3);font-variant-numeric:tabular-nums}.bsent-tl b{font-weight:650}' +
-    '.bsent-notes{display:block;box-sizing:border-box;width:100%;min-height:120px;resize:vertical;font-size:14px;line-height:1.5}.bsent-aide{display:block;margin-top:6px;font-size:12px;color:var(--text-3)}' +
-    '.bsent-note{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.bsent-score{font-size:42px;font-weight:800;line-height:1}.bsent-score small{font-size:17px;color:var(--text-3);font-weight:700}' +
-    '.bsent-badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--surface-2);border:1px solid var(--border);margin-top:6px}.bsent-badge.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.45);color:var(--good)}' +
-    '.bsent-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}.bsent-cols h4,.bsent-obj h4{margin:0 0 6px;font-size:13px}.bsent-cols ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}' +
-    '.bsent-obj{margin-top:12px;font-size:13.5px}.bsent-obj div{padding:7px 0;border-bottom:1px solid var(--border)}.bsent-obj div:last-child{border-bottom:0}.bsent-obj small{display:block;color:var(--text-2)}' +
-    '.bsent-phrase{margin-top:12px;padding:10px 14px;border-left:3px solid var(--neon,var(--accent));background:var(--surface-2);border-radius:0 10px 10px 0;font-size:14px}' +
-    '.bsent-h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:700;color:var(--text)}.bsent-h3>svg{width:18px;height:18px;color:var(--neon,var(--accent));flex:none}' +
-    '.bsent-claude{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--text-3);border:1px solid var(--border);border-radius:7px;padding:2px 7px}.bsent-claude svg{width:12px;height:12px}' +
-    '.bsent-pp{display:flex;gap:12px;align-items:flex-start}.bsent-photo{width:64px;height:64px;flex:none;font-size:23px}' +
-    '.bsent-pp>div{min-width:0;display:flex;flex-direction:column;gap:3px}.bsent-pp b{font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bsent-pp small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2)}.bsent-pp small svg{width:13px;height:13px;flex:none;color:var(--text-3)}' +
-    '.bsent-fictif{font-style:normal;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--text-2)}' +
-    '.bsent-jauge{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:12px;font-size:12.5px;color:var(--text-2)}.bsent-jauge b{color:var(--text)}.bsent-jauge i{grid-column:1/-1;height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden}.bsent-jauge s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#22c55e,#14b8a6)}' +
-    '.bsent-traits{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.bsent-traits span{font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface-2);border-radius:9px;padding:4px 10px;color:var(--text-2)}' +
-    '.bsent-perf{display:flex;flex-direction:column;gap:14px}.bsent-anneau{position:relative;width:124px;height:124px;flex:none;align-self:center}.bsent-anneau svg{width:100%;height:100%;transform:rotate(-90deg)}.bsent-anneau circle{fill:none;stroke-width:9}.bsent-anneau .f{stroke:var(--surface-2)}.bsent-anneau .v{stroke:url(#bsent-ring);stroke-linecap:round}' +
-    '.bsent-anneau span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.bsent-anneau b{font-size:28px;font-weight:800;line-height:1}.bsent-anneau b small{font-size:13px;color:var(--text-3);font-weight:600}.bsent-anneau em{font-style:normal;font-size:11px;font-weight:650;color:var(--good);margin-top:4px;max-width:84px;text-align:center;line-height:1.2}' +
-    '.bsent-barres{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.bsent-bl{display:grid;grid-template-columns:minmax(0,1fr) 84px 26px;align-items:center;gap:6px;font-size:12px;color:var(--text-2)}.bsent-bl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsent-bl b{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}' +
-    '.bsent-bl i{height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden}.bsent-bl s{display:block;height:100%;border-radius:4px}.bsent-bl s.b{background:linear-gradient(90deg,#14b8a6,#22c55e)}.bsent-bl s.m{background:linear-gradient(90deg,#6366f1,#a78bfa)}.bsent-bl s.f{background:linear-gradient(90deg,#f59e0b,#fbbf24)}' +
-    '.bsent-etape{border:1px solid var(--neon-line-hi,var(--border));border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--accent) 8%,transparent)}.bsent-etape b{font-size:13.5px}.bsent-etape p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--text-2)}' +
-    '.bsent-h4{display:flex;align-items:center;gap:6px;margin:14px 0 6px;font-size:13px;font-weight:700}.bsent-h4 svg{width:15px;height:15px;color:var(--neon,var(--accent))}' +
-    '.bsent-exos{display:flex;flex-direction:column;gap:4px}.bsent-exos button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:13px;padding:6px 6px;cursor:pointer}.bsent-exos button:hover{background:var(--surface-2)}' +
-    '.bsent-exos button>svg{width:15px;height:15px;flex:none}.bsent-exos button>svg:first-child{color:var(--good)}.bsent-exos button>svg:last-child{color:var(--text-3)}.bsent-exos span{flex:1;min-width:0;display:flex;flex-direction:column}.bsent-exos small{font-size:11.5px;color:var(--text-3)}' +
-    '.bsent-plan{margin:0;padding-left:20px;font-size:13px;line-height:1.5}.bsent-plan li{margin:3px 0}' +
-    '.bsent-txt{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--text-2)}.bsent-mini{display:inline-flex;width:20px;height:20px;border-radius:6px;overflow:hidden}.bsent-mini svg{width:100%;height:100%}' +
-    '.bsent-cadre{width:100%;height:min(78vh,860px);border:1px solid var(--border);border-radius:12px;background:#fff;display:block}' +
-    '.bsent-occupe .bsent-g{opacity:.6;pointer-events:none}' +
-    '@media (max-width:640px){.bsent-msgl{max-width:96%}.bsent-score{font-size:36px}.bsent-tl{grid-template-columns:40px minmax(0,1fr)}.bsent-tl b{grid-column:2}.bsent-tl p{grid-column:1/-1}.bsent-onde{max-width:90px}}';
-  function css() {
-    if (document.getElementById('bsent-css')) return;
-    var s = document.createElement('style'); s.id = 'bsent-css'; s.textContent = CSS; document.head.appendChild(s);
-  }
-
   // Teinte de l'avatar (style .bs-av de main.css) : même calcul que le reste du CRM, pour qu'un prospect garde sa couleur.
   function teinte(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
   function initiales(t) { return String(t || '?').split(/\s+/).filter(function (x) { return /^[\p{L}\d]/u.test(x); }).slice(0, 2).map(function (x) { return x[0]; }).join('').toUpperCase() || '?'; }
   function li(x) { return '<li>' + esc(x) + '</li>'; }
+  function entete(icone, titre, sous, droite) {
+    return '<header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic(icone, 28) + '</span><div><h2 class="card-title">' + titre + '</h2>' + (sous ? '<p class="card-sub">' + sous + '</p>' : '') + '</div></div>' +
+      (droite ? '<div class="card-actions">' + droite + '</div>' : '') + '</header>';
+  }
   function classeNote(n) { return n >= 7 ? 'n-b' : n >= 5 ? 'n-m' : 'n-f'; }
   function quand(d) { try { return new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function nomVoix() {
@@ -803,22 +665,22 @@
   function carteModele(m) {
     var on = S.sel.type === 'modele' && S.sel.id === m.id, b = meilleure('m:' + m.id);
     return '<button type="button" class="bsent-sc' + (on ? ' on' : '') + '" data-scenario="' + m.id + '" data-texte="' + esc((m.titre + ' ' + m.tags.join(' ') + ' ' + m.persona.entreprise + ' ' + m.persona.nom + ' ' + FAMILLES[m.famille]).toLowerCase()) + '"' + (on ? ' aria-current="true"' : '') + '>' +
-      '<span class="bsent-tuile" style="--t:' + TEINTE[m.famille] + '">' + ICF[m.famille] + '</span>' +
-      '<span class="bsent-sc-txt">' + (m.conseille ? '<em class="bsent-reco">Recommandé</em>' : '') + '<b>' + esc(m.titre) + '</b>' +
-      '<span class="bsent-tags"><i class="n-' + m.niveau + '">' + NIVEAUX[m.niveau][0] + '</i>' + m.tags.slice(0, 1).map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('') + '</span>' +
-      '<small>' + IC.horloge + '<span>' + esc(m.duree) + (b !== null ? ' · meilleure note ' + b + '/10' : '') + '</span></small></span>' + IC.chevron + '</button>';
+      '<span class="bsent-tuile">' + ic(ICF[m.famille], 22) + '</span>' +
+      '<span class="bsent-sc-txt"><b>' + esc(m.titre) + '</b>' +
+      '<small><span class="badge tone-' + TON[m.niveau] + '">' + NIVEAUX[m.niveau][0] + '</span><span>' + esc(m.duree) + '</span></small>' +
+      (b !== null ? '<small><span>Meilleure note</span><span>' + b + '/10</span></small>' : m.conseille ? '<small class="bsent-reco">Recommandé</small>' : '') + '</span>' + ic('chevron-right', 14) + '</button>';
   }
   function carteProspect(p) {
     var on = S.sel.type === 'perso' && S.prospectId === p.id, nom = p.entreprise || p.contact;
     return '<button type="button" class="bsent-sc' + (on ? ' on' : '') + '" data-prospect="' + esc(p.id) + '" data-texte="' + esc([nom, p.secteur, p.ville].filter(Boolean).join(' ').toLowerCase()) + '"' + (on ? ' aria-current="true"' : '') + '>' +
       '<span class="bsent-tuile bs-av" style="--h:' + teinte(nom) + '">' + esc(initiales(nom)) + '</span><span class="bsent-sc-txt"><b>' + esc(nom) + '</b>' +
-      '<span class="bsent-tags"><i>' + esc(STATUTS[p.statut] || 'nouveau') + '</i>' + (p.secteur ? '<i>' + esc(String(p.secteur).slice(0, 24)) + '</i>' : '') + '</span>' +
-      '<small>' + esc(OBJ_COURT[objectifPour(p)] + (p.ville ? ' · ' + p.ville : '')) + '</small></span>' + IC.chevron + '</button>';
+      '<small>' + esc([p.secteur ? String(p.secteur).slice(0, 24) : '', p.ville].filter(Boolean).join(' · ') || STATUTS[p.statut] || 'nouveau') + '</small>' +
+      '<small class="bsent-reco">' + esc(OBJ_COURT[objectifPour(p)]) + '</small></span>' + ic('chevron-right', 14) + '</button>';
   }
   function vueHistorique() {
     if (!P.historique.length) return '';
     return '<div class="bsent-histo"><h3>Derniers entraînements</h3>' + P.historique.slice(0, 6).map(function (h) {
-      var mode = h.mode === 'claude' ? 'Claude' : h.mode === 'script' ? 'Sans IA' : 'Pitchbase';
+      var mode = h.mode === 'claude' ? 'Avec l’IA' : h.mode === 'script' ? 'Sans IA' : 'Pitchbase';
       var cle = h.cle || (h.prospectId ? 'p:' + h.prospectId : '');
       var existe = cle.indexOf('m:') === 0 ? !!modele(cle.slice(2)) : cle.indexOf('p:') === 0 ? !!prospect(cle.slice(2)) : false;
       return '<div class="bsent-h"><span><b>' + esc(h.titre || h.nom) + '</b><small>' + esc(mode + ' · ' + quand(h.at)) + '</small></span>' +
@@ -836,12 +698,12 @@
     } else {
       corps = SCENARIOS.filter(function (m) { return f === 'tout' || m.famille === f; }).map(carteModele).join('');
     }
-    return '<section class="card bsent-p"><div class="bsent-titre"><h2>Scénarios</h2><p>Entraînez-vous sur des appels réalistes, adaptés à vos objectifs.</p></div>' +
-      '<label class="bsent-cherche">' + IC.recherche + '<input class="input" name="recherche" type="search" placeholder="Rechercher un scénario…" aria-label="Rechercher un scénario" autocomplete="off"></label>' +
-      '<div class="bsent-puces" role="group" aria-label="Familles de scénarios">' + puces.map(function (x) { return '<button type="button" class="bsent-puce' + (f === x[0] ? ' on' : '') + '" data-filtre="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
-      '<div class="bsent-liste">' + corps +
-      '<button type="button" class="bsent-sc bsent-perso' + (S.sel.type === 'perso' && !S.prospectId ? ' on' : '') + '" data-perso="1"><span class="bsent-tuile" style="--t:#6366f1">' + IC.plus + '</span><span class="bsent-sc-txt"><b>Créer un scénario personnalisé</b><small>Votre offre, votre prospect, votre objectif.</small></span></button>' +
-      '</div>' + vueHistorique() + '</section>';
+    return '<section class="card">' + entete('list', 'Scénarios', 'Des appels réalistes, adaptés à vos objectifs.') +
+      '<div class="search bsent-cherche">' + ic('search', 16) + '<input class="search-input" name="recherche" type="search" placeholder="Rechercher un scénario…" aria-label="Rechercher un scénario" autocomplete="off"></div>' +
+      '<div class="bsent-puces" role="group" aria-label="Familles de scénarios">' + puces.map(function (x) { return '<button type="button" class="chip' + (f === x[0] ? ' active' : '') + '" data-filtre="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="bsent-liste' + (f === 'crm' ? ' longue' : '') + '">' + corps + '</div>' +
+      '<button type="button" class="bsent-sc bsent-perso' + (S.sel.type === 'perso' && !S.prospectId ? ' on' : '') + '" data-perso="1"><span class="bsent-tuile">' + ic('plus', 22) + '</span><span class="bsent-sc-txt"><b>Créer un scénario personnalisé</b><small>Votre offre, votre prospect, votre objectif.</small></span>' + ic('chevron-right', 14) + '</button>' +
+      vueHistorique() + '</section>';
   }
   function filtrer(q) {
     q = String(q || '').trim().toLowerCase();
@@ -850,45 +712,45 @@
 
   // ---------------------------------------------------------------- colonne du centre : brief, appel, onglets
   function boutonsDepart() {
-    return '<div class="bsent-act"><button type="button" class="btn btn-primary bsent-go" data-act="demarrer"' + (S.ia === null && window.BS_SERVER ? ' disabled' : '') + '>' + IC.tel + 'Démarrer l’appel</button>' +
-      '<span class="bsent-mode" role="group" aria-label="Façon de répondre"><button type="button" data-mode="voix" class="' + (P.mode === 'voix' ? 'on' : '') + '">À la voix</button><button type="button" data-mode="clavier" class="' + (P.mode === 'clavier' ? 'on' : '') + '">Au clavier</button></span>' +
+    return '<div class="bsent-depart"><button type="button" class="btn btn-primary" data-act="demarrer"' + (S.ia === null && window.BS_SERVER ? ' disabled' : '') + '>' + ic('phone') + 'Démarrer l’appel</button>' +
+      '<div class="segmented" role="group" aria-label="Façon de répondre"><button type="button" data-mode="voix" class="seg' + (P.mode === 'voix' ? ' active' : '') + '" aria-pressed="' + (P.mode === 'voix') + '">' + ic('mic', 15) + 'À la voix</button><button type="button" data-mode="clavier" class="seg' + (P.mode === 'clavier' ? ' active' : '') + '" aria-pressed="' + (P.mode === 'clavier') + '">' + ic('pencil', 15) + 'Au clavier</button></div>' +
       '<small>' + (P.mode === 'voix' ? (Reco ? 'Autorisez le micro quand le navigateur le demande. Mettez le son.' : 'Ce navigateur ne reconnaît pas la voix : utilisez Chrome, Edge ou Safari, ou répondez au clavier.') : 'Le prospect parle quand même à voix haute : mettez le son.') + '</small></div>';
   }
   function zoneFiche() {
-    return '<details class="bsent-details"' + (S.modifiee ? ' open' : '') + '><summary>Voir ou modifier la fiche envoyée à l’IA</summary>' +
+    return '<details class="bsent-details"' + (S.modifiee ? ' open' : '') + '><summary>' + ic('chevron-right', 14) + '<span>Voir ou modifier la fiche envoyée à l’IA</span></summary>' +
       '<textarea class="input bsent-fiche" name="fiche" spellcheck="false" aria-label="Fiche du prospect">' + esc(S.fiche) + '</textarea>' +
-      (S.modifiee ? '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-act="refaire">Refaire la fiche</button>' : '') + '</details>';
+      (S.modifiee ? '<button type="button" class="btn btn-ghost btn-sm" data-act="refaire">Refaire la fiche</button>' : '') + '</details>';
   }
   function vueBrief(m) {
-    return '<div class="bsent-brief"><div class="bsent-objectif"><h4>Objectif</h4><p>' + esc(OBJECTIFS[m.objectif]) + '</p></div>' +
-      '<div class="bsent-blocs"><div><h4>Contexte</h4><p>' + esc(m.contexte) + '</p></div><div><h4>Ce que vous vendez</h4><p>' + esc(m.offre.charAt(0).toUpperCase() + m.offre.slice(1)) + '</p></div></div>' +
-      '<div><h4>Objections à prévoir</h4><ul class="bsent-objs">' + m.objections.map(li).join('') + '</ul></div>' +
-      zoneFiche() + vueCle() + vueVoix() + boutonsDepart() + '</div>';
+    return '<div class="bsent-brief"><div class="bsent-objectif">' + ic('target', 20) + '<div><h3>Votre objectif</h3><p>' + esc(OBJECTIFS[m.objectif]) + '</p></div></div>' +
+      '<div class="bsent-blocs"><div><h3>Contexte</h3><p>' + esc(m.contexte) + '</p></div><div><h3>Ce que vous vendez</h3><p>' + esc(m.offre.charAt(0).toUpperCase() + m.offre.slice(1)) + '</p></div></div>' +
+      '<div><h3>Objections à prévoir</h3><ul class="bsent-objs">' + m.objections.map(li).join('') + '</ul></div>' +
+      zoneFiche() + sansIA() + boutonsDepart() + '</div>';
   }
   function vuePreparer() {
     var liste = prospects(), p = prospect(S.prospectId);
-    return '<div class="bsent-brief"><p style="color:var(--text-2)">Choisissez un prospect du CRM ou un prospect type, l’objectif et ce que vous vendez : l’IA joue le prospect.</p>' +
+    return '<div class="bsent-brief"><p class="bsent-txt">Choisissez un prospect du CRM ou un prospect type, l’objectif et ce que vous vendez : l’IA joue le prospect.</p>' +
       '<div class="bsent-grid">' +
       '<label>Prospect à appeler<select class="input" name="prospect"><option value="">Un prospect type (sans fiche)</option>' +
       liste.slice(0, 500).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === S.prospectId ? ' selected' : '') + '>' + esc((x.entreprise || x.contact) + (x.ville ? ' · ' + x.ville : '')) + '</option>'; }).join('') + '</select></label>' +
       '<label>Difficulté<select class="input" name="niveau">' + Object.keys(NIVEAUX).map(function (k) { return '<option value="' + k + '"' + (P.niveau === k ? ' selected' : '') + '>' + NIVEAUX[k][0] + '</option>'; }).join('') + '</select></label>' +
       '<label>Objectif de l’appel<select class="input" name="objectif">' + Object.keys(OBJECTIFS).map(function (k) { return '<option value="' + k + '"' + (S.objectif === k ? ' selected' : '') + '>' + OBJ_COURT[k] + '</option>'; }).join('') + '</select></label>' +
       '</div>' +
-      '<div class="bsent-grid" style="grid-template-columns:1fr"><label>Ce que vous vendez<input class="input" name="offre" value="' + esc(P.offre) + '"></label></div>' +
-      zoneFiche() + vueCle() + vueVoix() + boutonsDepart() +
-      (p && p.telephone ? '<p style="font-size:13px;color:var(--text-2)">Prêt ? Appelez ' + esc(p.entreprise) + ' au <a href="tel:' + esc(String(p.telephone).replace(/[^\d+]/g, '')) + '">' + esc(p.telephone) + '</a>.</p>' : '') + '</div>';
+      '<div class="bsent-grid une"><label>Ce que vous vendez<input class="input" name="offre" value="' + esc(P.offre) + '"></label></div>' +
+      zoneFiche() + sansIA() + boutonsDepart() +
+      (p && p.telephone ? '<p class="bsent-txt">Prêt ? Appelez ' + esc(p.entreprise) + ' au <a href="tel:' + esc(String(p.telephone).replace(/[^\d+]/g, '')) + '">' + esc(p.telephone) + '</a>.</p>' : '') + '</div>';
   }
   function barres(n) { var h = ''; for (var i = 0; i < n; i++) h += '<i></i>'; return h; }
   function vueAppel() {
     var A = S.appel;
     return '<div class="bsent-appel">' +
-      '<div class="bsent-barre"><span class="bsent-orbe">' + IC.onde + '</span><div><b>Appel en cours<span class="bsent-chrono" data-z="chrono">0:00</span></b><small>' + (A.ia ? 'Vous parlez avec un prospect joué par Claude' : 'Prospect sans IA : il suit les objections du script') + ' · <span class="bsent-etat" data-z="etat"></span></small></div>' +
-      '<button type="button" class="btn bsent-rouge" data-act="raccrocher">' + IC.raccrocher + 'Mettre fin</button></div>' +
+      '<div class="bsent-barre">' + ic('audio-lines', 28) + '<div><b>Appel en cours<span class="bsent-chrono" data-z="chrono">0:00</span></b><small><span>' + (A.ia ? 'Vous parlez avec un prospect joué par l’IA' : 'Prospect sans IA : il suit les objections du script') + '</span><span class="bsent-etat" data-z="etat"></span></small></div>' +
+      '<button type="button" class="btn btn-danger" data-act="raccrocher">' + ic('phone-off') + 'Mettre fin</button></div>' +
       '<div class="bsent-fil" data-z="fil" aria-live="polite"></div>' +
       '<div class="bsent-alerte" data-z="alerte" hidden></div>' +
       '<div class="bsent-console"><div class="bsent-ctrl"><span class="bsent-onde" aria-hidden="true">' + barres(16) + '</span>' +
-      '<button type="button" class="bsent-mic" data-act="micro" aria-label="Ouvrir le micro">' + IC.mic + '</button>' +
-      '<span class="bsent-onde" aria-hidden="true">' + barres(16) + '</span><button type="button" class="bsent-fin" data-act="raccrocher" aria-label="Raccrocher">' + IC.raccrocher + '</button></div>' +
+      '<button type="button" class="bsent-mic" data-act="micro" aria-label="Ouvrir le micro">' + ic('mic', 24) + '</button>' +
+      '<span class="bsent-onde" aria-hidden="true">' + barres(16) + '</span><button type="button" class="bsent-fin" data-act="raccrocher" aria-label="Raccrocher">' + ic('phone-off', 20) + '</button></div>' +
       '<div class="bsent-voix" data-z="voix"><div class="bsent-dicte" data-z="dicte"></div><button type="button" class="btn btn-secondary btn-sm" data-act="envoyer-dicte" disabled>Envoyer</button></div>' +
       '<form class="bsent-clavier" data-z="clavier"><input class="input" name="reponse" autocomplete="off" placeholder="Votre réponse au prospect…" aria-label="Votre réponse"><button type="submit" class="btn btn-primary" data-act="envoyer">Envoyer</button></form>' +
       '<div class="bsent-infos"><span><small>Microphone</small><b data-z="micro-etat"></b></span><span><small>Langue</small><b>Français</b></span><span><small>Voix du prospect</small><b data-z="voix-nom">' + esc(nomVoix()) + '</b></span></div>' +
@@ -898,30 +760,30 @@
   function paneTranscription(rec) {
     if (!rec) return '<p class="bsent-vide">Pas encore d’appel sur ce scénario. La transcription du dernier appel s’affichera ici.</p>';
     return rec.messages.map(function (m) {
-      return '<div class="bsent-tl"><time>' + (m.t != null ? duree(m.t) : '') + '</time><b>' + (m.de === 'prospect' ? 'Prospect' : 'Vous') + '</b><p style="margin:0">' + esc(m.texte) + '</p></div>';
-    }).join('') + '<div class="bsent-act" style="margin-top:10px"><small style="flex-basis:auto">' + esc(quand(rec.at) + ' · ' + duree(rec.duree)) + '</small><button type="button" class="btn btn-ghost btn-sm" data-act="copier-rapport">Copier le compte rendu</button></div>';
+      return '<div class="bsent-tl"><time>' + (m.t != null ? duree(m.t) : '') + '</time><b>' + (m.de === 'prospect' ? 'Prospect' : 'Vous') + '</b><p>' + esc(m.texte) + '</p></div>';
+    }).join('') + '<div class="bsent-pied"><small>' + esc(quand(rec.at) + ' · ' + duree(rec.duree)) + '</small><button type="button" class="btn btn-ghost btn-sm" data-act="copier-rapport">Copier le compte rendu</button></div>';
   }
   function paneAnalyse(rec) {
     if (!rec) return '<p class="bsent-vide">Faites un appel : l’analyse détaillée (points forts, objections, phrase à essayer) s’affichera ici.</p>';
     var n = rec.n;
-    return (n.alerte ? '<div class="bsent-msg warn" style="margin:0 0 12px">' + esc(n.alerte) + '</div>' : '') +
-      '<div class="bsent-note"><span class="bsent-score ' + classeNote(n.note) + '">' + n.note + '<small>/10</small></span><div style="flex:1;min-width:200px"><p style="margin:0;font-size:14px;line-height:1.5">' + esc(n.verdict) + '</p>' +
-      '<span class="bsent-badge' + (n.objectif_atteint ? ' ok">Objectif atteint' : '">Objectif pas encore atteint') + '</span></div></div>' +
-      '<div class="bsent-cols"><div><h4>Points forts</h4><ul>' + (n.points_forts || []).map(li).join('') + '</ul></div><div><h4>À améliorer en priorité</h4><ul>' + (n.a_ameliorer || []).map(li).join('') + '</ul></div></div>' +
-      ((n.objections || []).length ? '<div class="bsent-obj"><h4>Objections</h4>' + n.objections.map(function (o) {
-        return '<div>' + (o.bien_traitee ? '✅ ' : '⚠️ ') + esc(o.objection) + '<small>' + esc(o.conseil) + '</small></div>';
+    return (n.alerte ? '<div class="bsent-msg warn">' + esc(n.alerte) + '</div>' : '') +
+      '<div class="bsent-note"><span class="bsent-score ' + classeNote(n.note) + '">' + n.note + '<small>/10</small></span><div><p>' + esc(n.verdict) + '</p>' +
+      '<span class="badge ' + (n.objectif_atteint ? 'tone-emerald">Objectif atteint' : 'tone-slate">Objectif pas encore atteint') + '</span></div></div>' +
+      '<div class="bsent-cols"><div><h3>Points forts</h3><ul>' + (n.points_forts || []).map(function (x) { return '<li>' + ic('check', 15, 'bien') + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul></div><div><h3>À améliorer en priorité</h3><ul>' + (n.a_ameliorer || []).map(function (x) { return '<li>' + ic('arrow-right', 15) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul></div></div>' +
+      ((n.objections || []).length ? '<div class="bsent-obj"><h3>Objections</h3>' + n.objections.map(function (o) {
+        return '<div>' + ic(o.bien_traitee ? 'circle-check' : 'triangle-alert', 17, o.bien_traitee ? 'bien' : 'alerte') + '<span><b>' + esc(o.objection) + '</b><small>' + esc(o.conseil) + '</small></span></div>';
       }).join('') + '</div>' : '') +
       (n.phrase_a_essayer ? '<div class="bsent-phrase"><b>À essayer au prochain appel :</b> « ' + esc(n.phrase_a_essayer) + ' »</div>' : '') +
-      '<div class="bsent-act" style="margin-top:14px"><button type="button" class="btn btn-primary bsent-go" data-act="demarrer">' + IC.tel + 'Recommencer</button>' + telDe(prospect(rec.prospectId)) +
-      '<button type="button" class="btn btn-ghost btn-sm" data-act="copier-rapport">Copier le compte rendu</button></div>';
+      '<div class="bsent-act"><button type="button" class="btn btn-primary" data-act="demarrer">' + ic('phone') + 'Recommencer</button>' + telDe(prospect(rec.prospectId)) +
+      '<button type="button" class="btn btn-ghost" data-act="copier-rapport">Copier le compte rendu</button></div>';
   }
   function vueOnglets(rec) {
     var cle = cleCourante();
     var t = S.appel ? [['notes', 'Notes']] : [['transcription', 'Transcription'], ['analyse', 'Analyse IA'], ['notes', 'Notes']];
     var on = S.appel ? 'notes' : S.onglet;
     function pane(k, html) { return '<div data-pane="' + k + '"' + (on !== k ? ' hidden' : '') + '>' + html + '</div>'; }
-    return '<section class="card bsent-p bsent-onglets"><div class="bsent-tabs" role="tablist">' + t.map(function (x) {
-      return '<button type="button" role="tab" data-onglet="' + x[0] + '" aria-selected="' + (on === x[0]) + '" class="' + (on === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+    return '<section class="card bsent-onglets"><div class="tabs" role="tablist">' + t.map(function (x) {
+      return '<button type="button" role="tab" data-onglet="' + x[0] + '" aria-selected="' + (on === x[0]) + '" class="tab' + (on === x[0] ? ' active' : '') + '">' + x[1] + '</button>';
     }).join('') + '</div>' +
       (S.appel ? '' : pane('transcription', paneTranscription(rec)) + pane('analyse', paneAnalyse(rec))) +
       pane('notes', '<textarea class="input bsent-notes" name="notes" placeholder="Vos notes sur ce scénario : phrases qui marchent, objections à retravailler…" aria-label="Notes sur ce scénario">' + esc(P.notes[cle] || '') + '</textarea><small class="bsent-aide">Gardées sur cet appareil, pour ce scénario.</small>') +
@@ -929,51 +791,51 @@
   }
   function vueCentre(rec) {
     var m = modeleCourant(), A = S.appel;
-    var etat = A ? ['direct', 'En cours'] : rec ? ['fait', 'Déjà joué'] : ['', 'Prêt'];
-    var tags = m ? [['n-' + m.niveau, NIVEAUX[m.niveau][0]]].concat(m.tags.map(function (t) { return ['', t]; })) : [['n-' + P.niveau, NIVEAUX[P.niveau][0]], ['', OBJ_COURT[S.objectif || 'rdv']]];
-    return '<section class="card bsent-p"><header class="bsent-entete"><span class="bsent-pill ' + etat[0] + '">' + etat[1] + '</span><div><h2>' + esc(titreCourant()) + '</h2>' +
-      '<span class="bsent-tags">' + tags.map(function (t) { return '<i class="' + t[0] + '">' + esc(t[1]) + '</i>'; }).join('') + '</span></div>' +
-      (m ? '<small class="bsent-duree">' + IC.horloge + esc(m.duree) + '</small>' : '') +
-      (!A && S.ia && S.admin && S.source === 'crm' ? '<button type="button" class="bsent-lien" data-act="voir-cle">Clé Claude</button>' : '') + '</header>' +
-      (A ? vueAppel() : m ? vueBrief(m) : vuePreparer()) + '</section>' + vueOnglets(rec);
+    var etat = A ? ['direct tone-emerald', 'En cours'] : rec ? ['tone-blue', 'Déjà joué'] : ['tone-slate', 'Prêt'];
+    var n = m ? m.niveau : P.niveau, tags = m ? m.tags : [OBJ_COURT[S.objectif || 'rdv']];
+    return '<section class="card">' + entete(m ? ICF[m.famille] : 'user', esc(titreCourant()),
+      '<span class="bsent-tags"><span class="badge tone-' + TON[n] + '">' + NIVEAUX[n][0] + '</span>' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') +
+      (m ? '<span class="bsent-duree">' + ic('clock', 14) + '<span>' + esc(m.duree) + '</span></span>' : '') + '</span>',
+      '<span class="badge bsent-pill ' + etat[0] + '">' + etat[1] + '</span>') +
+      (A ? vueAppel() : m ? vueBrief(m) : vuePreparer()) + '</section>' + (A || rec ? '' : vueReglages()) + vueOnglets(rec) + (!A && rec ? vueReglages() : '');
   }
 
   // ---------------------------------------------------------------- colonne de droite : profil, performance, recommandations
-  function jauge(label, v) { return '<div class="bsent-jauge"><span>' + esc(label) + '</span><b>' + v + ' %</b><i><s style="width:' + v + '%"></s></i></div>'; }
+  function jauge(label, v) { return '<div class="bsent-jauge"><span>' + esc(label) + '</span><b>' + v + ' %</b><div class="meter meter-accent"><span style="width:' + v + '%"></span></div></div>'; }
+  function traits(l) { return '<div class="bsent-traits">' + l.filter(Boolean).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>'; }
   function vueProfil() {
     var m = modeleCourant(), p = m ? null : prospect(S.prospectId);
-    var h = '<section class="card bsent-p"><h3 class="bsent-h3">' + IC.profil + 'Profil du prospect</h3>';
+    var h = '<section class="card">' + entete('contact', 'Profil du prospect');
     if (m) {
       var x = m.persona;
-      return h + '<div class="bsent-pp"><span class="bsent-photo bs-av" style="--h:' + teinte(x.nom) + '">' + esc(initiales(x.nom)) + '</span><div><b>' + esc(x.nom) + '<i class="bsent-fictif" title="Personnage fictif créé pour l’entraînement">Fictif</i></b><small>' + esc(x.poste) + '</small>' +
-        '<small>' + IC.batiment + esc(x.entreprise) + ' · <span>' + esc(x.taille) + '</span></small><small>' + IC.lieu + esc(x.ville) + '</small></div></div>' +
-        jauge('Ouverture à l’appel', { facile: 75, normal: 50, difficile: 25 }[m.niveau]) +
-        '<div class="bsent-traits">' + x.traits.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div></section>';
+      return h + '<div class="bsent-pp"><span class="bsent-photo bs-av" style="--h:' + teinte(x.nom) + '">' + esc(initiales(x.nom)) + '</span><div><b>' + esc(x.nom) + '<i class="tag" title="Personnage fictif créé pour l’entraînement">Fictif</i></b><small>' + esc(x.poste) + '</small>' +
+        '<small>' + ic('building', 14) + '<span>' + esc(x.entreprise) + ' · <span>' + esc(x.taille) + '</span></span></small><small>' + ic('map-pin', 14) + '<span>' + esc(x.ville) + '</span></small></div></div>' +
+        jauge('Ouverture à l’appel', { facile: 75, normal: 50, difficile: 25 }[m.niveau]) + traits(x.traits) + '</section>';
     }
     if (p) {
       var sc = null, appels = (p.callLog || []).length;
       try { if (window.bsAujourdhui && window.bsAujourdhui.score) sc = window.bsAujourdhui.score(p); } catch (e) { sc = null; }
       return h + '<div class="bsent-pp"><span class="bsent-photo bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.entreprise || p.contact)) + '</span><div><b>' + esc(p.entreprise || p.contact) + '</b>' +
-        (p.contact && p.entreprise ? '<small>' + esc(p.contact) + '</small>' : '') + (p.secteur ? '<small>' + IC.batiment + esc(p.secteur) + '</small>' : '') + (p.ville ? '<small>' + IC.lieu + esc(p.ville) + '</small>' : '') + '</div></div>' +
+        (p.contact && p.entreprise ? '<small>' + esc(p.contact) + '</small>' : '') + (p.secteur ? '<small>' + ic('building', 14) + '<span>' + esc(p.secteur) + '</span></small>' : '') + (p.ville ? '<small>' + ic('map-pin', 14) + '<span>' + esc(p.ville) + '</span></small>' : '') + '</div></div>' +
         (typeof sc === 'number' ? jauge('Score IA du lead', sc) : '') +
-        '<div class="bsent-traits"><span>' + esc(STATUTS[p.statut] || 'nouveau') + '</span><span>' + appels + ' appel' + (appels > 1 ? 's' : '') + '</span>' + (p.priorite === 'haute' ? '<span>Priorité haute</span>' : '') + '</div>' +
-        '<div class="bsent-act" style="margin-top:12px"><button type="button" class="btn btn-ghost btn-sm" data-act="fiche-prospect">Ouvrir la fiche</button></div>' +
+        traits([STATUTS[p.statut] || 'nouveau', appels + ' appel' + (appels > 1 ? 's' : ''), p.priorite === 'haute' ? 'Priorité haute' : '']) +
+        '<div class="bsent-act"><button type="button" class="btn btn-secondary btn-sm" data-act="fiche-prospect">Ouvrir la fiche</button></div>' +
         '<p class="bsent-aide">Le nom du contact, son e-mail et son téléphone ne sont jamais envoyés à l’IA.</p></section>';
     }
     return h + '<p class="bsent-vide">Prospect type : le gérant d’une petite entreprise qui ne vous connaît pas. Choisissez un prospect du CRM pour un appel sur mesure.</p></section>';
   }
   function niveauTexte(v) { return v >= 80 ? 'Très bon niveau' : v >= 60 ? 'Bon niveau' : v >= 40 ? 'À travailler' : 'Débutant'; }
   function vuePerf(rec) {
-    var h = '<section class="card bsent-p"><h3 class="bsent-h3">' + IC.courbe + 'Analyse de performance</h3>';
+    var h = '<section class="card">' + entete('chart-line', 'Analyse de performance');
     if (!rec) return h + '<p class="bsent-vide">Faites un premier appel sur ce scénario : votre note sur 100 et vos six compétences s’affichent ici.</p></section>';
     var n = rec.n, sc = Math.max(0, Math.min(100, Math.round(n.note * 10))), c = n.competences || {};
-    return h + '<div class="bsent-perf"><div class="bsent-anneau"><svg viewBox="0 0 120 120"><defs><linearGradient id="bsent-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#14b8a6"/></linearGradient></defs><circle class="f" cx="60" cy="60" r="50"/>' +
-      '<circle class="v" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="' + sc + ' 100"/></svg><span><b>' + sc + '<small>/100</small></b><em>' + niveauTexte(sc) + '</em></span></div>' +
+    return h + '<div class="bsent-perf"><div class="bsent-anneau"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="f" cx="60" cy="60" r="52"/>' +
+      '<circle class="v" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="' + sc + ' 100"/></svg><span><b>' + sc + '<small>/100</small></b><em>' + niveauTexte(sc) + '</em></span></div>' +
       '<div class="bsent-barres">' + COMP.map(function (k) {
         var v = typeof c[k[0]] === 'number' ? Math.max(0, Math.min(100, c[k[0]])) : null;
-        return '<div class="bsent-bl"><span>' + k[1] + '</span><i><s class="' + (v === null ? '' : v >= 75 ? 'b' : v >= 55 ? 'm' : 'f') + '" style="width:' + (v || 0) + '%"></s></i><b>' + (v === null ? '–' : v) + '</b></div>';
+        return '<div class="bsent-bl"><span>' + k[1] + '</span><div class="meter meter-' + (v !== null && v < 55 ? 'warn' : 'accent') + '"><span style="width:' + (v || 0) + '%"></span></div><b>' + (v === null ? '–' : v) + '</b></div>';
       }).join('') + '</div></div>' +
-      '<small class="bsent-aide">' + (rec.ia ? 'Notée par Claude' : 'Note estimée sans IA') + ' · ' + esc(quand(rec.at)) + '</small></section>';
+      '<small class="bsent-aide">' + (rec.ia ? 'Notée par l’IA' : 'Note estimée sans IA') + ' · ' + esc(quand(rec.at)) + '</small></section>';
   }
   function exercices(c) {
     if (!c) return [];
@@ -983,37 +845,51 @@
       .filter(function (e) { if (vus[e.id] || (cour && cour.id === e.id)) return false; vus[e.id] = true; return true; }).slice(0, 3);
   }
   function vueReco(rec) {
-    var h = '<section class="card bsent-p"><h3 class="bsent-h3">' + IC.etincelle + 'Recommandations' + (rec && rec.ia ? '<span class="bsent-claude">' + IC.claude + 'Générées par Claude</span>' : '') + '</h3>';
+    var h = '<section class="card">' + entete('sparkles', 'Recommandations', rec && rec.ia ? '<span class="bsent-claude">Générées par l’IA</span>' : '');
     if (!rec) return h + '<p class="bsent-vide">Après votre premier appel : la phrase à essayer, les exercices ciblés et votre plan d’amélioration.</p></section>';
     var n = rec.n, ex = exercices(n.competences);
     return h + (n.phrase_a_essayer ? '<div class="bsent-etape"><b>Votre prochaine étape</b><p>« ' + esc(n.phrase_a_essayer) + ' »</p></div>' : '') +
-      (ex.length ? '<h4 class="bsent-h4">' + IC.cible + 'Exercices recommandés</h4><div class="bsent-exos">' + ex.map(function (e) {
-        return '<button type="button" data-scenario="' + e.id + '">' + IC.check + '<span>' + esc(e.txt) + '<small>' + esc(modele(e.id).titre) + '</small></span>' + IC.chevron + '</button>';
+      (ex.length ? '<h3 class="bsent-h4">Exercices recommandés</h3><div class="bsent-exos">' + ex.map(function (e) {
+        return '<button type="button" data-scenario="' + e.id + '">' + ic(ICF[modele(e.id).famille], 18) + '<span>' + esc(e.txt) + '<small>' + esc(modele(e.id).titre) + '</small></span>' + ic('chevron-right', 14) + '</button>';
       }).join('') + '</div>' : '') +
-      ((n.a_ameliorer || []).length ? '<h4 class="bsent-h4">' + IC.courbe + 'Plan d’amélioration</h4><ol class="bsent-plan">' + n.a_ameliorer.slice(0, 3).map(li).join('') + '</ol>' : '') + '</section>';
+      ((n.a_ameliorer || []).length ? '<h3 class="bsent-h4">Plan d’amélioration</h3><ol class="bsent-plan">' + n.a_ameliorer.slice(0, 3).map(li).join('') + '</ol>' : '') + '</section>';
   }
   function vueOutils() {
-    return '<section class="card bsent-p"><h3 class="bsent-h3">' + IC.onde + 'Sales Intelligence</h3><p class="bsent-txt">Notre simulateur vocal avancé : voix réalistes, rapport détaillé et « Rejouer ce moment ».</p>' +
-      '<a class="btn btn-secondary btn-sm" href="https://blackstart-sales.onrender.com" target="_blank" rel="noopener">Ouvrir Sales Intelligence</a></section>' +
-      '<section class="card bsent-p"><h3 class="bsent-h3"><span class="bsent-mini">' + LOGO + '</span>Pitchbase</h3><p class="bsent-txt">Un autre simulateur, dans une fenêtre à côté (compte Pitchbase nécessaire). Le CRM copie la fiche du scénario : collez-la dans Pitchbase.</p>' +
-      (S.msg ? '<div class="bsent-msg ' + S.msg.k + '" style="margin:0 0 10px">' + esc(S.msg.t) + '</div>' : '') +
-      '<div class="bsent-act"><button type="button" class="btn btn-secondary btn-sm" data-act="pitchbase">Copier la fiche et ouvrir Pitchbase</button><button type="button" class="btn btn-ghost btn-sm" data-act="copier">Copier la fiche</button></div></section>';
+    return '<section class="card">' + entete('external-link', 'Autres simulateurs') +
+      '<div class="bsent-outil"><b>AI Closer Pro</b><p>Notre simulateur vocal avancé : voix réalistes, rapport détaillé et « Rejouer ce moment ».</p>' +
+      '<a class="btn btn-secondary btn-sm" href="https://blackstart-sales.onrender.com" target="_blank" rel="noopener">Ouvrir AI Closer Pro</a></div>' +
+      '<div class="bsent-outil"><b>Pitchbase</b><p>Un autre simulateur, dans une fenêtre à côté (compte Pitchbase nécessaire). Le CRM copie la fiche du scénario : collez-la dans Pitchbase.</p>' +
+      (S.msg ? '<div class="bsent-msg ' + S.msg.k + '">' + esc(S.msg.t) + '</div>' : '') +
+      '<div class="bsent-act"><button type="button" class="btn btn-secondary btn-sm" data-act="pitchbase">Copier la fiche et ouvrir Pitchbase</button><button type="button" class="btn btn-ghost btn-sm" data-act="copier">Copier la fiche</button></div></div></section>';
   }
 
+  // Pour l'équipe : ce que change l'absence d'IA. L'administrateur, lui, a la ligne pour la brancher (vueReglages).
+  function sansIA() {
+    return S.ia === false && !S.admin ? '<div class="bsent-msg">Mode sans IA : le prospect enchaîne les objections du script. Pour un vrai prospect qui vous répond, demandez à un administrateur de brancher l’IA ici.</div>' : '';
+  }
+  // Une ligne de réglage : icône, titre et état, puis l'interrupteur et le bouton ; dépliée, le détail dessous.
+  function ligneReglage(o) {
+    return '<section class="bsent-vx' + (o.classe || '') + '" aria-label="' + o.titre + '"><div class="bsent-vx-t">' + ic(o.icone, 22) + '<div class="bsent-vx-txt"><b>' + o.titre + '</b><small>' + esc(o.etat) + '</small></div>' + o.boutons + '</div>' +
+      (o.corps ? '<div class="bsent-vx-corps">' + o.corps + '</div>' : '') + (o.msg ? '<div class="bsent-msg ' + o.msg.k + '">' + esc(o.msg.t) + '</div>' : '') + '</section>';
+  }
+  function vueReglages() {
+    var c = vueCle(), v = vueVoix();
+    return c || v ? '<section class="card">' + entete('settings', 'Réglages du simulateur', 'Partagés par toute l’équipe, visibles par les administrateurs.') + c + v + '</section>' : '';
+  }
   function vueCle() {
-    if (S.ia === null) return '';
-    if (S.ia) {
-      if (!S.admin || S.source !== 'crm') return S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '';
-      return (S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '') +
-        (S.voirCle ? '<div class="bsent-cle"><form data-form="cle"><input class="input" type="password" name="cle" placeholder="Nouvelle clé sk-ant-…" autocomplete="off" aria-label="Clé Claude"><button type="submit" class="btn btn-secondary btn-sm"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? BlackStartLoader.mini('Vérification…') : 'Remplacer') + '</button><button type="button" class="btn btn-ghost btn-sm" data-act="retirer-cle">Retirer la clé</button></form></div>' : '');
+    if (S.ia === null || !S.admin) return '';
+    var corps = '', change = S.ia && S.source === 'crm';
+    if (S.ia && !change) return S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '';
+    if (S.voirCle && S.ia) {
+      corps = '<form data-form="cle" class="bsent-vx-row"><input class="input" type="password" name="cle" placeholder="Nouvelle clé sk-ant-…" autocomplete="off" aria-label="Clé IA"><button type="submit" class="btn btn-primary"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? BlackStartLoader.mini('Vérification…') : 'Remplacer') + '</button><button type="button" class="btn btn-ghost" data-act="retirer-cle">Retirer la clé</button></form>';
+    } else if (S.voirCle) {
+      corps = '<ol class="bsent-vx-etapes"><li>Créez un compte sur <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> et ajoutez du crédit (rubrique Billing ; 5 $ suffisent pour commencer).</li>' +
+        '<li>Rubrique API Keys : « Create Key », puis copiez la clé (elle commence par sk-ant-).</li><li>Collez-la ici. Elle est gardée chiffrée sur le serveur du CRM.</li></ol>' +
+        '<form data-form="cle" class="bsent-vx-row"><input class="input" type="password" name="cle" placeholder="sk-ant-…" autocomplete="off" aria-label="Clé IA"><button type="submit" class="btn btn-primary"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? BlackStartLoader.mini('Vérification…') : 'Brancher l’IA') + '</button></form>' +
+        '<p class="bsent-vx-info">Comptez environ 15 à 20 centimes par simulation de 5 minutes. En attendant, le simulateur marche sans IA.</p>';
     }
-    if (!S.admin) return '<div class="bsent-msg">Mode sans IA : le prospect enchaîne les objections du script. Pour un vrai prospect qui vous répond, demandez à un administrateur de brancher Claude ici.</div>';
-    return '<div class="bsent-cle"><b>Brancher Claude (une fois pour toute l’équipe)</b><ol>' +
-      '<li>Créez un compte sur <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> et ajoutez du crédit (rubrique Billing ; 5 $ suffisent pour commencer).</li>' +
-      '<li>Rubrique API Keys : « Create Key », puis copiez la clé (elle commence par sk-ant-).</li><li>Collez-la ici. Elle est gardée chiffrée sur le serveur du CRM.</li></ol>' +
-      '<form data-form="cle"><input class="input" type="password" name="cle" placeholder="sk-ant-…" autocomplete="off" aria-label="Clé Claude"><button type="submit" class="btn btn-primary btn-sm"' + (S.cleEnvoi ? ' disabled' : '') + '>' + (S.cleEnvoi ? BlackStartLoader.mini('Vérification…') : 'Brancher Claude') + '</button></form>' +
-      '<p class="bsent-txt" style="margin:8px 0 0;font-size:12.5px">Comptez environ 15 à 20 centimes par simulation de 5 minutes. En attendant, le simulateur marche sans IA.</p>' +
-      (S.cleMsg ? '<div class="bsent-msg ' + S.cleMsg.k + '">' + esc(S.cleMsg.t) + '</div>' : '') + '</div>';
+    return ligneReglage({ classe: S.ia ? ' on' : '', icone: 'sparkles', titre: 'Prospect joué par l’IA', etat: S.ia ? 'Branchée pour toute l’équipe.' : 'Sans IA, le prospect suit les objections du script. Branchez l’IA pour un prospect qui vous répond vraiment.', corps: corps, msg: S.cleMsg,
+      boutons: '<button type="button" class="btn btn-secondary btn-sm" data-act="voir-cle" aria-expanded="' + !!S.voirCle + '">' + (S.voirCle ? 'Fermer' : S.ia ? 'Régler' : 'Brancher l’IA') + '</button>' });
   }
 
   // Voix réalistes du prospect : une ligne (état, interrupteur, « Régler ») ; dépliée, la clé, les voix et les crédits.
@@ -1048,7 +924,7 @@
         (autres.length ? '<optgroup label="' + esc(T('Autres voix du compte')) + '">' + autres.map(function (v) { return opt(v, true); }).join('') + '</optgroup>' : '');
     }
     return '<div class="bsent-vx-champ"><label for="' + id + '">' + titre + '</label><div class="bsent-vx-row"><select class="input" id="' + id + '" name="vx-' + genre + '">' + opts + '</select>' +
-      '<button type="button" class="btn btn-ghost btn-sm bsent-vx-ecoute" data-act="vx-ecouter" data-genre="' + genre + '">' + IC.lecture + 'Écouter</button></div></div>';
+      '<button type="button" class="btn btn-ghost btn-sm bsent-vx-ecoute" data-act="vx-ecouter" data-genre="' + genre + '">' + ic('play', 14) + 'Écouter</button></div></div>';
   }
   function vueVoix() {
     var x = S.vx;
@@ -1057,9 +933,8 @@
     var etat = !x.cle ? 'Le prospect parle avec la voix du navigateur. Branchez ElevenLabs pour une voix humaine, propre à chaque prospect.'
       : !x.voulu ? 'Désactivées : le prospect parle avec la voix du navigateur.'
       : 'Activées pour toute l’équipe' + (cr ? ' · ' + cr : '') + '.';
-    var h = '<div class="bsent-vx-t"><span class="bsent-vx-ic">' + IC.voix + '</span><div class="bsent-vx-txt"><b>Voix réalistes du prospect</b><small>' + esc(etat) + '</small></div>' +
-      (x.cle ? '<button type="button" role="switch" aria-checked="' + !!x.voulu + '" aria-label="Voix réalistes pour toute l’équipe" class="toggle' + (x.voulu ? ' on' : '') + '" data-act="vx-interrupteur"><span></span></button>' : '') +
-      '<button type="button" class="btn ' + (x.cle ? 'btn-ghost' : 'btn-secondary') + ' btn-sm" data-act="vx-ouvrir" aria-expanded="' + !!S.vxOuvert + '">' + (S.vxOuvert ? 'Fermer' : x.cle ? 'Régler' : 'Brancher') + '</button></div>';
+    var boutons = (x.cle ? '<button type="button" role="switch" aria-checked="' + !!x.voulu + '" aria-label="Voix réalistes pour toute l’équipe" class="toggle' + (x.voulu ? ' on' : '') + '" data-act="vx-interrupteur"><span></span></button>' : '') +
+      '<button type="button" class="btn btn-secondary btn-sm" data-act="vx-ouvrir" aria-expanded="' + !!S.vxOuvert + '">' + (S.vxOuvert ? 'Fermer' : x.cle ? 'Régler' : 'Brancher') + '</button>';
     var corps = '';
     if (S.vxOuvert && (!x.cle || S.vxCle)) {
       corps = '<ol class="bsent-vx-etapes"><li>Ouvrez la page des clés d’API sur <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener">elevenlabs.io</a> et créez une clé.</li>' +
@@ -1079,14 +954,13 @@
         '<span class="bsent-vx-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="vx-remplacer">Remplacer la clé</button>' +
         (x.source === 'crm' ? '<button type="button" class="btn btn-ghost btn-sm" data-act="vx-retirer">Retirer la clé</button>' : '') + '</span></div>';
     }
-    return '<section class="bsent-vx' + (x.actif ? ' on' : '') + '" aria-label="Voix réalistes du prospect">' + h + (corps ? '<div class="bsent-vx-corps">' + corps + '</div>' : '') +
-      (S.vxMsg ? '<div class="bsent-msg ' + S.vxMsg.k + '">' + esc(S.vxMsg.t) + '</div>' : '') + '</section>';
+    return ligneReglage({ classe: x.actif ? ' on' : '', icone: 'volume', titre: 'Voix réalistes du prospect', etat: etat, boutons: boutons, corps: corps, msg: S.vxMsg });
   }
 
   function page() {
     var rec = dernier(cleCourante());
     var cadre = S.integrable && S.ouvert
-      ? '<section class="card bsent-p"><div class="bsent-act" style="justify-content:space-between;margin-bottom:10px"><h3 class="bsent-h3" style="margin:0"><span class="bsent-mini">' + LOGO + '</span>Pitchbase</h3><button type="button" class="btn btn-ghost btn-sm" data-act="fenetre">Ouvrir dans une fenêtre</button></div>' +
+      ? '<section class="card">' + entete('external-link', 'Pitchbase', '', '<button type="button" class="btn btn-secondary btn-sm" data-act="fenetre">Ouvrir dans une fenêtre</button>') +
         '<iframe class="bsent-cadre" src="' + SITE + '" title="Pitchbase" allow="microphone; camera; autoplay; clipboard-read; clipboard-write; fullscreen"></iframe></section>'
       : '';
     return tete() + '<div class="bsent-3"><div class="bsent-g">' + vueListe() + '</div><div class="bsent-c">' + vueCentre(rec) + '</div>' +
@@ -1107,12 +981,12 @@
     if (texte) { racine.querySelector('input[name=recherche]').value = texte; filtrer(texte); }
   }
   function tete() {
-    return '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Simulations IA</h1><p class="page-sub">Entraînez-vous face à un prospect joué par l’IA, à la voix, puis appelez pour de vrai.</p></div></div>';
+    return '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Simulations IA</h1><p class="page-sub">Entraînez-vous face à un prospect joué par l’IA, à la voix, puis appelez pour de vrai.</p></div></div>';
   }
 
   function compteRendu() {
     var R = dernier(cleCourante()); if (!R) return '';
-    var n = R.n, l = ['Simulation ' + (R.ia ? 'avec Claude' : 'sans IA') + ' : ' + R.titre + ' (' + NIVEAUX[R.niveau][0].toLowerCase() + ', ' + duree(R.duree) + ')', 'Note : ' + n.note + '/10. ' + n.verdict, ''];
+    var n = R.n, l = ['Simulation ' + (R.ia ? 'avec l’IA' : 'sans IA') + ' : ' + R.titre + ' (' + NIVEAUX[R.niveau][0].toLowerCase() + ', ' + duree(R.duree) + ')', 'Note : ' + n.note + '/10. ' + n.verdict, ''];
     if (n.competences) l.push('Compétences : ' + COMP.map(function (k) { return k[1] + ' ' + n.competences[k[0]] + '/100'; }).join(', '), '');
     l.push('Points forts :'); (n.points_forts || []).forEach(function (x) { l.push('- ' + x); });
     l.push('', 'À améliorer :'); (n.a_ameliorer || []).forEach(function (x) { l.push('- ' + x); });
@@ -1132,7 +1006,7 @@
   }
   function onglet(k) {
     S.onglet = k;
-    Array.prototype.forEach.call(racine.querySelectorAll('[data-onglet]'), function (b) { var on = b.getAttribute('data-onglet') === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    Array.prototype.forEach.call(racine.querySelectorAll('[data-onglet]'), function (b) { var on = b.getAttribute('data-onglet') === k; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
     Array.prototype.forEach.call(racine.querySelectorAll('[data-pane]'), function (x) { x.hidden = x.getAttribute('data-pane') !== k; });
   }
 
@@ -1210,7 +1084,6 @@
 
   function monter(el) {
     if (!el) return;
-    css();
     if (el === racine && el.__bsEnt) return;
     racine = el; el.__bsEnt = true; el.classList.add('bsent-root');
     brancher(el);
@@ -1220,7 +1093,14 @@
     verifierCadre();
   }
 
-  window.bsEntrainement = { monter: monter, fiche: fiche, _etat: S, _noteScript: noteScript, _repliqueScript: repliqueScript };
+  // Moyenne de chaque compétence sur le dernier appel noté de chaque scénario (radar du tableau de bord).
+  function competences() {
+    var l = Object.keys(P.appels).map(function (k) { return P.appels[k] && P.appels[k].n && P.appels[k].n.competences; }).filter(Boolean);
+    function moyenne(v) { return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; }
+    var axes = COMP.map(function (c) { return { label: c[1], value: moyenne(l.map(function (x) { return x[c[0]]; }).filter(function (x) { return typeof x === 'number'; })) }; });
+    return { n: l.length, axes: axes, moyenne: moyenne(axes.map(function (a) { return a.value; }).filter(function (x) { return x != null; })) };
+  }
+  window.bsEntrainement = { monter: monter, fiche: fiche, competences: competences, _etat: S, _noteScript: noteScript, _repliqueScript: repliqueScript };
   // Historique de cet appareil : envoyé une fois au serveur, sans attendre une visite de la page.
   if (window.BS_SERVER) setTimeout(partagerHistorique, 5000);
 })();

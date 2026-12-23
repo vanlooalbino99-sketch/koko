@@ -295,7 +295,7 @@
     var onglets = [['ecrire', 'Nouveau mail'], ['envoyes', 'Envoyés'], ['comptes', 'Mes boîtes' + (S.comptes && S.comptes.length ? ' (' + S.comptes.length + ')' : '')]];
     var bloquees = (S.comptes || []).filter(function (c) { return !c.google; });
     var bandeau = S.reseau === false && !(S.relais && S.relais.pret) && bloquees.length ? '<div class="bsmail-msg warn"><b>Gmail marche.</b> Pour ' + esc(bloquees.map(function (c) { return c.email; }).join(', ')) + ', l’envoi attend que l’hébergement du CRM l’autorise (relais ou offre Pro).</div>' : '';
-    racine.innerHTML = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Mail</h1><p class="page-sub">Envoyez vos mails, devis et factures depuis votre propre adresse, sans quitter le CRM.</p></div></div>' +
+    racine.innerHTML = '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Mail</h1><p class="page-sub">Envoyez vos mails, devis et factures depuis votre propre adresse, sans quitter le CRM.</p></div></div>' +
       '<div class="bsmail-tabs" role="tablist">' + onglets.map(function (o) {
         return '<button type="button" role="tab" aria-selected="' + (S.onglet === o[0]) + '" class="bsmail-tab' + (S.onglet === o[0] ? ' on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>';
       }).join('') + '</div>' + bandeau +
@@ -441,9 +441,9 @@
     } catch (e) { /* l'historique de la fiche est un plus */ }
   }
 
-  var CSS = '.bsmail-root{display:flex;flex-direction:column;gap:16px}' +
+  var CSS = '.bsmail-root{display:flex;flex-direction:column;gap:16px}.bsmail-root>.page-head{margin-bottom:4px}' +
     '.bsmail-tabs{display:flex;gap:6px;flex-wrap:wrap}.bsmail-tab{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}' +
-    '.bsmail-tab.on{background:var(--vs-ba);border-color:transparent;color:#fff}' +
+    '.bsmail-tab.on{background:var(--accent-soft);border-color:rgb(var(--accent-rgb)/.4);color:var(--accent-text)}' +
     '.bsmail-card>.card-head{align-items:center}' +
     '.bsmail-vide{color:var(--text-3);font-size:14px;margin:6px 0}' +
     '.bsmail-accueil{display:flex;flex-direction:column;align-items:center;gap:8px;padding:44px 20px 48px;text-align:center}.bsmail-accueil h2{margin:6px 0 0;font-size:1.12em}.bsmail-accueil p{margin:0 0 10px;color:var(--text-2)}' +
@@ -452,11 +452,11 @@
     '.bsmail-msg.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}' +
     '.bsmail-logo{display:inline-flex;width:40px;height:40px;flex:none;border-radius:11px;overflow:hidden;box-shadow:0 0 0 1px var(--border)}.bsmail-logo svg{width:100%;height:100%}' +
     '.bsmail-fours{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}' +
-    '.bsmail-four{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1px solid var(--vs-ligne);border-radius:16px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}' +
-    '.bsmail-four:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 16px 28px -20px rgb(40 54 160/.6)}.bsmail-four.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}' +
+    '.bsmail-four{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border:1px solid var(--border-2);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;transition:border-color .12s,background-color .12s}' +
+    '.bsmail-four:hover{border-color:var(--accent);background:var(--surface-2)}.bsmail-four.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}' +
     '.bsmail-four .bsmail-logo{width:48px;height:48px}.bsmail-four b{font-size:14px}.bsmail-four small{font-size:12px;color:var(--text-3)}' +
-    '.bsmail-four.off{opacity:.45;cursor:not-allowed;transform:none}' +
-    '.bsmail-g{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;font-size:14.5px;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.12)}' +
+    '.bsmail-four.off{opacity:.45;cursor:not-allowed}' +
+    '.bsmail-g{display:inline-flex;align-items:center;gap:10px;padding:0 14px;border-radius:9px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;font-size:14px;text-decoration:none;height:38px}' +
     '.bsmail-g:hover{background:#f7f8f8}.bsmail-etapes{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}.bsmail-etapes a{color:var(--accent-text);font-weight:600}' +
     '.bsmail-uri{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}.bsmail-uri code{padding:6px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;word-break:break-all}' +
     '.bsmail-form{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px}' +
@@ -509,7 +509,7 @@
     css();
     racine = el; el.__bsMail = true;
     if (!USER) {
-      el.innerHTML = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Mail</h1><p class="page-sub">Disponible dans la version équipe (serveur Blackstart) : connectez vos boîtes mail et envoyez devis et factures sans quitter le CRM.</p></div></div>';
+      el.innerHTML = '<div class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Mail</h1><p class="page-sub">Disponible dans la version équipe (serveur Blackstart) : connectez vos boîtes mail et envoyez devis et factures sans quitter le CRM.</p></div></div>';
       return;
     }
     brancher(el);

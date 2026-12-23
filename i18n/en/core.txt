@@ -838,7 +838,6 @@ Aide des raccourcis ⇒ Shortcuts help
 Mode immersion : vos images en plein écran ⇒ Immersive mode: your images full screen
 Mode présentation : diaporama plein écran des graphiques ⇒ Presentation mode: full-screen slideshow of the charts
 Fermer une fenêtre ⇒ Close a window
-Blackstart CRM v4 — application autonome, vos données restent sur votre appareil. ⇒ Blackstart CRM v4 — standalone app, your data stays on your device.
 Prise en main de l'interface ⇒ Getting started with the interface
 Menu, recherche Ctrl K, bouton Créer, mode clair ou sombre. ⇒ Menu, Ctrl K search, Create button, light or dark mode.
 Ma journée et la session d'appels ⇒ My day and the call session
@@ -869,3 +868,6 @@ Fermer la fenêtre ⇒ Close the window
 Rappel ⇒ Reminder
 appel prévu à ⇒ call planned at
 Prévue à ⇒ Due at
+Vos données sont sur le serveur de votre CRM, partagées avec l'équipe. Exportez-les quand vous voulez. ⇒ Your data is stored on your CRM server and shared with the team. Export it whenever you like.
+Application autonome : vos données restent sur votre appareil. ⇒ Standalone app: your data stays on your device.
+puis ⇒ then

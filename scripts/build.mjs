@@ -4,7 +4,7 @@
 //    contenu (?v=…) et gardés par le navigateur. La page pèse quelques dizaines de Ko et s'affiche tout de suite.
 // Dans les deux cas, chaque script lu fait avancer la vraie progression du chargement (app/core/chargeur.js).
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,22 @@ const APP = join(ROOT, 'app');
 const read = (p) => readFileSync(join(APP, p), 'utf8');
 const SCRIPT = /<script( id="[^"]+")? src="([^"]+)" data-inline><\/script>/g;
 const empreinte = (texte) => createHash('sha256').update(texte).digest('hex').slice(0, 10);
+
+// Police : un fichier gardé par le navigateur dans la version serveur, recopiée dans la page dans la version autonome.
+const police = (nom) => readFileSync(join(APP, 'polices', nom));
+const adressePolice = (nom) => `/app/polices/${nom}?v=${empreinte(police(nom))}`;
+function polices(css, separe) {
+  return css.replace(/url\("\.\.\/polices\/([\w-]+\.woff2)"\)/g, (_, nom) =>
+    `url("${separe ? adressePolice(nom) : `data:font/woff2;base64,${police(nom).toString('base64')}`}")`);
+}
+
+/** Adresses versionnées des polices de la version serveur. */
+export function adressesPolices() {
+  return readdirSync(join(APP, 'polices')).filter((n) => n.endsWith('.woff2')).map(adressePolice);
+}
+
+/** Feuille de style telle que la version serveur la sert, polices versionnées (pages hors du CRM). */
+export const feuille = (href) => polices(read(href), true);
 
 /** Adresses des scripts de la version serveur (la page de connexion les demande d'avance). */
 export function scripts() {
@@ -27,6 +43,7 @@ export function assemble({ separe = false } = {}) {
   return page
     // Toujours dans la page : le pré-thème et le chargement, visibles avant tout le reste.
     .replace(/<script src="([^"]+)" data-toujours><\/script>/g, (_, src) => `<script>${read(src)}</script>`)
+    .replace('<!--bs:police-->', separe ? `<link rel="preload" as="font" type="font/woff2" crossorigin href="${adressePolice('inter-latin.woff2')}">` : '')
     .replace('/*bs:poids*/', `BlackStartLoader.demarrage.attendu(${total});`)
     .replace(SCRIPT, (_, id, src) => {
       const js = read(src);
@@ -35,7 +52,7 @@ export function assemble({ separe = false } = {}) {
       return `<script${id || ''}>${js}\n;${lu(src)}</script>`;
     })
     .replace(/<link rel="stylesheet"( id="[^"]+")? href="([^"]+)" data-inline>/g, (_, id, href) => {
-      const css = read(href);
+      const css = polices(read(href), separe);
       if (/<\/style/i.test(css)) throw new Error(`${href} contient « </style ».`);
       return `<style${id || ''}>${css}</style>`;
     });

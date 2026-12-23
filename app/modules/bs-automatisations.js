@@ -19,6 +19,7 @@
   var CONF = window.BS_SERVER && typeof window.BS_SERVER === 'object' ? window.BS_SERVER : null;
   var USER = CONF && CONF.user ? CONF.user : null;
   var MINUTES_PAR_ACTION = 3;
+  var ICONES = { 'Prospection': 'phone', 'Ventes': 'handshake', 'Clients & production': 'briefcase', 'Facturation': 'receipt' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function deux(n) { return (n < 10 ? '0' : '') + n; }
@@ -29,12 +30,7 @@
   function heure() { var n = new Date(); return deux(n.getHours()) + ':' + deux(n.getMinutes()); }
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
   function dateFr(iso) { try { return new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return iso; } }
-  function ic(name, size) {
-    var pl = window.bsIcones && window.bsIcones.plein && window.bsIcones.plein(name);
-    var hs = window.__bsHs ? window.__bsHs() : null;
-    var inner = pl || (window.bsIcones && window.bsIcones.svg(name)) || (hs && hs[name]) || '';
-    return '<svg class="ic" width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
-  }
+  function ic(nom, taille) { return window.bsCoquille.svg(nom, taille || 16); }
 
   function R() { return window.__bsStore || null; }
   function etat() { var r = R(); return r && r.get ? r.get() : {}; }
@@ -270,27 +266,36 @@
     var ps = etat().prospects || [];
     var nomP = function (id) { var p = ps.filter(function (x) { return x.id === id; })[0]; return p ? (p.entreprise || p.contact) : ''; };
     var bri = briefingActif();
+    var C = window.bsCoquille, minutes = Math.round(semaineN * MINUTES_PAR_ACTION), pauses = REGLES.length - actives;
+    function groupe(icone, titre, sous, lignes) {
+      return '<section class="card bsau-groupe"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic(icone, 28) + '</span><div><h2 class="card-title">' + esc(titre) + '</h2><p class="card-sub">' + sous + '</p></div></div></header>' + lignes + '</section>';
+    }
+    function bascule(attributs, coche) { return '<label class="bsau-switch"><input type="checkbox" ' + attributs + (coche ? ' checked' : '') + '><i></i></label>'; }
+    function lien(page, icone, titre, texte) { return '<a class="bsau-lien" href="#/' + page + '"><span class="bsau-ic">' + ic(icone, 22) + '</span><span class="bsau-t"><b>' + titre + '</b><small>' + texte + '</small></span>' + ic('chevron-right', 16) + '</a>'; }
     el.innerHTML = '<div class="bsau">' +
-      '<header class="bsau-tete"><div><h1>Automatisations</h1><p>Le CRM fait le travail répétitif pour toute l’équipe : chaque règle active s’applique toute seule et note ce qu’elle a fait.</p></div></header>' +
-      '<div class="bsau-chiffres"><div><span class="bsau-kic">' + ic('workflow', 22) + '</span><b>' + actives + ' / ' + REGLES.length + '</b><span>règles actives</span></div><div><span class="bsau-kic">' + ic('zap', 22) + '</span><b>' + semaineN + '</b><span>actions automatiques cette semaine</span></div><div><span class="bsau-kic">' + ic('hourglass', 22) + '</span><b>≈ ' + Math.round(semaineN * MINUTES_PAR_ACTION) + ' min</b><span>de travail évité cette semaine</span></div></div>' +
+      '<div class="page-head"><div class="page-head-text">' + C.pageIcone() + '<h1 class="page-title">Automatisations</h1><p class="page-sub">Le CRM fait le travail répétitif pour toute l’équipe : chaque règle active s’applique toute seule et note ce qu’elle a fait.</p></div></div>' +
+      '<div class="kpis">' + C.kpi({ icone: 'workflow', label: 'Règles actives', valeur: actives + ' / ' + REGLES.length, sub: pauses ? pauses + ' en pause' : 'Toutes en marche' }) +
+        C.kpi({ icone: 'zap', label: 'Actions automatiques', valeur: semaineN, sub: 'cette semaine' }) +
+        C.kpi({ icone: 'hourglass', label: 'Travail évité', valeur: '≈ ' + minutes + ' min', sub: 'cette semaine' }) + '</div>' +
       (admin ? '' : '<p class="bsau-note">' + ic('info', 15) + 'Seuls les administrateurs peuvent changer les règles.</p>') +
       '<div class="bsau-corps"><div class="bsau-regles">' + groupes.map(function (g) {
-        return '<h2>' + esc(g) + '</h2>' + REGLES.filter(function (r) { return r.groupe === g; }).map(function (r) {
+        var l = REGLES.filter(function (r) { return r.groupe === g; }), n = l.filter(function (r) { return reglage(r).actif; }).length;
+        return groupe(ICONES[g] || 'workflow', g, n + (n > 1 ? ' règles actives sur ' : ' règle active sur ') + l.length, l.map(function (r) {
           var x = reglage(r), st = parRegle[r.id];
-          return '<article class="bsau-regle' + (x.actif ? ' on' : '') + '"><span class="bsau-ic">' + ic(r.icone, 18) + '</span><div class="bsau-t"><b>' + esc(r.titre) + '</b><p>' + esc(r.desc) + '</p>' +
-            (r.jours ? '<label class="bsau-param">Délai <input type="number" min="1" max="365" value="' + x.jours + '" data-jours="' + r.id + '"' + (admin ? '' : ' disabled') + '> ' + esc(r.unite) + '</label>' : '') +
+          return '<article class="bsau-regle' + (x.actif ? ' on' : '') + '"><span class="bsau-ic">' + ic(r.icone, 22) + '</span><div class="bsau-t"><b>' + esc(r.titre) + '</b><p>' + esc(r.desc) + '</p>' +
+            (r.jours ? '<label class="bsau-param">Délai <input class="input" type="number" min="1" max="365" value="' + x.jours + '" data-jours="' + r.id + '"' + (admin ? '' : ' disabled') + '> ' + esc(r.unite) + '</label>' : '') +
             '<small>' + (st ? st.n + ' fois · dernière ' + esc(ilya(st.dernier)) : 'Pas encore utilisée') + '</small></div>' +
-            '<label class="bsau-switch" title="' + (x.actif ? 'Désactiver' : 'Activer') + '"><input type="checkbox" data-regle="' + r.id + '"' + (x.actif ? ' checked' : '') + (admin ? '' : ' disabled') + ' aria-label="' + esc(r.titre) + '"><i></i></label></article>';
-        }).join('');
+            bascule('data-regle="' + r.id + '"' + (admin ? '' : ' disabled') + ' title="' + (x.actif ? 'Désactiver' : 'Activer') + '" aria-label="' + esc(r.titre) + '"', x.actif) + '</article>';
+        }).join(''));
       }).join('') +
-      '<h2>Avec l’IA</h2>' +
-      '<article class="bsau-regle' + (bri ? ' on' : '') + '"><span class="bsau-ic ia">' + ic('sparkles', 18) + '</span><div class="bsau-t"><b>Briefing du matin par votre assistant IA</b><p>Chaque jour, à la première ouverture du CRM, l’assistant prépare votre journée : appels par priorité, relances et tâches à appliquer d’un clic. Réglage personnel ; il faut que Claude soit branché.</p><small>Le briefing s’affiche dans l’assistant de la page Aujourd’hui.</small></div>' +
-      '<label class="bsau-switch"><input type="checkbox" data-briefing' + (bri ? ' checked' : '') + ' aria-label="Briefing du matin"><i></i></label></article>' +
-      '<a class="bsau-lien" href="#/assistants">' + ic('bot', 18) + '<span><b>Employés IA</b><small>48 compétences métier en un clic : préparer la journée, revue du pipeline, relancer les impayés, planifier un nouveau client…</small></span>' + ic('chevron-right', 16) + '</a>' +
-      '<a class="bsau-lien" href="#/campagnes">' + ic('megaphone', 18) + '<span><b>Séquences d’e-mails</b><small>Les relances par e-mail à J+3, J+7… se règlent dans Campagnes.</small></span>' + ic('chevron-right', 16) + '</a>' +
-      '</div><aside class="bsau-journal"><h2>Historique</h2>' + (journal.length ? '<ul>' + journal.slice(0, 40).map(function (j) {
+      groupe('sparkles', 'Avec l’IA', 'Votre assistant et vos séquences travaillent aussi pour vous',
+        '<article class="bsau-regle' + (bri ? ' on' : '') + '"><span class="bsau-ic">' + ic('sun', 22) + '</span><div class="bsau-t"><b>Briefing du matin par votre assistant IA</b><p>Chaque jour, à la première ouverture du CRM, l’assistant prépare votre journée : appels par priorité, relances et tâches à appliquer d’un clic. Réglage personnel ; il faut que l’IA soit branchée.</p><small>Le briefing s’affiche dans l’assistant de la page Aujourd’hui.</small></div>' +
+          bascule('data-briefing aria-label="Briefing du matin"', bri) + '</article>' +
+        lien('assistants', 'bot', 'Employés IA', '48 compétences métier en un clic : préparer la journée, revue du pipeline, relancer les impayés, planifier un nouveau client…') +
+        lien('campagnes', 'megaphone', 'Séquences d’e-mails', 'Les relances par e-mail à J+3, J+7… se règlent dans Campagnes.')) +
+      '</div><aside class="card bsau-journal"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic('history', 28) + '</span><div><h2 class="card-title">Historique</h2><p class="card-sub">Ce que les règles ont fait</p></div></div></header>' + (journal.length ? '<ul>' + journal.slice(0, 40).map(function (j) {
         var r = regle(j.regle);
-        return '<li><button type="button"' + (j.prospectId ? ' data-fiche="' + esc(j.prospectId) + '"' : '') + '><span class="bsau-ic petit">' + ic(r ? r.icone : 'zap', 14) + '</span><span class="bsau-jt"><b>' + esc(j.texte) + '</b><small>' + esc([nomP(j.prospectId), ilya(j.at)].filter(Boolean).join(' · ')) + '</small></span></button></li>';
+        return '<li><button type="button"' + (j.prospectId ? ' data-fiche="' + esc(j.prospectId) + '"' : '') + '><span class="bsau-ic">' + ic(r ? r.icone : 'zap', 18) + '</span><span class="bsau-t"><b>' + esc(j.texte) + '</b><small>' + esc([nomP(j.prospectId), ilya(j.at)].filter(Boolean).join(' · ')) + '</small></span></button></li>';
       }).join('') + '</ul>' : '<p class="bsau-vide">Les actions faites par les automatisations apparaîtront ici.</p>') + '</aside></div></div>';
   }
   function monter(el) {
@@ -328,53 +333,34 @@
     if (cssFait) return; cssFait = true;
     var st = document.createElement('style'); st.id = 'bs-automatisations-css';
     st.textContent = [
-      '.bsau{display:flex;flex-direction:column;gap:18px}',
-      '.bsau-tete h1{margin:0;font-size:1.9em;font-weight:800;letter-spacing:-.02em}',
-      '.bsau-tete p{margin:6px 0 0;color:var(--text-2);max-width:820px;text-wrap:pretty}',
-      '.bsau-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}',
-      '.bsau-chiffres div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:16px 18px;border-radius:calc(var(--radius-lg) + 4px);border:1px solid var(--vs-ligne);background:var(--surface);box-shadow:var(--vs-ombre)}.bsau-chiffres .bsau-kic{grid-row:1/span 2}.bsau-chiffres b{align-self:end}.bsau-chiffres b+span{align-self:start}',
-      '.bsau-chiffres b{font-family:var(--display);font-size:1.75em;font-weight:700;letter-spacing:-.045em;line-height:1.2}',
-      '.bsau-chiffres span{font-size:.86em;color:var(--text-2)}',
-      '.bsau-note{display:flex;align-items:center;gap:8px;margin:0;color:var(--text-2);font-size:.9em}',
-      '.bsau-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:20px;align-items:start}',
-      '.bsau-regles{display:flex;flex-direction:column;gap:10px;min-width:0}',
-      '.bsau h2{margin:10px 0 2px;font-size:.78em;font-weight:750;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3)}',
-      '.bsau-regles h2:first-child{margin-top:0}',
-      '.bsau-regle{display:flex;align-items:flex-start;gap:14px;padding:16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);transition:border-color .15s}',
-      '.bsau-regle.on{border-color:rgb(var(--accent-rgb)/.45)}',
-      '.bsau-ic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border)}',
-      '.bsau-regle.on .bsau-ic{color:#fff;border-color:transparent;background:linear-gradient(145deg,rgb(var(--accent-rgb)),rgb(var(--accent-rgb)/.7))}',
-      '.bsau-regle.on .bsau-ic.ia{background:linear-gradient(145deg,#8b5cf6,#6d28d9)}',
-      '.bsau-ic.petit{width:28px;height:28px;border-radius:8px}',
+      '.bsau{display:flex;flex-direction:column;gap:var(--ecart)}.bsau>.page-head{margin-bottom:4px}',
+      '.bsau-note{display:flex;align-items:center;gap:8px;margin:0;color:var(--text-2);font-size:var(--t-petit)}',
+      '.bsau-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,350px);gap:var(--ecart);align-items:start}',
+      '.bsau-regles{display:flex;flex-direction:column;gap:var(--ecart);min-width:0}',
+      '.bsau-groupe{padding-bottom:4px}.bsau-groupe>.card-head{margin-bottom:14px}',
+      '.bsau-regle,.bsau-lien{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-top:1px solid var(--border);color:var(--text)}',
+      '.bsau-ic{flex:none;width:28px;display:flex;justify-content:center;color:var(--text-3)}',
+      '.bsau-regle.on .bsau-ic,.bsau-lien .bsau-ic,.bsau-journal .bsau-ic{color:var(--icone)}',
       '.bsau-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}',
-      '.bsau-t b{font-size:.98em;font-weight:700}',
-      '.bsau-t p{margin:0;font-size:.86em;color:var(--text-2);line-height:1.45}',
-      '.bsau-t small{font-size:.78em;color:var(--text-3)}',
-      '.bsau-param{display:inline-flex;align-items:center;gap:6px;font-size:.84em;color:var(--text-2)}',
-      '.bsau-param input{width:62px;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text);font:inherit}',
-      '.bsau-switch{flex:none;position:relative;width:44px;height:26px;cursor:pointer}',
+      '.bsau-t b{font-size:var(--t-petit);font-weight:650;color:var(--titre);line-height:1.4}',
+      '.bsau-t p{margin:0;font-size:var(--t-petit);color:var(--text-2);line-height:1.5;text-wrap:pretty}',
+      '.bsau-t small{font-size:var(--t-note);color:var(--text-3);line-height:1.45}',
+      '.bsau-param{display:inline-flex;align-items:center;gap:8px;margin:3px 0;font-size:var(--t-petit);color:var(--text-2)}',
+      '.bsau-param .input{width:70px;height:30px;padding:0 8px}',
+      '.bsau-switch{flex:none;position:relative;width:38px;height:22px;cursor:pointer}',
       '.bsau-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}',
-      '.bsau-switch i{position:absolute;inset:0;border-radius:999px;background:var(--surface-3);border:1px solid var(--border-2);transition:background .2s}',
-      '.bsau-switch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform .2s}',
-      '.bsau-switch input:checked+i{background:rgb(var(--accent-rgb));border-color:transparent}',
-      '.bsau-switch input:checked+i::after{transform:translateX(18px)}',
-      '.bsau-switch input:disabled+i{opacity:.5}',
-      '.bsau-switch input:focus-visible+i{box-shadow:0 0 0 3px rgb(var(--accent-rgb)/.35)}',
-      '.bsau-lien{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px dashed var(--border-2);color:var(--text);text-decoration:none}',
-      '.bsau-lien:hover{border-color:rgb(var(--accent-rgb)/.6)}',
-      '.bsau-lien span{flex:1;display:flex;flex-direction:column;gap:2px}',
-      '.bsau-lien small{font-size:.84em;color:var(--text-2)}',
-      '.bsau-journal{position:sticky;top:12px;padding:16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);max-height:calc(100vh - 140px);overflow:auto}',
-      '.bsau-journal h2{margin-top:0}',
-      '.bsau-journal ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}',
-      '.bsau-journal button{display:flex;align-items:flex-start;gap:10px;width:100%;padding:8px 4px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;text-align:left;cursor:default}',
-      '.bsau-journal button[data-fiche]{cursor:pointer}.bsau-journal button[data-fiche]:hover{background:var(--surface-2)}',
-      '.bsau-jt{display:flex;flex-direction:column;gap:2px;min-width:0}',
-      '.bsau-jt b{font-size:.86em;font-weight:600;line-height:1.35}',
-      '.bsau-jt small{font-size:.76em;color:var(--text-3)}',
-      '.bsau-vide{margin:8px 0 0;color:var(--text-3);font-size:.88em}',
-      '@media (max-width:1000px){.bsau-corps{grid-template-columns:minmax(0,1fr)}.bsau-journal{position:static;max-height:none}}',
-      '@media (max-width:640px){.bsau-chiffres{grid-template-columns:1fr}.bsau-regle{padding:14px}}',
+      '.bsau-switch i{position:absolute;inset:0;border-radius:99px;background:var(--border-2);transition:background-color var(--moyen)}',
+      '.bsau-switch i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform var(--moyen)}',
+      '.bsau-switch input:checked+i{background:var(--accent)}.bsau-switch input:checked+i::after{transform:translateX(16px)}',
+      '.bsau-switch input:disabled+i{opacity:.5}.bsau-switch input:focus-visible+i{outline:2px solid var(--ring);outline-offset:2px}',
+      '.bsau-lien{align-items:center;text-decoration:none}.bsau-lien:hover b{color:var(--accent-text)}.bsau-lien>.ic{color:var(--text-3)}',
+      '.bsau-journal{position:sticky;top:12px;max-height:calc(100vh - 100px);overflow:auto}.bsau-journal>.card-head{margin-bottom:8px}',
+      '.bsau-journal ul{list-style:none;margin:0;padding:0}.bsau-journal li+li{border-top:1px solid var(--border)}',
+      '.bsau-journal button{display:flex;align-items:flex-start;gap:12px;width:100%;padding:11px 0;color:var(--text);text-align:left;cursor:default}',
+      '.bsau-journal button[data-fiche]{cursor:pointer}.bsau-journal button[data-fiche]:hover b{color:var(--accent-text)}',
+      '.bsau-journal .bsau-t{gap:2px}.bsau-journal b{font-weight:600}',
+      '.bsau-vide{margin:8px 0 0;color:var(--text-3);font-size:var(--t-petit)}',
+      '@media (max-width:1000px){.bsau-corps{grid-template-columns:minmax(0,1fr)}.bsau-journal{position:static;max-height:none}}'
     ].join('\n');
     document.head.appendChild(st);
   }

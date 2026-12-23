@@ -1,53 +1,30 @@
 # Page Rapports & analyses (bs-rapports) : KPI, graphiques, sources, équipe, créneaux, recommandations.
 Rapports & analyses ⇒ Reports & analytics
-Pilotez la performance commerciale avec des données fiables. ⇒ Steer sales performance with reliable data.
 Exporter le rapport ⇒ Export the report
 Prospects contactés ⇒ Prospects contacted
 Rendez-vous obtenus ⇒ Meetings booked
 Revenus générés ⇒ Revenue generated
-vs. mois précédent ⇒ vs. previous month
 Performance commerciale ⇒ Sales performance
-Prospects contactés, rendez-vous obtenus et taux de conversion ⇒ Prospects contacted, meetings booked and conversion rate
-Prospects contactés, rendez-vous obtenus et taux de conversion par mois ⇒ Prospects contacted, meetings booked and conversion rate per month
-Évolution du chiffre d’affaires ⇒ Revenue trend
-Revenus générés par mois (cumulés) ⇒ Revenue generated per month (cumulative)
-Chiffre d’affaires cumulé par mois ⇒ Cumulative revenue per month
-Sources de conversion ⇒ Conversion sources
 Origine des prospects ⇒ Where prospects come from
-Performance par équipe ⇒ Team performance
-Simulations IA et taux de réussite par membre ⇒ AI simulations and success rate per member
-Simulations et taux de réussite par membre ⇒ Simulations and success rate per member
 Rendez-vous du jour ⇒ Today's meetings
 Meilleurs créneaux d’appel ⇒ Best call times
-Taux de réponse des prospects ⇒ Prospect answer rate
-Taux de réponse par heure d’appel ⇒ Answer rate by call hour
-Recommandations IA ⇒ AI recommendations
-Nos algorithmes analysent vos appels et vos prospects pour proposer des actions qui améliorent vos performances. ⇒ Our algorithms analyse your calls and prospects to suggest actions that improve your results.
-Voir les horaires ⇒ See the times
 Revenu récurrent (MRR) ⇒ Recurring revenue (MRR)
 Abonnements actifs en fin de mois ⇒ Active subscriptions at month end
 Revenu récurrent mensuel ⇒ Monthly recurring revenue
-Nombre de prospects par étape ⇒ Number of prospects per stage
-Voir le pipeline ⇒ See the pipeline
 Passé ⇒ Past
 6 mois ⇒ 6 months
 3 derniers mois ⇒ Last 3 months
 6 derniers mois ⇒ Last 6 months
 12 derniers mois ⇒ Last 12 months
-Aucun rendez-vous aujourd’hui. ⇒ No meetings today.
 Ajoutez des prospects pour voir leur origine. ⇒ Add prospects to see where they come from.
-Aucun rendez-vous planifié. Planifiez vos relances depuis le Calendrier. ⇒ No meetings planned. Schedule your follow-ups from the Calendar.
 Chargement de l’équipe… ⇒ Loading the team…
 Les heures d’appel s’affichent dès que des appels sont enregistrés. ⇒ Call times appear as soon as calls are logged.
-Enregistrez l’heure de vos appels ⇒ Log the time of your calls
 Les recommandations se précisent à mesure que vos appels et vos fiches sont enregistrés dans le CRM. ⇒ Recommendations get sharper as your calls and records are logged in the CRM.
 Renseignez le secteur de vos prospects ⇒ Fill in your prospects' sector
 CA cumulé (€) ⇒ Cumulative revenue (€)
 Taux de conversion (%) ⇒ Conversion rate (%)
 # Réglages › Icônes du menu : style des icônes.
 Verre 3D ⇒ 3D glass
-Pleines (deux tons) ⇒ Filled (two-tone)
-D'origine ⇒ Original
 Chiffre d'affaires signé ce mois-ci ⇒ Revenue signed this month
 Traits ⇒ Outline
 Style ⇒ Style
@@ -57,18 +34,114 @@ Revenu récurrent annuel (MRR × 12) ⇒ Annual recurring revenue (MRR × 12)
 # Rapports : bulles au survol, Régularité et Résultats des appels.
 Appels passés ⇒ Calls made
 Part ⇒ Share
-Part du pipeline ⇒ Share of pipeline
-Valeur des projets ⇒ Deal value
 Cumulé sur la période ⇒ Cumulative over the period
-Variation ⇒ Change
 Note moyenne ⇒ Average score
 Simulations ⇒ Simulations
 Résultats des appels ⇒ Call outcomes
-Issue de chaque appel sur la période ⇒ Outcome of each call over the period
 Part des appels ⇒ Share of calls
 Aucun appel enregistré sur la période ⇒ No calls logged over the period
-sur 12 semaines ⇒ over 12 weeks
 Jours actifs ⇒ Active days
-avec au moins un appel ⇒ with at least one call
 Série en cours ⇒ Current streak
 Jour le plus actif ⇒ Busiest day
+# Rapports : page reconstruite (bs-rapports).
+Vos résultats commerciaux du {0} au {1} ⇒ Your sales results from {0} to {1}
+Prospects contactés et rendez-vous obtenus, mois par mois ⇒ Prospects contacted and meetings booked, month by month
+Appels pour un rendez-vous ⇒ Calls per meeting
+Chaque appel passé depuis une fiche alimente ce graphique. ⇒ Every call made from a record feeds this chart.
+Chiffre d’affaires signé ⇒ Signed revenue
+Cumulé ⇒ Cumulative
+Par mois ⇒ Per month
+{0} ce mois-ci ⇒ {0} this month
+Aucune vente sur la période ⇒ No sales over the period
+Le montant d’un projet compte dès que la fiche passe en client. ⇒ A project's value counts as soon as the record becomes a client.
+Montant moyen ⇒ Average amount
+rendez-vous par prospect contacté ⇒ meetings per prospect contacted
+{0} pts ⇒ {0} pts
+Part des appels où le contact répond ⇒ Share of calls the contact answers
+Pas encore d’horaires ⇒ No call times yet
+Entre {0} et {1}, {2} de vos appels aboutissent. ⇒ Between {0} and {1}, {2} of your calls are answered.
+Il faut au moins trois appels sur une même heure pour désigner le meilleur créneau. ⇒ At least three calls in the same hour are needed to name the best slot.
+Calculées à partir de vos appels et de vos fiches ⇒ Worked out from your calls and records
+Pas encore assez de données ⇒ Not enough data yet
+Ciblez davantage le secteur {0} ⇒ Focus more on the {0} sector
+{0} de ses prospects sont allés jusqu’au rendez-vous ou plus loin, contre {1} en moyenne. ⇒ {0} of its prospects reached a meeting or further, against {1} on average.
+Appelez entre {0} et {1} ⇒ Call between {0} and {1}
+Vous joignez {0} des contacts sur ce créneau, contre {1} en moyenne. ⇒ You reach {0} of contacts in this slot, against {1} on average.
+Voir les créneaux ⇒ See the call times
+Relancez avant d’abandonner ⇒ Follow up before giving up
+Vos rendez-vous arrivent souvent à l’appel n° {0}. Prospects injoignables appelés moins souvent : {1}. ⇒ Your meetings often come on call no. {0}. Unreachable prospects called fewer times: {1}.
+Voir le calendrier ⇒ See the calendar
+Aucun rendez-vous planifié ⇒ No meetings planned
+Planifiez vos relances depuis le Calendrier. ⇒ Schedule your follow-ups from the Calendar.
+Aucun abonnement ⇒ No subscriptions
+depuis {0} ⇒ since {0}
+Prospects et valeur des projets, par étape ⇒ Prospects and project value, by stage
+Appels par jour, {0} dernières semaines ⇒ Calls per day, last {0} weeks
+{0} appels sur {1} semaines ⇒ {0} calls over {1} weeks
+Semaine du {0} ⇒ Week of {0}
+{0} par jour actif ⇒ {0} per active day
+sur {0} jours ⇒ of {0} days
+record : {0} ⇒ record: {0}
+record : {0} le {1} ⇒ record: {0} on {1}
+Entraînement de l’équipe ⇒ Team training
+Simulations IA et part notée 70 ou plus ⇒ AI simulations and share scored 70 or more
+Note moyenne : {0} / 100 ⇒ Average score: {0} / 100
+Aucune simulation sur la période ⇒ No simulations over the period
+Les simulations IA de l’équipe apparaîtront ici. ⇒ The team's AI simulations will appear here.
+Détail mois par mois ⇒ Month-by-month detail
+Exporter en CSV ⇒ Export as CSV
+CA signé ⇒ Signed revenue
+Un prospect appelé plusieurs fois ne compte qu’une fois : le total des contactés n’est pas la somme des mois. ⇒ A prospect called several times counts once: the contacted total is not the sum of the months.
+Exporter le rapport (CSV) ⇒ Export the report (CSV)
+{0} derniers mois ⇒ Last {0} months
+{0} mois ⇒ {0} months
+# Rapports : client idéal (bs-niche).
+{0} de vos prospects ⇒ {0} of your prospects
+{0} générés ⇒ {0} generated
+{0} de la niche ⇒ {0} of the niche
+{0} des contactés ⇒ {0} of those contacted
+{0} de conversion ⇒ {0} conversion
+{0} de conversion, {1} hors niche ⇒ {0} conversion, {1} outside the niche
+{0} de l’étape précédente ⇒ {0} of the previous step
+Hors niche : {0} ⇒ Outside the niche: {0}
+Hors niche ({0}) ⇒ Outside the niche ({0})
+facultatif, choisissez d’abord un secteur ⇒ optional, choose an industry first
+Meilleure conversion : {0}, {1} clients sur {2} prospects ({3}). ⇒ Best conversion: {0}, {1} clients out of {2} prospects ({3}).
+Meilleure conversion : {0}, un client sur {2} prospects ({3}). ⇒ Best conversion: {0}, one client out of {2} prospects ({3}).
+Votre niche convertit comme le reste ({0}). ⇒ Your niche converts like the rest ({0}).
+Votre niche convertit mieux que le reste : {0} contre {1}. ⇒ Your niche converts better than the rest: {0} against {1}.
+Votre niche convertit moins bien que le reste : {0} contre {1}. À surveiller. ⇒ Your niche converts less well than the rest: {0} against {1}. Worth watching.
+Prospects de la niche encore à contacter : {0}. ⇒ Niche prospects still to contact: {0}.
+Encore peu de fiches dans votre niche ({0}) : les taux deviendront parlants à partir de {1}. ⇒ Still few records in your niche ({0}): rates become meaningful from {1}.
+Abonnements de la niche : {0} par mois, {1} clients actifs. ⇒ Niche subscriptions: {0} per month, {1} active clients.
+Abonnements de la niche : {0} par mois, un client actif. ⇒ Niche subscriptions: {0} per month, one active client.
+facultatif ⇒ optional
+# Rapports : cartes refaites d'après les images d'albino (décembre 2026).
+vs. mois précédent ⇒ vs. previous month
+Comparé au mois précédent, arrêté au même jour (du {0} au {1}) ⇒ Compared with the previous month up to the same day ({0} to {1})
+{0} signés ce mois-ci ⇒ {0} signed this month
+Prospects contactés, rendez-vous obtenus et taux de conversion ⇒ Prospects contacted, meetings booked and conversion rate
+Évolution du chiffre d’affaires ⇒ Revenue trend
+Revenus générés par mois (cumulés) ⇒ Revenue generated per month (cumulative)
+Signé ce mois-là ⇒ Signed that month
+Sources de conversion ⇒ Conversion sources
+Performance par équipe ⇒ Team performance
+Simulations IA et taux de réussite par membre ⇒ AI simulations and success rate per member
+Taux de réponse des prospects ⇒ Prospect answer rate
+70 et plus ⇒ 70 and over
+50 à 69 ⇒ 50 to 69
+Moins de 50 ⇒ Under 50
+Taux de réussite ⇒ Success rate
+Issue de chaque appel sur la période ⇒ Outcome of each call over the period
+{0} de contacts joints ⇒ {0} of contacts reached
+Prospects par étape ⇒ Prospects by stage
+sur {0} semaines ⇒ over {0} weeks
+avec au moins un appel ⇒ with at least one call
+Record {0} ⇒ Record {0}
+Meilleur jour : {0} ({1}) ⇒ Best day: {0} ({1})
+Il faut en moyenne {0} appels pour un rendez-vous. ⇒ It takes {0} calls on average to book a meeting.
+Montant moyen d’un client signé : {0}. ⇒ Average value of a signed client: {0}.
+Ouvrir le pipeline ⇒ Open the pipeline
+Ouvrir les simulations ⇒ Open the simulations
+Replier le menu ⇒ Collapse the menu
+Déplier le menu ⇒ Expand the menu

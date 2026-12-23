@@ -1,11 +1,17 @@
 // Rubriques ouvertes à chaque membre. users.acces garde la liste AUTORISÉE en JSON ; NULL = tout le CRM
 // (y compris les rubriques ajoutées plus tard). Les administrateurs ont toujours tout.
 // Réglages (Mon compte, mot de passe, apparence, notifications) reste toujours ouvert.
-export const ACCES = ['today', 'entrainement', 'agenda', 'prospects', 'leads', 'pipeline', 'tasks', 'telephone', 'mail', 'devis', 'clients', 'payments',
+export const ACCES = [
+  'dashboard', 'today', 'agenda', 'tasks',
+  'prospects', 'leads', 'pipeline', 'telephone', 'mail', 'entrainement',
+  'devis', 'clients', 'payments',
   'campagnes', 'modeles', 'contenu', 'sources',
   'assistants', 'automatisations',
-  'messages', 'groupes', 'visio', 'dashboard', 'reports', 'carte', 'visiteurs', 'comptes', 'marche', 'formations', 'tools',
-  'settings.company', 'settings.goals', 'settings.data'];
+  'messages', 'groupes', 'visio',
+  'reports', 'carte', 'visiteurs', 'comptes', 'marche',
+  'formations', 'tools',
+  'settings.company', 'settings.goals', 'settings.data',
+];
 
 // Valeur enregistrée → liste (null = tout). Illisible : rien d'ouvert (fermé par prudence).
 export function lireAcces(text) {

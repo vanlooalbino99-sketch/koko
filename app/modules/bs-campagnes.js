@@ -248,8 +248,8 @@
     return out.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
   }
   function kpis(s, cle) {
-    return '<div class="bsmk-kpis">' + [['Inscrits', s.inscrits], ['Mails envoyés', s.envoyes], ['Réponses', s.reponses], ['Rendez-vous', s.rdv]].map(function (k) {
-      return M.kpi(k[0], k[1]).replace('data-kpi="', 'data-kpi="' + cle + ':');
+    return '<div class="kpis">' + [['Inscrits', s.inscrits, 'users'], ['Mails envoyés', s.envoyes, 'send'], ['Réponses', s.reponses, 'reply'], ['Rendez-vous obtenus', s.rdv, 'calendar-check']].map(function (k) {
+      return M.kpi(k[0], k[1], '', k[2]).replace('data-kpi="', 'data-kpi="' + cle + ':');
     }).join('') + '</div>';
   }
   function carteEnvoi() {

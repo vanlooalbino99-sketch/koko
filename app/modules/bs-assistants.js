@@ -3,10 +3,12 @@
  * Assistant de l'équipe, CEO, VP Sales, Directeur de production, Chasseur de leads, Marketing, Finance, Clients :
  * le serveur (/api/ia/assistants) donne la liste de ceux ouverts au membre connecté ; un administrateur les voit
  * tous et choisit qui a accès à chacun.
- * - panneau(el, o) : la carte « Assistant IA » de la page Aujourd'hui (choix de l'assistant, conversation).
+ * - panneau(el, o) : la conversation avec un assistant. Compacte sur la page Aujourd'hui (choix de l'assistant, raccourcis
+ *   vers les rubriques) ; en grand sur la page Assistants IA (compétences et leur méthode, questions proposées).
  * - contexte() : l'état du CRM envoyé à Claude avec la question. Chiffres, entreprises, statuts, montants, dates ;
  *   jamais les noms, téléphones ni e-mails des contacts.
  * Les conversations restent dans ce navigateur (une par assistant et par membre).
+ * Styles : styles/assistants.css.
  */
 (function () {
   'use strict';
@@ -21,16 +23,7 @@
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jour(d) { d = d || new Date(); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
   function euros(n) { return (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
-  var EXTRA = {
-    'ia-send': '<path d="M3.7 3.2 21 12 3.7 20.8a.5.5 0 0 1-.7-.6L5.6 12 3 3.8a.5.5 0 0 1 .7-.6Z"/><path d="M5.6 12H12"/>',
-    'chev-down': '<path d="m6 9 6 6 6-6"/>',
-  };
-  function ic(name, size) {
-    var pl = window.bsIcones && window.bsIcones.plein && window.bsIcones.plein(name);
-    var hs = window.__bsHs ? window.__bsHs() : null;
-    var inner = pl || EXTRA[name] || (window.bsIcones && window.bsIcones.svg(name)) || (hs && hs[name]) || '';
-    return '<svg class="ic" width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
-  }
+  function ic(nom, taille, classe) { return window.bsCoquille.svg(nom, taille || 16, classe); }
   function api(method, path, body) {
     return fetch(API + path, { method: method, credentials: 'same-origin', headers: Object.assign({ 'X-Requested-With': 'blackstart' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { if (!r.ok) { var e = new Error(b.error || 'Le serveur ne répond pas : réessayez.'); e.code = b.code; e.status = r.status; throw e; } return b; }); });
@@ -147,7 +140,7 @@
       .then(function (b) { l.push({ de: 'ia', texte: b.texte || '…', at: Date.now(), actions: Array.isArray(b.actions) ? b.actions : [], refs: ctx.refs }); })
       .catch(function (e) {
         var t = e.code === 'SANS_CLE'
-          ? (USER && USER.role === 'admin' ? 'Claude n’est pas encore branché. Collez votre clé Claude dans Simulations IA (lien « Clé Claude »), puis reposez votre question.' : 'Claude n’est pas encore branché : demandez à un administrateur de coller la clé Claude dans Simulations IA.')
+          ? (USER && USER.role === 'admin' ? 'L’IA n’est pas encore branchée. Collez votre clé IA dans Simulations IA (lien « Clé IA »), puis reposez votre question.' : 'L’IA n’est pas encore branchée : demandez à un administrateur de coller la clé IA dans Simulations IA.')
           : e.message;
         l.push({ de: 'ia', texte: t, at: Date.now(), info: true });
       })
@@ -246,10 +239,10 @@
     var restant = m.actions.filter(function (a) { return !a.fait && a.type !== 'email' && !decrire(m, a).manque; }).length;
     return '<div class="bsas-actions">' + m.actions.map(function (a, ai) {
       var d = decrire(m, a);
-      return '<div class="bsas-action' + (a.fait ? ' fait' : '') + '"><span class="bsas-action-ic">' + ic(d.i, 15) + '</span><div class="bsas-action-t"><b>' + esc(d.t) + '</b>' + (d.d ? '<small>' + esc(d.d) + '</small>' : '') + '</div>' +
+      return '<div class="bsas-action' + (a.fait ? ' fait' : '') + '">' + ic(d.i, 20) + '<div class="bsas-action-t"><b>' + esc(d.t) + '</b>' + (d.d ? '<small>' + esc(d.d) + '</small>' : '') + '</div>' +
         (a.fait && !d.mail ? '<span class="bsas-ok">' + ic('check', 14) + 'Fait</span>'
-          : '<button type="button" data-appliquer="' + mi + ':' + ai + '"' + (d.manque ? ' disabled title="Il manque une information"' : '') + '>' + (d.mail ? 'Ouvrir dans Mail' : 'Appliquer') + '</button>') + '</div>';
-    }).join('') + (restant > 1 ? '<button type="button" class="bsas-tout" data-tout-appliquer="' + mi + '">Tout appliquer (' + restant + ')</button>' : '') + '</div>';
+          : '<button type="button" class="btn btn-secondary btn-sm" data-appliquer="' + mi + ':' + ai + '"' + (d.manque ? ' disabled title="Il manque une information"' : '') + '>' + (d.mail ? 'Ouvrir dans Mail' : 'Appliquer') + '</button>') + '</div>';
+    }).join('') + (restant > 1 ? '<button type="button" class="btn btn-primary btn-sm" data-tout-appliquer="' + mi + '"><span>Tout appliquer</span><span>(' + restant + ')</span></button>' : '') + '</div>';
   }
 
   // Texte de Claude → HTML simple : gras, listes, paragraphes.
@@ -274,18 +267,18 @@
   // ---------------------------------------------------------------- carte « Assistant IA » (page Aujourd'hui)
   // Ce que l'assistant de l'équipe propose, chaque ligne mène à la bonne rubrique.
   var AIDES = [
-    { t: 'Trouver des prospects qualifiés', page: 'leads' },
-    { t: 'Rédiger des messages personnalisés', page: 'modeles' },
-    { t: 'Lancer des campagnes d’emailing', page: 'campagnes' },
-    { t: 'Suivre vos réponses et rendez-vous', page: 'agenda' },
-    { t: 'Automatiser toute votre prospection', act: 'session' },
+    { t: 'Trouver des prospects qualifiés', page: 'leads', i: 'users' },
+    { t: 'Rédiger des messages personnalisés', page: 'modeles', i: 'pencil' },
+    { t: 'Lancer des campagnes d’emailing', page: 'campagnes', i: 'megaphone' },
+    { t: 'Suivre vos réponses et rendez-vous', page: 'agenda', i: 'calendar' },
+    { t: 'Enchaîner vos appels du jour', act: 'session', i: 'phone' },
   ];
-  function titreDe(a) { return a.id === 'membre' ? 'Assistant IA - ' + (prenom() || 'Blackstart') + ' 2.0' : a.nom; }
   function nomCourt(a) { return a.id === 'membre' ? (prenom() || 'Blackstart') + ' 2.0' : a.nom; }
+
+  function visage(a, taille) { return ic(a.id === 'membre' ? 'bot' : a.icone, taille || 24, 'bsas-visage'); }
 
   function panneau(el, o) {
     o = o || {};
-    css();
     if (el.__bsas) { el.__bsas.dessiner(); return el.__bsas; }
     var ui = { menu: false, comps: false, methode: -1, amorce: null };
     // Une compétence : lancée tout de suite, ou le champ pré-rempli quand elle a besoin d'un détail (« amorce »).
@@ -306,42 +299,39 @@
       el.__bsasVu = true;
       var a = choisi(), l = S.liste || [];
       if (a && ui.pour !== a.id) { ui.pour = a.id; ui.comps = false; ui.methode = -1; ui.amorce = null; }
-      if (!S.liste) { el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">' + ic('bot', 22) + '</span><div class="bsas-t"><b>Assistant IA</b><span>' + BlackStartLoader.mini('Chargement…') + '</span></div></div></div>'; return true; }
-      if (!a) {
-        el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">' + ic('bot', 22) + '</span><div class="bsas-t"><b>Assistant IA</b><span>' +
-          esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'L’assistant IA fonctionne avec la version en ligne du CRM.')) + '</span></div></div></div>';
-        return true;
-      }
-      var msgs = messages(a.id), occupe = !!S.envoi[a.id];
-      var intro = '<div class="bsas-bulle bsas-intro"><p>Bonjour ! Je suis ' + esc(nomCourt(a)) + ', ' + (a.id === 'membre' ? 'votre assistant IA.' : esc(a.titre.charAt(0).toLowerCase() + a.titre.slice(1)) + '.') + '<br>Je peux vous aider à :</p>' +
-        (a.id === 'membre'
-          ? '<ul class="bsas-aides">' + AIDES.map(function (x, i) { return '<li><button type="button" data-aide="' + i + '">' + ic('check', 15) + '<span>' + esc(x.t) + '</span></button></li>'; }).join('') + '</ul>'
-          : '<p class="bsas-desc">' + esc(a.description) + '</p>') + '</div>';
+      function seul(texte) { el.innerHTML = '<section class="card bsas-card"><div class="bsas-tete">' + ic('bot', 28, 'bsas-visage') + '<div class="bsas-t"><b>Assistant IA</b><span>' + texte + '</span></div></div></section>'; return true; }
+      if (!S.liste) return seul(BlackStartLoader.mini('Chargement…'));
+      if (!a) return seul(esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'L’assistant IA fonctionne avec la version en ligne du CRM.')));
+      var msgs = messages(a.id), occupe = !!S.envoi[a.id], membre = a.id === 'membre', grand = !!o.detaille;
+      var intro = msgs.length ? '' : grand
+        ? '<div class="bsas-bulle bsas-intro">' + visage(a, 44) + '<h3>' + esc(nomCourt(a)) + '</h3><p>' + esc(a.description) + '</p></div>'
+        : '<div class="bsas-bulle bsas-intro">' + (membre ? '<p>Bonjour ! Je peux vous aider à :</p><ul class="bsas-aides">' + AIDES.map(function (x, i) { return '<li><button type="button" data-aide="' + i + '">' + ic(x.i, 15) + '<span>' + esc(x.t) + '</span>' + ic('arrow-right', 14) + '</button></li>'; }).join('') + '</ul>' : '<p>' + esc(a.description) + '</p>') + '</div>';
       var conv = msgs.map(function (m, mi) {
         return '<div class="bsas-bulle ' + (m.de === 'moi' ? 'moi' : 'ia') + (m.info ? ' info' : '') + '">' + (m.comp ? '<span class="bsas-tag">' + ic('zap', 12) + esc(m.comp.titre) + '</span>' : '') +
           (m.de === 'moi' ? '<p>' + esc(m.texte).replace(/\n/g, '<br>') + '</p>' : md(m.texte) + actionsHtml(m, mi)) + '</div>';
       }).join('');
       var comps = a.competences || [], voirComps = comps.length && (!msgs.length || ui.comps);
-      var missions = !voirComps ? '' : o.detaille
-        ? '<div class="bsas-comp-l"><span class="bsas-comp-h">' + ic('zap', 13) + comps.length + ' compétences</span>' + comps.map(function (c, i) {
+      var missions = !voirComps ? '' : grand
+        ? '<div class="bsas-comp-l"><h4>' + comps.length + (comps.length > 1 ? ' compétences' : ' compétence') + '</h4>' + comps.map(function (c, i) {
           return '<div class="bsas-comp-r' + (ui.methode === i ? ' ouvert' : '') + '"><button type="button" class="bsas-comp-go" data-comp="' + i + '"><b>' + esc(c.titre) + '</b><small>' + esc(c.resume) + '</small></button>' +
-            '<button type="button" class="bsas-comp-m" data-methode="' + i + '" aria-expanded="' + (ui.methode === i) + '">Méthode</button>' + (ui.methode === i ? '<p>' + esc(c.methode) + '</p>' : '') + '</div>';
+            '<button type="button" class="lien bsas-comp-m" data-methode="' + i + '" aria-expanded="' + (ui.methode === i) + '">' + (ui.methode === i ? 'Masquer la méthode' : 'Voir la méthode') + '</button>' + (ui.methode === i ? '<p>' + esc(c.methode) + '</p>' : '') + '</div>';
         }).join('') + '</div>'
-        : '<div class="bsas-missions"><span>' + ic('zap', 13) + 'Compétences</span>' + comps.map(function (c, i) { return '<button type="button" data-comp="' + i + '" title="' + esc(c.resume) + '">' + esc(c.titre) + '</button>'; }).join('') + '</div>';
-      var sugg = (!msgs.length || o.toujoursSuggestions) && a.id !== 'membre' && a.suggestions && a.suggestions.length
-        ? '<div class="bsas-sugg">' + a.suggestions.map(function (s, i) { return '<button type="button" data-sugg="' + i + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
+        : '<div class="bsas-missions">' + comps.map(function (c, i) { return '<button type="button" class="chip" data-comp="' + i + '" title="' + esc(c.resume) + '">' + esc(c.titre) + '</button>'; }).join('') + '</div>';
+      var sugg = (!msgs.length || o.toujoursSuggestions) && !membre && a.suggestions && a.suggestions.length
+        ? '<div class="bsas-sugg">' + a.suggestions.map(function (s, i) { return '<button type="button" class="chip" data-sugg="' + i + '">' + esc(s) + '</button>'; }).join('') + '</div>' : '';
       if (o.sansMenu) l = [a];
-      var menu = ui.menu ? '<div class="bsas-menu" role="menu">' + l.map(function (x) {
-        return '<button type="button" role="menuitem" data-choisir="' + esc(x.id) + '" class="' + (x.id === a.id ? 'on' : '') + '"><span class="bsas-pastille c-' + esc(x.couleur) + '">' + ic(x.icone, 15) + '</span><span><b>' + esc(nomCourt(x)) + '</b><small>' + esc(x.titre) + '</small></span></button>';
-      }).join('') + (o.lienPage !== false ? '<a href="#/assistants" class="bsas-menu-tout">' + ic('users', 15) + 'Toute l’équipe IA</a>' : '') + '</div>' : '';
+      var menu = ui.menu ? '<div class="menu bsas-menu" role="menu">' + l.map(function (x) {
+        return '<button type="button" role="menuitem" data-choisir="' + esc(x.id) + '" class="' + (x.id === a.id ? 'on' : '') + '">' + visage(x, 22) + '<span><b>' + esc(nomCourt(x)) + '</b><small>' + esc(x.titre) + '</small></span>' + (x.id === a.id ? ic('check', 15) : '') + '</button>';
+      }).join('') + (o.lienPage !== false ? '<a href="#/assistants" class="bsas-menu-tout">Toute l’équipe IA' + ic('arrow-right', 14) + '</a>' : '') + '</div>' : '';
       var garde = el.querySelector('.bsas-champ'), brouillon = garde ? garde.value : '', focus = garde && document.activeElement === garde;
-      el.innerHTML = '<section class="bsas-card c-' + esc(a.couleur) + '">' +
-        '<div class="bsas-tete"><span class="bsas-logo">' + ic(a.id === 'membre' ? 'bot' : a.icone, 22) + '</span><div class="bsas-t"><b>' + esc(titreDe(a)) + '</b><span>' + (a.id === 'membre' ? 'Votre assistant intelligent pour une prospection plus efficace.' : esc(a.titre)) + '</span></div>' +
-        (l.length > 1 ? '<button type="button" class="bsas-choix" data-act="menu" aria-expanded="' + ui.menu + '" title="Changer d’assistant">' + ic('users', 15) + '<span>' + l.length + '</span>' + ic('chev-down', 14) + '</button>' : '') + menu + '</div>' +
-        '<div class="bsas-fil">' + intro + conv + (occupe ? '<div class="bsas-bulle ia bsas-ecrit">' + BlackStartLoader.mini({ texte: 'Réflexion en cours…', taille: 24 }) + '</div>' : '') + '</div>' + missions + sugg +
-        '<form class="bsas-form" autocomplete="off"><input class="bsas-champ" placeholder="Posez votre question..." maxlength="2000" aria-label="Votre question à ' + esc(nomCourt(a)) + '"><button type="submit" class="bsas-go" aria-label="Envoyer"' + (occupe ? ' disabled' : '') + '>' + ic('ia-send', 17) + '</button></form>' +
-        (msgs.length ? '<div class="bsas-pied">' + (comps.length ? '<button type="button" class="bsas-effacer" data-act="comps" aria-expanded="' + !!ui.comps + '">' + ic('zap', 12) + (ui.comps ? 'Masquer les compétences' : 'Compétences') + '</button>' : '') +
-          '<button type="button" class="bsas-effacer" data-act="effacer">Nouvelle conversation</button></div>' : '') + '</section>';
+      var acces = grand && a.acces && USER && USER.role === 'admin' ? '<button type="button" class="btn btn-secondary btn-sm" data-acces="' + esc(a.id) + '" title="' + esc(compteAcces(a)) + '">' + ic('users', 15) + '<span>Gérer l’accès</span></button>' : '';
+      el.innerHTML = '<section class="card bsas-card' + (grand ? ' grand' : '') + '" aria-label="' + esc(nomCourt(a)) + '">' +
+        '<div class="bsas-tete">' + visage(a, 28) + '<div class="bsas-t"><b>' + esc(nomCourt(a)) + '</b><span>' + (membre && !grand ? 'Votre assistant IA' : esc(a.titre)) + '</span></div>' + acces +
+        (l.length > 1 ? '<button type="button" class="btn btn-secondary btn-sm bsas-choix" data-act="menu" aria-haspopup="menu" aria-expanded="' + ui.menu + '"><span>Changer</span>' + ic('chevB', 14) + '</button>' : '') + menu + '</div>' +
+        '<div class="bsas-fil">' + intro + conv + (occupe ? '<div class="bsas-bulle ia bsas-ecrit">' + BlackStartLoader.mini({ texte: 'Réflexion en cours…', taille: 24 }) + '</div>' : '') + (grand ? missions + sugg : '') + '</div>' + (grand ? '' : missions + sugg) +
+        '<form class="bsas-form" autocomplete="off"><input class="bsas-champ" placeholder="Posez votre question…" maxlength="2000" aria-label="Votre question à ' + esc(nomCourt(a)) + '"><button type="submit" class="btn btn-primary btn-icon-only" aria-label="Envoyer"' + (occupe ? ' disabled' : '') + '>' + ic('send', 17) + '</button></form>' +
+        (msgs.length ? '<div class="bsas-pied">' + (comps.length ? '<button type="button" data-act="comps" aria-expanded="' + !!ui.comps + '">' + (ui.comps ? 'Masquer les compétences' : 'Compétences') + '</button>' : '') +
+          '<button type="button" data-act="effacer">Nouvelle conversation</button></div>' : '') + '</section>';
       var champ = el.querySelector('.bsas-champ');
       if (champ) { champ.value = brouillon; if (focus) champ.focus(); }
       var fil = el.querySelector('.bsas-fil'); if (fil && msgs.length) fil.scrollTop = fil.scrollHeight;
@@ -359,6 +349,7 @@
       if (t.dataset.methode != null) { ui.methode = ui.methode === +t.dataset.methode ? -1 : +t.dataset.methode; dessiner(); return; }
       if (t.dataset.sugg != null) { envoyer(a.id, a.suggestions[+t.dataset.sugg]); return; }
       if (t.dataset.appliquer) { var x = t.dataset.appliquer.split(':'); appliquer(a.id, +x[0], +x[1]); return; }
+      if (t.dataset.acces) { ouvrirAcces(t.dataset.acces); return; }
       if (t.dataset.toutAppliquer != null) { toutAppliquer(a.id, +t.dataset.toutAppliquer); return; }
       if (t.dataset.aide != null) {
         var x = AIDES[+t.dataset.aide];
@@ -382,8 +373,7 @@
   }
 
   // ---------------------------------------------------------------- page « Assistants IA »
-  // L'équipe IA : une carte par assistant (rôle, compétences, accès), la conversation à droite. L'administrateur
-  // choisit qui a accès à chaque assistant.
+  // À gauche, l'équipe IA ; à droite, la conversation avec l'assistant choisi. L'administrateur règle qui a accès à chacun.
   var P = { racine: null, acces: null, membres: null, err: '', enreg: false };
   function compteAcces(a) {
     if (!a.acces) return '';
@@ -398,19 +388,17 @@
     var cartes = !l ? BlackStartLoader.zone('Chargement des assistants…') : !l.length
       ? '<p class="bsasp-vide">' + esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'Les assistants IA fonctionnent avec la version en ligne du CRM.')) + '</p>'
       : l.map(function (a) {
-        return '<article class="bsasp-carte c-' + esc(a.couleur) + (cur && cur.id === a.id ? ' on' : '') + '" data-ouvrir-ia="' + esc(a.id) + '">' +
-          '<div class="bsasp-c-tete"><span class="bsas-pastille c-' + esc(a.couleur) + '">' + ic(a.icone, 18) + '</span><div><b>' + esc(nomCourt(a)) + '</b><small>' + esc(a.titre) + '</small></div></div>' +
-          '<p>' + esc(a.description) + '</p>' +
-          (a.competences && a.competences.length ? '<div class="bsasp-comp-h">' + ic('zap', 13) + a.competences.length + ' compétences</div><div class="bsasp-missions">' + a.competences.map(function (c, i) { return '<button type="button" data-lancer="' + esc(a.id) + ':' + i + '" title="' + esc(c.resume) + '">' + esc(c.titre) + '</button>'; }).join('') + '</div>' : '') +
-          (estAdmin ? '<div class="bsasp-acces"><span>' + ic('users', 14) + esc(compteAcces(a)) + '</span><button type="button" data-acces="' + esc(a.id) + '">Gérer l’accès</button></div>' : '') +
-          '</article>';
+        var on = cur && cur.id === a.id, n = messages(a.id).length;
+        return '<button type="button" class="bsasp-carte' + (on ? ' on' : '') + '" data-ouvrir-ia="' + esc(a.id) + '" aria-pressed="' + !!on + '">' + visage(a, 24) +
+          '<span class="bsasp-c-t"><b>' + esc(nomCourt(a)) + '</b><small>' + esc(a.titre) + '</small></span>' +
+          (n ? '<span class="bsasp-c-n" title="Conversation en cours">' + ic('message-square', 14) + '</span>' : '') + '</button>';
       }).join('');
-    var bandeau = S.ia === false && CONF ? '<div class="bsasp-bandeau">' + ic('info', 16) + '<span>' + (estAdmin ? 'Pour que les assistants répondent, collez une fois votre clé Claude dans Simulations IA.' : 'Les assistants répondront dès qu’un administrateur aura branché Claude.') + '</span>' +
-      (estAdmin ? '<a href="#/entrainement">Ouvrir Simulations IA</a>' : '') + '</div>' : '';
+    var bandeau = S.ia === false && CONF ? '<div class="callout tone-accent bsasp-bandeau">' + ic('info', 16) + '<span>' + (estAdmin ? 'Pour que les assistants répondent, collez une fois votre clé IA dans Simulations IA.' : 'Les assistants répondront dès qu’un administrateur aura branché l’IA.') + '</span>' +
+      (estAdmin ? '<a class="lien" href="#/entrainement"><span>Ouvrir Simulations IA</span>' + ic('arrow-right', 14) + '</a>' : '') + '</div>' : '';
     var garde = el.querySelector('[data-z=chat]');
     if (!garde) {
-      el.innerHTML = '<div class="bsasp"><header class="bsasp-tete"><h1>Assistants IA</h1><p>Votre équipe IA : chacun a son rôle et 6 compétences métier, avec la méthode d’un expert. Posez une question ou lancez une compétence ; les actions proposées s’appliquent quand vous cliquez sur « Appliquer ».</p></header>' +
-        '<div data-z="bandeau"></div><div class="bsasp-corps"><div class="bsasp-grille" data-z="cartes"></div><div class="bsasp-chat" data-z="chat"></div></div><div data-z="modal"></div></div>';
+      el.innerHTML = '<div class="bsasp"><header class="page-head"><div class="page-head-text">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">Assistants IA</h1><p class="page-sub">Une équipe de spécialistes à vos côtés : ils proposent, vous décidez de ce qui s’applique</p></div></header>' +
+        '<div data-z="bandeau"></div><div class="bsasp-corps"><nav class="card bsasp-grille" data-z="cartes" aria-label="Assistants"></nav><div class="bsasp-chat" data-z="chat"></div></div><div data-z="modal"></div></div>';
       garde = el.querySelector('[data-z=chat]');
     }
     el.querySelector('[data-z=bandeau]').innerHTML = bandeau;
@@ -429,10 +417,11 @@
           var adm = u.role === 'admin', on = adm || P.brouillon.tous || P.brouillon.membres.indexOf(u.id) >= 0;
           return '<label class="bsasp-m"><input type="checkbox" data-membre="' + esc(u.id) + '"' + (on ? ' checked' : '') + (adm || P.brouillon.tous ? ' disabled' : '') + '><span><b>' + esc(u.name) + '</b><small>' + esc(adm ? 'Administrateur : toujours accès' : (u.poste || 'Membre')) + '</small></span></label>';
         }).join('') + '</div>';
-    return '<div class="bsasp-fond" data-fermer-acces><form class="bsasp-modal" role="dialog" aria-modal="true" aria-label="Accès à ' + esc(nomCourt(a)) + '">' +
-      '<h2><span class="bsas-pastille c-' + esc(a.couleur) + '">' + ic(a.icone, 16) + '</span>Accès à ' + esc(nomCourt(a)) + '</h2><p>Choisissez qui peut utiliser cet assistant. Les administrateurs ont toujours accès à toute l’équipe IA.</p>' +
-      (P.err ? '<div class="bsasp-err">' + esc(P.err) + '</div>' : '') + corps +
-      '<div class="bsasp-pied"><button type="button" class="btn btn-secondary btn-md" data-fermer-acces>Annuler</button><button type="submit" class="btn btn-primary btn-md"' + (P.enreg || !membres ? ' disabled' : '') + '>Enregistrer</button></div></form></div>';
+    return '<div class="overlay overlay-modal" data-fermer-acces><form class="modal modal-sm bsasp-modal" role="dialog" aria-modal="true" aria-labelledby="bsasp-mt">' +
+      '<header class="modal-head"><div class="modal-head-text"><span class="modal-icon">' + ic('users', 19) + '</span><div class="min-w-0"><h2 class="modal-title" id="bsasp-mt"><span>Accès à</span> <span>' + esc(nomCourt(a)) + '</span></h2><p class="modal-sub">Les administrateurs ont toujours accès.</p></div></div>' +
+      '<button type="button" class="icon-btn" data-fermer-acces aria-label="Fermer">' + ic('x', 18) + '</button></header><div class="modal-body">' +
+      (P.err ? '<div class="bsasp-err" role="alert">' + esc(P.err) + '</div>' : '') + corps + '</div>' +
+      '<footer class="modal-foot"><button type="button" class="btn btn-secondary" data-fermer-acces>Annuler</button><button type="submit" class="btn btn-primary"' + (P.enreg || !membres ? ' disabled' : '') + '>Enregistrer</button></footer></form></div>';
   }
   function ouvrirAcces(id) {
     var a = assistant(id); if (!a || !a.acces) return;
@@ -444,7 +433,6 @@
   }
   function monter(el) {
     if (!el) return;
-    css();
     if (el === P.racine && el.__bsasp) return;
     P.racine = el; el.__bsasp = true; el.classList.add('bsasp-root');
     el.addEventListener('click', function (ev) {
@@ -454,16 +442,6 @@
       if (!b) return;
       if (b.hasAttribute('data-fermer-acces') && (b.tagName === 'BUTTON' || t === b)) { P.acces = null; dessinerPage(); return; }
       if (b.dataset.acces) { ouvrirAcces(b.dataset.acces); return; }
-      if (b.dataset.lancer) {
-        var x = b.dataset.lancer.split(':'), a = assistant(x[0]);
-        if (a) {
-          S.choisi = a.id; try { localStorage.setItem('bs-assistants-choisi', S.choisi); } catch (e) { /* facultatif */ }
-          dessinerPage();
-          var chat = el.querySelector('[data-z=chat]');
-          if (chat && chat.__bsas) chat.__bsas.lancer((a.competences || [])[+x[1]]);
-        }
-        return;
-      }
       if (b.dataset.ouvrirIa) { S.choisi = b.dataset.ouvrirIa; try { localStorage.setItem('bs-assistants-choisi', S.choisi); } catch (e) { /* facultatif */ } dessinerPage(); var c = el.querySelector('.bsas-champ'); if (c && window.innerWidth > 900) c.focus(); }
     });
     el.addEventListener('change', function (ev) {
@@ -487,121 +465,6 @@
     abonnes.push(dessinerPage);
     // La page relit la liste : une clé Claude collée entre-temps dans Simulations IA est prise en compte.
     dessinerPage(); charger(true);
-  }
-
-  var cssFait = false;
-  function css() {
-    if (cssFait) return; cssFait = true;
-    var st = document.createElement('style'); st.id = 'bs-assistants-css';
-    st.textContent = [
-      '.bsas-card{--c:var(--accent-rgb,56 124 213);position:relative;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:18px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-sm)}',
-      '.bsas-card.c-violet{--c:139 92 246}.bsas-card.c-emerald{--c:16 185 129}.bsas-card.c-orange{--c:249 115 22}.bsas-card.c-cyan{--c:6 182 212}.bsas-card.c-pink{--c:236 72 153}.bsas-card.c-amber{--c:245 158 11}.bsas-card.c-rose{--c:244 63 94}',
-      '.bsas-tete{position:relative;display:flex;align-items:flex-start;gap:14px}',
-      '.bsas-logo{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;letter-spacing:.02em;background:rgb(var(--c))}',
-      '.bsas-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:2px}',
-      '.bsas-t b{font-family:var(--display);font-size:1.14em;font-weight:650;letter-spacing:-.03em;line-height:1.25}',
-      '.bsas-t span{font-size:.88em;color:var(--text-2);line-height:1.4}',
-      '.bsas-choix{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px;border-radius:10px;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);font:inherit;font-size:.8em;font-weight:700;cursor:pointer}',
-      '.bsas-choix:hover,.bsas-choix[aria-expanded=true]{color:var(--text);border-color:var(--border-2)}',
-      '.bsas-menu{position:absolute;z-index:30;right:0;top:38px;width:290px;max-height:420px;overflow:auto;padding:6px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface);box-shadow:var(--shadow-lg,0 20px 50px -12px rgb(0 0 0/.5))}',
-      '.bsas-menu button,.bsas-menu a{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer}',
-      '.bsas-menu button:hover,.bsas-menu a:hover,.bsas-menu button.on{background:var(--surface-2)}',
-      '.bsas-menu span:not(.bsas-pastille){display:flex;flex-direction:column;min-width:0}',
-      '.bsas-menu b{font-size:.9em}.bsas-menu small{font-size:.76em;color:var(--text-3)}',
-      '.bsas-menu-tout{margin-top:4px;border-top:1px solid var(--border)!important;border-radius:0 0 10px 10px!important;font-size:.86em;font-weight:650;color:var(--accent-text,var(--accent))!important}',
-      '.bsas-pastille{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;background:rgb(var(--c,56 124 213))}',
-      '.bsas-pastille.c-blue{--c:59 130 246}.bsas-pastille.c-violet{--c:139 92 246}.bsas-pastille.c-emerald{--c:16 185 129}.bsas-pastille.c-orange{--c:249 115 22}.bsas-pastille.c-cyan{--c:6 182 212}.bsas-pastille.c-pink{--c:236 72 153}.bsas-pastille.c-amber{--c:245 158 11}.bsas-pastille.c-rose{--c:244 63 94}',
-      '.bsas-fil{display:flex;flex-direction:column;gap:10px;max-height:380px;overflow:auto;scrollbar-width:thin}',
-      '.bsas-bulle{padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);font-size:.9em;line-height:1.5}',
-      '.bsas-bulle p{margin:0}.bsas-bulle p+p{margin-top:6px}',
-      '.bsas-bulle ul,.bsas-bulle ol{margin:6px 0 0;padding-left:20px}.bsas-bulle li+li{margin-top:3px}',
-      '.bsas-bulle.moi{align-self:flex-end;max-width:88%;background:rgb(var(--c)/.9);border-color:transparent;color:#fff}',
-      '.bsas-bulle.ia{align-self:flex-start;max-width:100%}',
-      '.bsas-bulle.info{border-style:dashed;color:var(--text-2)}',
-      '.bsas-desc{margin-top:6px!important;color:var(--text-2)}',
-      '.bsas-intro .bsas-aides{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}',
-      '.bsas-aides button{display:flex;align-items:center;gap:9px;width:100%;padding:3px 4px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}',
-      '.bsas-aides button:hover{background:rgb(var(--c)/.12)}',
-      '.bsas-aides svg{flex:none;color:var(--text-2)}',
-      '.bsas-ecrit{color:var(--text-2)}',
-      '.bsas-sugg{display:flex;flex-wrap:wrap;gap:6px}',
-      '.bsas-sugg button{padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:.8em;font-weight:600;cursor:pointer}',
-      '.bsas-sugg button:hover{color:var(--text);border-color:rgb(var(--c)/.6)}',
-      '.bsas-form{display:flex;gap:8px;align-items:center;padding:5px 5px 5px 14px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface)}',
-      '.bsas-form:focus-within{border-color:rgb(var(--c)/.7);box-shadow:0 0 0 3px rgb(var(--c)/.15)}',
-      '.bsas-champ{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:.92em;outline:none;padding:8px 0}',
-      '.bsas-champ::placeholder{color:var(--text-3)}',
-      '.bsas-go{flex:none;width:38px;height:38px;border-radius:10px;border:0;display:grid;place-items:center;color:#fff;cursor:pointer}',
-      '.bsas-go:disabled{opacity:.5;cursor:default}',
-      '.bsas-missions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}',
-      '.bsas-missions>span{display:inline-flex;align-items:center;gap:4px;font-size:.74em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-right:2px}',
-      '.bsas-missions button,.bsasp-missions button{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;border:1px solid rgb(var(--c,56 124 213)/.24);background:rgb(var(--c,56 124 213)/.08);color:var(--text);font:inherit;font-size:.84em;font-weight:600;cursor:pointer}',
-      '.bsas-missions button:hover,.bsasp-missions button:hover{background:rgb(var(--c,56 124 213)/.22)}',
-      '.bsas-actions{display:flex;flex-direction:column;gap:6px;margin-top:10px}',
-      '.bsas-action{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface)}',
-      '.bsas-action.fait{opacity:.7}',
-      '.bsas-action-ic{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;background:rgb(var(--c))}',
-      '.bsas-action-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}',
-      '.bsas-action-t b{font-size:.92em;font-weight:650}',
-      '.bsas-action-t small{font-size:.82em;color:var(--text-3);white-space:pre-line;overflow-wrap:anywhere}',
-      '.bsas-action button,.bsas-tout{flex:none;height:30px;padding:0 10px;border-radius:8px;border:0;background:rgb(var(--c));color:#fff;font:inherit;font-size:.82em;font-weight:700;cursor:pointer}',
-      '.bsas-action button:disabled{opacity:.4;cursor:default}',
-      '.bsas-tout{align-self:flex-start;background:none;border:1px solid rgb(var(--c)/.6);color:var(--text)}',
-      '.bsas-ok{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.8em;font-weight:700;color:var(--good)}',
-      '.bsasp{display:flex;flex-direction:column;gap:18px}',
-      '.bsasp-tete h1{margin:0;font-size:1.9em;font-weight:800;letter-spacing:-.02em}',
-      '.bsasp-tete p{margin:6px 0 0;color:var(--text-2);max-width:760px}',
-      '.bsasp-bandeau{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:1px solid rgb(var(--accent-rgb)/.4);background:rgb(var(--accent-rgb)/.1);font-size:.9em}',
-      '.bsasp-bandeau span{flex:1;min-width:200px}',
-      '.bsasp-bandeau a{font-weight:700;color:var(--accent-text,var(--text))}',
-      '.bsasp-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px);gap:20px;align-items:start}',
-      '.bsasp-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}',
-      '.bsasp-carte{--c:59 130 246;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:border-color .15s,box-shadow .15s}',
-      '.bsasp-carte.c-violet{--c:139 92 246}.bsasp-carte.c-emerald{--c:16 185 129}.bsasp-carte.c-orange{--c:249 115 22}.bsasp-carte.c-cyan{--c:6 182 212}.bsasp-carte.c-pink{--c:236 72 153}.bsasp-carte.c-amber{--c:245 158 11}.bsasp-carte.c-rose{--c:244 63 94}',
-      '.bsasp-carte:hover{border-color:rgb(var(--c)/.55)}',
-      '.bsasp-carte.on{border-color:rgb(var(--c));box-shadow:0 0 0 3px rgb(var(--c)/.18)}',
-      '.bsasp-c-tete{display:flex;align-items:center;gap:10px}',
-      '.bsasp-c-tete .bsas-pastille{width:38px;height:38px;border-radius:11px}',
-      '.bsasp-c-tete div{display:flex;flex-direction:column;min-width:0}',
-      '.bsasp-c-tete b{font-size:1em;font-weight:750}.bsasp-c-tete small{font-size:.8em;color:var(--text-3)}',
-      '.bsasp-carte p{margin:0;font-size:.86em;color:var(--text-2);line-height:1.45}',
-      '.bsasp-missions{display:flex;flex-wrap:wrap;gap:6px}',
-      '.bsasp-acces{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:.8em;color:var(--text-3)}',
-      '.bsasp-acces span{display:inline-flex;align-items:center;gap:6px}',
-      '.bsasp-acces button{border:0;background:none;color:var(--accent-text,var(--text));font:inherit;font-weight:700;cursor:pointer}',
-      '.bsasp-chat{position:sticky;top:12px}',
-      '.bsasp-chat .bsas-fil{max-height:calc(100vh - 330px);min-height:220px}',
-      '.bsasp-vide{color:var(--text-3)}',
-      '.bsasp-fond{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px;background:rgb(0 0 0/.5);backdrop-filter:blur(3px)}',
-      '.bsasp-modal{width:min(480px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:18px;border:1px solid var(--border-2);background:var(--surface);box-shadow:0 30px 80px -20px rgb(0 0 0/.6)}',
-      '.bsasp-modal h2{display:flex;align-items:center;gap:10px;margin:0;font-size:1.15em}',
-      '.bsasp-modal>p{margin:0;font-size:.88em;color:var(--text-2)}',
-      '.bsasp-tous,.bsasp-m{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer}',
-      '.bsasp-tous span,.bsasp-m span{display:flex;flex-direction:column}',
-      '.bsasp-tous small,.bsasp-m small{font-size:.8em;color:var(--text-3)}',
-      '.bsasp-tous input,.bsasp-m input{width:18px;height:18px;accent-color:rgb(var(--accent-rgb))}',
-      '.bsasp-liste{display:flex;flex-direction:column;gap:6px}',
-      '.bsasp-liste.gris{opacity:.55}',
-      '.bsasp-err{padding:8px 10px;border-radius:8px;background:rgb(239 68 68/.12);color:#fca5a5;font-size:.86em}',
-      '.bsasp-pied{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}',
-      '@media (max-width:1100px){.bsasp-corps{grid-template-columns:minmax(0,1fr)}.bsasp-chat{position:static}.bsasp-chat .bsas-fil{max-height:420px}}',
-      '.bsas-effacer{align-self:flex-start;margin-top:-6px;padding:0;border:0;background:none;color:var(--text-3);font:inherit;font-size:.78em;cursor:pointer}',
-      '.bsas-effacer:hover{color:var(--text)}',
-      '.bsas-pied{display:flex;justify-content:space-between;gap:10px;margin-top:-6px}.bsas-pied .bsas-effacer{margin:0;display:inline-flex;align-items:center;gap:4px}',
-      '.bsas-tag{display:inline-flex;align-items:center;gap:4px;margin-bottom:4px;padding:2px 8px;border-radius:999px;background:rgb(255 255 255/.2);font-size:.74em;font-weight:700}',
-      '.bsas-comp-l{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto;padding-right:2px}',
-      '.bsas-comp-h,.bsasp-comp-h{display:inline-flex;align-items:center;gap:4px;font-size:.74em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3)}',
-      '.bsasp-comp-h{margin-bottom:-4px}',
-      '.bsas-comp-r{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:8px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);transition:border-color .15s}',
-      '.bsas-comp-r:hover,.bsas-comp-r.ouvert{border-color:rgb(var(--c)/.55)}',
-      '.bsas-comp-go{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}',
-      '.bsas-comp-go b{font-size:.86em;font-weight:700}.bsas-comp-go small{font-size:.76em;color:var(--text-3);line-height:1.35}',
-      '.bsas-comp-go:hover b{color:rgb(var(--c))}',
-      '.bsas-comp-m{padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:inherit;font-size:.72em;font-weight:600;cursor:pointer}',
-      '.bsas-comp-m:hover,.bsas-comp-m[aria-expanded=true]{color:var(--text);border-color:rgb(var(--c)/.6)}',
-      '.bsas-comp-r p{grid-column:1/-1;margin:4px 0 0;font-size:.78em;line-height:1.5;color:var(--text-2)}',
-    ].join('\n');
-    document.head.appendChild(st);
   }
 
   window.bsAssistants = { monter: monter, appliquer: appliquer, charger: charger, liste: function () { return S.liste; }, ia: function () { return S.ia; }, contexte: contexte, envoyer: envoyer, panneau: panneau, md: md, etat: function () { return S; } };

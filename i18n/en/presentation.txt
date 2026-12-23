@@ -1,0 +1,13 @@
+Barre d'espace ⇒ Space bar
+Suivante ⇒ Next
+Quitter ⇒ Exit
+Échap ⇒ Esc
+Heure la plus active ⇒ Busiest hour
+Moyenne par heure ⇒ Average per hour
+Moyenne par jour ⇒ Average per day
+Total sur la période ⇒ Total over the period
+Résumé copié ⇒ Summary copied
+Appels qui deviennent un client ⇒ Calls that become a client
+Plus grosse perte ⇒ Biggest drop
+prospects ⇒ prospects
+prospect ⇒ prospect

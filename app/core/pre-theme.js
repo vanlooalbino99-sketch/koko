@@ -1,14 +1,11 @@
-
-/* Pré-thème : applique immédiatement le fond enregistré pour éviter tout flash. */
+/* Pré-thème : pose le mode clair ou sombre et le type de menu avant le premier affichage, pour éviter tout flash.
+   Les couleurs du thème « BlackStart » viennent de styles/jetons.css ; les autres thèmes gardent leur fond en mémoire. */
 (function () {
-  try {
-    var c = JSON.parse(localStorage.getItem('blackstart-ui-v4') || 'null');
-    var d = document.documentElement;
-    var dark = true;
-    if (c && c.scheme === 'light') dark = false;
-    if (c && c.scheme === 'auto') dark = !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
-    d.setAttribute('data-scheme', dark ? 'dark' : 'light');
-    d.setAttribute('data-nav', (c && (c.nav === 'horizontal' || c.nav === 'vertical')) ? c.nav : 'auto');
-    if (c && c.bgCache) d.style.background = c.bgCache;
-  } catch (e) {}
+  var d = document.documentElement, c = {};
+  try { c = JSON.parse(localStorage.getItem('blackstart-ui-v4') || 'null') || {}; } catch (e) { /* réglages illisibles */ }
+  var sombre = c.scheme === 'dark' || (c.scheme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  d.setAttribute('data-scheme', sombre ? 'dark' : 'light');
+  d.setAttribute('data-nav', c.nav === 'horizontal' || c.nav === 'vertical' ? c.nav : 'auto');
+  if (c.motion === 'reduced') d.setAttribute('data-motion', 'reduced');
+  if (c.v >= 6 && c.preset !== 'blackstart' && c.bgCache) d.style.background = c.bgCache;
 })();

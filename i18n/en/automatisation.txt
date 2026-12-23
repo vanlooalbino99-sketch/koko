@@ -204,9 +204,7 @@ Compte rendu copié ⇒ Report copied
 Copie impossible ⇒ Cannot copy
 Tout ⇒ All
 Contactés ⇒ Contacted
-% de l'étape précédente ⇒ % of the previous step
 Ma niche ⇒ My niche
-Hors niche ( ⇒ Outside niche (
 Cible ⇒ Target
 Secteurs ⇒ Industries
 Métiers ⇒ Trades
@@ -214,18 +212,11 @@ Villes, codes postaux ou départements : Lyon, 69, 38 ⇒ Cities, postcodes or d
 Taille des entreprises ⇒ Company size
 Utilisée par le générateur de leads. ⇒ Used by the lead generator.
 Enregistrer mon client idéal ⇒ Save my ideal client
-Meilleure conversion : ⇒ Best conversion:
 prospects ( ⇒ prospects (
 Ce secteur n'est pas dans votre client idéal. ⇒ This industry isn't in your ideal client.
-Votre niche convertit mieux que le reste : ⇒ Your niche converts better than the rest:
 % contre ⇒ % vs
-Votre niche convertit moins bien que le reste : ⇒ Your niche converts worse than the rest:
 %. À surveiller. ⇒ %. Keep an eye on it.
-Votre niche convertit comme le reste ( ⇒ Your niche converts like the rest (
-prospect de la niche reste ⇒ niche prospect left
-prospects de la niche restent ⇒ niche prospects left
 à contacter. ⇒ to contact.
-Encore peu de fiches dans votre niche ( ⇒ Still few records in your niche (
 ) : les taux deviendront parlants à partir de ⇒ ): rates become meaningful from
 Aucune fiche ne correspond encore à votre client idéal sur cette période. ⇒ No record matches your ideal client in this period yet.
 Suivi de ma niche ⇒ My niche tracking
@@ -237,13 +228,11 @@ Générer des leads dans ma niche ⇒ Generate leads in my niche
 Prospects dans la niche ⇒ Prospects in the niche
 % de vos prospects ⇒ % of your prospects
 générés ⇒ generated
-% de la niche ⇒ % of the niche
 % des contactés ⇒ % of contacted
 Parcours de la niche ⇒ Niche journey
 Aucune fiche de votre niche sur cette période. ⇒ No record from your niche in this period.
 Ce que disent les chiffres ⇒ What the figures say
 Pas encore assez de données. ⇒ Not enough data yet.
-Abonnements de la niche : ⇒ Niche subscriptions:
 / mois ⇒ / month
 Par secteur ⇒ By industry
 Par métier ⇒ By trade
@@ -254,3 +243,19 @@ Tendance ⇒ Trend
 Tendances ⇒ Trends
 Zone teintée : marge d'incertitude de la tendance (± une erreur type). ⇒ Shaded area: the trend's margin of uncertainty (± one standard error).
 → stable ⇒ → steady
+Règles actives ⇒ Active rules
+{0} en pause ⇒ {0} paused
+Toutes en marche ⇒ All running
+Actions automatiques ⇒ Automatic actions
+cette semaine ⇒ this week
+Travail évité ⇒ Work saved
+{0} règles actives sur {1} ⇒ {0} active rules out of {1}
+{0} règle active sur {1} ⇒ {0} active rule out of {1}
+dernière à l'instant ⇒ last just now
+dernière il y a {0} min ⇒ last {0} min ago
+dernière il y a {0} h ⇒ last {0} h ago
+Votre assistant et vos séquences travaillent aussi pour vous ⇒ Your assistant and your sequences work for you too
+Chaque jour, à la première ouverture du CRM, l'assistant prépare votre journée : appels par priorité, relances et tâches à appliquer d'un clic. Réglage personnel ; il faut que l'IA soit branchée. ⇒ Every day, the first time you open the CRM, the assistant prepares your day: calls by priority, follow-ups and tasks to apply in one click. Personal setting; the AI must be connected.
+Ce que les règles ont fait ⇒ What the rules did
+tâche de relance ⇒ follow-up task
+tâche créée ⇒ task created

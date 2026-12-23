@@ -1,265 +1,84 @@
-// Page de connexion (et de création du premier compte administrateur), aux couleurs du CRM.
+// Page de connexion (et de création du premier compte administrateur), au style du CRM.
+// Styles : app/styles/connexion.css. Comportement : app/core/connexion.js.
 // Pendant que la personne tape son mot de passe, le navigateur demande déjà les scripts du CRM. Une fois connectée, le
 // chargement animé s'ouvre ici et continue dans le CRM, sans page blanche ni coupure (app/core/chargeur.js).
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chargeur } from './ouverture.js';
-import { scripts } from '../../scripts/build.mjs';
+import { adressesPolices, feuille, scripts } from '../../scripts/build.mjs';
 
+const APP = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app');
+const lire = (p) => readFileSync(join(APP, p));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Capture du CRM montrée à côté du formulaire (npm run apercu), gardée par le navigateur tant qu'elle ne change pas.
+const apercu = (langue) => { const f = `apercu/connexion-${langue}.webp`; return `/${f}?v=${createHash('sha256').update(lire(f)).digest('hex').slice(0, 10)}`; };
+
+// Icônes Phosphor (MIT), les mêmes que dans le CRM.
+const ICONES = {
+  oeil: 'M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z',
+  masque: 'M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z',
+  soleil: 'M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z',
+  lune: 'M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z',
+  alerte: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z',
+};
+const icone = (nom, classe = '') => `<svg viewBox="0 0 256 256" width="19" height="19" fill="currentColor" aria-hidden="true"${classe && ` class="${classe}"`}><path d="${ICONES[nom]}"/></svg>`;
+// Le « B » de la marque, comme dans le menu du CRM (modules/bs-coquille.js).
+const marque = (id, couleurs) => `<span class="cx-marque" translate="no"><svg viewBox="0 -36 32 37" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${couleurs.map((c, i) => `<stop offset="${[0.08, 0.6, 1][i]}" stop-color="${c}"/>`).join('')}</linearGradient></defs><path fill="url(#${id})" d="M2.25 0H17.84C25.59 0 29.98 -4.08 29.98 -9.87C29.98 -14.81 26.62 -18 22.27 -18.28V-18.33C26.2 -19.2 28.76 -22.03 28.76 -26.06C28.76 -31.29 24.54 -34.92 16.78 -34.92H2.25ZM10.48 -6.47V-14.6H16.5C19.52 -14.6 21.38 -13.01 21.38 -10.48C21.38 -7.97 19.5 -6.47 16.45 -6.47ZM10.48 -20.74V-28.45H15.98C18.68 -28.45 20.34 -26.95 20.34 -24.61C20.34 -22.24 18.68 -20.74 15.98 -20.74Z"/></svg><span><b>BlackStart</b><small>AI CRM</small></span></span>`;
+const champ = (nom, libelle, attributs, apres = '') => `<div class="cx-champ"><label for="${nom}">${libelle}</label><div class="cx-saisie"><input id="${nom}" name="${nom}" ${attributs}>${apres}</div></div>`;
 
 export function loginPage({ needsSetup, retour = '/' }) {
   const animation = chargeur();
-  const title = needsSetup ? 'Créez le compte administrateur' : 'Connexion';
-  const sub = needsSetup
-    ? 'Premier lancement : ce compte gérera l’équipe, les ambiances et les sauvegardes.'
-    : 'Connectez-vous pour retrouver les prospects, devis et relances de l’équipe.';
-  const fields = needsSetup
-    ? `<label>Nom<input name="name" autocomplete="name" required maxlength="80" placeholder="Prénom Nom"></label>
-       <label>E-mail<input name="email" type="email" autocomplete="email" required placeholder="vous@entreprise.fr"></label>
-       <label>Mot de passe<input name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="8 caractères au moins"></label>`
-    : `<label>E-mail<input name="email" type="email" autocomplete="username" required autofocus placeholder="vous@entreprise.fr"></label>
-       <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>`;
+  const titre = needsSetup ? 'Créez le compte administrateur' : 'Connexion';
+  const visible = `<button type="button" class="cx-rond cx-oeil" aria-pressed="false" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">${icone('oeil')}${icone('masque')}</button>`;
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(title)} — Blackstart AI CRM</title>
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#070b16">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23387CD5'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>${esc(titre)} — Blackstart AI CRM</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236C4EF1'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+${adressesPolices().map((a) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${a}">`).join('\n')}
 ${scripts().map((s) => `<link rel="prefetch" as="script" href="${s.adresse}">`).join('\n')}
 <script>${animation.theme}</script>
-<style>${animation.style}</style>
-<style>
-  @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-  :root {
-    --bg: #070b16; --text: #eef3fc; --text-2: #a6b4cc; --text-3: #6f7d96; --bad: #fb7185;
-    --accent: #387cd5; --a1: #387cd5; --a2: #8b5cf6; --a3: #22d3ee;
-    --hair: rgb(255 255 255 / .09); --glass: rgb(14 22 40 / .62);
-    --grad: linear-gradient(118deg, var(--a1), #6a6be8 60%, var(--a2));
-    --display: "Sora", Inter, system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html { background: var(--bg) !important; }
-  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  body { min-height: 100vh; min-height: 100dvh; position: relative; overflow-x: hidden; }
-
-  /* Ciel : image d'ambiance de l'équipe si elle existe, sinon aurore animée. */
-  .bg { position: fixed; inset: -4%; background-size: cover; background-position: center; animation: kb 40s ease-in-out infinite alternate; }
-  .sky { position: fixed; inset: -20vmax; pointer-events: none; filter: blur(48px); }
-  .sky i { position: absolute; border-radius: 50%; opacity: .75; animation: drift 22s ease-in-out infinite alternate; }
-  .sky i:nth-child(1) { width: 52vmax; height: 40vmax; left: 8%; top: 4%; background: radial-gradient(closest-side, rgb(56 124 213 / .75), transparent); }
-  .sky i:nth-child(2) { width: 46vmax; height: 38vmax; right: 6%; top: 12%; background: radial-gradient(closest-side, rgb(139 92 246 / .65), transparent); animation-duration: 28s; animation-direction: alternate-reverse; }
-  .sky i:nth-child(3) { width: 44vmax; height: 30vmax; left: 34%; bottom: 6%; background: radial-gradient(closest-side, rgb(34 211 238 / .38), transparent); animation-duration: 34s; }
-  .grid { position: fixed; inset: 0; pointer-events: none; background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / .14) 1px, transparent 1.4px); background-size: 28px 28px; -webkit-mask-image: radial-gradient(90% 70% at 50% 40%, #000, transparent 80%); mask-image: radial-gradient(90% 70% at 50% 40%, #000, transparent 80%); opacity: .55; }
-  .veil { position: fixed; inset: 0; background: radial-gradient(120% 90% at 50% 0%, rgb(7 11 22 / .15), rgb(7 11 22 / .7)); }
-  body.photo .sky, body.photo .grid { display: none; }
-  body.photo .veil { background: linear-gradient(180deg, rgb(7 11 22 / .55), rgb(7 11 22 / .85)); }
-  @keyframes kb { from { transform: scale(1.02); } to { transform: scale(1.12) translate(-2%, -1%); } }
-  @keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6%, 5%, 0) scale(1.12); } }
-
-  .wrap { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 40px; width: min(1180px, 100%); margin: 0 auto; padding: 32px 16px; }
-  @media (min-width: 980px) { .wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, 440px); gap: 64px; padding: 48px 40px; } }
-
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .14em; font-size: 13px; }
-  .brand i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-style: normal; letter-spacing: 0; font-size: 18px; background: linear-gradient(135deg, var(--accent), #2868bc); box-shadow: 0 8px 20px -8px var(--accent); }
-  .brand span { color: #73a3e1; }
-  @keyframes spin { to { --ang: 360deg; } }
-
-  /* Colonne vitrine */
-  .pitch h2 { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4.6vw, 58px); line-height: 1.04; letter-spacing: -.045em; word-spacing: .08em; margin: 34px 0 18px; }
-  .pitch h2 em { font-style: normal; background: linear-gradient(100deg, var(--a3), var(--a1) 45%, var(--a2) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .pitch p { color: var(--text-2); font-size: 16.5px; line-height: 1.6; max-width: 34em; margin: 0; }
-  .feats { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 0; padding: 0; list-style: none; }
-  .feats li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: var(--text); background: rgb(255 255 255 / .05); border: 1px solid var(--hair); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .feats li i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
-
-  .scene { position: relative; height: 250px; margin-top: 38px; perspective: 1200px; }
-  .panel { position: absolute; left: 0; top: 0; width: min(440px, 92%); border-radius: 20px; padding: 18px 18px 14px; background: var(--glass); border: 1px solid var(--hair); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 40px 80px -40px rgb(0 0 0 / .9); transform: rotateX(8deg) rotateY(-10deg) rotateZ(1deg); transform-origin: left center; animation: float 9s ease-in-out infinite alternate; }
-  .panel-top { display: flex; justify-content: space-between; align-items: baseline; }
-  .panel-top span { font-size: 12px; color: var(--text-3); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-  .panel-top strong { font-family: var(--display); font-size: 26px; letter-spacing: -.03em; background: linear-gradient(100deg, var(--a3), var(--a1) 60%, var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .panel svg { display: block; width: 100%; height: 120px; margin-top: 8px; overflow: visible; }
-  .line { fill: none; stroke: url(#lg); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw 2.4s .3s cubic-bezier(.65, 0, .35, 1) forwards; filter: drop-shadow(0 6px 10px rgb(56 124 213 / .55)); }
-  .area { fill: url(#la); opacity: 0; animation: fade 1.2s 1.6s ease forwards; }
-  .dot { fill: #fff; opacity: 0; animation: fade .4s 2.6s ease forwards; filter: drop-shadow(0 0 8px var(--a3)); }
-  .chip { position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 14px; background: rgb(16 24 44 / .78); border: 1px solid var(--hair); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 24px 50px -24px rgb(0 0 0 / .9); font-size: 13px; font-weight: 600; white-space: nowrap; opacity: 0; animation: pop .7s var(--d, 1s) cubic-bezier(.2, 1.4, .4, 1) forwards, float 7s var(--d, 1s) ease-in-out infinite alternate; }
-  .chip small { display: block; color: var(--text-3); font-weight: 500; font-size: 11.5px; }
-  .chip .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(140deg, rgb(var(--t) / .4), rgb(var(--t) / .12)); box-shadow: inset 0 0 0 1px rgb(var(--t) / .45); color: #fff; }
-  .chip.c1 { --t: 16 185 129; --d: 1.2s; right: 0; top: 96px; }
-  .chip.c2 { --t: 139 92 246; --d: 1.7s; left: 32%; bottom: 22px; }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
-  @keyframes fade { to { opacity: 1; } }
-  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
-  @keyframes float { from { translate: 0 0; } to { translate: 0 -10px; } }
-  @media (max-width: 979px) { .pitch { display: none; } }
-
-  /* Carte de connexion */
-  .side { display: grid; gap: 22px; justify-items: stretch; }
-  .side .brand { justify-self: center; }
-  @media (min-width: 980px) { .side .brand { display: none; } }
-  main { position: relative; width: 100%; max-width: 440px; justify-self: center; background: var(--glass); border-radius: 24px; padding: 34px 30px 28px; backdrop-filter: blur(22px) saturate(1.35); -webkit-backdrop-filter: blur(22px) saturate(1.35); box-shadow: 0 50px 100px -40px rgb(0 0 0 / .95), inset 0 1px 0 rgb(255 255 255 / .06); }
-  main::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; background: conic-gradient(from var(--ang), transparent 0 60%, var(--a3) 72%, var(--a1) 82%, var(--a2) 92%, transparent), linear-gradient(var(--hair), var(--hair)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; animation: spin 7s linear infinite; }
-  .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
-  .kicker i { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgb(52 211 153 / .18), 0 0 12px #34d399; }
-  h1 { font-family: var(--display); font-size: 27px; font-weight: 700; letter-spacing: -.035em; word-spacing: .08em; line-height: 1.15; margin: 14px 0 8px; }
-  p.sub { margin: 0 0 24px; color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
-  form { display: grid; gap: 16px; }
-  label { display: grid; gap: 7px; font-size: 13px; font-weight: 600; color: var(--text-2); }
-  input { font: inherit; font-size: 15px; color: var(--text); background: rgb(4 8 18 / .45); border: 1px solid var(--hair); border-radius: 13px; padding: 13px 14px; outline: none; transition: border-color .2s, box-shadow .2s, background-color .2s; }
-  input::placeholder { color: var(--text-3); }
-  input:hover { border-color: rgb(255 255 255 / .16); }
-  input:focus { border-color: rgb(110 140 240 / .9); background: rgb(4 8 18 / .6); box-shadow: 0 0 0 4px rgb(56 124 213 / .2), 0 0 30px -8px rgb(139 92 246 / .8); }
-  button { position: relative; overflow: hidden; margin-top: 6px; font: inherit; font-weight: 700; font-size: 15px; color: #fff; background: var(--grad); background-size: 160% 100%; border: 0; border-radius: 13px; padding: 14px 16px; cursor: pointer; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 16px 34px -14px var(--a2); transition: transform .15s, box-shadow .25s, background-position .5s; }
-  button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(104deg, transparent 35%, rgb(255 255 255 / .35) 50%, transparent 65%); transform: translateX(-130%); }
-  button:hover { background-position: 100% 0; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 20px 40px -14px var(--a2); }
-  button:hover::after { transition: transform .9s cubic-bezier(.16, 1, .3, 1); transform: translateX(130%); }
-  button:active { transform: translateY(1px) scale(.99); }
-  button:focus-visible { outline: 2px solid var(--a3); outline-offset: 3px; }
-  button:disabled { opacity: .6; cursor: default; }
-  .err { min-height: 20px; color: var(--bad); font-size: 13.5px; font-weight: 600; }
-  .err:empty { min-height: 0; margin-block: -8px; }
-  .foot { margin-top: 18px; color: var(--text-3); font-size: 12.5px; text-align: center; line-height: 1.5; }
-  .legal { text-align: center; color: var(--text-3); font-size: 12px; }
-
-  /* Logo en verre 3D (Premium 3D Glass) : il remplace le ciel et le tableau animé quand WebGL 2 est là. */
-  #verre { position: absolute; left: -70px; top: -30px; width: calc(100% + 140px); height: 420px; opacity: 0; transition: opacity 1.4s ease; pointer-events: none;
-    -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
-  body.verre #verre { opacity: 1; }
-  .langue { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-  body.verre .panel, body.verre .chip { display: none; }
-
-  @media (prefers-reduced-motion: reduce) {
-    .bg, .sky i, main::before, .panel, .chip { animation: none !important; }
-    .chip, .area, .dot { opacity: 1; }
-    .line { animation: none; stroke-dashoffset: 0; }
-  }
-</style>
+<style>${feuille('styles/jetons.css')}
+${lire('styles/connexion.css')}
+${animation.style}</style>
 </head>
 <body>
-<div class="bg" id="bg"></div>
-<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="grid" aria-hidden="true"></div>
-<div class="veil"></div>
-<div class="wrap">
-  <section class="pitch" aria-hidden="true">
-    <div class="brand"><i>B</i>BLACKSTART <span>AI</span></div>
-    <h2>Votre prospection,<br><em>en pleine lumière.</em></h2>
-    <p>Appels, rendez-vous, devis et relances au même endroit, partagés en direct avec toute l’équipe.</p>
-    <ul class="feats">
-      <li style="--c:#22d3ee"><i></i>File d’appels</li>
-      <li style="--c:#387cd5"><i></i>Pipeline</li>
-      <li style="--c:#8b5cf6"><i></i>Devis &amp; factures</li>
-      <li style="--c:#34d399"><i></i>Rapports</li>
-    </ul>
-    <div class="scene">
-      <canvas id="verre"></canvas>
-      <div class="panel">
-        <div class="panel-top"><span>Activité de l’équipe</span><strong>+38 %</strong></div>
-        <svg viewBox="0 0 400 120" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#387cd5"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
-            <linearGradient id="la" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a6be8" stop-opacity=".4"/><stop offset="1" stop-color="#6a6be8" stop-opacity="0"/></linearGradient>
-          </defs>
-          <path class="area" d="M4 104 C 50 96, 70 70, 110 78 S 170 40, 210 52 S 280 30, 320 22 S 380 10, 396 8 L 396 120 L 4 120 Z"/>
-          <path class="line" pathLength="100" d="M4 104 C 50 96, 70 70, 110 78 S 170 40, 210 52 S 280 30, 320 22 S 380 10, 396 8"/>
-          <circle class="dot" cx="396" cy="8" r="5"/>
-        </svg>
-      </div>
-      <div class="chip c1"><span class="ic">✓</span><span>Rendez-vous pris<small>Session d’appels</small></span></div>
-      <div class="chip c2"><span class="ic">€</span><span>Devis signé<small>Relance J+5</small></span></div>
-    </div>
+<div class="cx">
+  <section class="cx-vitrine">
+    ${marque('b1', ['#8E8BFF', '#B79BFF', '#F0A5E4'])}
+    <h2>Toute votre prospection, au même endroit.</h2>
+    <p>Appels, rendez-vous, devis et relances, partagés en direct avec votre équipe.</p>
+    <div class="cx-apercu" data-fr="${apercu('fr')}" data-en="${apercu('en')}"><span class="cx-exemple">Aperçu du CRM avec des données d’exemple</span></div>
   </section>
-  <div class="side">
-    <div class="brand"><i>B</i>BLACKSTART <span>AI</span></div>
+  <div class="cx-cote">
+    <div class="cx-haut">
+      ${marque('b2', ['#4A4CFF', '#8B50F2', '#CF5BC4'])}
+      <div class="cx-langues" role="group" aria-label="Langue" translate="no"><button type="button" lang="fr" title="Français">FR</button><button type="button" lang="en" title="English">EN</button></div>
+      <button type="button" class="cx-rond cx-mode" title="Mode clair ou sombre" aria-label="Mode clair ou sombre">${icone('soleil', 'cx-soleil')}${icone('lune', 'cx-lune')}</button>
+    </div>
     <main>
-      <div class="kicker"><i></i>${needsSetup ? 'Installation' : 'Espace équipe'}</div>
-      <h1>${esc(title)}</h1>
-      <p class="sub">${esc(sub)}</p>
-      <form id="f" novalidate>
-        ${fields}
-        <div class="err" id="err" role="alert"></div>
-        <button type="submit">${needsSetup ? 'Créer le compte et ouvrir le CRM' : 'Se connecter'}</button>
+      <h1>${esc(titre)}</h1>
+      <p class="cx-sous">${needsSetup ? 'Ce premier compte gère l’équipe, les réglages et les sauvegardes.' : 'Retrouvez vos prospects, vos devis et vos relances.'}</p>
+      <form id="f" novalidate data-adresse="${needsSetup ? '/api/auth/setup' : '/api/auth/login'}" data-retour="${esc(retour)}">
+        ${needsSetup ? champ('name', 'Nom', 'type="text" autocomplete="name" required maxlength="80" autofocus placeholder="Prénom Nom"') : ''}
+        ${champ('email', 'E-mail', `type="email" autocomplete="${needsSetup ? 'email' : 'username'}" required${needsSetup ? '' : ' autofocus'} placeholder="vous@entreprise.fr"`)}
+        ${champ('password', 'Mot de passe', `type="password" autocomplete="${needsSetup ? 'new-password" minlength="8' : 'current-password'}" required aria-describedby="aide"`, visible)}
+        <p class="cx-aide" id="aide">${needsSetup ? '8 caractères au moins' : ''}</p>
+        <div class="cx-erreur" role="alert">${icone('alerte')}<span></span></div>
+        <button type="submit" class="cx-envoi">${needsSetup ? 'Créer le compte et ouvrir le CRM' : 'Se connecter'}</button>
       </form>
-      <div class="foot">${needsSetup ? 'Vous pourrez ensuite inviter l’équipe dans Réglages › Équipe &amp; compte.' : 'Pas encore de compte ? Demandez-le à l’administrateur de l’équipe.'}</div>
+      <p class="cx-note">${needsSetup ? 'Vous inviterez ensuite votre équipe dans Réglages › Équipe et compte.' : 'Pas encore de compte ? Demandez-le à l’administrateur de votre équipe.'}</p>
     </main>
-    <div class="legal">Blackstart AI · CRM de prospection · <button type="button" class="langue" id="langue" translate="no"></button></div>
+    <p class="cx-bas"><span translate="no">Blackstart AI</span> · <span>CRM de prospection</span></p>
   </div>
 </div>
-<script>${animation.script}
-BlackStartLoader.garder();</script>
-<script>
-// Langue choisie dans le CRM (Mon compte › Switch to English), gardée dans ce navigateur.
-(function () {
-  var en = false;
-  try { en = localStorage.getItem('bs-langue') === 'en'; } catch (e) {}
-  var b = document.getElementById('langue');
-  b.textContent = en ? 'Français' : 'English';
-  b.addEventListener('click', function () { try { localStorage.setItem('bs-langue', en ? 'fr' : 'en'); } catch (e) {} location.reload(); });
-  if (!en) return;
-  document.documentElement.lang = 'en';
-  var D = {
-    'Créez le compte administrateur': 'Create the administrator account', 'Connexion': 'Log in',
-    'Premier lancement : ce compte gérera l’équipe, les ambiances et les sauvegardes.': 'First launch: this account will manage the team, ambiences and backups.',
-    'Connectez-vous pour retrouver les prospects, devis et relances de l’équipe.': 'Log in to find the team’s prospects, quotes and follow-ups.',
-    'Nom': 'Name', 'E-mail': 'Email', 'Mot de passe': 'Password', 'Prénom Nom': 'First Last', 'vous@entreprise.fr': 'you@company.com',
-    '8 caractères au moins': 'At least 8 characters', 'Votre prospection,': 'Your prospecting,', 'en pleine lumière.': 'in full light.',
-    'Appels, rendez-vous, devis et relances au même endroit, partagés en direct avec toute l’équipe.': 'Calls, meetings, quotes and follow-ups in one place, shared live with the whole team.',
-    'File d’appels': 'Call queue', 'Devis & factures': 'Quotes & invoices', 'Rapports': 'Reports', 'Activité de l’équipe': 'Team activity',
-    'Rendez-vous pris': 'Meeting booked', 'Session d’appels': 'Call session', 'Devis signé': 'Quote signed', 'Relance J+5': 'Follow-up day 5',
-    'Installation': 'Setup', 'Espace équipe': 'Team space', 'Créer le compte et ouvrir le CRM': 'Create the account and open the CRM', 'Se connecter': 'Log in',
-    'Vous pourrez ensuite inviter l’équipe dans Réglages › Équipe & compte.': 'You can then invite the team in Settings › Team & account.',
-    'Pas encore de compte ? Demandez-le à l’administrateur de l’équipe.': 'No account yet? Ask your team administrator.',
-    'Blackstart AI · CRM de prospection ·': 'Blackstart AI · Prospecting CRM ·', 'Connexion impossible.': 'Cannot log in.',
-    'Serveur injoignable : vérifiez votre connexion.': 'Server unreachable: check your connection.',
-    'E-mail ou mot de passe incorrect.': 'Incorrect email or password.',
-    'Trop d’essais : réessayez dans un quart d’heure.': 'Too many attempts: try again in a quarter of an hour.',
-    'Le compte administrateur existe déjà : connectez-vous.': 'The administrator account already exists: log in.',
-  };
-  var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
-  while ((n = w.nextNode())) { var k = n.data.trim(); if (D[k]) n.data = n.data.replace(k, D[k]); }
-  document.querySelectorAll('[placeholder]').forEach(function (x) { var v = D[x.getAttribute('placeholder')]; if (v) x.setAttribute('placeholder', v); });
-  document.title = document.title.replace(/^(.*) — /, function (m, t) { return (D[t] || t) + ' — '; });
-  new MutationObserver(function () { var e = document.getElementById('err'); if (e && D[e.textContent]) e.textContent = D[e.textContent]; })
-    .observe(document.getElementById('err'), { childList: true });
-})();
-(function () {
-  var retour = ${JSON.stringify(retour).replace(/</g, '\\u003c')};
-  var img = new Image();
-  img.onload = function () { var bg = document.getElementById('bg'); bg.style.backgroundImage = 'url("/ambiance/connexion")'; document.body.classList.add('photo'); };
-  img.src = '/ambiance/connexion';
-  // Le logo Blackstart en verre s'éclate et se recompose à côté du texte (grands écrans), avec ou sans image d'ambiance.
-  (function () {
-    if (!window.matchMedia('(min-width: 980px)').matches) return;
-    import('/verre/verre.js').then(function (m) {
-      if (!m.glassAvailable()) return;
-      m.startGlass({ root: document.body, canvas: document.getElementById('verre'), shape: m.glassMark, palette: m.glassPalette,
-        autoplay: 26, lateral: 0, scale: 0.78, fit: 'canvas', onReady: function () { document.body.classList.add('verre'); } });
-    }).catch(function () {});
-  })();
-  var f = document.getElementById('f'), err = document.getElementById('err');
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var data = {}; new FormData(f).forEach(function (v, k) { data[k] = v; });
-    var btn = f.querySelector('button'), nom = btn.textContent; btn.disabled = true; err.textContent = '';
-    btn.innerHTML = BlackStartLoader.mini(BlackStartLoader.mot('connexion'));
-    function rendre() { btn.disabled = false; btn.textContent = nom; }
-    fetch(${JSON.stringify(needsSetup ? '/api/auth/setup' : '/api/auth/login')}, {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' },
-      body: JSON.stringify(data),
-    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, b: b }; }); })
-      .then(function (x) {
-        if (x.ok) { BlackStartLoader.plein(BlackStartLoader.mot('connexion')); location.replace(retour); return; }
-        err.textContent = x.b.error || 'Connexion impossible.'; rendre();
-      })
-      .catch(function () { err.textContent = 'Serveur injoignable : vérifiez votre connexion.'; rendre(); });
-  });
-})();
-</script>
+<script>${animation.script}</script>
+<script>${lire('core/connexion.js')}</script>
 </body>
 </html>`;
 }

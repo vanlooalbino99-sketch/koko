@@ -28,7 +28,7 @@ import { visiteursRoutes } from './routes/visiteurs.js';
 import { comptesRoutes } from './routes/comptes.js';
 import { loginPage, safeReturn } from './pages.js';
 import { ouvertureRoutes } from './ouverture.js';
-import { assemble, scripts } from '../../scripts/build.mjs';
+import { adressesPolices, assemble, scripts } from '../../scripts/build.mjs';
 import { osmRoutes } from './osm.js';
 import { contactsRoutes } from './contacts.js';
 import { requireAcces, peut } from './acces.js';
@@ -57,15 +57,15 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use(ouvertureRoutes({ dev }));
   // Voix off de la formation (fichiers MP3 nommés par l'empreinte du texte : jamais modifiés, cache long).
   app.use('/voix', express.static(join(ROOT, 'app', 'voix'), { immutable: true, maxAge: '30d', fallthrough: false, index: false }));
-  // Scripts du CRM, versionnés par leur contenu (scripts/build.mjs) : gardés un an par le navigateur, relus seulement
+  // Scripts et polices du CRM, versionnés par leur contenu (scripts/build.mjs) : gardés un an par le navigateur, relus seulement
   // quand ils changent. Une adresse qui ne porte pas l'empreinte du fichier servi (mise en ligne en cours) n'est pas
   // gardée. Un script chargé hors de la page n'apprend rien : les données passent par /api.
-  const adresses = new Set(dev ? [] : scripts().map((s) => s.adresse));
+  const adresses = new Set(dev ? [] : [...scripts().map((s) => s.adresse), ...adressesPolices()]);
   const versionnes = {
     fallthrough: false, index: false, cacheControl: false,
     setHeaders: (res) => res.set('Cache-Control', adresses.has(res.req.originalUrl) ? 'public, max-age=31536000, immutable' : 'no-cache'),
   };
-  for (const d of ['modules', 'core', 'formation']) app.use(`/app/${d}`, express.static(join(ROOT, 'app', d), versionnes));
+  for (const d of ['modules', 'core', 'formation', 'polices']) app.use(`/app/${d}`, express.static(join(ROOT, 'app', d), versionnes));
   // Outils PDF du navigateur (devis et factures joints aux mails), servis par le CRM plutôt que par un CDN.
   const VENDOR = { 'jspdf.umd.min.js': 'jspdf/dist/jspdf.umd.min.js', 'html2canvas.min.js': 'html2canvas/dist/html2canvas.min.js' };
   app.get('/vendor/:f', (req, res) => {
@@ -73,7 +73,9 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
     if (!f) return res.status(404).end();
     res.set('Cache-Control', 'public, max-age=604800').sendFile(join(ROOT, 'node_modules', f));
   });
-  // Logo en verre 3D de la page de connexion (Three.js assemblé par npm run build:verre).
+  // Capture du CRM montrée sur la page de connexion (npm run apercu), versionnée par ?v=.
+  app.use('/apercu', express.static(join(ROOT, 'app', 'apercu'), { maxAge: '30d', fallthrough: false, index: false }));
+  // Moteur en verre 3D et images de la refonte précédente.
   app.use('/verre', express.static(join(ROOT, 'app', 'verre'), { maxAge: '7d', fallthrough: false, index: false }));
   // Bibliothèque d'icônes deux tons de Réglages › Icônes du menu (chargée à la demande, versionnée par ?v=).
   app.use('/icones', express.static(join(ROOT, 'app', 'icones'), { maxAge: '30d', fallthrough: false, index: false }));

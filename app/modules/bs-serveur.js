@@ -206,7 +206,9 @@
     '#bs-sync i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c,#60a5fa)}',
     '#bs-sync.pending i{animation:bsSyncP 1s ease-in-out infinite}',
     '@keyframes bsSyncP{50%{opacity:.3}}',
-    '@media (max-width:760px){#bs-sync{bottom:84px}}',
+    '@media (max-width:767px){#bs-sync{bottom:calc(76px + env(safe-area-inset-bottom))}}',
+    // Au-delà du téléphone, l'état est écrit dans la barre du haut (modules/bs-coquille.js).
+    '@media (min-width:768px){#bs-sync{display:none}}',
     // Réglages › Équipe & compte
     '.bse-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}',
     '.bse-me{display:flex;align-items:center;gap:14px;flex-wrap:wrap}',
@@ -255,40 +257,10 @@
     '.bse-perso-t{flex:1;min-width:150px;display:flex;flex-direction:column;gap:1px;font-size:13.5px}',
     '.bse-perso-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}',
     '.bse-mp3{cursor:pointer}',
-    // Photo de profil : dans Mon compte et en haut à droite.
-    '.bse-av.ph,.bs-moi .ph,.bs-moi-tete .ph{background:var(--ph) center/cover no-repeat;color:transparent}',
+    // Photo de profil dans Mon compte (barre du haut et menu : styles/coquille.css).
+    '.bse-av.ph{background:var(--ph) center/cover no-repeat;color:transparent}',
     '.bse-me .bse-av{width:64px;height:64px;border-radius:50%;font-size:22px;color:#fff}.bse-me .bse-av.ph{color:transparent}',
     '.bse-photo{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}',
-    '.bs-moi{flex:none;display:inline-flex;align-items:center;gap:12px;padding:4px 10px 4px 4px;margin-left:6px;border-radius:16px;border:1px solid transparent;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s;text-align:left}',
-    '.bs-moi .nm{display:flex;flex-direction:column;gap:1px;min-width:0;max-width:220px;line-height:1.2}',
-    '.bs-moi .nm b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bs-moi .nm small{font-size:12.5px;font-weight:500;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bs-moi:hover{background:rgb(var(--text-rgb,148 163 184)/.09);border-color:var(--border-2,var(--border))}',
-    '.bs-moi .ph,.bs-moi .ini{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background-color:rgb(var(--accent-rgb));flex:none}',
-    '.bs-moi .ph{background-color:transparent}',
-    '@media (max-width:760px){.bs-moi{padding:2px;border:0;background:none}.bs-moi .nm{display:none}}',
-    '.bs-moi .chev{opacity:.55;transition:transform .2s}',
-    '.bs-moi[aria-expanded=true]{border-color:rgb(var(--accent-rgb)/.6);background:rgb(var(--accent-rgb)/.1)}',
-    '.bs-moi[aria-expanded=true] .chev{transform:rotate(180deg)}',
-    // Menu du compte (clic sur la pastille en haut à droite).
-    '.bs-moi-menu{position:fixed;z-index:140;width:268px;padding:6px;border-radius:16px;border:1px solid var(--border-2,var(--border));background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 24px 60px -12px rgb(0 0 0/.55),0 0 0 1px rgb(255 255 255/.04) inset;transform-origin:top right;animation:bsMoiIn .18s cubic-bezier(.2,.9,.3,1.2)}',
-    '@keyframes bsMoiIn{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}',
-    '.bs-moi-menu.out{animation:bsMoiOut .14s ease-in forwards}',
-    '@keyframes bsMoiOut{to{opacity:0;transform:translateY(-4px) scale(.97)}}',
-    '.bs-moi-tete{display:flex;align-items:center;gap:12px;padding:12px 10px 12px}',
-    '.bs-moi-tete .ph,.bs-moi-tete .ini{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff;background-color:rgb(var(--accent-rgb));flex:none;box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px rgb(var(--accent-rgb)/.55)}',
-
-    '.bs-moi-tete div{min-width:0;display:flex;flex-direction:column;gap:1px}',
-    '.bs-moi-tete b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bs-moi-tete small{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.bs-moi-tete em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--accent-text,rgb(var(--accent-rgb)))}',
-    '.bs-moi-sep{height:1px;margin:4px 6px;background:var(--border)}',
-    '.bs-moi-menu button{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer}',
-    '.bs-moi-menu button svg{flex:none;opacity:.75}',
-    '.bs-moi-menu button:hover,.bs-moi-menu button:focus-visible{background:rgb(var(--text-rgb,148 163 184)/.09);outline:none}',
-    '.bs-moi-menu button.sortie{color:var(--bad)}',
-    '.bs-moi-menu button.sortie svg{opacity:1}',
-    '.bs-moi-menu button.sortie:hover,.bs-moi-menu button.sortie:focus-visible{background:rgb(244 63 94/.12)}',
   ].join('\n');
   function ensureCss() {
     if (document.getElementById('bs-serveur-css')) return;
@@ -318,14 +290,7 @@
     else pill.classList.add('on');
     emit();
   }
-  function flash(text) {
-    if (!document.body) return;
-    ensureCss();
-    if (!pill) { pill = document.createElement('div'); pill.id = 'bs-sync'; pill.setAttribute('role', 'status'); document.body.appendChild(pill); }
-    pill.className = 'ok on'; pill.style.setProperty('--c', '#60a5fa');
-    pill.innerHTML = '<i></i><span>' + esc(text) + '</span>';
-    clearTimeout(pillT); pillT = setTimeout(function () { pill.classList.remove('on'); }, 3500);
-  }
+  function flash(text) { if (window.__bsNoyau) window.__bsNoyau.avis(text); }
 
   // ---------------------------------------------------------------- Réglages › Équipe & compte
   // Icône d'une carte : celle de la bibliothèque (en verre quand ce style est actif), sinon le tracé d'ici.
@@ -390,58 +355,29 @@
   function majPhoto(v) {
     if (!USER) return;
     USER.photo = v;
-    var b = document.querySelector('.bs-moi'); if (b) b.remove();
-    placerMoi();
     window.dispatchEvent(new CustomEvent('bs:profil', { detail: { userId: USER.id, photo: v } }));
   }
-  // Pastille du compte en haut à droite (maquette d'albino) : photo carrée arrondie, nom et poste (« Admin » par défaut) ; ouvre le menu du compte.
-  function sousTitreMoi() {
-    return USER.poste || (USER.role === 'admin' ? 'Admin' : 'Membre');
-  }
-  var moiAbonne = false;
-  function placerMoi() {
-    var bar = document.querySelector('.topbar');
-    if (!USER || !bar || bar.querySelector('.bs-moi')) return;
-    ensureCss();
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'bs-moi'; b.title = 'Mon compte';
-    b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
-    b.innerHTML = pastille(USER, '') + '<span class="nm"><b>' + esc(USER.name) + '</b><small>' + esc(sousTitreMoi()) + '</small></span>' +
-      '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-    b.onclick = function () { if (document.querySelector('.bs-moi-menu')) fermerMenuMoi(); else ouvrirMenuMoi(b); };
-    bar.appendChild(b);
-    // L'entreprise arrive avec les données du CRM : le sous-titre suit.
-    if (!moiAbonne && window.__bsStore && window.__bsStore.subscribe) {
-      moiAbonne = true;
-      window.__bsStore.subscribe(function () { var x = document.querySelector('.bs-moi .nm small'); if (x && USER) { var t = sousTitreMoi(); if (x.textContent !== t) x.textContent = t; } });
-    }
-  }
-  // Menu du compte : Mon compte, organigramme, déconnexion.
-  var MOI_IC = {
-    compte: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-    organi: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/>',
-    reglages: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-    langue: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
-    sortie: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
-  };
-  function moiIc(n) { return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + MOI_IC[n] + '</svg>'; }
+  // Menu du compte : Mon compte, organigramme, réglages, langue, déconnexion. ancre = le bouton cliqué.
+  function menuIc(n) { return window.bsIcones ? window.bsIcones.icon(n, 17) : ''; }
   function deconnexion() {
     var fin = function () { location.href = '/connexion'; };
     api('POST', '/api/auth/logout').then(fin, fin);
   }
+  var ancreMenu = null;
   function fermerMenuMoi(focus) {
-    var m = document.querySelector('.bs-moi-menu'), b = document.querySelector('.bs-moi');
+    var m = document.querySelector('.bs-moi-menu:not(.out)'), b = ancreMenu;
+    ancreMenu = null;
     if (b) b.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', menuDehors, true);
     document.removeEventListener('keydown', menuClavier, true);
     window.removeEventListener('resize', fermerMenuMoi);
     if (!m) return;
-    m.classList.add('out'); setTimeout(function () { m.remove(); }, 140);
-    if (focus && b) b.focus();
+    m.classList.add('out'); setTimeout(function () { m.remove(); }, 130);
+    if (focus === true && b) b.focus();
   }
-  function menuDehors(e) { if (!e.target.closest('.bs-moi-menu,.bs-moi')) fermerMenuMoi(); }
+  function menuDehors(e) { if (!e.target.closest('.bs-moi-menu') && !(ancreMenu && ancreMenu.contains(e.target))) fermerMenuMoi(); }
   function menuClavier(e) {
-    var m = document.querySelector('.bs-moi-menu');
+    var m = document.querySelector('.bs-moi-menu:not(.out)');
     if (!m) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerMenuMoi(true); return; }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -450,33 +386,37 @@
     items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
   }
   function ouvrirMenuMoi(b) {
-    ensureCss();
-    var r = b.getBoundingClientRect(), m = document.createElement('div');
+    if (ancreMenu) { var meme = ancreMenu === b; fermerMenuMoi(); if (meme) return; }
+    var r = b.getBoundingClientRect(), m = document.createElement('div'), L = window.bsLangue;
+    var outils = window.bsCoquille && window.bsCoquille.outils ? window.bsCoquille.outils() : [];
+    function ligne(act, icone, texte, plus) { return '<button type="button" role="menuitem" data-moi="' + act + '"' + (plus || '') + '>' + menuIc(icone) + '<span>' + texte + '</span></button>'; }
     m.className = 'bs-moi-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Mon compte');
-    m.style.top = Math.round(r.bottom + 8) + 'px';
-    m.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
-    m.innerHTML = '<div class="bs-moi-tete">' + pastille(USER, '') + '<div><b>' + esc(USER.name) + '</b>' +
-      (USER.email ? '<small>' + esc(USER.email) + '</small>' : '') +
-      '<em>' + esc(USER.poste || (USER.role === 'admin' ? 'Administrateur' : 'Membre')) + '</em></div></div>' +
-      '<div class="bs-moi-sep"></div>' +
-      '<button type="button" role="menuitem" data-moi="compte">' + moiIc('compte') + 'Mon compte</button>' +
-      (!window.bsAcces || window.bsAcces.peut('messages') ? '<button type="button" role="menuitem" data-moi="organi">' + moiIc('organi') + 'Organigramme</button>' : '') +
-      '<button type="button" role="menuitem" data-moi="reglages">' + moiIc('reglages') + 'Réglages</button>' +
-      (window.bsLangue ? '<button type="button" role="menuitem" data-moi="langue" translate="no" lang="' + (window.bsLangue.langue === 'en' ? 'fr' : 'en') + '">' + moiIc('langue') +
-        (window.bsLangue.langue === 'en' ? 'Passer en français' : 'Switch to English') + '</button>' : '') +
-      '<div class="bs-moi-sep"></div>' +
-      '<button type="button" role="menuitem" class="sortie" data-moi="sortie">' + moiIc('sortie') + 'Se déconnecter</button>';
+    m.innerHTML = (USER ? '<div class="bs-moi-tete"><span class="photo-moi"' + (USER.photo ? ' style="background-image:url(\'' + photoUrl(USER.id, USER.photo) + '\')"></span>' : '>' + esc(initials(USER.name)) + '</span>') +
+        '<div><b translate="no">' + esc(USER.name) + '</b>' + (USER.email ? '<small translate="no">' + esc(USER.email) + '</small>' : '') + '<em>' + esc(USER.poste || (USER.role === 'admin' ? 'Administrateur' : 'Membre')) + '</em></div></div>' +
+        '<div class="bs-moi-sep"></div>' + ligne('compte', 'user', 'Mon compte') +
+        (!window.bsAcces || window.bsAcces.peut('messages') ? ligne('organi', 'organi', 'Organigramme') : '') : '') +
+      ligne('reglages', 'settings', 'Réglages') +
+      (L ? ligne('langue', 'globe', L.langue === 'en' ? 'Passer en français' : 'Switch to English', ' translate="no" lang="' + (L.langue === 'en' ? 'fr' : 'en') + '"') : '') +
+      (outils.length ? '<div class="bs-moi-sep"></div>' + outils.map(function (o, i) { return ligne('outil-' + i, o.icon, o.label); }).join('') : '') +
+      (USER ? '<div class="bs-moi-sep"></div>' + ligne('sortie', 'logout', 'Se déconnecter', ' class="sortie"') : '');
     m.addEventListener('click', function (e) {
       var x = e.target.closest('[data-moi]'); if (!x) return;
       var a = x.getAttribute('data-moi');
       fermerMenuMoi();
+      if (window.__bsY) window.__bsY.set({ mobileMenu: false });
       if (a === 'compte') ouvrirEquipe();
       else if (a === 'organi') { if (window.bsMessages) window.bsMessages.organigramme(); else ouvrirEquipe(); }
       else if (a === 'reglages') location.hash = '#/settings';
       else if (a === 'sortie') deconnexion();
-      else if (a === 'langue') window.bsLangue.choisir(window.bsLangue.langue === 'en' ? 'fr' : 'en');
+      else if (a === 'langue') L.choisir(L.langue === 'en' ? 'fr' : 'en');
+      else if (/^outil-/.test(a)) outils[+a.slice(6)].onClick();
     });
     document.body.appendChild(m);
+    // Sous le bouton s'il y a la place, sinon au-dessus ; à gauche quand le bouton est dans le menu.
+    var bas = r.bottom + 8 + m.offsetHeight < window.innerHeight, gauche = r.left < window.innerWidth / 2;
+    m.style.top = Math.max(8, Math.round(bas ? r.bottom + 8 : r.top - m.offsetHeight - 8)) + 'px';
+    m.style.left = Math.round(Math.max(8, Math.min(gauche ? r.left + 10 : r.right - m.offsetWidth, window.innerWidth - m.offsetWidth - 8))) + 'px';
+    ancreMenu = b;
     b.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', menuDehors, true);
     document.addEventListener('keydown', menuClavier, true);
@@ -495,11 +435,6 @@
       e.preventDefault(); e.stopImmediatePropagation();
       flash('Suppression réservée aux administrateurs de l’équipe.');
     }, true);
-  }
-  if (USER) {
-    var moiT = 0;
-    new MutationObserver(function () { if (!moiT) moiT = requestAnimationFrame(function () { moiT = 0; placerMoi(); }); })
-      .observe(document.documentElement, { childList: true, subtree: true });
   }
   function roleBadge(r) { return r === 'admin' ? '<span class="badge tone-accent">Administrateur</span>' : '<span class="badge tone-slate">Membre</span>'; }
 
@@ -769,6 +704,9 @@
     utilisateur: function () { return USER ? Object.assign({}, USER) : null; },
     photoUrl: photoUrl,
     ouvrirEquipe: ouvrirEquipe,
+    menuCompte: ouvrirMenuMoi,
+    // Prévient à chaque changement d'état de l'enregistrement ; renvoie la fonction qui arrête l'écoute.
+    ecouter: function (fn) { listeners.push(fn); return function () { var i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; },
     serveur: !!CONF,
     etat: function () { var s = st(DATA_KEY); return { statut: status, version: s.version, enAttente: s.pending != null }; },
   };

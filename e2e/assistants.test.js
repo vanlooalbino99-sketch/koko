@@ -101,7 +101,7 @@ test('Assistants IA : 6 compétences par assistant, méthode, amorce, compétenc
   for (const c of contacts) assert.ok(!JSON.stringify(d).includes(c), 'aucun nom de contact ne part chez Claude : ' + c);
   assert.equal(await page.locator('.bsasp-chat .bsas-bulle.moi .bsas-tag').last().textContent(), 'Revue du pipeline');
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'assistants-actions.png') });
-  await page.click('.bsasp-chat .bsas-tout');
+  await page.click('.bsasp-chat [data-tout-appliquer]');
   await page.waitForFunction(() => {
     const s = window.__bsStore.get();
     return s.tasks.some((t) => t.title === 'Appeler le décideur') && s.prospects.some((p) => (p.events || []).some((e) => e.text === 'Relancer avant vendredi (VP Sales)'));

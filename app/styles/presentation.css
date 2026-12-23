@@ -1,0 +1,134 @@
+/* =====================================================================
+   BLACKSTART CRM — Mode présentation (modules/bs-presentation.js)
+   Une diapositive par idée, dans le mode clair ou sombre du CRM : une grande phrase, un graphique, ce qu'il faut retenir.
+   Les tailles suivent l'écran (vw, vh) : la même diapositive tient sur un portable et sur un projecteur.
+   ===================================================================== */
+.bs-pres-btn kbd { margin-right: -4px; }
+@media (max-width: 1239px) { .bs-pres-btn { width: 36px; padding: 0; justify-content: center; } .bs-pres-btn :is(span, kbd) { display: none; } }
+
+#bs-pres { position: fixed; inset: 0; z-index: 450; overflow: hidden; outline: none; color: var(--text); font-size: clamp(14px, 1.15vw, 22px); background: radial-gradient(60vw 46vw at 100% 0, rgb(108 78 241 / .1), transparent 70%), radial-gradient(50vw 40vw at 0 100%, rgb(57 120 246 / .08), transparent 70%), #FBFCFF; animation: fadeIn .22s ease; }
+[data-scheme="dark"] #bs-pres { background: radial-gradient(60vw 46vw at 100% 0, rgb(124 104 255 / .2), transparent 70%), radial-gradient(50vw 40vw at 0 100%, rgb(57 120 246 / .13), transparent 70%), #0A0D1C; }
+#bs-pres.fin { opacity: 0; transition: opacity .18s ease; pointer-events: none; }
+#bs-pres.repos { cursor: none; }
+.pres-tete { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 3.2vh 5vw 0; font-size: .92em; font-weight: 600; color: var(--text-2); }
+.pres-marque { display: inline-flex; align-items: center; gap: .8em; color: var(--titre); }
+.pres-marque .brand-mark { width: 1.9em; height: 1.9em; }
+.pres-rang { font-variant-numeric: tabular-nums; }
+
+/* ---- Diapositives ---- */
+.pres-scene { position: absolute; inset: 11vh 5vw 13vh; }
+.pres-diapo { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
+.pres-diapo h2 { font-size: clamp(26px, 3.1vw, 62px); font-weight: 700; letter-spacing: -.034em; line-height: 1.1; color: var(--titre); text-wrap: balance; }
+.pres-sous { margin-top: .5em; font-size: 1.12em; color: var(--text-2); }
+
+.pres-titre { flex-direction: row; align-items: center; gap: 4vw; }
+.pres-une { flex: 1; min-width: 0; }
+.pres-une h1 { margin: .28em 0 .2em; font-size: clamp(42px, 6.6vw, 132px); font-weight: 700; letter-spacing: -.045em; line-height: 1.02; color: var(--titre); text-wrap: balance; }
+.pres-jour { font-size: 1.12em; font-weight: 600; color: var(--accent-text); }
+.pres-jour::first-letter { text-transform: uppercase; }
+.pres-une .pres-sous { max-width: 34em; font-size: 1.32em; line-height: 1.45; text-wrap: pretty; }
+.pres-touches { display: flex; flex-wrap: wrap; gap: 1.6em; margin-top: 7vh; font-size: .88em; color: var(--text-3); }
+.pres-touches kbd { display: inline-block; min-width: 1.9em; margin-right: .35em; padding: .18em .55em; border-radius: 6px; border: 1px solid var(--border-2); background: var(--surface); font: 600 .95em var(--font); text-align: center; color: var(--text-2); }
+/* La courbe du chargement, posée une fois : ici elle ne bouge plus après son tracé. */
+.pres-courbe { flex: none; }
+.pres-courbe .bscl-eclat { display: none; }
+.pres-courbe .bscl-halo { animation-iteration-count: 1; }
+
+.pres-grille { flex: 1; display: grid; grid-template-columns: repeat(min(3, var(--n)), minmax(0, 1fr)); align-content: center; gap: 5vh 3vw; }
+.pres-grille[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7vh 5vw; }
+#bs-pres .kpi { display: flex; flex-direction: column; min-height: 0; padding: 2.4vh 0 0; border: 0; border-top: 2px solid var(--accent); border-radius: 0; background: none; box-shadow: none; }
+#bs-pres .kpi-label { font-size: 1.1em; font-weight: 600; color: var(--text-2); }
+#bs-pres .kpi-value { margin-top: .06em; font-size: clamp(38px, 5vw, 104px); font-weight: 700; letter-spacing: -.045em; line-height: 1.12; }
+#bs-pres .kpi-foot { margin-top: .35em; font-size: 1.05em; }
+#bs-pres .kpi-sub { font-size: 1em; white-space: normal; }
+#bs-pres .chiffre-courbe { display: none; }
+
+.pres-corps { flex: 1; min-height: 0; margin-top: 3.4vh; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(230px, 1fr); gap: 4.5vw; align-items: center; }
+.pres-corps:not(:has(.pres-points)) { grid-template-columns: minmax(0, 1fr); }
+.pres-viz { display: flex; flex-direction: column; justify-content: center; gap: 2vh; min-width: 0; max-height: 100%; }
+.pres-viz .chart { height: auto !important; }
+.pres-viz :is(.chart > svg, [data-pres-anim] > svg) { width: 100%; height: auto; max-height: 60vh; }
+.pres-viz :is(.lignes, .rap-membres) { flex: none; row-gap: 1.6vh; max-height: none; }
+.pres-viz :is(.ligne, .rap-membre) { font-size: 1.18em; }
+.pres-viz .voie { height: 1.3vh; min-height: 9px; }
+.pres-viz .anneau { width: min(56vh, 34vw); margin: 0 auto; }
+.pres-viz .anneau-centre strong { font-size: min(8vh, 4.8vw); }
+.pres-viz .anneau-centre span { font-size: 1.1em; }
+.pres-viz .anneau-legende { display: none; }
+.pres-viz .ring { margin: 0 auto; zoom: 2.2; }
+.pres-viz .tdb-but > strong { margin-top: .9em; font-size: 1.3em; }
+.pres-viz .tdb-but > span { font-size: 1.05em; color: var(--text-2); }
+.pres-viz .tdb-rev { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3.4vw; }
+.pres-viz .tdb-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pres-viz .tdb-case { padding: 1.5vh 1.2em; }
+.pres-viz .tdb-case strong { font-size: 1.45em; }
+.pres-viz :is(.tdb-mrr-tete, .tdb-mrr > .meter, .tdb-case .kpi-sub, .tdb-case .meter) { display: none; } /* déjà dans les points à retenir */
+.pres-points { margin: 0; display: flex; flex-direction: column; }
+.pres-point { padding: 2.3vh 0; }
+.pres-point + .pres-point { border-top: 1px solid var(--border-2); }
+.pres-point dt { font-size: 1em; font-weight: 550; color: var(--text-2); }
+.pres-point dd { margin: .12em 0 0; font-size: 1.55em; font-weight: 650; letter-spacing: -.024em; line-height: 1.24; color: var(--titre); font-variant-numeric: tabular-nums; text-wrap: balance; }
+.pres-point.grand dd { font-size: clamp(34px, 4.4vw, 90px); font-weight: 700; letter-spacing: -.045em; line-height: 1.08; }
+.pres-point.grand.long dd { font-size: clamp(26px, 2.9vw, 58px); letter-spacing: -.034em; }
+.pres-point dd.up { color: var(--good); }
+.pres-point dd.down { color: var(--bad); }
+/* Graphique très large : toute la largeur, les points à retenir en ligne dessous. */
+.pres-corps.large { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 3vh; }
+.pres-corps.large .pres-viz :is(.chart > svg, .flux) { max-height: 46vh; }
+.pres-corps.large .pres-points { flex-direction: row; gap: 3vw; border-top: 1px solid var(--border-2); }
+.pres-corps.large .pres-point { flex: 1; border: 0; padding: 2.2vh 0 0; }
+.pres-corps.large .pres-point.grand dd { font-size: clamp(28px, 3vw, 62px); }
+
+.pres-bilan { list-style: none; flex: 0 1 auto; margin: 5vh 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 4.5vw; min-height: 0; overflow: auto; scrollbar-width: none; }
+.pres-bilan li { display: grid; align-content: start; padding: 2.4vh 0 2.8vh; border-top: 1px solid var(--border-2); }
+.pres-bilan span { font-weight: 550; color: var(--text-2); }
+.pres-bilan b { margin: .1em 0 .15em; font-size: clamp(24px, 2.5vw, 50px); font-weight: 700; letter-spacing: -.034em; line-height: 1.18; color: var(--titre); font-variant-numeric: tabular-nums; }
+.pres-bilan small { font-size: 1em; color: var(--text-2); }
+.pres-bilan.dense { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 3.4vw; margin-top: 3.6vh; }
+.pres-bilan.dense li { padding: 1.7vh 0 2vh; }
+.pres-bilan.dense b { font-size: clamp(20px, 2vw, 40px); }
+.pres-bilan.dense small { font-size: .92em; }
+.pres-suite { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2vh; }
+.pres-suite button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border-2); background: var(--surface); font-size: 14.5px; font-weight: 600; color: var(--text); transition: background-color var(--vite); }
+.pres-suite button:hover { background: var(--surface-2); }
+.pres-suite button:first-child { border-color: transparent; background: var(--plein); color: var(--sur-plein); }
+.pres-suite button:first-child:hover { background: var(--plein-survol); }
+
+/* ---- Commandes ---- */
+.pres-pied { position: absolute; left: 5vw; right: 5vw; bottom: 3.6vh; display: flex; align-items: center; gap: 28px; }
+.pres-etapes { flex: 1; display: flex; gap: 5px; }
+.pres-etape { flex: 1; height: 22px; display: flex; align-items: center; }
+.pres-etape::before, .pres-etape i { content: ""; display: block; flex: 1; height: 3px; border-radius: 3px; background: var(--border-2); transition: background-color var(--vite); }
+.pres-etape i { flex: 0 0 100%; margin-left: -100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.pres-etape.vue i, .pres-etape.ici i { transform: none; }
+.pres-etape:hover::before { background: var(--text-3); }
+.pres-commandes { display: flex; gap: 4px; padding: 4px; border-radius: 13px; border: 1px solid var(--border-2); background: var(--surface); box-shadow: var(--shadow-sm); transition: opacity .3s ease; }
+.pres-commandes button { width: 36px; height: 36px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); transition: background-color var(--vite), color var(--vite); }
+.pres-commandes button:hover { background: var(--surface-3); color: var(--titre); }
+#bs-pres :is(.pres-etape, .pres-commandes button, .pres-suite button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#bs-pres.repos .pres-commandes:not(:focus-within) { opacity: 0; }
+
+/* ---- Téléphone : une colonne, qui défile si elle dépasse ---- */
+@media (max-width: 800px) {
+  .pres-tete { padding: max(16px, env(safe-area-inset-top)) 20px 0; }
+  .pres-scene { inset: 72px 20px 92px; }
+  .pres-diapo { overflow-y: auto; scrollbar-width: none; }
+  .pres-diapo > * { flex-shrink: 0; }
+  .pres-titre { flex-direction: column-reverse; justify-content: center; align-items: flex-start; gap: 5vh; }
+  .pres-touches { display: none; }
+  .pres-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 20px; align-content: start; margin-top: 26px; }
+  .pres-corps, .pres-corps.large { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 20px; align-content: start; }
+  .pres-viz { max-height: none; }
+  .pres-viz .ring { zoom: 1.25; }
+  .pres-viz .anneau-centre strong { font-size: 40px; }
+  .pres-bilan, .pres-bilan.dense { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .pres-corps.large .pres-points { flex-direction: column; gap: 0; }
+  .pres-corps.large .pres-point { padding: 14px 0; }
+  .pres-corps.large .pres-point + .pres-point { border-top: 1px solid var(--border-2); }
+  .pres-viz .tdb-rev { grid-template-columns: minmax(0, 1fr); }
+  .pres-viz .anneau { width: min(64vw, 300px); }
+  .pres-suite { padding-bottom: 8px; }
+  .pres-pied { left: 20px; right: 20px; bottom: max(18px, env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; gap: 8px; }
+  .pres-commandes { align-self: center; }
+  .pres-etapes { flex: none; }
+}

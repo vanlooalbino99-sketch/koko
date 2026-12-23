@@ -1,0 +1,278 @@
+/* =====================================================================
+   BLACKSTART CRM — jetons du système de design
+   Couleurs, tailles, rayons, ombres et rythme des mouvements, en clair et en sombre. Tout le reste de l'interface ne
+   se sert que de ces variables : pour changer une couleur, c'est ici. Mode d'emploi : docs/systeme-de-design.md.
+
+   Le thème « BlackStart » (par défaut) vit dans ce fichier. Les autres thèmes de Réglages › Apparence écrivent leurs
+   propres couleurs sur <html> (fonction da() du cœur) et gardent le reste.
+   Chaque texte passe le contraste AA (4,5:1) sur chaque surface où il est posé.
+   ===================================================================== */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../polices/inter-latin.woff2") format("woff2");
+}
+
+:root {
+  /* ---- Police et tailles ---- */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --fs: 14px;
+  /* Échelle en em : elle suit « Taille du texte » des réglages. */
+  --t-page: 1.715em;    /* 24 px : titre de page */
+  --t-valeur: 1.86em;   /* 26 px : chiffre clé */
+  --t-carte: 1.143em;   /* 16 px : titre de carte, de fenêtre */
+  --t-petit: 0.93em;    /* 13 px : menu, tableaux, boutons */
+  --t-note: 0.858em;    /* 12 px : sous-titres, légendes, badges */
+
+  /* ---- Formes ---- */
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  /* ---- Espacements (grille de 4) ---- */
+  --pad: 16px;
+  --row-pad: 12px;
+  --ecart: 16px;        /* entre deux cartes */
+
+  /* ---- Coquille ---- */
+  --sidebar-w: 246px;
+  --rail-w: 68px;
+  --topbar-h: 64px;
+
+  /* ---- Mouvements : courts, jamais en boucle ---- */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --vite: .12s;
+  --moyen: .2s;
+  --lent: .32s;
+
+  /* ---- Marque : bleu nuit, bleu électrique, cyan ---- */
+  --nuit: #0B1C34;
+  --marine: #14305A;
+  --bleu: #0468FF;
+  --cyan: #04CFFD;
+  --blanc: #FFFFFF;
+
+  /* ---- Alias provisoires : anciens noms encore lus par quelques modules ---- */
+  --series-1: var(--g-1);
+  --series-2: var(--g-2);
+  --series-3: var(--g-3);
+  --vg-1: var(--g-1); --vg-2: var(--g-2); --vg-3: var(--g-3); --vg-4: var(--g-4); --vg-5: var(--g-5); --vg-6: var(--g-6);
+  --vs-a: var(--accent-1); --vs-b: var(--accent); --vs-ba: var(--accent-1); --vs-bb: var(--accent-2);
+  --vs-ligne: var(--border); --vs-ombre: var(--shadow-xs); --vs-rigole: var(--surface-3);
+  --display: var(--font);
+}
+@media (max-width: 767px) { :root { --topbar-h: 56px; } }
+
+/* ---------------- Clair ---------------- */
+:root,
+[data-scheme="light"] {
+  color-scheme: light;
+  --bg: #F7F9FD;
+  --bg-rgb: 247 249 253;
+  --barre: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-rgb: 255 255 255;
+  --surface-2: #F6F8FC;
+  --surface-3: #EAEEF5;
+  --border: #DFE5EE;
+  --border-2: #CBD5E3;
+  --titre: #0B1C34;
+  --text: #14233C;
+  --text-rgb: 20 35 60;
+  --text-2: #3F4D66;
+  --text-3: #56637C;
+
+  --accent: #0468FF;
+  --accent-rgb: 4 104 255;
+  --accent-1: #1A75FF;
+  --accent-2: #0468FF;
+  --accent-hover: #0057DB;
+  --accent-strong: #0057DB;
+  --accent-soft: rgb(4 104 255 / 0.08);
+  --accent-soft-2: rgb(4 104 255 / 0.15);
+  --accent-text: #0A56D6;
+  --on-accent: #FFFFFF;
+  --ring: rgb(4 104 255 / 0.4);
+
+  /* Bouton principal et page ouverte : le bleu nuit de la marque. */
+  --plein: #0B1C34;
+  --plein-survol: #17325C;
+  --sur-plein: #FFFFFF;
+  --icone: #0F62E6;       /* icônes au trait des titres et des chiffres clés */
+  --fleche-liste: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2356637C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --menu-1: #FBFCFE;
+  --menu-texte: #17263F;
+  --menu-texte-2: #56637C;
+  --menu-icone: #1E61D4;
+  --menu-accent: #0A56D6;
+  --menu-trait: #DFE5EE;
+  --menu-survol: rgb(11 28 52 / 0.05);
+
+  --good: #0B7A4B;  --good-rgb: 16 163 98;
+  --warn: #9A5B00;  --warn-rgb: 240 160 32;
+  --bad: #C62A47;   --bad-rgb: 225 57 88;
+  --info: #1D5BDB;  --info-rgb: 57 120 246;
+
+  /* Graphiques : bleu, bleu nuit et cyan d'abord. Une couleur reste attachée à la même chose partout (bleu = rendez-vous,
+     vert = client…) ; clair et foncé alternent, donc les parts restent distinctes pour un daltonien. Le reste : --g-reste. */
+  --g-1: #0468FF;
+  --g-2: #0B1C34;
+  --g-3: #04CFFD;
+  --g-4: #0EA894;
+  --g-5: #7E9BF2;
+  --g-6: #1981E4;
+  --g-7: #10A6E3;
+  --g-8: #2A62EA;         /* bleu roi, proche de g-1 : seulement là où chaque ligne porte son nom */
+  --g-9: #2B5083;
+  --g-reste: #6A798F;
+  --g-perdu: #8592B0;     /* ce qui s'est arrêté : un gris bleuté, sans alarme */
+  --chaleur-0: #E8EDF4;   /* une case par jour, de « rien » au plus chargé */
+  --chaleur-1: #9ABCF7;
+  --chaleur-2: #538AF5;
+  --chaleur-3: #0F62F6;
+  --chaleur-4: #0F2542;
+  --g-attenue: #B9D3FF;   /* deuxième partie d'une pile : la même chose, en retrait */
+  --g-ligne: #0B5BD7;     /* courbe principale : un ton sous les barres */
+  --flux-1: #0B1C34;      /* entonnoir : du départ (bleu nuit) à l'arrivée (cyan) */
+  --flux-2: #0A3F95;
+  --flux-3: #0468FF;
+  --flux-4: #10A6E3;
+  --flux-5: #04CFFD;
+  --grid: #E7EBF2;
+  --axis: #CBD5E3;
+
+  --ombre-rgb: 11 28 52;
+  --shadow-xs: 0 1px 2px rgb(var(--ombre-rgb) / 0.04);
+  --shadow-sm: 0 1px 2px rgb(var(--ombre-rgb) / 0.05), 0 2px 8px -4px rgb(var(--ombre-rgb) / 0.08);
+  --shadow-md: 0 2px 4px rgb(var(--ombre-rgb) / 0.05), 0 12px 28px -12px rgb(var(--ombre-rgb) / 0.18);
+  --shadow-lg: 0 4px 12px rgb(var(--ombre-rgb) / 0.07), 0 28px 64px -20px rgb(var(--ombre-rgb) / 0.32);
+  --voile: rgb(11 28 52 / 0.42);
+}
+
+/* ---------------- Sombre ---------------- */
+[data-scheme="dark"] {
+  color-scheme: dark;
+  --p-encre: #24467A; --p-sol: #050D1A; /* les dessins (bs-personnages.js) */
+  --bg: #081527;
+  --bg-rgb: 8 21 39;
+  --barre: #0B1A30;
+  --surface: #0E1F38;
+  --surface-rgb: 14 31 56;
+  --surface-2: #132745;
+  --surface-3: #1A3155;
+  --border: #1C3357;
+  --border-2: #2C4871;
+  --titre: #F5F9FF;
+  --text: #E8F0FC;
+  --text-rgb: 232 240 252;
+  --text-2: #B6C6DF;
+  --text-3: #92A5C5;
+
+  --accent: #2F81FF;
+  --accent-rgb: 47 129 255;
+  --accent-1: #3D8BFF;
+  --accent-2: #2577FA;
+  --accent-hover: #1D6CF0;
+  --accent-strong: #5B9DFF;
+  --accent-soft: rgb(61 139 255 / 0.16);
+  --accent-soft-2: rgb(61 139 255 / 0.27);
+  --accent-text: #8FBCFF;
+  --on-accent: #FFFFFF;
+  --ring: rgb(91 157 255 / 0.6);
+
+  --plein: #1465F0;
+  --plein-survol: #0D57D6;
+  --sur-plein: #FFFFFF;
+  --icone: #5B9DFF;
+  --fleche-liste: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2392A5C5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --menu-1: #0A192E;
+  --menu-texte: #D6E1F2;
+  --menu-texte-2: #8FA1BF;
+  --menu-icone: #6FA8FF;
+  --menu-accent: #8FBCFF;
+  --menu-trait: #1C3357;
+  --menu-survol: rgb(255 255 255 / 0.06);
+
+  --good: #4ADE9B;  --good-rgb: 52 201 137;
+  --warn: #F7BE5C;  --warn-rgb: 240 169 58;
+  --bad: #FF8FA3;   --bad-rgb: 244 84 112;
+  --info: #8FB8FF;  --info-rgb: 83 140 255;
+
+  /* Sur fond bleu nuit, le bleu nuit des barres devient un blanc bleuté. */
+  --g-1: #3D8BFF;
+  --g-2: #E3ECFA;
+  --g-3: #22D3FA;
+  --g-4: #25B8A2;
+  --g-5: #93A8FF;
+  --g-6: #2C9BF0;
+  --g-7: #35B9EF;
+  --g-8: #5C86F6;
+  --g-9: #6484B4;
+  --g-reste: #6C7F9E;
+  --g-perdu: #6C7F9E;
+  --chaleur-0: #17294A;
+  --chaleur-1: #1D4B96;
+  --chaleur-2: #2A72EA;
+  --chaleur-3: #79AEFF;
+  --chaleur-4: #E3ECFA;
+  --g-attenue: #234A82;
+  --g-ligne: #5B9DFF;
+  --flux-1: #1F4F9C;
+  --flux-2: #2B6CD6;
+  --flux-3: #3D8BFF;
+  --flux-4: #35B9EF;
+  --flux-5: #22D3FA;
+  --grid: #1B3052;
+  --axis: #2C4871;
+
+  --ombre-rgb: 2 7 16;
+  --shadow-xs: 0 1px 2px rgb(var(--ombre-rgb) / 0.3);
+  --shadow-sm: 0 1px 2px rgb(var(--ombre-rgb) / 0.35), 0 2px 8px -4px rgb(var(--ombre-rgb) / 0.4);
+  --shadow-md: 0 2px 6px rgb(var(--ombre-rgb) / 0.35), 0 14px 30px -12px rgb(var(--ombre-rgb) / 0.6);
+  --shadow-lg: 0 6px 16px rgb(var(--ombre-rgb) / 0.4), 0 32px 72px -20px rgb(var(--ombre-rgb) / 0.8);
+  --voile: rgb(3 9 19 / 0.62);
+}
+
+[data-density="compact"] {
+  --pad: 12px;
+  --row-pad: 8px;
+  --ecart: 12px;
+}
+
+/* ---------------- Tons (statuts, catégories) ----------------
+   --t : couleur pleine (point, bordure, fond léger) ; --tt : le même ton en texte, lisible sur son fond léger. */
+.tone-blue { --t: 25 129 228; --tt: #0B5CAB; }
+.tone-sky { --t: 14 165 233; --tt: #0369A1; }
+.tone-violet { --t: 4 104 255; --tt: #0A56D6; }
+.tone-indigo { --t: 126 155 242; --tt: #3A54B4; }
+.tone-emerald { --t: 14 168 148; --tt: #04705F; }
+.tone-rose { --t: 244 63 94; --tt: #BE123C; }
+.tone-orange { --t: 249 115 22; --tt: #B93C0B; }
+.tone-amber { --t: 245 158 11; --tt: #92500A; }
+.tone-slate { --t: 148 163 184; --tt: #475569; }
+.tone-cyan { --t: 6 182 212; --tt: #0E7490; }
+.tone-pink { --t: 4 190 240; --tt: #04708F; }
+.tone-plum { --t: 11 28 52; --tt: #14305A; }
+.tone-accent { --t: var(--accent-rgb); --tt: var(--accent-text); }
+[data-scheme="dark"] .tone-blue { --tt: #9CC0FF; }
+[data-scheme="dark"] .tone-sky { --tt: #7DD3FC; }
+[data-scheme="dark"] .tone-violet { --tt: #9CC4FF; }
+[data-scheme="dark"] .tone-indigo { --tt: #B7C6FF; }
+[data-scheme="dark"] .tone-emerald { --tt: #6EE7B7; }
+[data-scheme="dark"] .tone-rose { --tt: #FDA4AF; }
+[data-scheme="dark"] .tone-orange { --tt: #FDBA74; }
+[data-scheme="dark"] .tone-amber { --tt: #FCD34D; }
+[data-scheme="dark"] .tone-slate { --tt: #CBD5E1; }
+[data-scheme="dark"] .tone-cyan { --tt: #67E8F9; }
+[data-scheme="dark"] .tone-pink { --tt: #7CE4FF; }
+[data-scheme="dark"] .tone-plum { --t: 227 236 250; --tt: #E3ECFA; }
+
+/* Un autre thème choisi dans Réglages › Apparence : icônes, première couleur des graphiques et boutons suivent son accent. */
+html[data-theme]:not([data-theme="blackstart"]) { --icone: var(--accent-text); --g-1: var(--accent); }
+html[data-theme][data-scheme="dark"]:not([data-theme="blackstart"]) { --plein: var(--accent); --plein-survol: var(--accent-hover); --sur-plein: var(--on-accent); }

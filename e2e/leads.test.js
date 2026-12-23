@@ -244,8 +244,10 @@ test('Rapports : suivi de ma niche (client idéal, entonnoir, tableau par secteu
   await page.locator('.bsn-opt[data-met="dentiste"]').click();
   await page.fill('.bsn-card input[name=zones]', '69');
   // Une fiche change pendant la saisie (un collègue, une règle) : la page se redessine, le formulaire reste ouvert.
-  await page.evaluate(() => { const s = window.__bsStore; document.querySelector('.bsr-entete').dataset.avant = '1'; s.set({ prospects: s.get().prospects.map((x) => ({ ...x })) }); });
-  await page.waitForFunction(() => !document.querySelector('.bsr-entete').dataset.avant);
+  const total = page.locator('.rap-sources .anneau-centre strong'), avant = Number(await total.innerText());
+  await page.evaluate(() => { const s = window.__bsStore, l = s.get().prospects; window.__avant = l; s.set({ prospects: [...l, { ...l[0], id: 'fiche-collegue' }] }); });
+  await page.waitForFunction((n) => Number(document.querySelector('.rap-sources .anneau-centre strong').textContent) === n, avant + 1);
+  await page.evaluate(() => window.__bsStore.set({ prospects: window.__avant }));
   assert.equal(await page.inputValue('.bsn-card input[name=zones]'), '69');
   assert.equal(await page.evaluate(() => document.activeElement.name), 'zones');
   await page.locator('.bsn-card [data-act=save]').click();

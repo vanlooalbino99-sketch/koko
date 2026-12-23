@@ -114,8 +114,7 @@
   var CSS = '.bsct-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.bsct-jh{font-size:12px;font-weight:700;color:var(--text-3);text-align:center;padding:2px 0}' +
     '.bsct-j{min-height:96px;border:1px solid var(--border);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;background:var(--surface);min-width:0}' +
     '.bsct-j:hover{border-color:var(--accent)}.bsct-j.hors{opacity:.45}.bsct-n{display:grid;place-items:center;align-self:flex-start;min-width:24px;height:24px;border-radius:12px;font-size:12px;font-weight:700;color:var(--text)}' +
-    '.bsct-j.auj{border-color:var(--vs-ba);background:color-mix(in srgb,var(--vs-ba) 6%,var(--surface))}.bsct-j.auj .bsct-n{color:#fff;background:linear-gradient(120deg,var(--vs-ba),var(--vs-bb))}' +
-    '.bsct-fl{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);cursor:pointer}.bsct-fl:hover{border-color:var(--accent);color:var(--accent-text)}' +
+    '.bsct-j.auj{border-color:var(--accent);background:var(--accent-soft)}.bsct-j.auj .bsct-n{color:#fff;background:var(--accent)}' +
     '.bsct-puce{display:flex;align-items:center;gap:5px;border:0;border-radius:7px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;padding:3px 6px;cursor:pointer;text-align:left;min-width:0;width:100%}' +
     '.bsct-puce i{width:7px;height:7px;border-radius:50%;flex:none}.bsct-puce span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsct-puce.fait{opacity:.6;text-decoration:line-through}' +
     '.bsct-liste{display:none}.bsct-ligne{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);font:inherit;text-align:left;cursor:pointer}' +
@@ -133,12 +132,12 @@
       '<button type="button" class="btn btn-secondary" data-act="idees">Banque d’idées</button><button type="button" class="btn btn-primary" data-act="nouveau">Nouvelle publication</button>') + M.message(S.msg);
     if (S.edition) h += editeur(S.brouillon);
     if (S.idees) h += banque();
-    h += '<div class="bsmk-kpis">' + [['Prévues ce mois', duMois.length, 'calendar-days'], ['Prêtes', duMois.filter(function (p) { return p.statut === 'pret'; }).length, 'circle-check'], ['Publiées ce mois', duMois.filter(function (p) { return p.statut === 'publie'; }).length, 'send'],
+    h += '<div class="kpis">' + [['Prévues ce mois', duMois.length, 'calendar-days'], ['Prêtes', duMois.filter(function (p) { return p.statut === 'pret'; }).length, 'circle-check'], ['Publiées ce mois', duMois.filter(function (p) { return p.statut === 'publie'; }).length, 'send'],
       ['Rythme (4 sem.)', (publies4 / 4).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' / sem.', 'activity']].map(function (k) { return M.kpi(k[0], k[1], '', k[2]); }).join('') + '</div>';
-    h += '<section class="card bsmk-card"><header class="card-head"><div class="bsct-nav" style="width:100%"><div class="bsmk-act"><button type="button" class="bsct-fl" data-mois="-1" aria-label="Mois précédent">' + fleche('M15 6l-6 6 6 6') + '</button><h3>' +
-      esc(new Date(S.mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) + '</h3><button type="button" class="bsct-fl" data-mois="1" aria-label="Mois suivant">' + fleche('M9 6l6 6-6 6') + '</button>' +
+    h += '<section class="card bsmk-card"><header class="card-head"><div class="bsct-nav" style="width:100%"><div class="bsmk-act"><button type="button" class="icon-btn icon-btn-secondary" data-mois="-1" aria-label="Mois précédent">' + fleche('M15 6l-6 6 6 6') + '</button><h3>' +
+      esc(new Date(S.mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) + '</h3><button type="button" class="icon-btn icon-btn-secondary" data-mois="1" aria-label="Mois suivant">' + fleche('M9 6l6 6-6 6') + '</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-mois="0">Aujourd’hui</button></div><div class="bsmk-tabs">' + [['tous', 'Tous']].concat(Object.keys(RESEAUX).map(function (k) { return [k, RESEAUX[k].nom]; })).map(function (t) {
-      return '<button type="button" class="bsmk-tab' + (S.reseau === t[0] ? ' on' : '') + '" data-reseau="' + t[0] + '">' + esc(t[1]) + '</button>';
+      return '<button type="button" class="chip' + (S.reseau === t[0] ? ' active' : '') + '" data-reseau="' + t[0] + '">' + esc(t[1]) + '</button>';
     }).join('') + '</div></div></header>' + calendrier(l) + liste(l) +
       '<p class="bsmk-vide" style="margin-top:10px">Conseil : 2 à 3 publications LinkedIn par semaine, le mardi et le jeudi matin, et une réponse à chaque commentaire dans l’heure.</p></section>';
     el.innerHTML = h;

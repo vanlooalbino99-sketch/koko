@@ -1,4 +1,4 @@
-// Page Rapports & analyses : KPI, graphiques dessinés, info-bulle du graphique de performance, période, export CSV.
+// Page Rapports & analyses : chiffres clés, graphiques et leurs bulles, régularité, période, export CSV, présentation.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
@@ -21,13 +21,11 @@ before(async () => {
 });
 after(async () => { await browser?.close(); hub?.close(); server?.close(); await db?.close(); rmSync(dir, { recursive: true, force: true }); });
 
-// Les automatisations relisent les fiches 4 s après chaque changement et créent leurs tâches (relances, factures
-// en retard…) : la page Rapports se redessine alors, et une info-bulle ouverte disparaît jusqu'au prochain mouvement
-// de souris. Le test lance ce balayage dès la démo chargée ; par prudence, chaque geste (survol, ouverture du menu)
-// et la lecture de son résultat se font dans le même essai, refait si un redessin l'a effacé (trois fois au plus).
-async function jusqua(page, geste, selecteur) {
+// Un survol et la lecture de sa bulle dans le même essai : une automatisation peut redessiner la page entre les deux.
+async function bulle(page, geste, selecteur) {
   for (let essai = 1; ; essai++) {
     try {
+      await page.mouse.move(5, 5);
       await geste();
       return await page.locator(selecteur).innerText({ timeout: 5000 });
     } catch (e) {
@@ -35,8 +33,9 @@ async function jusqua(page, geste, selecteur) {
     }
   }
 }
+const nombre = (s) => Number(s.replace(/[^\d,]/g, '').replace(',', '.'));
 
-test('Rapports : KPI, graphiques, info-bulle, période et export', async () => {
+test('Rapports : chiffres clés, graphiques, régularité, période, export et présentation', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const errors = [];
@@ -48,65 +47,73 @@ test('Rapports : KPI, graphiques, info-bulle, période et export', async () => {
   await page.click('button[type=submit]');
   await page.waitForURL(base + '/');
   await page.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded);
+
+  // Sans donnée, la page le dit au lieu de dessiner des graphiques vides.
+  await page.evaluate(() => { location.hash = '#/reports'; });
+  await page.getByText('Aucun appel enregistré sur la période').first().waitFor();
+  assert.equal(await page.locator('.rap .chart').count(), 0);
+  await page.evaluate(() => { location.hash = '#/prospects'; });
+
   await page.getByText('Charger la démo').first().click();
   await page.waitForFunction(() => window.__bsStore.get().prospects.length > 5);
   // Balayage des automatisations tout de suite, plutôt que 4 s plus tard au milieu des survols.
   await page.evaluate(() => window.bsAutomatisations.balayer());
   await page.evaluate(() => { location.hash = '#/reports'; });
-  await page.waitForSelector('.bsr-kpi');
-  assert.equal(await page.locator('.bsr-kpi').count(), 4);
-  assert.deepEqual(await page.locator('.bsr-kpi-t small').allTextContents(), ['Prospects contactés', 'Rendez-vous obtenus', 'Taux de conversion', 'Revenus générés']);
-  // Les chiffres viennent du calcul mensuel sur les vraies fiches.
-  const m = await page.evaluate(() => window.bsRapports.mensuel());
-  const der = m[m.length - 1];
-  assert.equal(m.length, 6);
-  // Prospects contactés sur la période : chaque fiche comptée une fois, même appelée plusieurs mois.
-  // Les chiffres s'animent (compteur) : on lit la valeur une fois le compteur arrivé.
-  await page.waitForFunction(() => [...document.querySelector('.bsr-kpi-t > b').childNodes].some((t) => t.__bsCount === 0));
-  const n = Number((await page.locator('.bsr-kpi-t > b').first().textContent()).trim());
-  assert.ok(n >= Math.max(...m.map((x) => x.contactes)) && n <= m.reduce((s, x) => s + x.contactes, 0), 'prospects contactés ' + n);
-  for (const g of ['perf', 'ca', 'creneaux', 'mrr']) assert.ok(await page.locator(`[data-g=${g}] svg`).count(), 'graphique ' + g);
-  await page.waitForSelector('[data-g=equipe] svg, [data-g=equipe] .bsr-vide');
-  assert.ok(der.ca >= 0 && der.cum >= der.ca);
+  await page.waitForSelector('.rap-chiffres .kpi');
+  assert.deepEqual(await page.locator('.rap-chiffres .kpi-label').allTextContents(), ['Prospects contactés', 'Rendez-vous obtenus', 'Taux de conversion', 'Revenus générés']);
 
-  // Survol du graphique de performance : info-bulle du mois.
-  const g = page.locator('[data-g=perf]');
-  const b = await g.boundingBox();
-  assert.match(await jusqua(page, async () => { await page.mouse.move(5, 5); await page.mouse.move(b.x + b.width * 0.7, b.y + b.height / 2); }, '[data-g=perf] .bsr-calque.on .bsr-bulle'), /Appels passés/);
+  // Les chiffres viennent du calcul sur les vraies fiches : un prospect appelé plusieurs mois ne compte qu'une fois.
+  const r = await page.evaluate(() => { const { mois, total } = window.bsRapports.rapport(); return { mois: mois.map(({ log, ...m }) => m), total: { ...total, log: total.log.length } }; });
+  assert.equal(r.mois.length, 6);
+  const der = r.mois[5], somme = (cle) => r.mois.reduce((s, m) => s + m[cle], 0);
+  assert.ok(r.total.contactes >= Math.max(...r.mois.map((m) => m.contactes)) && r.total.contactes <= somme('contactes'));
+  assert.equal(r.total.appels, somme('appels'));
+  assert.equal(r.total.ca, der.cum);
+  // Les nombres montent en moins d'une seconde à l'ouverture : on lit le dernier une fois arrivé.
+  await page.waitForFunction((ca) => Number([...document.querySelectorAll('.rap-chiffres .kpi-value')].pop().textContent.replace(/\D/g, '')) === ca, r.total.ca);
+  const affiches = (await page.locator('.rap-chiffres .kpi-value').allTextContents()).map(nombre);
+  assert.deepEqual(affiches, [r.total.contactes, r.total.rdv, r.total.taux, r.total.ca]);
+  for (const c of ['performance', 'ca', 'sources', 'creneaux', 'mrr']) assert.ok(await page.locator(`.rap-${c} svg`).count(), 'graphique ' + c);
 
-  // Survol du chiffre d'affaires : montant du mois et cumul.
-  const ca = await page.locator('[data-g=ca]').boundingBox();
-  assert.match(await jusqua(page, async () => { await page.mouse.move(5, 5); await page.mouse.move(ca.x + ca.width * 0.6, ca.y + ca.height / 2); }, '[data-g=ca] .bsr-calque.on .bsr-bulle'), /Cumulé sur la période/);
+  // Survols : le mois et ses détails, puis le chiffre d'affaires cumulé.
+  const viser = (sel, x, y) => async () => { const z = page.locator(sel); await z.scrollIntoViewIfNeeded(); const b = await z.boundingBox(); await page.mouse.move(b.x + b.width * x, b.y + b.height * y); };
+  assert.match(await bulle(page, viser('.rap-performance .chart', 0.9, 0.5), '.rap-performance .chart-tip'), /Taux de conversion[\s\S]*Appels passés/);
+  assert.match(await bulle(page, viser('.rap-ca .chart', 0.6, 0.5), '.rap-ca .chart-tip'), /Cumulé sur la période/);
+  await page.locator('.rap-ca .seg', { hasText: 'Par mois' }).click();
+  assert.match(await bulle(page, viser('.rap-ca .chart', 0.95, 0.5), '.rap-ca .chart-tip'), /€/);
 
-  // Régularité : une case par jour sur 12 semaines, avec une bulle au survol.
-  const cells = page.locator('.bsr-reg-g .bsr-cell[data-j]');
-  const nb = await cells.count();
-  assert.ok(nb >= 78 && nb <= 84, 'cases ' + nb);
-  assert.match(await jusqua(page, async () => { await page.mouse.move(5, 5); await cells.nth(nb - 2).scrollIntoViewIfNeeded(); await cells.nth(nb - 2).hover(); }, '.bsr-reg-g .bsr-calque.on .bsr-bulle'), /Appels/);
-  assert.equal(await page.locator('.bsr-reg-t').count(), 4);
+  // Régularité : une case par jour sur 26 semaines, avec sa bulle.
+  const cases = page.locator('.rap-grille .rap-jour'), nb = await cases.count();
+  assert.ok(nb > 175 && nb <= 182, 'cases ' + nb);
+  assert.match(await bulle(page, () => cases.nth(nb - 3).hover(), '.bulle'), /appel/);
 
-  // Résultats des appels : chaque issue compte les appels de la période.
-  const tot = await page.evaluate(() => { const m = window.bsRapports.mensuel(); return m.reduce((s, x) => s + x.appels, 0); });
-  assert.equal(Number((await page.locator('.bsr-total b').textContent()).replace(/\s/g, '')), tot);
-  await page.mouse.move(5, 5);
+  // Chaque issue compte les appels de la période, et le tableau redonne les mêmes totaux.
+  const issues = await page.locator('.rap-issues .rap-ligne b').allTextContents();
+  assert.equal(issues.reduce((s, x) => s + nombre(x), 0), r.total.appels);
+  assert.equal(await page.locator('.rap-detail tbody tr').count(), 6);
+  assert.equal(nombre(await page.locator('.rap-detail tfoot .rap-somme').textContent()), r.total.ca);
 
-  // Période : 12 derniers mois.
-  await jusqua(page, () => page.locator('.bsr-per-b:not(.bsr-pres-b)[aria-expanded=false]').click(), '.bsr-menu [data-mois="12"]');
-  await page.getByText('12 derniers mois').click();
-  await page.waitForFunction(() => window.bsRapports.mensuel().length === 12);
+  // Période : 12 mois, gardée d'une visite à l'autre.
+  await page.locator('.page-actions .seg', { hasText: '12 mois' }).click();
+  await page.waitForFunction(() => window.bsRapports.rapport().mois.length === 12);
+  assert.equal(await page.locator('.rap-detail tbody tr').count(), 12);
 
-  // Export CSV.
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByText('Exporter le rapport').click()]);
+  // Export CSV : une ligne par mois.
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('.page-actions .tdb-exporter').click()]);
   const csv = readFileSync(await dl.path(), 'utf8');
-  assert.match(csv, /Mois;/);
+  assert.match(csv, /Mois;Prospects contactés;Appels/);
   assert.equal(csv.trim().split('\n').length, 13);
 
-  // Mode présentation : un diapo par graphique du rapport, avec les chiffres clés.
-  await page.locator('[data-act=presenter]').click();
-  await page.waitForSelector('#bs-pres .p-slide');
-  assert.ok(await page.locator('#bs-pres .p-seg').count() >= 6);
+  // Mode présentation : une diapositive par graphique du rapport.
+  await page.locator('.bs-pres-btn').click();
+  await page.waitForSelector('#bs-pres .pres-diapo');
+  assert.ok(await page.locator('#bs-pres .pres-etape').count() >= 8);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#bs-pres', { state: 'detached' });
+
+  await page.reload();
+  await page.waitForSelector('.rap-detail tbody tr');
+  assert.equal(await page.locator('.rap-detail tbody tr').count(), 12);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

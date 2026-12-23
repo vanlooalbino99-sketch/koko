@@ -15,6 +15,7 @@
 
   function choisir(l) {
     try { localStorage.setItem(CLE, l === 'en' ? 'en' : 'fr'); } catch (e) { /* stockage bloqué */ }
+    if (window.BlackStartLoader && document.body) window.BlackStartLoader.plein(); // dans la langue choisie, le temps de recharger
     location.reload();
   }
   var D = null;

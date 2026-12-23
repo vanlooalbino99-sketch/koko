@@ -166,7 +166,7 @@
     var d = S.equipe;
     TIPS.equipe = [];
     if (d === 'interdit') return '<p class="bsr-vide" data-pres-vide>Réservé aux administrateurs : les simulations IA de chaque membre.</p>';
-    if (!d) return '<p class="bsr-vide" data-pres-vide>Chargement de l’équipe…</p>';
+    if (!d) return '<div class="bsr-vide" data-pres-vide>' + BlackStartLoader.zone('Chargement de l’équipe…') + '</div>';
     var debut = new Date(); debut.setMonth(debut.getMonth() - S.mois + 1, 1); debut.setHours(0, 0, 0, 0);
     var l = d.membres.map(function (mb) {
       var s = d.simulations.filter(function (x) { return x.userId === mb.id && Date.parse(x.at) >= debut.getTime(); });

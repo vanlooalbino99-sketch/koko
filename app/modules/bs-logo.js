@@ -78,7 +78,7 @@
     zone.innerHTML = '<div class="field-label">Logo des devis et factures</div><div class="bslogo">' +
       '<div class="bslogo-apercu">' + (s ? '<img src="' + esc(s.src) + '" alt="">' : '<span class="pp-logo-mark">' + esc(String(a.nom || 'B').trim()[0].toUpperCase()) + '</span>') + '</div>' +
       '<div class="bslogo-txt"><p>' + (s && s.perso ? 'Votre logo apparaît en haut de chaque devis et facture (aperçu, PDF, mail).' : s ? 'Le logo Blackstart AI apparaît sur vos documents. Choisissez une autre image pour le remplacer.' : 'Ajoutez votre logo : il apparaîtra en haut de chaque devis et facture.') + '</p>' +
-      '<div class="bslogo-act"><label class="btn btn-secondary btn-sm"' + (etat.envoi ? ' aria-disabled="true"' : '') + '>' + (etat.envoi ? 'Enregistrement…' : s && s.perso ? 'Changer le logo' : 'Choisir une image') + '<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden data-logo-fichier></label>' +
+      '<div class="bslogo-act"><label class="btn btn-secondary btn-sm"' + (etat.envoi ? ' aria-disabled="true"' : '') + '>' + (etat.envoi ? BlackStartLoader.mini('Enregistrement…') : s && s.perso ? 'Changer le logo' : 'Choisir une image') + '<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden data-logo-fichier></label>' +
       (s && s.perso ? '<button type="button" class="btn btn-ghost btn-sm" data-logo-retirer>Retirer</button>' : '') + '</div>' +
       (etat.msg ? '<p class="bslogo-msg ' + etat.msg.k + '">' + esc(etat.msg.t) + '</p>' : '<p class="bslogo-aide">PNG ou SVG sur fond transparent de préférence.</p>') + '</div></div>';
   }
@@ -102,7 +102,7 @@
     '.bslogo-txt{flex:1;min-width:200px}.bslogo-txt p{margin:0;font-size:13.5px;color:var(--text-2)}' +
     '.bslogo-act{display:flex;gap:8px;margin:8px 0 4px}.bslogo-act label{cursor:pointer}' +
     '.bslogo-aide{font-size:12px!important;color:var(--text-3)!important}.bslogo-msg.ok{color:var(--good)!important}.bslogo-msg.warn{color:#b45309!important}';
-  function css() { if (document.getElementById('bslogo-css')) return; var s = document.createElement('style'); s.id = 'bslogo-css'; s.textContent = CSS; document.head.appendChild(s); }
+  function css() { if (document.getElementById('bslogo-css')) return; var s = document.createElement('style'); s.id = 'bslogo-css'; s.textContent = CSS; document.head.insertBefore(s, document.getElementById('bs-main')); }
   css();
 
   window.bsLogo = { doc: doc, reglage: reglage, source: source };

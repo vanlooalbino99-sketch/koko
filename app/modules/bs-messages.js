@@ -850,7 +850,7 @@
       return;
     }
     if (!S.pret) {
-      root.innerHTML = '<div class="bsm-shell card">' + (S.err ? '<div class="bsm-vide">' + ic('info', 24) + '<p>' + esc(S.err) + '</p><button class="btn btn-secondary btn-sm" data-act="recharger">Réessayer</button></div>' : '<div class="bsm-vide"><span class="bsm-spin"></span><p>Chargement des conversations…</p></div>') + '</div>';
+      root.innerHTML = '<div class="bsm-shell card">' + (S.err ? '<div class="bsm-vide">' + ic('info', 24) + '<p>' + esc(S.err) + '</p><button class="btn btn-secondary btn-sm" data-act="recharger">Réessayer</button></div>' : '<div class="bsm-vide">' + BlackStartLoader.zone('Chargement des conversations…') + '</div>') + '</div>';
       return;
     }
     var box = root.querySelector('.bsm-scroll');
@@ -932,11 +932,11 @@
           '<button type="button" class="bsm-rond' + (live ? ' live' : '') + '" data-act="visio" title="' + (live ? 'Rejoindre la visio (' + c.call.length + ')' : 'Visio') + '" aria-label="' + (live ? 'Rejoindre la visio' : 'Visio') + '">' + ic('camera', 18) + (live ? '<i>' + c.call.length + '</i>' : '') + '</button>') +
       '<button type="button" class="bsm-rond' + (S.menu ? ' on' : '') + '" data-act="menu" title="Plus d’options" aria-label="Plus d’options" aria-expanded="' + !!S.menu + '">' + ic('points', 18) + '</button>' + menu + '</div></header>' + onglets(c);
     var corps;
-    if (!arr) corps = '<div class="bsm-vide"><span class="bsm-spin"></span></div>';
+    if (!arr) corps = '<div class="bsm-vide">' + BlackStartLoader.zone('Chargement des messages…') + '</div>';
     else if (!arr.length) corps = '<div class="bsm-vide bsm-debut">' + convIcon(c) + '<h2>' + esc(titre(c)) + '</h2><p>' + (c.kind === 'direct' ? 'Début de votre conversation avec ' + esc(titre(c)) + '.' : 'Écrivez le premier message, ou lancez une visio pour une réunion.') + '</p></div>';
     else {
       var html = [], prev = null, prevJour = '', moiNom = nomDe(S.me);
-      if (S.more[c.id]) html.push('<div class="bsm-more"><button type="button" class="btn btn-ghost btn-sm" data-act="plus">' + (S.chargement[c.id] ? 'Chargement…' : 'Messages précédents') + '</button></div>');
+      if (S.more[c.id]) html.push('<div class="bsm-more"><button type="button" class="btn btn-ghost btn-sm" data-act="plus">' + (S.chargement[c.id] ? BlackStartLoader.mini('Chargement…') : 'Messages précédents') + '</button></div>');
       arr.forEach(function (m) {
         var j = jour(m.at);
         if (j !== prevJour) { html.push('<div class="bsm-jour"><span>' + esc(j) + '</span></div>'); prevJour = j; prev = null; }
@@ -959,7 +959,7 @@
       corps = html.join('');
     }
     if (arr) corps += bulleEcrit(c.id);
-    var envois = (S.envois[c.id] || []).map(function (n) { return '<div class="bsm-envoi"><span class="bsm-spin"></span>Envoi de « ' + esc(n) + ' »…</div>'; }).join('');
+    var envois = (S.envois[c.id] || []).map(function (n) { return '<div class="bsm-envoi">' + BlackStartLoader.mini('Envoi de « ' + n + ' »…') + '</div>'; }).join('');
     var enreg = !!Rec.rec;
     var modeles = (crm().templates || []).filter(function (t) { return t && (t.body || t.label); });
     var pop = S.emojis ? '<div class="bsm-emojis" role="dialog" aria-label="Émojis">' + EMOJIS.map(function (g) {
@@ -1040,7 +1040,7 @@
   }
   function listeFichiers(c) {
     var f = S.fichiers[c.id];
-    if (!Array.isArray(f)) return '<div class="bsm-vide"><span class="bsm-spin"></span></div>';
+    if (!Array.isArray(f)) return '<div class="bsm-vide">' + BlackStartLoader.zone('Chargement des fichiers…') + '</div>';
     if (!f.length) return '<div class="bsm-vide bsm-debut">' + ic('doc', 26) + '<h2>Aucun fichier</h2><p>Les fichiers envoyés dans cette conversation s’afficheront ici.</p></div>';
     return f.map(ligneFichier).join('');
   }
@@ -1102,7 +1102,7 @@
     h += choixProspect();
     var f = S.fichiers[c.id];
     h += '<h4>Fichiers partagés' + (Array.isArray(f) && f.length > 4 ? '<button type="button" class="bsm-lien" data-onglet="fichiers">Voir tout</button>' : '') + '</h4>' +
-      (!Array.isArray(f) ? '<p class="bsm-det-vide">Chargement…</p>' : f.length ? '<div class="bsm-det-fics">' + f.slice(0, 4).map(ligneFichier).join('') + '</div>' : '<p class="bsm-det-vide">Aucun fichier dans cette conversation.</p>');
+      (!Array.isArray(f) ? '<p class="bsm-det-vide">' + BlackStartLoader.mini('Chargement…') + '</p>' : f.length ? '<div class="bsm-det-fics">' + f.slice(0, 4).map(ligneFichier).join('') + '</div>' : '<p class="bsm-det-vide">Aucun fichier dans cette conversation.</p>');
     return h + '</aside>';
   }
   // Lier un prospect du CRM à la conversation : recherche par entreprise ou contact.
@@ -1342,7 +1342,7 @@
     var en = S.modal && S.modal.photoEnCours;
     return '<div class="bsm-gimg"><span class="bsm-av xl ' + (src ? 'ph gph' : 'bsm-av-grp') + '"' + (src ? ' style="--ph:url(&quot;' + esc(src) + '&quot;)"' : ' style="--h:250"') + '>' + (src ? '' : ic('camera', 28)) + '</span>' +
       '<div class="bsm-gimg-t"><b>Image du groupe</b><span>Une photo ou un logo, recadré au carré.</span><div class="bsm-gimg-b">' +
-      '<label class="btn btn-secondary btn-sm">' + (en ? '<span class="bsm-spin"></span>' : ic('upload', 14)) + (src ? 'Changer l’image' : 'Choisir une image') + '<input type="file" accept="image/*" class="bsm-gfichier" hidden></label>' +
+      '<label class="btn btn-secondary btn-sm">' + (en ? BlackStartLoader.mini() : ic('upload', 14)) + (src ? 'Changer l’image' : 'Choisir une image') + '<input type="file" accept="image/*" class="bsm-gfichier" hidden></label>' +
       (retirer || (S.modal && S.modal.photo) ? '<button type="button" class="btn btn-ghost btn-sm" data-act="photo-retirer">Retirer</button>' : '') + '</div></div></div>';
   }
   function rendreModal() {
@@ -1919,7 +1919,7 @@
       self.el.innerHTML = '<div class="bsm-call-top"><span class="bsm-rec"></span><b>' + esc(c ? titre(c) : 'Visio') + '</b><span class="bsm-chrono">' + duree(Date.now() - self.debut) + '</span>' +
         '<span class="bsm-call-n">' + tuiles.length + ' participant' + (tuiles.length > 1 ? 's' : '') + '</span><span class="grow"></span>' +
         (self.reduit ? bouton('agrandir', 'maximize', 'Agrandir') : bouton('fil', 'message-circle', 'Ouvrir la discussion') + bouton('reduire', 'minimize', 'Réduire et continuer dans le CRM')) + '</div>' +
-        (attente ? '<div class="bsm-call-wait"><span class="bsm-spin"></span>' + esc(attente) + '</div>' : grid) +
+        (attente ? '<div class="bsm-call-wait" data-scheme="dark">' + BlackStartLoader.zone(attente) + '</div>' : grid) +
         '<div class="bsm-call-bar">' + bouton('micro', self.micro ? 'mic' : 'micOff', self.micro ? 'Couper le micro' : 'Activer le micro', self.micro) +
         bouton('camera', self.camera ? 'video' : 'videoOff', self.camera ? 'Couper la caméra' : 'Activer la caméra', self.camera) +
         bouton('ecran', 'monitor', self.ecran ? 'Arrêter le partage' : 'Partager l’écran', null, self.ecran ? 'actif' : '') +
@@ -2131,7 +2131,6 @@
     '.bsm-doc-t b{font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.bsm-doc-t small{font-size:.72em;opacity:.7}',
     '.bsm-envoi{display:flex;align-items:center;gap:8px;margin:6px 16px 0;font-size:.8em;color:var(--text-2)}',
-    '.bsm-envoi .bsm-spin{width:14px;height:14px;border-width:2px}',
     '.bsm-main.depot{outline:2px dashed var(--accent);outline-offset:-8px;border-radius:16px}',
     '.bsm-compose{display:flex;align-items:flex-end;gap:8px;margin:8px 16px 0;padding:6px 6px 6px 14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);transition:border-color .2s,box-shadow .2s}',
     '.bsm-compose:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 0 26px -10px var(--accent)}',
@@ -2144,8 +2143,6 @@
     '.bsm-vide h2{margin:4px 0 0;font-size:1.1em;color:var(--text)}',
     '.bsm-vide p{margin:0;max-width:420px;font-size:.9em}',
     '.bsm-debut .bsm-av{width:64px;height:64px;border-radius:20px;font-size:1.2em}',
-    '.bsm-spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:bsmSpin .7s linear infinite}',
-    '@keyframes bsmSpin{to{transform:rotate(360deg)}}',
     // Rubrique Visio
     '.bsm-h2{display:flex;align-items:center;gap:8px;margin:22px 0 10px;font-size:.78em;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3)}',
     '.bsm-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}',

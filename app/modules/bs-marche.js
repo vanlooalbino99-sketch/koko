@@ -214,14 +214,14 @@
       '<form class="bsmar-form" data-form="potentiel">' +
       '<label class="field"><span class="field-label">Zone</span><input class="input" name="zone" value="' + esc(ui.zone) + '" placeholder="Ville, code postal ou département : Lyon, 69003, 69"><span class="field-hint">Vide : toute la France.</span></label>' +
       '<label class="field"><span class="field-label">Taille</span><select class="input" name="taille">' + ts.map(function (t) { return '<option value="' + esc(t.id) + '"' + (ui.taille === t.id ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select></label>' +
-      '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + ic('search', 15) + (S.charge === 'potentiel' ? ' Analyse… ' + S.progres + '/' + S.total : ' Analyser le marché') + '</button></form>' +
+      '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + (S.charge === 'potentiel' ? BlackStartLoader.mini('Analyse… ' + S.progres + '/' + S.total) : ic('search', 15) + ' Analyser le marché') + '</button></form>' +
       '<div class="bsmar-chips" role="group" aria-label="Secteurs analysés"><span>Secteurs :</span>' + secteurs().map(function (s) {
         var on = !ui.choix.length || ui.choix.indexOf(s.id) >= 0;
         return '<button type="button" class="bsmar-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-sect="' + esc(s.id) + '">' + (on ? ic('check', 12) : '') + esc(s.id) + '</button>';
       }).join('') + '</div>' +
       (S.charge === 'potentiel' ? '<div class="bsmar-prog"><i style="width:' + Math.round(S.progres / Math.max(1, S.total) * 100) + '%"></i></div>' : '') +
       (S.err && S.charge === '' && ui.onglet === 'potentiel' ? '<div class="bsmar-msg warn">' + esc(S.err) + '</div>' : '') + '</section>';
-    if (!res) return h + (S.charge ? '' : '<p class="bsmar-vide">' + ic('trending-up', 18) + 'Choisissez votre zone puis « Analyser le marché » : le CRM compte les entreprises de chaque métier, les compare à vos résultats et vous dit où prospecter en premier.</p>');
+    if (!res) return h + (S.charge ? BlackStartLoader.zone('Comptage des entreprises de votre zone…') : '<p class="bsmar-vide">' + ic('trending-up', 18) + 'Choisissez votre zone puis « Analyser le marché » : le CRM compte les entreprises de chaque métier, les compare à vos résultats et vous dit où prospecter en premier.</p>');
     var k = calculer(res), L = k.lignes, c = k.c, hy = k.h;
     var total = L.reduce(function (a, l) { return a + l.total; }, 0), au = L.reduce(function (a, l) { return a + l.au; }, 0);
     var clients = L.reduce(function (a, l) { return a + l.clients; }, 0), valeur = hy.valeur != null ? L.reduce(function (a, l) { return a + (l.valeur || 0); }, 0) : null;
@@ -332,9 +332,9 @@
     h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('sprout') + '<div><h3 class="card-title">Entreprises qui viennent de se créer</h3><p class="card-sub">Publiées au BODACC (Bulletin officiel des annonces civiles et commerciales). Elles ont tout à mettre en place : clients, outils, site. Appelez-les dans les deux semaines.</p></div></div></header>' +
       '<form class="bsmar-form" data-form="creations"><label class="field"><span class="field-label">Zone</span><input class="input" name="zone" value="' + esc(ui.zone) + '" placeholder="Ville, code postal ou département"><span class="field-hint">Tout le département de la zone.</span></label>' +
       '<label class="field"><span class="field-label">Période</span><select class="input" name="jours">' + [['7', '7 derniers jours'], ['14', '14 derniers jours'], ['30', '30 derniers jours']].map(function (p) { return '<option value="' + p[0] + '"' + (ui.jours === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
-      '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + ic('search', 15) + (S.charge === 'creations' ? ' Recherche…' : ' Voir les créations') + '</button></form>' +
+      '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + (S.charge === 'creations' ? BlackStartLoader.mini('Recherche…') : ic('search', 15) + ' Voir les créations') + '</button></form>' +
       (S.err && ui.onglet === 'creations' ? '<div class="bsmar-msg warn">' + esc(S.err) + '</div>' : '') + '</section>';
-    if (!res) return h + (S.charge ? '' : '<p class="bsmar-vide">' + ic('sparkles', 18) + 'Les sociétés immatriculées ces derniers jours dans votre département, à ajouter au CRM d’un clic.</p>');
+    if (!res) return h + (S.charge ? BlackStartLoader.zone('Lecture des immatriculations récentes…') : '<p class="bsmar-vide">' + ic('sparkles', 18) + 'Les sociétés immatriculées ces derniers jours dans votre département, à ajouter au CRM d’un clic.</p>');
     var f = norm(ui.filtre), liste = res.liste.filter(function (x) {
       return (!ui.secteurC || x.secteur === ui.secteurC) && (!f || norm(x.nom + ' ' + x.activite + ' ' + x.ville).indexOf(f) >= 0);
     });
@@ -391,10 +391,10 @@
     var res = lire(cleConcurrence()), pot = lire(clePotentiel()), h = '';
     h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('users-round') + '<div><h3 class="card-title">Vos concurrents dans la zone</h3><p class="card-sub">Agences et prestataires en activité qui vendent la même chose que vous, d’après la base officielle Sirene.</p></div></div></header>' +
       '<form class="bsmar-form" data-form="concurrence"><label class="field"><span class="field-label">Zone</span><input class="input" name="zone" value="' + esc(ui.zone) + '" placeholder="Ville, code postal ou département"></label>' +
-      '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + ic('search', 15) + (S.charge === 'concurrence' ? ' Recherche… ' + S.progres + '/' + S.total : ' Voir la concurrence') + '</button></form>' +
+      '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + (S.charge === 'concurrence' ? BlackStartLoader.mini('Recherche… ' + S.progres + '/' + S.total) : ic('search', 15) + ' Voir la concurrence') + '</button></form>' +
       (S.charge === 'concurrence' ? '<div class="bsmar-prog"><i style="width:' + Math.round(S.progres / Math.max(1, S.total) * 100) + '%"></i></div>' : '') +
       (S.err && ui.onglet === 'concurrence' ? '<div class="bsmar-msg warn">' + esc(S.err) + '</div>' : '') + '</section>';
-    if (!res) return h + (S.charge ? '' : '<p class="bsmar-vide">' + ic('users', 18) + 'Combien d’agences se partagent votre zone, et combien d’entreprises ciblables il reste pour chacune.</p>');
+    if (!res) return h + (S.charge ? BlackStartLoader.zone('Comptage des agences de votre zone…') : '<p class="bsmar-vide">' + ic('users', 18) + 'Combien d’agences se partagent votre zone, et combien d’entreprises ciblables il reste pour chacune.</p>');
     var directs = res.cats.filter(function (c) { return c.direct; }).reduce(function (a, c) { return a + c.total; }, 0);
     var etablis = res.cats.filter(function (c) { return c.direct; }).reduce(function (a, c) { return a + c.etablis; }, 0);
     var cibles = pot ? pot.lignes.reduce(function (a, l) { return a + l.total; }, 0) : 0;

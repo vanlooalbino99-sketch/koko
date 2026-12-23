@@ -1,7 +1,13 @@
 // Page de connexion (et de création du premier compte administrateur), aux couleurs du CRM.
+// Pendant que la personne tape son mot de passe, le navigateur demande déjà les scripts du CRM. Une fois connectée, le
+// chargement animé s'ouvre ici et continue dans le CRM, sans page blanche ni coupure (app/core/chargeur.js).
+import { chargeur } from './ouverture.js';
+import { scripts } from '../../scripts/build.mjs';
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function loginPage({ needsSetup, retour = '/' }) {
+  const animation = chargeur();
   const title = needsSetup ? 'Créez le compte administrateur' : 'Connexion';
   const sub = needsSetup
     ? 'Premier lancement : ce compte gérera l’équipe, les ambiances et les sauvegardes.'
@@ -24,6 +30,9 @@ export function loginPage({ needsSetup, retour = '/' }) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap">
+${scripts().map((s) => `<link rel="prefetch" as="script" href="${s.adresse}">`).join('\n')}
+<script>${animation.theme}</script>
+<style>${animation.style}</style>
 <style>
   @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
   :root {
@@ -34,6 +43,7 @@ export function loginPage({ needsSetup, retour = '/' }) {
     --display: "Sora", Inter, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
+  html { background: var(--bg) !important; }
   html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   body { min-height: 100vh; min-height: 100dvh; position: relative; overflow-x: hidden; }
 
@@ -179,6 +189,8 @@ export function loginPage({ needsSetup, retour = '/' }) {
     <div class="legal">Blackstart AI · CRM de prospection · <button type="button" class="langue" id="langue" translate="no"></button></div>
   </div>
 </div>
+<script>${animation.script}
+BlackStartLoader.garder();</script>
 <script>
 // Langue choisie dans le CRM (Mon compte › Switch to English), gardée dans ce navigateur.
 (function () {
@@ -232,17 +244,19 @@ export function loginPage({ needsSetup, retour = '/' }) {
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     var data = {}; new FormData(f).forEach(function (v, k) { data[k] = v; });
-    var btn = f.querySelector('button'); btn.disabled = true; err.textContent = '';
+    var btn = f.querySelector('button'), nom = btn.textContent; btn.disabled = true; err.textContent = '';
+    btn.innerHTML = BlackStartLoader.mini({ texte: nom });
+    function rendre() { btn.disabled = false; btn.textContent = nom; }
     fetch(${JSON.stringify(needsSetup ? '/api/auth/setup' : '/api/auth/login')}, {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' },
       body: JSON.stringify(data),
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, b: b }; }); })
       .then(function (x) {
-        if (x.ok) { location.replace(retour); return; }
-        err.textContent = x.b.error || 'Connexion impossible.'; btn.disabled = false;
+        if (x.ok) { BlackStartLoader.plein(BlackStartLoader.mot('connexion')); location.replace(retour); return; }
+        err.textContent = x.b.error || 'Connexion impossible.'; rendre();
       })
-      .catch(function () { err.textContent = 'Serveur injoignable : vérifiez votre connexion.'; btn.disabled = false; });
+      .catch(function () { err.textContent = 'Serveur injoignable : vérifiez votre connexion.'; rendre(); });
   });
 })();
 </script>

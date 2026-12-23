@@ -18,7 +18,7 @@
 
   var SERVER = !!window.BS_SERVER;
   var DEFAULTS = {
-    fond: true, banniere: true, demarrage: true, connexion: true,
+    fond: true, banniere: true, connexion: true,
     mode: 'diaporama', vedette: '', intervalle: 40, voile: 58, flou: 0, mouvement: true,
     icones: {}, // icônes du menu choisies dans Réglages › Icônes du menu (module bs-icones)
     iconesStyle: { trait: 'normal', couleur: 'neutre' },
@@ -302,8 +302,6 @@
     '.bs-amb-zen-btn:hover{background:rgb(0 0 0/.55);transform:translateY(-1px)}',
     'html.bs-amb-on .bs-amb-zen-btn{display:inline-flex}',
     // Écran d'ouverture
-    'html.bs-amb-splash #splash{background-image:linear-gradient(rgb(var(--bg-rgb)/.25),rgb(var(--bg-rgb)/.7)),var(--bs-amb-img)!important;background-size:cover!important;background-position:center!important}',
-    'html.bs-amb-splash #splash .splash-brand{filter:drop-shadow(0 2px 12px rgb(0 0 0/.45))}',
     // Mode immersion
     '#bs-amb-zen{position:fixed;inset:0;z-index:400;background:#05070c;color:#fff;overflow:hidden;opacity:0;transition:opacity .5s ease;font-family:var(--font,system-ui)}',
     '#bs-amb-zen.on{opacity:1}',
@@ -440,7 +438,6 @@
     h.classList.toggle('bs-amb-fond', on && !!c.fond);
     // Fond animé en verre 3D à l'écran : rien que l'animation, pas d'image sur la bannière.
     h.classList.toggle('bs-amb-hero', on && !!c.banniere && !h.classList.contains('bs-orbite'));
-    h.classList.toggle('bs-amb-splash', on && !!c.demarrage);
     h.classList.toggle('bs-amb-kb', !!c.mouvement);
     h.style.setProperty('--bs-amb-voile', String(clamp(c.voile, 0, 95, 58) / 100));
     h.style.setProperty('--bs-amb-flou', clamp(c.flou, 0, 24, 0) + 'px');
@@ -1240,8 +1237,8 @@
           (ro ? '' : '<button type="button" title="' + (isPin ? 'Désépingler' : 'Épingler (toujours celle-ci)') + '" data-act="pin" data-id="' + i.id + '">' + ICON.pin + '</button>' +
           '<button type="button" class="danger" title="Supprimer" data-act="del" data-id="' + i.id + '">' + ICON.trash + '</button>') +
           '</div><div class="bsa-name">' + esc(i.nom) + '</div></div>';
-      }).join('') + '</div>' : (state.ready ? '<p class="sr-hint" style="margin-top:14px">Aucune image pour l’instant. Ajoutez vos photos, ou choisissez des ambiances créées pour vous dans la galerie ci-dessous (« Surprends-moi » en ajoute 4 au hasard).</p>' : '<p class="sr-hint" style="margin-top:14px">Chargement…</p>');
-      var msg = ui.busy ? '<div class="bsa-msg">' + esc(ui.msg || 'Patientez…') + '</div>' : ui.msg || state.error ? '<div class="bsa-msg' + (ui.err || state.error ? ' err' : '') + '">' + esc(ui.msg || state.error) + '</div>' : '';
+      }).join('') + '</div>' : (state.ready ? '<p class="sr-hint" style="margin-top:14px">Aucune image pour l’instant. Ajoutez vos photos, ou choisissez des ambiances créées pour vous dans la galerie ci-dessous (« Surprends-moi » en ajoute 4 au hasard).</p>' : BlackStartLoader.zone('Chargement des images…'));
+      var msg = ui.busy ? '<div class="bsa-msg">' + BlackStartLoader.mini(ui.msg || 'Patientez…') + '</div>' : ui.msg || state.error ? '<div class="bsa-msg' + (ui.err || state.error ? ' err' : '') + '">' + esc(ui.msg || state.error) + '</div>' : '';
       var pv = current && urls[current] ? urls[current].full : '';
       var preview = imgs.length ? '<div class="bsa-preview" style="background-image:url(&quot;' + esc(pv) + '&quot;)"><div class="bsa-pv-veil" style="background:rgb(var(--bg-rgb)/' + (c.voile / 100) + ');backdrop-filter:blur(' + c.flou + 'px);-webkit-backdrop-filter:blur(' + c.flou + 'px)"></div><div class="bsa-pv-card"><b>Aperçu de lisibilité</b>Vos textes restent nets sur l’image grâce au voile et au verre dépoli.</div></div>' : '';
 
@@ -1253,7 +1250,6 @@
               window.bsOrbite.formes().map(function (f) { return '<option value="' + f.id + '"' + (f.id === window.bsOrbite.forme() ? ' selected' : '') + '>' + esc(f.nom) + '</option>'; }).join('') + '</select></div>' : '') : '') +
           toggle('fond', 'Fond de l’application', 'Image plein écran derrière toutes les pages, blocs en verre dépoli' + (window.bsOrbite && window.bsOrbite.voulu() ? ' (quand le fond animé est désactivé).' : '.'), ro) +
           toggle('banniere', 'Bannière « Aujourd’hui »', 'L’image apparaît dans le bandeau d’accueil, avec un bouton « Immersion »' + (window.bsOrbite && window.bsOrbite.voulu() ? ' (quand le fond animé est désactivé).' : '.'), ro) +
-          toggle('demarrage', 'Écran d’ouverture', 'L’image accueille le chargement du CRM.', ro) +
           (SERVER ? toggle('connexion', 'Page de connexion', 'Fond de la page de connexion (visible sans compte : n’y mettez pas d’image confidentielle).', ro)
             : '<label class="toggle-row is-disabled"><span class="toggle-text"><span class="toggle-label">Page de connexion</span><span class="toggle-hint">Disponible dans la version équipe (serveur).</span></span></label>') +
           (SERVER ? '<label class="toggle-row"><span class="toggle-text"><span class="toggle-label">Désactiver sur cet appareil</span><span class="toggle-hint">Pour vous seulement, sans changer l’ambiance de l’équipe.</span></span><button type="button" role="switch" aria-checked="' + !!perso.off + '" class="toggle' + (perso.off ? ' on' : '') + '" data-perso="off"><span></span></button></label>' : ''), 'monitor') +
@@ -1276,7 +1272,7 @@
         dz.addEventListener('drop', function (e) { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files.length) busy(addFiles(e.dataTransfer.files, setMsgBusy)); });
       }
     }
-    function setMsgBusy(m) { ui.msg = m; var box = el.querySelector('.bsa-msg'); if (box) box.textContent = m; else render(); }
+    function setMsgBusy(m) { ui.msg = m; var box = el.querySelector('.bsa-msg .bscl-mini span'); if (box) box.textContent = m; else render(); }
     el.addEventListener('click', function (e) {
       var t = e.target.closest('[data-act],[data-tog],[data-mode],[data-perso],[data-gcat],[data-orbite]'); if (!t || t.disabled) return;
       if (t.hasAttribute('data-orbite')) { window.bsOrbite.regler(!window.bsOrbite.voulu()); render(); return; }

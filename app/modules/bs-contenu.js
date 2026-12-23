@@ -97,7 +97,7 @@
       '<label class="bsmk-l" style="margin-top:10px">Texte<textarea class="input bsmk-area" data-b="texte" rows="11">' + esc(b.texte) + '</textarea></label>' +
       '<small class="bsmk-vide" data-compteur>' + n + ' / ' + r.max + ' caractères' + (n > r.max ? ' : trop long pour ' + r.nom : '') + '</small>' +
       '<div class="bsmk-act" style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="enregistrer">Enregistrer</button>' +
-      (S.ia && S.ia.ia ? '<button type="button" class="btn btn-secondary" data-act="ia"' + (S.redaction ? ' disabled' : '') + '>' + (S.redaction ? 'Claude écrit…' : 'Rédiger avec Claude') + '</button>' : '') +
+      (S.ia && S.ia.ia ? '<button type="button" class="btn btn-secondary" data-act="ia"' + (S.redaction ? ' disabled' : '') + '>' + (S.redaction ? BlackStartLoader.mini('Claude écrit…') : 'Rédiger avec Claude') + '</button>' : '') +
       '<button type="button" class="btn btn-secondary" data-act="publier">Copier et ouvrir ' + esc(r.nom) + '</button>' +
       (b.statut !== 'publie' ? '<button type="button" class="btn btn-ghost" data-act="publie">Marquer publié</button>' : '') +
       '<button type="button" class="btn btn-ghost" data-act="annuler">Fermer</button>' + (post(b.id) ? '<button type="button" class="btn btn-ghost" data-act="supprimer">Supprimer</button>' : '') + '</div></section>';

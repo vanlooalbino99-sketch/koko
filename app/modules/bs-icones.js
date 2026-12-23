@@ -310,7 +310,7 @@
     css.push('@media (prefers-reduced-motion:reduce){html[data-bsi-anim] button[data-nav] .ic,html[data-bsi-anim] [data-navsel] .ic{animation:none!important}}');
     css.push('html[data-motion="reduced"][data-bsi-anim] button[data-nav] .ic,html[data-motion="reduced"][data-bsi-anim] [data-navsel] .ic{animation:none!important}');
     st.textContent = css.join('\n');
-    (document.head || document.documentElement).appendChild(st);
+    document.head.insertBefore(st, document.getElementById('bs-main'));
   }
 
   function readStyle() { try { return cleanStyle(JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return cleanStyle({}); } }
@@ -343,7 +343,7 @@
     h.style.setProperty('--bsi-perso', style.perso);
     // Couleur choisie pour une rubrique : elle prime sur le style du menu, même sur la rubrique active.
     var el = document.getElementById('bs-icones-teintes');
-    if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; (document.head || document.documentElement).appendChild(el); }
+    if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; document.head.insertBefore(el, document.getElementById('bs-main')); }
     el.textContent = Object.keys(style.teintes).map(function (id) {
       return '.sidebar [data-nav="' + id + '"] .ic,.bottom-nav [data-nav="' + id + '"] .ic{color:' + style.teintes[id] + '!important}';
     }).concat(style.forme === 'verre' ? reglesVerre() : []).join('\n');
@@ -571,7 +571,7 @@
     ].concat(multi, reglesPetites(), Object.keys(VERRE).map(function (n) {
       return 'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg:has(>[data-v="' + n + '"]){--u:url(' + VERRE_URL + 'i/' + n + '-192.webp)}';
     })).join('\n');
-    (document.head || document.documentElement).appendChild(st);
+    document.head.insertBefore(st, document.getElementById('bs-main'));
   }
   var cssDone = false;
   function ensureCss() {
@@ -666,7 +666,8 @@
     function gridHtml(ro) {
       if (ui.src === 'deux' && !DEUX) {
         chargerDeux();
-        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'Les icônes deux tons sont disponibles dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque deux tons n’a pas pu être chargée (connexion ?). Les icônes au trait restent disponibles.' : 'Chargement des 2 405 icônes deux tons…') + '</div>';
+        if (deuxEtat === 'charge') return BlackStartLoader.zone('Chargement des 2 405 icônes deux tons…');
+        return '<div class="bsi-empty">' + (deuxEtat === 'absent' ? 'Les icônes deux tons sont disponibles dans la version en ligne du CRM.' : deuxEtat === 'erreur' ? 'La bibliothèque deux tons n’a pas pu être chargée (connexion ?). Les icônes au trait restent disponibles.' : '') + '</div>';
       }
       var names = list(), cur = map[ui.sel] || '';
       if (!names.length) return '<div class="bsi-empty">Aucune icône pour « ' + esc(ui.q) + ' ». Essayez un autre mot : formation, argent, équipe, fusée…</div>';

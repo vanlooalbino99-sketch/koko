@@ -17,6 +17,7 @@
   if (window.bsEquipe) return;
 
   var CONF = window.BS_SERVER && typeof window.BS_SERVER === 'object' ? window.BS_SERVER : null;
+  if (CONF && window.BlackStartLoader) window.BlackStartLoader.garder();
   var USER = CONF && CONF.user ? CONF.user : null;
   var DATA_KEY = 'blackstart-data-v1';
   var POLL_MS = 20000;
@@ -517,7 +518,7 @@
     var isAdmin = USER && USER.role === 'admin';
     var ui = { users: null, history: null, msg: {}, newPass: '', clear: {}, postes: [] };
     function setMsg(zone, text, kind) { ui.msg[zone] = { text: text, kind: kind || '' }; render(); }
-    function msg(zone) { var m = ui.msg[zone]; return m && m.text ? '<div class="bse-msg ' + m.kind + '">' + esc(m.text) + '</div>' : ''; }
+    function msg(zone) { var m = ui.msg[zone]; return m && m.text ? '<div class="bse-msg ' + m.kind + '">' + (m.kind === 'attente' ? BlackStartLoader.mini(m.text) : esc(m.text)) + '</div>' : ''; }
     function loadUsers() {
       api('GET', '/api/chat').then(function (b) { ui.postes = b.postes || []; var me = (b.users || []).filter(function (u) { return u.id === USER.id; })[0]; if (me) USER.poste = me.poste; render(); }).catch(function () {});
       if (!isAdmin) return;
@@ -586,7 +587,7 @@
             (A && ui.accesOuvert === u.id && u.role !== 'admin' ? panneauAcces(u) : '');
         }).join('');
         team = card('Équipe', 'Les membres voient et modifient les données du CRM dans les rubriques que vous leur ouvrez (colonne Accès) ; les administrateurs ont accès à tout et gèrent aussi l’équipe, les ambiances, les icônes et les sauvegardes.',
-          (ui.users ? '<div class="table-wrap"><table class="table bse-table bse-eq"><thead><tr><th>Membre</th><th>Poste</th><th>Responsable</th><th>Rôle</th><th>Accès</th><th>Dernière connexion</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="sr-hint">Chargement…</p>') +
+          (ui.users ? '<div class="table-wrap"><table class="table bse-table bse-eq"><thead><tr><th>Membre</th><th>Poste</th><th>Responsable</th><th>Rôle</th><th>Accès</th><th>Dernière connexion</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : BlackStartLoader.zone('Chargement de l’équipe…')) +
           msg('team') + '<div class="bse-actions"><button type="button" class="btn btn-secondary btn-sm" data-act="organigramme">Voir l’organigramme</button></div>' +
           '<div class="bse-sep"></div>' +
           '<form data-form="postes"><div class="sr-label" style="margin-bottom:6px">Postes de l’équipe</div><p class="sr-hint" style="margin:0 0 8px">Un poste par ligne, du plus haut au plus bas : cet ordre range aussi l’organigramme.</p>' +
@@ -604,7 +605,7 @@
             '<td style="text-align:right">' + (i === 0 ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-restore="' + h.version + '">Restaurer</button>') + '</td></tr>';
         }).join('');
         team += card('Sauvegardes', 'Chaque enregistrement est conservé (100 dernières versions). Restaurer remet le CRM de toute l’équipe dans l’état choisi ; la version actuelle reste dans l’historique.',
-          (ui.history ? (hist ? '<div class="table-wrap"><table class="table bse-table"><thead><tr><th>Version</th><th>Date</th><th>Par</th><th>Taille</th><th></th></tr></thead><tbody>' + hist + '</tbody></table></div>' : '<p class="sr-hint">Aucune sauvegarde pour l’instant.</p>') : '<p class="sr-hint">Chargement…</p>') +
+          (ui.history ? (hist ? '<div class="table-wrap"><table class="table bse-table"><thead><tr><th>Version</th><th>Date</th><th>Par</th><th>Taille</th><th></th></tr></thead><tbody>' + hist + '</tbody></table></div>' : '<p class="sr-hint">Aucune sauvegarde pour l’instant.</p>') : BlackStartLoader.zone('Chargement des sauvegardes…')) +
           '<div class="bse-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="hist">Actualiser</button></div>' + msg('hist'), 'history');
       } else {
         team = card('Équipe', '', '<p class="sr-hint">Seul un administrateur ajoute ou retire des membres de l’équipe, leur attribue un poste et choisit les rubriques ouvertes à chacun.</p>' +
@@ -686,7 +687,7 @@
       if (pf) {
         var fichier = e.target.files && e.target.files[0], SNp = window.bsMessages.sonnerie;
         if (!fichier) return;
-        setMsg('sons', 'Envoi de « ' + fichier.name + ' »…', '');
+        setMsg('sons', 'Envoi de « ' + fichier.name + ' »…', 'attente');
         SNp.televerser(pf, fichier).then(function () { setMsg('sons', 'Son enregistré : « ' + fichier.name + ' ».', 'ok'); SNp.ecouterPerso(pf); })
           .catch(function (er) { setMsg('sons', er.message, 'err'); });
         return;

@@ -178,7 +178,7 @@
         }).join('') + '</div>' : '<p class="sr-hint">Aucune fiche localisée pour l’instant. Renseignez la ville de vos prospects.</p>') + '</section>' +
         (unlocated.length ? '<section class="card bsc-card"><h3>' + ic('search', 15) + ' Non localisées (' + unlocated.length + ')</h3><p class="sr-hint">Ville absente ou inconnue de l’annuaire intégré : ' + esc(unlocated.slice(0, 6).map(function (p) { return p.entreprise + (p.ville ? ' (' + p.ville + ')' : ''); }).join(', ')) + (unlocated.length > 6 ? '…' : '') + '</p>' +
           '<div class="bsc-actions"><button type="button" class="btn btn-secondary btn-sm" data-act="osm"' + (ui.busy ? ' disabled' : '') + '>' + ic('globe', 15) + ' Chercher sur OpenStreetMap</button></div>' +
-          '<p class="sr-hint bsc-small">Envoie seulement le nom de la ville (ou l’adresse) au service public OpenStreetMap, une à la fois. Résultat gardé dans ce navigateur.</p>' + (ui.msg ? '<p class="bsc-msg">' + esc(ui.msg) + '</p>' : '') + '</section>' : '') +
+          '<p class="sr-hint bsc-small">Envoie seulement le nom de la ville (ou l’adresse) au service public OpenStreetMap, une à la fois. Résultat gardé dans ce navigateur.</p>' + (ui.msg ? '<p class="bsc-msg">' + (ui.busy ? BlackStartLoader.mini(ui.msg) : esc(ui.msg)) + '</p>' : '') + '</section>' : '') +
         '</div></div>';
       countUp();
       var canvas = root.querySelector('.bsc-canvas'), tip = root.querySelector('.bsc-tip'), view = initialView();

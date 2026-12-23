@@ -181,7 +181,7 @@
         '</div><p class="bsmail-aide">' + esc(f.aide) + (f.appli ? ' <a href="' + f.appli + '" target="_blank" rel="noopener">Créer le mot de passe ›</a>' : '') + '</p>' +
         '<p class="bsmail-aide">Le mot de passe est chiffré sur le serveur du CRM ; il ne sert qu’à envoyer vos mails.</p>' +
         (S.reseau === false && !(S.relais && S.relais.pret) ? '<div class="bsmail-msg warn">Vous pouvez connecter cette boîte dès maintenant. Ses mails partiront quand l’hébergement du CRM autorisera l’envoi (relais ou offre Pro) ; Gmail, lui, marche déjà.</div>' : '') +
-        '<div class="bsmail-act"><button type="button" class="btn btn-ghost btn-md" data-annuler-ajout>Annuler</button><button type="submit" class="btn btn-primary btn-md"' + (S.attente ? ' disabled' : '') + '>' + (S.attente ? 'Vérification…' : 'Connecter la boîte') + '</button></div></form>';
+        '<div class="bsmail-act"><button type="button" class="btn btn-ghost btn-md" data-annuler-ajout>Annuler</button><button type="submit" class="btn btn-primary btn-md"' + (S.attente ? ' disabled' : '') + '>' + (S.attente ? BlackStartLoader.mini('Vérification…') : 'Connecter la boîte') + '</button></div></form>';
     }
     return '<section class="card bsmail-card"><header class="card-head"><div class="card-title-wrap">' + tuile('inbox') + '<div><h3 class="card-title">Mes boîtes mail</h3><p class="card-sub">Les mails partent de votre propre adresse : ils arrivent comme si vous les envoyiez depuis votre messagerie.</p></div></div></header>' +
       (liste || '<p class="bsmail-vide">Aucune boîte connectée pour l’instant. Choisissez votre messagerie ci-dessous.</p>') + '</section>' +
@@ -210,13 +210,13 @@
       '<ol class="bsmail-etapes">' + etapes.map(function (e) { return '<li>' + e + '</li>'; }).join('') + '</ol>' +
       '<label class="field"><span class="field-label">Jeton Cloudflare</span><input class="input" type="password" name="jeton" required autocomplete="off" placeholder="Collez le jeton ici"></label>' +
       '<div class="bsmail-act">' + (r.pret ? '<button type="button" class="btn btn-ghost btn-md" data-relais-form>Annuler</button>' : '') +
-      '<button type="submit" class="btn btn-primary btn-md"' + (S.installe ? ' disabled' : '') + '>' + (S.installe ? 'Installation…' : 'Installer le relais') + '</button></div></form></section>';
+      '<button type="submit" class="btn btn-primary btn-md"' + (S.installe ? ' disabled' : '') + '>' + (S.installe ? BlackStartLoader.mini('Installation…') : 'Installer le relais') + '</button></div></form></section>';
   }
 
   var GLOGO = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
   function vueGoogle() {
     var g = S.google, tete = '<div class="bsmail-fh"><span class="bsmail-logo">' + LOGOS.gmail + '</span><b>Connecter Gmail</b></div>';
-    if (!g) return '<div class="bsmail-form">' + tete + '<p class="bsmail-aide">Chargement…</p></div>';
+    if (!g) return '<div class="bsmail-form">' + tete + '<p class="bsmail-aide">' + BlackStartLoader.mini('Chargement…') + '</p></div>';
     if (g.pret && !S.cle) return '<div class="bsmail-form">' + tete +
       '<p class="bsmail-aide">Google vous demande de choisir votre compte puis d’autoriser le CRM à envoyer des mails en votre nom. ' +
       'S’il affiche « Google n’a pas validé cette application », cliquez sur « Paramètres avancés » puis « Accéder à Blackstart CRM ».</p>' +
@@ -269,12 +269,12 @@
       '<label class="btn btn-secondary btn-sm bsmail-fichier">' + IC.clip + 'Joindre un fichier<input type="file" multiple data-fichiers></label>' +
       (docs ? '<select class="input select bsmail-doc" data-doc><option value="">' + 'Joindre un devis ou une facture (PDF)…' + '</option>' + docs + '</select>' : '') +
       '<span class="bsmail-total">' + (total ? taille(total) + ' sur 20 Mo' : '') + '</span>' +
-      '<button type="submit" class="btn btn-primary btn-md"' + (S.envoi ? ' disabled' : '') + '>' + IC.send + (S.envoi ? 'Envoi…' : 'Envoyer') + '</button></div>' +
+      '<button type="submit" class="btn btn-primary btn-md"' + (S.envoi ? ' disabled' : '') + '>' + (S.envoi ? BlackStartLoader.mini('Envoi…') : IC.send + 'Envoyer') + '</button></div>' +
       '</form></section>';
   }
 
   function vueEnvoyes() {
-    if (S.envoyes === null) { chargeEnvoyes(); return '<section class="card bsmail-card"><p class="bsmail-vide">Chargement…</p></section>'; }
+    if (S.envoyes === null) { chargeEnvoyes(); return '<section class="card bsmail-card">' + BlackStartLoader.zone('Chargement des mails envoyés…') + '</section>'; }
     if (!S.envoyes.length) return '<section class="card bsmail-card"><p class="bsmail-vide">Aucun mail envoyé depuis le CRM pour l’instant.</p></section>';
     return '<section class="card bsmail-card">' + S.envoyes.map(function (m) {
       var ouvert = S.ouvert === 'm:' + m.id;
@@ -299,8 +299,8 @@
       '<div class="bsmail-tabs" role="tablist">' + onglets.map(function (o) {
         return '<button type="button" role="tab" aria-selected="' + (S.onglet === o[0]) + '" class="bsmail-tab' + (S.onglet === o[0] ? ' on' : '') + '" data-onglet="' + o[0] + '">' + o[1] + '</button>';
       }).join('') + '</div>' + bandeau +
-      (S.msg ? '<div class="bsmail-msg ' + S.msg.k + '">' + esc(S.msg.t) + (S.msg.lien && /^https:\/\/console\.cloud\.google\.com\//.test(S.msg.lien) ? '<div class="bsmail-act" style="justify-content:flex-start;margin-top:10px"><a class="btn btn-primary btn-sm" href="' + esc(S.msg.lien) + '" target="_blank" rel="noopener">' + esc(S.msg.lienTexte || 'Ouvrir la page Google') + '</a></div>' : '') + '</div>' : '') +
-      (S.comptes === null ? '<p class="bsmail-vide">Chargement…</p>' : S.onglet === 'comptes' ? vueComptes() : S.onglet === 'envoyes' ? vueEnvoyes() : vueEcrire());
+      (S.msg ? '<div class="bsmail-msg ' + S.msg.k + '">' + (S.msg.attente ? BlackStartLoader.mini(S.msg.t) : esc(S.msg.t)) + (S.msg.lien && /^https:\/\/console\.cloud\.google\.com\//.test(S.msg.lien) ? '<div class="bsmail-act" style="justify-content:flex-start;margin-top:10px"><a class="btn btn-primary btn-sm" href="' + esc(S.msg.lien) + '" target="_blank" rel="noopener">' + esc(S.msg.lienTexte || 'Ouvrir la page Google') + '</a></div>' : '') + '</div>' : '') +
+      (S.comptes === null ? BlackStartLoader.zone('Chargement de votre messagerie…') : S.onglet === 'comptes' ? vueComptes() : S.onglet === 'envoyes' ? vueEnvoyes() : vueEcrire());
     if (nomFocus) { var el = racine.querySelector('[name="' + nomFocus + '"]'); if (el) { el.focus(); if (el.setSelectionRange && el.value && el.type !== 'email') try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* champ sans curseur */ } } }
   }
   function lireFormulaire() {
@@ -317,7 +317,7 @@
   }
   function joindreDoc(valeur) {
     var i = valeur.indexOf(':'), kind = valeur.slice(0, i), id = valeur.slice(i + 1);
-    flash('Préparation du PDF…', '');
+    S.msg = { t: 'Préparation du PDF…', k: '', attente: true }; rendre();
     return pdfDe(kind, id).then(function (p) { ajouterPiece(p); S.msg = null; rendre(); })
       .catch(function (e) { flash(e.message, 'err'); });
   }

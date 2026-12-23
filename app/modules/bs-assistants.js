@@ -306,7 +306,7 @@
       el.__bsasVu = true;
       var a = choisi(), l = S.liste || [];
       if (a && ui.pour !== a.id) { ui.pour = a.id; ui.comps = false; ui.methode = -1; ui.amorce = null; }
-      if (!S.liste) { el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">' + ic('bot', 22) + '</span><div class="bsas-t"><b>Assistant IA</b><span>Chargement…</span></div></div></div>'; return true; }
+      if (!S.liste) { el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">' + ic('bot', 22) + '</span><div class="bsas-t"><b>Assistant IA</b><span>' + BlackStartLoader.mini('Chargement…') + '</span></div></div></div>'; return true; }
       if (!a) {
         el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">' + ic('bot', 22) + '</span><div class="bsas-t"><b>Assistant IA</b><span>' +
           esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'L’assistant IA fonctionne avec la version en ligne du CRM.')) + '</span></div></div></div>';
@@ -338,7 +338,7 @@
       el.innerHTML = '<section class="bsas-card c-' + esc(a.couleur) + '">' +
         '<div class="bsas-tete"><span class="bsas-logo">' + ic(a.id === 'membre' ? 'bot' : a.icone, 22) + '</span><div class="bsas-t"><b>' + esc(titreDe(a)) + '</b><span>' + (a.id === 'membre' ? 'Votre assistant intelligent pour une prospection plus efficace.' : esc(a.titre)) + '</span></div>' +
         (l.length > 1 ? '<button type="button" class="bsas-choix" data-act="menu" aria-expanded="' + ui.menu + '" title="Changer d’assistant">' + ic('users', 15) + '<span>' + l.length + '</span>' + ic('chev-down', 14) + '</button>' : '') + menu + '</div>' +
-        '<div class="bsas-fil">' + intro + conv + (occupe ? '<div class="bsas-bulle ia bsas-ecrit"><i></i><i></i><i></i></div>' : '') + '</div>' + missions + sugg +
+        '<div class="bsas-fil">' + intro + conv + (occupe ? '<div class="bsas-bulle ia bsas-ecrit">' + BlackStartLoader.mini({ texte: 'Réflexion en cours…', taille: 24 }) + '</div>' : '') + '</div>' + missions + sugg +
         '<form class="bsas-form" autocomplete="off"><input class="bsas-champ" placeholder="Posez votre question..." maxlength="2000" aria-label="Votre question à ' + esc(nomCourt(a)) + '"><button type="submit" class="bsas-go" aria-label="Envoyer"' + (occupe ? ' disabled' : '') + '>' + ic('ia-send', 17) + '</button></form>' +
         (msgs.length ? '<div class="bsas-pied">' + (comps.length ? '<button type="button" class="bsas-effacer" data-act="comps" aria-expanded="' + !!ui.comps + '">' + ic('zap', 12) + (ui.comps ? 'Masquer les compétences' : 'Compétences') + '</button>' : '') +
           '<button type="button" class="bsas-effacer" data-act="effacer">Nouvelle conversation</button></div>' : '') + '</section>';
@@ -395,7 +395,7 @@
     var el = P.racine; if (!el || !el.isConnected) return false;
     var l = S.liste, estAdmin = USER && USER.role === 'admin';
     var cur = assistant(S.choisi) || (l && l[0]) || null;
-    var cartes = !l ? '<p class="bsasp-vide">Chargement…</p>' : !l.length
+    var cartes = !l ? BlackStartLoader.zone('Chargement des assistants…') : !l.length
       ? '<p class="bsasp-vide">' + esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'Les assistants IA fonctionnent avec la version en ligne du CRM.')) + '</p>'
       : l.map(function (a) {
         return '<article class="bsasp-carte c-' + esc(a.couleur) + (cur && cur.id === a.id ? ' on' : '') + '" data-ouvrir-ia="' + esc(a.id) + '">' +
@@ -423,7 +423,7 @@
     if (!P.acces) return '';
     var a = assistant(P.acces); if (!a || !a.acces) return '';
     var membres = P.membres;
-    var corps = !membres ? '<p class="bsasp-vide">Chargement de l’équipe…</p>'
+    var corps = !membres ? BlackStartLoader.zone('Chargement de l’équipe…')
       : '<label class="bsasp-tous"><input type="checkbox" data-tous' + (P.brouillon.tous ? ' checked' : '') + '><span><b>Toute l’équipe</b><small>Chaque membre, y compris les futurs, a accès à cet assistant.</small></span></label>' +
         '<div class="bsasp-liste' + (P.brouillon.tous ? ' gris' : '') + '">' + membres.map(function (u) {
           var adm = u.role === 'admin', on = adm || P.brouillon.tous || P.brouillon.membres.indexOf(u.id) >= 0;
@@ -523,10 +523,7 @@
       '.bsas-aides button{display:flex;align-items:center;gap:9px;width:100%;padding:3px 4px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}',
       '.bsas-aides button:hover{background:rgb(var(--c)/.12)}',
       '.bsas-aides svg{flex:none;color:var(--text-2)}',
-      '.bsas-ecrit{display:flex;gap:4px;align-items:center;padding:14px 16px}',
-      '.bsas-ecrit i{width:6px;height:6px;border-radius:50%;background:var(--text-3);animation:bsasPoint 1s infinite ease-in-out}',
-      '.bsas-ecrit i:nth-child(2){animation-delay:.15s}.bsas-ecrit i:nth-child(3){animation-delay:.3s}',
-      '@keyframes bsasPoint{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}',
+      '.bsas-ecrit{color:var(--text-2)}',
       '.bsas-sugg{display:flex;flex-wrap:wrap;gap:6px}',
       '.bsas-sugg button{padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:.8em;font-weight:600;cursor:pointer}',
       '.bsas-sugg button:hover{color:var(--text);border-color:rgb(var(--c)/.6)}',

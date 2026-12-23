@@ -150,7 +150,7 @@ test('génère des lots toujours nouveaux, sans doublon, et les ajoute au CRM', 
   const vus = new Set([...lot1, ...lot2]);
   for (let i = 0; i < 4; i++) {
     await page.locator('.bsl-more button[data-act=gen]').click();
-    await page.waitForFunction(() => !document.querySelector('.bsl-gen [class=bsl-spin]') && !document.querySelector('.bsl-list.busy'));
+    await page.waitForFunction(() => !document.querySelector('.bsl-gen .bscl-mini') && !document.querySelector('.bsl-list.busy'));
     await page.waitForTimeout(200);
     const lotN = await sirens();
     for (const s of lotN) { assert.ok(!vus.has(s), 'lead déjà proposé : ' + s); vus.add(s); }

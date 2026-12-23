@@ -118,6 +118,19 @@ test('service worker : serveur éveillé, sa réponse ; serveur endormi, lent ou
   assert.equal((await attendu).texte, 'hébergeur 200');
 });
 
+test('écran d’attente : une demande restée sans réponse ne bloque pas l’ouverture', async () => {
+  let maintenant = 1_000_000, battre, ouvert = 0; const demandes = [], dits = [];
+  const page = { window: { BlackStartLoader: { mot: (c) => c, plein: () => ({ inconnu: (t) => dits.push(t) }) }, addEventListener() {} }, navigator: { onLine: true }, location: { pathname: '/', reload: () => { ouvert++; } }, Date: { now: () => maintenant }, setInterval: (f) => { battre = f; }, fetch: () => new Promise((ok) => demandes.push(ok)), Promise };
+  vm.runInNewContext(lire('app/core/ouverture.js'), page);
+  const passer = (s) => { for (let i = 0; i < s; i += 2.5) { maintenant += 2500; battre(); } };
+  passer(12.5); assert.equal(demandes.length, 1, 'une seule demande pendant que l’hébergeur réveille le serveur');
+  passer(5); assert.equal(demandes.length, 2, 'perdue : une autre part');
+  passer(50); assert.deepEqual([...new Set(dits)], ['serveur', 'reveil', 'long']);
+  demandes.at(-1)({ ok: true, json: () => ({ ok: true }) }); demandes[0]({ ok: true, json: () => ({ ok: true }) });
+  await new Promise((ok) => setTimeout(ok, 10));
+  assert.equal(ouvert, 1, 'le CRM ne s’ouvre qu’une fois');
+});
+
 test('chargement : texte échappé, mêmes mots en anglais, dessin repris quand la page se redessine', async () => {
   const charger = (langue) => {
     const elements = new Map(), w = { matchMedia: () => ({ matches: false }) };

@@ -378,6 +378,7 @@
     }));
   }
   // Rubrique ouverte, pour l'icône de l'en-tête de page. Dans un menu qui défile, elle reste toujours visible.
+  // L'application l'appelle à chaque changement de page (bsIcones.page) : un clic dans le menu n'émet pas « hashchange ».
   function pageOuverte() {
     document.documentElement.setAttribute('data-bs-page', (location.hash || '').replace(/^#\/?/, '').split(/[?/]/)[0] || 'today');
     setTimeout(function () {
@@ -819,7 +820,7 @@
     render();
   }
 
-  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, image: image, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
+  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, image: image, page: pageOuverte, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
   applyStyle(); applyAnim(); pageOuverte();
   window.addEventListener('hashchange', pageOuverte);
   if (document.head) { globalCss(); animCss(); } else document.addEventListener('DOMContentLoaded', function () { globalCss(); animCss(); });

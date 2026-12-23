@@ -131,8 +131,56 @@
     puzzle: 'puzzle', cle2: 'key', medaille: 'medal award', trophee: 'trophy', etoiles: 'sparkles star',
   };
 
+  // ---------------------------------------------------------------- icônes en verre 3D (style « Verre 3D », par défaut)
+  // Images calculées dans Blender, servies par le CRM depuis /verre/v1 : i/ en couleur (64 px pour le menu, 192 px pour
+  // les en-têtes, les tuiles et les cartes), n/ en verre neutre pour prendre une couleur choisie. La version HTML
+  // autonome n'a pas de serveur : elle garde les icônes deux tons.
+  var VERRE_URL = '/verre/v1/';
+  var VERRE = {};
+  ('activity award badge-check banknote bell book-open bookmark bot brain briefcase building calendar-check calendar-clock calendar-days calendar-plus ' +
+    'camera chart-column chart-line chart-pie chart-spline circle-alert circle-check circle-dollar-sign circle-play circle-plus circle-x clipboard-list ' +
+    'clock coins contact copy cpu credit-card crown database download dumbbell ear euro eye file-pen-line file-text flag flame folder-open funnel gauge ' +
+    'gem gift globe graduation-cap hand-coins handshake headphones headset heart hourglass images inbox infinity key-round languages layout-dashboard ' +
+    'layout-grid layout-template library lightbulb link list-checks lock mail map map-pinned megaphone message-circle messages-square mic monitor network ' +
+    'package palette panel-left percent phone phone-call phone-incoming phone-off phone-outgoing plug plus presentation printer radar receipt refresh-cw ' +
+    'repeat rocket rotate-ccw search send settings shapes shield-check sliders-horizontal sparkles square-check-big square-kanban square-pen star sun tag ' +
+    'target thumbs-up ticket timer trending-down trending-up triangle-alert trophy upload user user-round user-round-cog user-round-plus user-round-search ' +
+    'user-round-x users users-round video volume-2 wallet workflow wrench zap audio-lines door-open drama heart-handshake message-circle-question-mark ' +
+    'message-square-quote package-open play shuffle sprout layers alarm-clock snowflake moon pencil log-out user-round-minus satellite id-card audio-waveform ' +
+    'smartphone tablet compass footprints radio cloud server keyboard').split(' ').forEach(function (n) { VERRE[n] = n; });
+  // Autres noms des mêmes icônes dans le CRM.
+  var VERRE_ALIAS = {
+    tel: 'phone', phoneCall: 'phone-call', phoneOff: 'phone-off', sms: 'message-circle', 'message-square': 'message-circle', calendar: 'calendar-days', calendrier: 'calendar-days',
+    calendarClock: 'calendar-clock', 'cal-plus': 'calendar-plus', userPlus: 'user-round-plus', 'user-plus': 'user-round-plus', 'user-search': 'user-round-search', 'user-check': 'user-round',
+    'user-cog': 'user-round-cog', batiment: 'building', 'building-2': 'building', fileText: 'file-text', doc: 'file-text', file: 'file-text', fileSheet: 'file-text', files: 'copy',
+    card: 'credit-card', checkSquare: 'square-check-big', 'square-check': 'square-check-big', 'check-circle': 'circle-check', history: 'rotate-ccw', telecharger: 'download', 'ia-send': 'send',
+    alert: 'triangle-alert', info: 'circle-alert', micro: 'mic', play: 'circle-play', lecture: 'circle-play', folder: 'folder-open', filter: 'funnel', 'list-filter': 'funnel', list: 'list-checks',
+    table: 'layout-dashboard', kanban: 'square-kanban', grid: 'layout-grid', etoile: 'star', barChart: 'chart-column', 'chart-bar': 'chart-column', lineChart: 'chart-line',
+    dashboard: 'layout-dashboard', sliders: 'sliders-horizontal', mapPin: 'map-pinned', 'map-pin': 'map-pinned', lien: 'link', book: 'book-open', medal: 'award', note: 'square-pen', 'sticky-note': 'square-pen', 'clipboard-check': 'clipboard-list',
+    refresh: 'refresh-cw', 'rap-pourcent': 'percent', hierarchy: 'network', volume: 'volume-2', box: 'package', key: 'key-round', trendingUp: 'trending-up', trendingDown: 'trending-down', trendUp: 'trending-up', trendDown: 'trending-down',
+    logout: 'log-out', check: 'circle-check', check2: 'circle-check', 'user-x': 'user-round-x', 'user-minus': 'user-round-minus', flocon: 'snowflake',
+  };
+  // Tracé des icônes de verre que la bibliothèque n'a pas, pour les petites tailles.
+  var TRACES = {
+    'phone-off': 'M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272|M22 2 2 22|M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473',
+  };
+  var VERRE_NAV = {
+    today: 'sun', agenda: 'calendar-days', prospects: 'users-round', leads: 'sparkles', pipeline: 'square-kanban', tasks: 'list-checks', telephone: 'phone', mail: 'mail', devis: 'file-text',
+    clients: 'briefcase', payments: 'wallet', campagnes: 'megaphone', modeles: 'layout-template', contenu: 'images', sources: 'chart-pie', assistants: 'bot', automatisations: 'workflow',
+    messages: 'message-circle', groupes: 'messages-square', visio: 'video', entrainement: 'mic', dashboard: 'gauge', reports: 'chart-line', carte: 'map-pinned', visiteurs: 'radar',
+    comptes: 'user-round-cog', marche: 'trending-up', formations: 'circle-play', tools: 'wrench', settings: 'settings',
+  };
+  // Emplacements assez grands pour une icône en verre. Tuiles : l'image remplace la tuile ; titres et vides : seulement le tracé.
+  // styles/verre.css donne la taille de chacun (--vt, --vm).
+  var VERRE_TUILES = '.kpi-icon,.card-icon,.modal-icon,.empty-icon,.file-ic,.bsceo-kpi-ic,.bsceo-obj-ic,.bsceo-dep-ic,.bsceo-logo,.bsaj-kpi-ic,.bsaj-acts-ic,.bscal-logo,.bscal-st-ic,.bsas-pastille,.bsau-ic,' +
+    '.bsent-tuile,.bsent-vx-ic,.bsr-logo,.bsr-kpi-ic,.bsr-tic,.bsr-act-ic,.bsr-reco-logo,.bsc-kic,.bsc-evi,.bsv-kic,.bsk-kic,.bsmar-kic,.bsau-kic,.bsi-cur,.bsi-big,.bsi-pk-s i,.bsm-av-grp,.bsas-logo';
+  var VERRE_ZONES = ':is(' + VERRE_TUILES + ',.dropzone,.bsmail-accueil,.bsceo-tete,.bsent-h3,.bsaj-tic,.bsc-card h3,.bsv-card h3,.bsv-dic,.bsv-empty,.bsl-empty,.bsk-empty,.bsmar-vide,.rec-orb)';
+
+  // Sommaire des Réglages et onglets : petites images de 64 px, en couleur au repos et en verre blanc sur la pastille active.
+  var VERRE_PETITES = 'building target palette sparkles shapes users bell database keyboard mic folder-open book-open mail file-text globe receipt'.split(' ');
+
   var map = readCache();     // id de rubrique -> nom d'icône de la bibliothèque
-  var style = readStyle();   // { trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
+  var style = readStyle();   // { forme: verre | pleine | trait, trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
   var STYLE_KEY = 'bs-icones-style';
   // Nuancier proposé pour les icônes (le sélecteur de couleur permet n'importe quelle autre teinte).
   var NUANCIER = ['#ffffff', '#cbd5e1', '#94a3b8', '#60a5fa', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9'];
@@ -271,8 +319,14 @@
     st = st && typeof st === 'object' ? st : {};
     var teintes = {};
     if (st.teintes && typeof st.teintes === 'object') NAV.forEach(function (n) { if (n.id && isHex(st.teintes[n.id])) teintes[n.id] = st.teintes[n.id].toLowerCase(); });
+    // Style enregistré avant l'arrivée du verre (sans « v ») : « Pleines » était le seul choix par défaut, il passe au verre.
+    // Un choix « Traits », ou tout choix fait depuis, est gardé.
+    var forme = ['verre', 'pleine', 'trait'].indexOf(st.forme) >= 0 ? st.forme : '';
+    if (!forme || (forme === 'pleine' && st.v !== 2)) forme = SERVER ? 'verre' : 'pleine';
+    if (forme === 'verre' && !SERVER) forme = 'pleine';
     return {
-      forme: ['pleine', 'trait'].indexOf(st.forme) >= 0 ? st.forme : 'pleine',
+      v: 2,
+      forme: forme,
       trait: ['fin', 'normal', 'gras'].indexOf(st.trait) >= 0 ? st.trait : 'normal',
       couleur: ['neutre', 'accent', 'multi', 'perso'].indexOf(st.couleur) >= 0 ? st.couleur : 'neutre',
       perso: isHex(st.perso) ? st.perso.toLowerCase() : '#60a5fa',
@@ -292,7 +346,43 @@
     if (!el) { el = document.createElement('style'); el.id = 'bs-icones-teintes'; (document.head || document.documentElement).appendChild(el); }
     el.textContent = Object.keys(style.teintes).map(function (id) {
       return '.sidebar [data-nav="' + id + '"] .ic,.bottom-nav [data-nav="' + id + '"] .ic{color:' + style.teintes[id] + '!important}';
-    }).join('\n');
+    }).concat(style.forme === 'verre' ? reglesVerre() : []).join('\n');
+  }
+  // Menu et en-têtes de page en verre. Une couleur choisie (accent, multicolore, personnalisée ou par rubrique) teinte le
+  // verre neutre ; la page active est en verre blanc sur sa pastille. Une rubrique à l'icône personnalisée garde cette icône.
+  function reglesVerre() {
+    var css = [], menu = 'html[data-bsi-forme="verre"] :is(.sidebar,.bottom-nav) ';
+    Object.keys(VERRE_NAV).forEach(function (id) {
+      if (map[id]) return;
+      var img = VERRE_NAV[id], z = menu + '[data-nav="' + id + '"]', c = teinte(id) || (style.couleur === 'accent' ? 'var(--accent)' : '');
+      css.push(z + ' .ic{--u:url(' + VERRE_URL + (c ? 'n/' : 'i/') + img + '-64.webp)}');
+      css.push(z + ' .ic,' + z + ' .ic:hover{background:var(--u) center/contain no-repeat}' + z + ' .ic>*{display:none}');
+      if (c) css.push(z + ' .ic{--c:' + c + ';background:var(--u) center/contain no-repeat,linear-gradient(45deg,color-mix(in srgb,var(--c) 82%,#1b1464),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#fff));background-blend-mode:hard-light;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}');
+      if (!style.teintes[id]) css.push(z + '.active .ic{--u:url(' + VERRE_URL + 'n/' + img + '-64.webp);background:var(--u) center/contain no-repeat;-webkit-mask:none;mask:none;filter:grayscale(1) contrast(.5) brightness(2.1)}');
+      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + img + '-192.webp)}');
+    });
+    // Téléphone : le bouton « Plus » n'a pas de rubrique à lui.
+    var plus = 'html[data-bsi-forme="verre"] .bottom-nav .bn-item:not([data-nav])';
+    css.push(plus + ' .ic{background:url(' + VERRE_URL + 'i/layout-grid-64.webp) center/contain no-repeat}' + plus + ' .ic>*{display:none}' +
+      plus + '.active .ic{background-image:url(' + VERRE_URL + 'n/layout-grid-64.webp);filter:grayscale(1) contrast(.5) brightness(2.1)}');
+    return css;
+  }
+  // Image d'une rubrique en grand (384 px), pour la première diapositive du mode présentation ; '' sans serveur.
+  function image(id) { return SERVER && VERRE_NAV[id] ? VERRE_URL + 'i/' + VERRE_NAV[id] + '-384.webp' : ''; }
+  function reglesPetites() {
+    var z = 'html[data-bsi-forme="verre"] :is(.sn-item,.tab,.bsl-onglet)', img = '>svg:has(>:is(' + VERRE_PETITES.map(function (n) { return '[data-v="' + n + '"]'; }).join(',') + '))';
+    return [z + img + '{width:20px;height:20px;background:var(--u) center/contain no-repeat}', z + img + '>[data-v]{display:none}',
+      z + ':is(.active,.on)' + img + '{background-image:var(--un);filter:grayscale(1) contrast(.5) brightness(2.1)}'].concat(VERRE_PETITES.map(function (n) {
+      return z + '>svg:has(>[data-v="' + n + '"]){--u:url(' + VERRE_URL + 'i/' + n + '-64.webp);--un:url(' + VERRE_URL + 'n/' + n + '-64.webp)}';
+    }));
+  }
+  // Rubrique ouverte, pour l'icône de l'en-tête de page. Dans un menu qui défile, elle reste toujours visible.
+  function pageOuverte() {
+    document.documentElement.setAttribute('data-bs-page', (location.hash || '').replace(/^#\/?/, '').split(/[?/]/)[0] || 'today');
+    setTimeout(function () {
+      var b = document.querySelector('.sidebar .sb-scroll .nav-item.active');
+      if (b) b.scrollIntoView({ block: 'nearest' });
+    }, 80);
   }
   function readCache() { try { return clean(JSON.parse(localStorage.getItem(CACHE_KEY) || '{}')); } catch (e) { return {}; } }
   function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); } catch (e) {} }
@@ -309,10 +399,17 @@
 
   // ---------------------------------------------------------------- dessin
   function svg(name) {
-    if (name && name.indexOf('pleine-') === 0) return PLEINES[name.slice(7)] || '';
+    if (name && name.indexOf('pleine-') === 0) return enVerre(VERRE_NAV[name.slice(7)], PLEINES[name.slice(7)] || '');
     if (estDeux(name)) return svgDeux(name);
-    if (!LIB.d[name]) return '';
-    return svgCache[name] || (svgCache[name] = LIB.d[name].split('|').map(function (d) { return '<path d="' + d + '"/>'; }).join(''));
+    var trace = LIB.d[name] || TRACES[name];
+    if (!trace) return '';
+    return enVerre(name, svgCache[name] || (svgCache[name] = trace.split('|').map(function (d) { return '<path d="' + d + '"/>'; }).join('')));
+  }
+  // Style « Verre 3D » : le tracé reste là pour les petites tailles, avec le nom de l'image que les emplacements assez
+  // grands (VERRE_ZONES) affichent à sa place.
+  function enVerre(name, traces) {
+    var n = style.forme === 'verre' && traces && (VERRE_ALIAS[name] || VERRE[name]);
+    return n ? '<g data-v="' + n + '">' + traces + '</g>' : traces;
   }
   // Une icône quelconque : celle de l'interface d'abord (mêmes noms que le menu d'origine), sinon la bibliothèque.
   function inner(name) {
@@ -320,13 +417,21 @@
     return (hs && hs[name]) || svg(name) || (hs && hs.circle) || '';
   }
   function icon(name, size) {
-    return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner(name) + '</svg>';
+    var traces = inner(name);
+    if (traces.indexOf('data-v') < 0) traces = enVerre(name, traces);
+    return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + traces + '</svg>';
   }
-  // Forme « pleine » (par défaut) : l'icône deux tons de la rubrique ; forme « trait » : l'icône choisie ou celle d'origine.
-  function nav(id, def) { return estDeux(map[id]) ? map[id] : style.forme === 'pleine' && PLEINES[id] ? 'pleine-' + id : map[id] || def; }
+  // Icône d'un titre de carte, pour les modules qui écrivent leur HTML : même balisage que l'interface.
+  function tuile(name) { return '<span class="card-icon">' + icon(name, 16) + '</span>'; }
+  // Formes « verre » (par défaut) et « pleine » : l'icône de la rubrique ; forme « trait » : l'icône choisie ou celle d'origine.
+  function nav(id, def) { return estDeux(map[id]) ? map[id] : style.forme !== 'trait' && PLEINES[id] ? 'pleine-' + id : map[id] || def; }
   // Même style pour le reste de l'interface (boutons, en-têtes, onglets) : la version deux tons d'une icône si elle existe,
   // sinon '' et l'appelant garde son icône au trait. Le style « Traits » remet les traits partout.
-  function plein(name) { var n = style.forme === 'pleine' && PLEINES_UI.noms[name]; return (n && PLEINES_UI.svg[n]) || ''; }
+  // En « Verre 3D », une icône sans version deux tons garde le tracé de l'interface, avec le nom de son image.
+  function plein(name) {
+    var n = style.forme !== 'trait' && PLEINES_UI.noms[name], hs = !n && style.forme === 'verre' && window.__bsHs ? window.__bsHs() : null;
+    return enVerre(name, (n && PLEINES_UI.svg[n]) || (hs && (VERRE_ALIAS[name] || VERRE[name]) && hs[name]) || '');
+  }
   function refresh() {
     rev++;
     if (window.__bsY) window.__bsY.set({ bsIc: rev });
@@ -338,7 +443,7 @@
   function amb() { return window.bsAmbiance && window.bsAmbiance.etat ? window.bsAmbiance : null; }
   function canEdit() { var a = amb(); return !a || a.etat().modifiable !== false; }
   function save(next) {
-    map = clean(next); writeCache(); refresh();
+    map = clean(next); writeCache(); applyStyle(); refresh();
     var a = amb();
     if (a) return Promise.resolve(a.reglages({ icones: map }));
     return Promise.resolve();
@@ -356,7 +461,7 @@
     var c = a.etat().config || {};
     if (!a.etat().pret) return;
     var next = clean(c.icones || {});
-    if (JSON.stringify(next) !== JSON.stringify(map)) { map = next; writeCache(); refresh(); }
+    if (JSON.stringify(next) !== JSON.stringify(map)) { map = next; writeCache(); applyStyle(); refresh(); }
     var st = cleanStyle(c.iconesStyle);
     if (JSON.stringify(st) !== JSON.stringify(style)) { style = st; try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {} applyStyle(); refresh(); }
   }
@@ -459,7 +564,13 @@
       '[data-scheme="light"][data-bsi-couleur="accent"] .sidebar .nav-item .ic{color:var(--accent)}',
       'html[data-bsi-couleur="multi"] .sidebar .nav-item .ic{filter:drop-shadow(0 0 6px currentColor) saturate(1.1)}',
       '[data-scheme="light"][data-bsi-couleur="multi"] .sidebar .nav-item .ic{filter:none}',
-    ].concat(multi).join('\n');
+      // Style « Verre 3D » : l'image prend la place du tracé, et de la tuile autour quand il y en a une.
+      'html[data-bsi-forme="verre"] :is(' + VERRE_TUILES + '):has(>svg>[data-v]){background:none!important;border-color:transparent!important;box-shadow:none!important}',
+      'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg:has(>[data-v]){width:var(--vt,100%);height:var(--vt,100%);margin:var(--vm,0);flex:none;background:var(--u) center/contain no-repeat}',
+      'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg>[data-v]{display:none}',
+    ].concat(multi, reglesPetites(), Object.keys(VERRE).map(function (n) {
+      return 'html[data-bsi-forme="verre"] ' + VERRE_ZONES + '>svg:has(>[data-v="' + n + '"]){--u:url(' + VERRE_URL + 'i/' + n + '-192.webp)}';
+    })).join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
   var cssDone = false;
@@ -627,8 +738,8 @@
     }
     function styleRow(ro) {
       var nT = Object.keys(style.teintes).length;
-      return '<div class="bsi-style"><div class="bsi-st"><span class="bsi-st-l">Style</span>' + seg('forme', [['pleine', 'Pleines (deux tons)'], ['trait', 'Traits']], ro) + '</div><div class="bsi-st"><span class="bsi-st-l">Trait</span>' + seg('trait', [['fin', 'Fin'], ['normal', 'Normal'], ['gras', 'Gras']], ro) + '</div>' +
-        '<div class="bsi-st"><span class="bsi-st-l">Couleur</span>' + seg('couleur', [['neutre', 'Neutre'], ['accent', 'Accent'], ['multi', 'Multicolore'], ['perso', 'Personnalisée']], ro) + '</div>' +
+      return '<div class="bsi-style"><div class="bsi-st"><span class="bsi-st-l">Style</span>' + seg('forme', (SERVER ? [['verre', 'Verre 3D']] : []).concat([['pleine', 'Pleines (deux tons)'], ['trait', 'Traits']]), ro) + '</div><div class="bsi-st"><span class="bsi-st-l">Trait</span>' + seg('trait', [['fin', 'Fin'], ['normal', 'Normal'], ['gras', 'Gras']], ro) + '</div>' +
+        '<div class="bsi-st"><span class="bsi-st-l">Couleur</span>' + seg('couleur', [['neutre', style.forme === 'verre' ? 'D’origine' : 'Neutre'], ['accent', 'Accent'], ['multi', 'Multicolore'], ['perso', 'Personnalisée']], ro) + '</div>' +
         (style.couleur === 'perso' ? '<div class="bsi-st"><span class="bsi-st-l">Teinte du menu</span>' + swatches(style.perso, 'perso', ro) + '</div>' : '') +
         (nT && !ro ? '<button type="button" class="btn btn-ghost btn-sm" data-act="resetcol">Effacer les couleurs par rubrique (' + nT + ')</button>' : '') +
         '<div class="bsi-st"><span class="bsi-st-l">Animation</span><div role="tablist" class="segmented" aria-label="Animation des icônes">' + ANIMS.map(function (a) {
@@ -677,7 +788,7 @@
       if (t.hasAttribute('data-ic')) {
         // Une icône deux tons garde le style « Pleines » ; une icône au trait passe le menu au style « Traits ».
         var choisie = t.getAttribute('data-ic'), next = Object.assign({}, map); next[ui.sel] = choisie;
-        if (!estDeux(choisie) && style.forme === 'pleine') saveStyle({ forme: 'trait' });
+        if (!estDeux(choisie) && style.forme !== 'trait') saveStyle({ forme: 'trait' });
         save(next); garderDeux(); return;
       }
       var act = t.getAttribute('data-act');
@@ -706,8 +817,9 @@
     render();
   }
 
-  window.bsIcones = { svg: svg, nav: nav, plein: plein, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
-  applyStyle(); applyAnim();
+  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, image: image, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
+  applyStyle(); applyAnim(); pageOuverte();
+  window.addEventListener('hashchange', pageOuverte);
   if (document.head) { globalCss(); animCss(); } else document.addEventListener('DOMContentLoaded', function () { globalCss(); animCss(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();
 })();

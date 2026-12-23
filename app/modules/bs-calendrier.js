@@ -137,7 +137,7 @@
     var t = TONS[e.ton] || TONS.blue;
     return '<button type="button" class="bscal-ev" data-ev="' + e.k + ':' + esc(e.id) + '" style="--t:' + t + (style || '') + '" title="' + esc((e.min === null ? '' : hm(e.min) + ' · ') + e.titre) + '">' +
       '<span class="bscal-ev-ic">' + ic(e.ic, 15) + '</span><span class="bscal-ev-t">' +
-      (e.min === null ? '<small>Journée</small>' : '<small>' + hm(e.min) + ' – ' + hm(e.min + e.dur) + '</small>') +
+      (e.min === null ? '<small>Journée</small>' : '<small>' + hm(e.min) + '<s> – ' + hm(e.min + e.dur) + '</s></small>') +
       '<b>' + esc(e.titre) + '</b>' + (e.sous ? '<span>' + esc(e.sous) + '</span>' : '') + '<em>' + esc(e.tag) + '</em></span></button>';
   }
   // Rendez-vous qui se chevauchent : côte à côte.
@@ -213,7 +213,7 @@
     return '<section class="bscal-carte bscal-pro"><div class="bscal-carte-t"><b>Prochains rendez-vous</b>' + (l.length > 4 ? '<button type="button" data-act="tout">' + (S.tout ? 'Réduire' : 'Voir tout') + '</button>' : '') + '</div>' +
       (l.length ? '<ul>' + l.slice(0, n).map(function (e) {
         var x = date(e.d), quand = e.d === auj ? '' : EN ? JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MOIS_C[x.getMonth()] : JOURS[(x.getDay() + 6) % 7].toLowerCase() + '. ' + x.getDate() + ' ' + MOIS_C[x.getMonth()];
-        return '<li><button type="button" data-ev="' + e.k + ':' + esc(e.id) + '"><i style="--t:' + (TONS[e.ton] || TONS.blue) + '"></i><time>' + (e.min === null ? '–' : hm(e.min)) + '</time>' +
+        return '<li><button type="button" data-ev="' + e.k + ':' + esc(e.id) + '"><i style="--t:' + (TONS[e.ton] || TONS.blue) + '"></i><time>' + (e.min === null ? '' : hm(e.min)) + '</time>' +
           '<span><b>' + esc(e.quoi) + '</b><small>' + esc([e.qui, quand, e.min === null ? 'journée' : ''].filter(Boolean).join(' · ')) + '</small></span></button></li>';
       }).join('') + '</ul>' : '<p class="bscal-vide">Aucun rendez-vous à venir. Touchez un créneau libre pour en planifier un.</p>') + '</section>';
   }
@@ -349,7 +349,7 @@
       '.bscal-g-tete{border-bottom:1px solid var(--neon-line,var(--border))}.bscal-g-tete>span{border-right:1px solid var(--border)}',
       '.bscal-jt{font:inherit;border:0;border-right:1px solid var(--border);background:none;color:var(--text-2);padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-width:0}',
       '.bscal-jt:last-child{border-right:0}.bscal-jt span{font-size:.82em;font-weight:600;color:var(--text)}.bscal-jt b{font-size:.78em;font-weight:500;color:var(--text-2);white-space:nowrap}',
-      '.bscal-jt.auj{background:linear-gradient(180deg,rgba(124,58,237,.75),rgba(91,33,182,.55));box-shadow:inset 0 -2px 0 #a78bfa}.bscal-jt.auj span,.bscal-jt.auj b{color:#fff}',
+      '.bscal-jt.auj{background:linear-gradient(150deg,#8b5cf6,#6d28d9);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}.bscal-jt.auj span,.bscal-jt.auj b{color:#fff}',
       '.bscal-g-journee{border-bottom:1px solid var(--neon-line,var(--border))}.bscal-g-journee>span{font-size:.72em;color:var(--text-3);padding:8px 6px;text-align:right;border-right:1px solid var(--border)}',
       '.bscal-g-journee>div{display:flex;flex-direction:column;gap:4px;padding:4px;border-right:1px solid var(--border);min-width:0}.bscal-g-journee>div.auj{background:rgba(124,58,237,.08)}',
       '.bscal-pastille{display:flex;align-items:center;gap:5px;font:inherit;font-size:.72em;font-weight:600;text-align:left;padding:4px 7px;border-radius:7px;cursor:pointer;color:var(--text);min-width:0;border:1px solid color-mix(in srgb,var(--t) 55%,transparent);background:color-mix(in srgb,var(--t) 22%,transparent)}',
@@ -361,7 +361,7 @@
       '.bscal-col:last-child{border-right:0}.bscal-col.auj{background-color:rgba(124,58,237,.09)}',
       '.bscal-col:hover{background-color:color-mix(in srgb,var(--surface-2) 30%,transparent)}.bscal-col.auj:hover{background-color:rgba(124,58,237,.13)}',
       // Rendez-vous
-      '.bscal-ev{position:absolute;display:flex;gap:7px;align-items:flex-start;text-align:left;font:inherit;padding:5px 7px;border-radius:8px;overflow:hidden;cursor:pointer;color:#fff;',
+      '.bscal-ev{position:absolute;container-type:size;display:flex;gap:7px;align-items:flex-start;text-align:left;font:inherit;padding:6px 8px;border-radius:10px;overflow:hidden;cursor:pointer;color:#fff;',
       'border:1px solid color-mix(in srgb,var(--t) 70%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--t) 42%,#0b1027),color-mix(in srgb,var(--t) 22%,#0b1027));box-shadow:0 8px 20px -12px var(--t),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .12s,box-shadow .12s}',
       '.bscal-ev:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px var(--t)}',
       '.bscal-ev-ic{flex:none;display:grid;place-items:center;color:color-mix(in srgb,var(--t) 45%,#fff);margin-top:1px}',
@@ -369,7 +369,10 @@
       '.bscal-ev-t small{font-size:10px;color:rgba(255,255,255,.75);white-space:nowrap}.bscal-ev-t b{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.bscal-ev-t>span{font-size:10px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.bscal-ev-t em{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;font-style:normal;font-size:9.5px;font-weight:600;padding:1px 7px;border-radius:999px;color:#fff;background:color-mix(in srgb,var(--t) 55%,transparent);border:1px solid color-mix(in srgb,var(--t) 70%,transparent)}',
-      '.bscal-g.un .bscal-ev-t b{font-size:12.5px}',
+      '.bscal-g.un .bscal-ev-t b{font-size:12.5px}.bscal-ev-t s{text-decoration:none}',
+      // Un rendez-vous n'affiche que ce qui tient dans sa case : rien n'est coupé à moitié.
+      '@container (max-height:58px){.bscal-ev-t em{display:none}}@container (max-height:36px){.bscal-ev-t>span{display:none}}',
+      '@container (max-width:92px){.bscal-ev-ic{display:none}}@container (max-width:70px){.bscal-ev-t s{display:none}}',
       'html[data-scheme="light"] .bscal-ev{background:linear-gradient(160deg,color-mix(in srgb,var(--t) 26%,#fff),color-mix(in srgb,var(--t) 12%,#fff));color:#0f172a}',
       'html[data-scheme="light"] .bscal-ev-t small,html[data-scheme="light"] .bscal-ev-t>span{color:#334155}html[data-scheme="light"] .bscal-ev-ic{color:var(--t)}html[data-scheme="light"] .bscal-ev-t em{color:#0f172a}',
       // Mois
@@ -392,12 +395,12 @@
       '.bscal-mini-g button.sem{background:color-mix(in srgb,#7c3aed 16%,transparent)}.bscal-mini-g button.sel{box-shadow:inset 0 0 0 1.5px #a78bfa}',
       '.bscal-mini-g button.auj{background:#7c3aed;color:#fff;font-weight:700;box-shadow:0 0 14px -2px rgba(124,58,237,.9)}',
       '.bscal-carte-t{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.bscal-carte-t b{font-size:.95em;color:var(--text)}',
-      '.bscal-carte-t button{font:inherit;font-size:.78em;font-weight:600;border:0;background:none;color:#a78bfa;cursor:pointer}',
+      '.bscal-carte-t button{font:inherit;font-size:.78em;font-weight:600;border:0;background:none;color:var(--accent-text);cursor:pointer}',
       '.bscal-pro,.bscal-stats{padding:14px}.bscal-pro ul,.bscal-stats ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}',
       '.bscal-pro li button{width:100%;display:flex;align-items:flex-start;gap:10px;font:inherit;text-align:left;padding:7px 6px;border-radius:10px;border:0;background:none;color:var(--text);cursor:pointer}',
       '.bscal-pro li button:hover{background:var(--surface-2)}',
       '.bscal-pro li i{flex:none;width:9px;height:9px;margin-top:4px;border-radius:50%;background:var(--t);box-shadow:0 0 10px -1px var(--t)}',
-      '.bscal-pro time{flex:none;width:42px;font-size:.84em;font-weight:600;color:var(--text)}.bscal-pro li span{min-width:0;display:flex;flex-direction:column}',
+      '.bscal-pro time:empty{display:none}.bscal-pro time{flex:none;width:42px;font-size:.84em;font-weight:600;color:var(--text)}.bscal-pro li span{min-width:0;display:flex;flex-direction:column}',
       '.bscal-pro li b{font-size:.84em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bscal-pro li small{font-size:.75em;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.bscal-vide{margin:0;font-size:.82em;color:var(--text-3);line-height:1.45}',
       '.bscal-stats li{display:flex;align-items:center;gap:12px;padding:6px 2px}',

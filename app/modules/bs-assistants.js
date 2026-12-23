@@ -306,9 +306,9 @@
       el.__bsasVu = true;
       var a = choisi(), l = S.liste || [];
       if (a && ui.pour !== a.id) { ui.pour = a.id; ui.comps = false; ui.methode = -1; ui.amorce = null; }
-      if (!S.liste) { el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">IA</span><div class="bsas-t"><b>Assistant IA</b><span>Chargement…</span></div></div></div>'; return true; }
+      if (!S.liste) { el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">' + ic('bot', 22) + '</span><div class="bsas-t"><b>Assistant IA</b><span>Chargement…</span></div></div></div>'; return true; }
       if (!a) {
-        el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">IA</span><div class="bsas-t"><b>Assistant IA</b><span>' +
+        el.innerHTML = '<div class="bsas-card"><div class="bsas-tete"><span class="bsas-logo">' + ic('bot', 22) + '</span><div class="bsas-t"><b>Assistant IA</b><span>' +
           esc(S.err || (CONF ? 'Aucun assistant IA n’est ouvert à votre compte : demandez l’accès à un administrateur.' : 'L’assistant IA fonctionne avec la version en ligne du CRM.')) + '</span></div></div></div>';
         return true;
       }
@@ -336,7 +336,7 @@
       }).join('') + (o.lienPage !== false ? '<a href="#/assistants" class="bsas-menu-tout">' + ic('users', 15) + 'Toute l’équipe IA</a>' : '') + '</div>' : '';
       var garde = el.querySelector('.bsas-champ'), brouillon = garde ? garde.value : '', focus = garde && document.activeElement === garde;
       el.innerHTML = '<section class="bsas-card c-' + esc(a.couleur) + '">' +
-        '<div class="bsas-tete"><span class="bsas-logo">' + (a.id === 'membre' ? 'IA' : ic(a.icone, 22)) + '</span><div class="bsas-t"><b>' + esc(titreDe(a)) + '</b><span>' + (a.id === 'membre' ? 'Votre assistant intelligent pour une prospection plus efficace.' : esc(a.titre)) + '</span></div>' +
+        '<div class="bsas-tete"><span class="bsas-logo">' + ic(a.id === 'membre' ? 'bot' : a.icone, 22) + '</span><div class="bsas-t"><b>' + esc(titreDe(a)) + '</b><span>' + (a.id === 'membre' ? 'Votre assistant intelligent pour une prospection plus efficace.' : esc(a.titre)) + '</span></div>' +
         (l.length > 1 ? '<button type="button" class="bsas-choix" data-act="menu" aria-expanded="' + ui.menu + '" title="Changer d’assistant">' + ic('users', 15) + '<span>' + l.length + '</span>' + ic('chev-down', 14) + '</button>' : '') + menu + '</div>' +
         '<div class="bsas-fil">' + intro + conv + (occupe ? '<div class="bsas-bulle ia bsas-ecrit"><i></i><i></i><i></i></div>' : '') + '</div>' + missions + sugg +
         '<form class="bsas-form" autocomplete="off"><input class="bsas-champ" placeholder="Posez votre question..." maxlength="2000" aria-label="Votre question à ' + esc(nomCourt(a)) + '"><button type="submit" class="bsas-go" aria-label="Envoyer"' + (occupe ? ' disabled' : '') + '>' + ic('ia-send', 17) + '</button></form>' +
@@ -497,11 +497,11 @@
       '.bsas-card{--c:var(--accent-rgb,56 124 213);position:relative;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:18px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-sm)}',
       '.bsas-card.c-violet{--c:139 92 246}.bsas-card.c-emerald{--c:16 185 129}.bsas-card.c-orange{--c:249 115 22}.bsas-card.c-cyan{--c:6 182 212}.bsas-card.c-pink{--c:236 72 153}.bsas-card.c-amber{--c:245 158 11}.bsas-card.c-rose{--c:244 63 94}',
       '.bsas-tete{position:relative;display:flex;align-items:flex-start;gap:14px}',
-      '.bsas-logo{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;letter-spacing:.02em;background:linear-gradient(140deg,rgb(var(--c)/1),rgb(var(--c)/.65));box-shadow:0 8px 22px -8px rgb(var(--c)/.8),inset 0 1px 0 rgb(255 255 255/.25)}',
+      '.bsas-logo{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;letter-spacing:.02em;background:rgb(var(--c))}',
       '.bsas-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding-top:2px}',
-      '.bsas-t b{font-size:1.12em;font-weight:750;line-height:1.25}',
+      '.bsas-t b{font-family:var(--display);font-size:1.14em;font-weight:650;letter-spacing:-.03em;line-height:1.25}',
       '.bsas-t span{font-size:.88em;color:var(--text-2);line-height:1.4}',
-      '.bsas-choix{flex:none;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:.8em;font-weight:700;cursor:pointer}',
+      '.bsas-choix{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px;border-radius:10px;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);font:inherit;font-size:.8em;font-weight:700;cursor:pointer}',
       '.bsas-choix:hover,.bsas-choix[aria-expanded=true]{color:var(--text);border-color:var(--border-2)}',
       '.bsas-menu{position:absolute;z-index:30;right:0;top:38px;width:290px;max-height:420px;overflow:auto;padding:6px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface);box-shadow:var(--shadow-lg,0 20px 50px -12px rgb(0 0 0/.5))}',
       '.bsas-menu button,.bsas-menu a{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer}',
@@ -530,15 +530,15 @@
       '.bsas-sugg{display:flex;flex-wrap:wrap;gap:6px}',
       '.bsas-sugg button{padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font:inherit;font-size:.8em;font-weight:600;cursor:pointer}',
       '.bsas-sugg button:hover{color:var(--text);border-color:rgb(var(--c)/.6)}',
-      '.bsas-form{display:flex;gap:8px;align-items:center;padding:5px 5px 5px 14px;border-radius:12px;border:1px solid var(--border-2);background:var(--surface-2)}',
+      '.bsas-form{display:flex;gap:8px;align-items:center;padding:5px 5px 5px 14px;border-radius:14px;border:1px solid var(--border-2);background:var(--surface)}',
       '.bsas-form:focus-within{border-color:rgb(var(--c)/.7);box-shadow:0 0 0 3px rgb(var(--c)/.15)}',
       '.bsas-champ{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:.92em;outline:none;padding:8px 0}',
       '.bsas-champ::placeholder{color:var(--text-3)}',
-      '.bsas-go{flex:none;width:38px;height:38px;border-radius:10px;border:0;display:grid;place-items:center;color:#fff;background:rgb(var(--c));cursor:pointer;box-shadow:0 6px 16px -6px rgb(var(--c)/.9)}',
+      '.bsas-go{flex:none;width:38px;height:38px;border-radius:10px;border:0;display:grid;place-items:center;color:#fff;cursor:pointer}',
       '.bsas-go:disabled{opacity:.5;cursor:default}',
       '.bsas-missions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}',
       '.bsas-missions>span{display:inline-flex;align-items:center;gap:4px;font-size:.74em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-right:2px}',
-      '.bsas-missions button,.bsasp-missions button{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;border:1px solid rgb(var(--c,56 124 213)/.45);background:rgb(var(--c,56 124 213)/.12);color:var(--text);font:inherit;font-size:.8em;font-weight:650;cursor:pointer}',
+      '.bsas-missions button,.bsasp-missions button{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;border:1px solid rgb(var(--c,56 124 213)/.24);background:rgb(var(--c,56 124 213)/.08);color:var(--text);font:inherit;font-size:.84em;font-weight:600;cursor:pointer}',
       '.bsas-missions button:hover,.bsasp-missions button:hover{background:rgb(var(--c,56 124 213)/.22)}',
       '.bsas-actions{display:flex;flex-direction:column;gap:6px;margin-top:10px}',
       '.bsas-action{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface)}',
@@ -550,7 +550,7 @@
       '.bsas-action button,.bsas-tout{flex:none;height:30px;padding:0 10px;border-radius:8px;border:0;background:rgb(var(--c));color:#fff;font:inherit;font-size:.82em;font-weight:700;cursor:pointer}',
       '.bsas-action button:disabled{opacity:.4;cursor:default}',
       '.bsas-tout{align-self:flex-start;background:none;border:1px solid rgb(var(--c)/.6);color:var(--text)}',
-      '.bsas-ok{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.8em;font-weight:700;color:#22c55e}',
+      '.bsas-ok{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.8em;font-weight:700;color:var(--good)}',
       '.bsasp{display:flex;flex-direction:column;gap:18px}',
       '.bsasp-tete h1{margin:0;font-size:1.9em;font-weight:800;letter-spacing:-.02em}',
       '.bsasp-tete p{margin:6px 0 0;color:var(--text-2);max-width:760px}',

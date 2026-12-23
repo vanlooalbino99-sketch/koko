@@ -254,8 +254,8 @@
   }
   function carteEnvoi() {
     var liste = dus(), n = liste.length, e = S.envoi;
-    var h = '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">À envoyer aujourd’hui (' + n + ')</h3>' +
-      '<p class="card-sub">Les mails partent un par un depuis votre boîte, avec une pause entre chaque envoi.</p></div></header>';
+    var h = '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('send') + '<div><h3 class="card-title">À envoyer aujourd’hui (' + n + ')</h3>' +
+      '<p class="card-sub">Les mails partent un par un depuis votre boîte, avec une pause entre chaque envoi.</p></div></div></header>';
     if (!M.serveur) return h + '<p class="bsmk-txt">L’envoi des campagnes se fait avec la version équipe du CRM (serveur), depuis la rubrique Mail.</p></section>';
     if (e && (e.en || e.fait)) {
       var pc = e.total ? Math.round(e.fait / e.total * 100) : 100;
@@ -286,14 +286,14 @@
     var h = M.tete('Campagnes', 'Séquences de mails de prospection : le CRM prépare chaque jour les mails à envoyer et les envoie depuis votre boîte.',
       '<button type="button" class="btn btn-primary" data-act="nouvelle">Nouvelle campagne</button>') + M.message(S.msg) + carteEnvoi();
     if (!l.length) {
-      return h + '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">Votre première campagne</h3><p class="card-sub">3 mails déjà écrits pour votre agence : premier contact, relance à J+3, dernier message à J+7.</p></div></header>' +
+      return h + '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('megaphone') + '<div><h3 class="card-title">Votre première campagne</h3><p class="card-sub">3 mails déjà écrits pour votre agence : premier contact, relance à J+3, dernier message à J+7.</p></div></div></header>' +
         '<p class="bsmk-txt">Choisissez les prospects (par exemple « À appeler » d’un secteur), relisez les mails, inscrivez-les : le CRM vous dit chaque jour quoi envoyer. Les prospects qui répondent, changent de statut ou demandent à ne plus être contactés sortent de la séquence.</p>' +
         '<div class="bsmk-act" style="margin-top:12px"><button type="button" class="btn btn-primary" data-act="nouvelle">Créer ma première campagne</button></div></section>';
     }
     return h + l.map(function (c) {
       var s = stats(c);
-      return '<section class="card bsmk-card"><header class="card-head"><div style="min-width:0"><h3 class="card-title">' + esc(c.nom) + ' <span class="badge ' + (c.actif === false ? 'tone-slate' : 'tone-emerald') + '">' + (c.actif === false ? 'En pause' : 'Active') + '</span></h3>' +
-        '<p class="card-sub">' + esc(segmentTexte(c.filtres)) + ' · ' + (c.etapes || []).length + ' mail' + ((c.etapes || []).length > 1 ? 's' : '') + ' (' + (c.etapes || []).map(function (e) { return 'J+' + e.delai; }).join(', ') + ')' + (c.auto ? ' · inscription automatique' : '') + '</p></div>' +
+      return '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('megaphone') + '<div style="min-width:0"><h3 class="card-title">' + esc(c.nom) + ' <span class="badge ' + (c.actif === false ? 'tone-slate' : 'tone-emerald') + '">' + (c.actif === false ? 'En pause' : 'Active') + '</span></h3>' +
+        '<p class="card-sub">' + esc(segmentTexte(c.filtres)) + ' · ' + (c.etapes || []).length + ' mail' + ((c.etapes || []).length > 1 ? 's' : '') + ' (' + (c.etapes || []).map(function (e) { return 'J+' + e.delai; }).join(', ') + ')' + (c.auto ? ' · inscription automatique' : '') + '</p></div></div>' +
         '<div class="card-actions"><button type="button" class="btn btn-ghost btn-sm" data-pause="' + esc(c.id) + '">' + (c.actif === false ? 'Reprendre' : 'Mettre en pause') + '</button><button type="button" class="btn btn-secondary btn-sm" data-ouvrir="' + esc(c.id) + '">Ouvrir</button></div></header>' +
         kpis(s, c.id) + '<p class="bsmk-vide" style="margin-top:8px">' + s.actifs + ' prospect' + (s.actifs > 1 ? 's' : '') + ' encore dans la séquence' + (s.inscrits ? ' · taux de réponse ' + Math.round(s.reponses / s.inscrits * 100) + ' %' : '') + '</p></section>';
     }).join('');
@@ -306,7 +306,7 @@
     var statuts = Object.keys(M.STATUTS).map(function (k) { return '<option value="' + k + '"' + (f.statut === k ? ' selected' : '') + '>' + M.STATUTS[k] + '</option>'; }).join('');
     var h = M.tete(enBase ? b.nom : 'Nouvelle campagne', 'Choisissez qui reçoit les mails, écrivez la séquence, relisez avec un vrai prospect.',
       '<button type="button" class="btn btn-ghost" data-act="retour">Retour</button><button type="button" class="btn btn-primary" data-act="enregistrer">Enregistrer</button>') + M.message(S.msg);
-    h += '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">1. Qui reçoit les mails ?</h3><p class="card-sub">Les prospects du segment, avec un email, qui ne sont pas déjà dans une autre campagne.</p></div></header>' +
+    h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('users-round') + '<div><h3 class="card-title">1. Qui reçoit les mails ?</h3><p class="card-sub">Les prospects du segment, avec un email, qui ne sont pas déjà dans une autre campagne.</p></div></div></header>' +
       '<div class="bsmk-grid"><label>Nom de la campagne<input class="input" data-f="nom" value="' + esc(b.nom) + '"></label>' +
       '<label>Statut<select class="input select" data-f="filtres.statut"><option value="">Tous les statuts</option>' + statuts + '</select></label>' +
       '<label>Secteur<select class="input select" data-f="filtres.secteur">' + options(distincts('secteur'), f.secteur, 'Tous les secteurs') + '</select></label>' +
@@ -318,7 +318,7 @@
       '<div class="bsmk-msg" style="margin-top:12px"><b>' + cand.ok.length + ' prospect' + (cand.ok.length > 1 ? 's' : '') + ' à inscrire</b>' +
       [[cand.deja, 'déjà inscrit'], [cand.sansEmail, 'sans email'], [cand.ailleurs, 'dans une autre campagne'], [cand.bloques, 'à ne plus contacter']].filter(function (x) { return x[0]; }).map(function (x) { return ' · ' + x[0] + ' ' + x[1] + (x[0] > 1 && x[1].indexOf('déjà') === 0 ? 's' : ''); }).join('') + '</div>' +
       '<div class="bsmk-act" style="margin-top:10px"><button type="button" class="btn btn-secondary" data-act="inscrire"' + (cand.ok.length ? '' : ' disabled') + '>Inscrire ces ' + cand.ok.length + ' prospects</button><small>Le premier mail part le jour de l’inscription.</small></div></section>';
-    h += '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">2. Les mails</h3><p class="card-sub">Jusqu’à 4 mails. J+ = nombre de jours après l’inscription.</p></div></header>' +
+    h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('mail') + '<div><h3 class="card-title">2. Les mails</h3><p class="card-sub">Jusqu’à 4 mails. J+ = nombre de jours après l’inscription.</p></div></div></header>' +
       b.etapes.map(function (e, i) {
         return '<div>' + (i ? '<div class="bsmk-sep"></div>' : '') +
           '<div class="bsmk-act" style="justify-content:space-between"><b style="font-size:14px">Mail ' + (i + 1) + '</b><span class="bsmk-act">' +
@@ -334,14 +334,14 @@
       '<label>Maximum par jour<input class="input" type="number" min="1" max="200" data-f="maxJour" value="' + esc(b.maxJour) + '"></label></div></section>';
     var exemples = (cand.ok.length ? cand.ok : M.prospects()).slice(0, 300);
     var ap = M.prospect(S.apercu) || exemples[0] || null;
-    h += '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">3. Aperçu</h3><p class="card-sub">Les mails tels que le prospect les recevra.</p></div></header>' +
+    h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('eye') + '<div><h3 class="card-title">3. Aperçu</h3><p class="card-sub">Les mails tels que le prospect les recevra.</p></div></div></header>' +
       '<label class="bsmk-l" style="max-width:420px">Prospect<select class="input select" name="apercu">' + exemples.map(function (p) { return '<option value="' + esc(p.id) + '"' + (ap && ap.id === p.id ? ' selected' : '') + '>' + esc((p.entreprise || p.contact) + (p.ville ? ' · ' + p.ville : '')) + '</option>'; }).join('') + '</select></label>' +
       '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">' + b.etapes.map(function (e, i) {
         return '<div class="bsmk-apercu"><b>J+' + esc(e.delai) + ' · ' + esc(M.remplir(e.sujet, ap)) + '</b>' + esc(M.remplir(e.texte, ap) + (b.optout ? '\n\n' + b.optout : '')) + '</div>';
       }).join('') + '</div></section>';
     if (enBase && (enBase.inscrits || []).length) {
       var ins = enBase.inscrits.slice().sort(function (x, y) { return (etatInscrit(enBase, y).actif ? 1 : 0) - (etatInscrit(enBase, x).actif ? 1 : 0) || String(x.prochain || '').localeCompare(String(y.prochain || '')); });
-      h += '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">Inscrits (' + ins.length + ')</h3><p class="card-sub">' + esc(kpiTexte(stats(enBase))) + '</p></div></header><div>' +
+      h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('user-round') + '<div><h3 class="card-title">Inscrits (' + ins.length + ')</h3><p class="card-sub">' + esc(kpiTexte(stats(enBase))) + '</p></div></div></header><div>' +
         ins.slice(0, 200).map(function (i) {
           var p = M.prospect(i.id), st = etatInscrit(enBase, i);
           var info = st.actif ? 'Mail ' + ((i.etape || 0) + 1) + '/' + enBase.etapes.length + ' le ' + M.dateFr(i.prochain) : st.raison;

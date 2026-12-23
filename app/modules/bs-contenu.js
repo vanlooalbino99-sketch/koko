@@ -62,6 +62,7 @@
     }
     return M.plusJours(M.auj(), 1);
   }
+  function fleche(d) { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
   function puce(p) {
     var r = RESEAUX[p.reseau] || RESEAUX.linkedin, s = STATUTS[p.statut] || STATUTS.idee;
     return '<button type="button" class="bsct-puce' + (p.statut === 'publie' ? ' fait' : '') + '" data-post="' + esc(p.id) + '" title="' + esc(r.nom + ' · ' + s[0] + ' · ' + (p.titre || '')) + '"><i style="background:' + r.coul + '"></i><span>' + esc(p.titre || p.texte || 'Sans titre') + '</span></button>';
@@ -88,7 +89,7 @@
   }
   function editeur(b) {
     var r = RESEAUX[b.reseau] || RESEAUX.linkedin, n = String(b.texte || '').length;
-    return '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">' + (post(b.id) ? 'Modifier la publication' : 'Nouvelle publication') + '</h3></div></header>' +
+    return '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('file-pen-line') + '<div><h3 class="card-title">' + (post(b.id) ? 'Modifier la publication' : 'Nouvelle publication') + '</h3></div></div></header>' +
       '<div class="bsmk-grid"><label>Date<input class="input" type="date" data-b="date" value="' + esc(b.date) + '"></label>' +
       '<label>Réseau<select class="input select" data-b="reseau">' + Object.keys(RESEAUX).map(function (k) { return '<option value="' + k + '"' + (b.reseau === k ? ' selected' : '') + '>' + RESEAUX[k].nom + '</option>'; }).join('') + '</select></label>' +
       '<label>Statut<select class="input select" data-b="statut">' + Object.keys(STATUTS).map(function (k) { return '<option value="' + k + '"' + (b.statut === k ? ' selected' : '') + '>' + STATUTS[k][0] + '</option>'; }).join('') + '</select></label></div>' +
@@ -103,7 +104,7 @@
   }
   function banque() {
     var utilisees = {}; posts().forEach(function (p) { if (p.idee) utilisees[p.idee] = p.date; });
-    return '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">Banque d’idées (' + IDEES.length + ')</h3><p class="card-sub">Des sujets qui marchent pour une agence CRM et génération de leads. « Planifier » les place sur le prochain mardi ou jeudi libre.</p></div>' +
+    return '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('lightbulb') + '<div><h3 class="card-title">Banque d’idées (' + IDEES.length + ')</h3><p class="card-sub">Des sujets qui marchent pour une agence CRM et génération de leads. « Planifier » les place sur le prochain mardi ou jeudi libre.</p></div></div>' +
       '<div class="card-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="idees">Fermer</button></div></header><div>' +
       IDEES.map(function (i) {
         return '<div class="bsmk-row"><div class="bsmk-t"><b>' + esc(i[2]) + '</b><small>' + esc(i[1] + ' · ' + i[3]) + '</small></div>' +
@@ -111,13 +112,16 @@
       }).join('') + '</div></section>';
   }
   var CSS = '.bsct-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.bsct-jh{font-size:12px;font-weight:700;color:var(--text-3);text-align:center;padding:2px 0}' +
-    '.bsct-j{min-height:96px;border:1px solid var(--border);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;background:var(--surface);min-width:0}' +
-    '.bsct-j:hover{border-color:var(--accent)}.bsct-j.hors{opacity:.45}.bsct-j.auj{box-shadow:0 0 0 2px var(--accent) inset}.bsct-n{font-size:12px;font-weight:700;color:var(--text-2)}' +
+    '.bsct-j{min-height:96px;border:1px solid var(--border);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;background:var(--surface);min-width:0}' +
+    '.bsct-j:hover{border-color:var(--accent)}.bsct-j.hors{opacity:.45}.bsct-n{display:grid;place-items:center;align-self:flex-start;min-width:24px;height:24px;border-radius:12px;font-size:12px;font-weight:700;color:var(--text)}' +
+    '.bsct-j.auj{border-color:var(--vs-ba);background:color-mix(in srgb,var(--vs-ba) 6%,var(--surface))}.bsct-j.auj .bsct-n{color:#fff;background:linear-gradient(120deg,var(--vs-ba),var(--vs-bb))}' +
+    '.bsct-fl{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);cursor:pointer}.bsct-fl:hover{border-color:var(--accent);color:var(--accent-text)}' +
     '.bsct-puce{display:flex;align-items:center;gap:5px;border:0;border-radius:7px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12px;padding:3px 6px;cursor:pointer;text-align:left;min-width:0;width:100%}' +
     '.bsct-puce i{width:7px;height:7px;border-radius:50%;flex:none}.bsct-puce span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsct-puce.fait{opacity:.6;text-decoration:line-through}' +
     '.bsct-liste{display:none}.bsct-ligne{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);font:inherit;text-align:left;cursor:pointer}' +
     '.bsct-date{font-size:12.5px;font-weight:700;color:var(--text-2);width:64px;flex:none;text-transform:capitalize}' +
     '.bsct-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}.bsct-nav h3{margin:0;font-size:16px;text-transform:capitalize;min-width:150px;text-align:center}' +
+    '@media (max-width:640px){.bsct-nav h3{min-width:124px;font-size:15px}.bsct-nav .bsmk-act .btn{flex:none}}' +
     '@media (max-width:760px){.bsct-cal{display:none}.bsct-liste{display:block}}';
   function rendre(el) {
     if (!document.getElementById('bsct-css')) { var s = document.createElement('style'); s.id = 'bsct-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -129,11 +133,11 @@
       '<button type="button" class="btn btn-secondary" data-act="idees">Banque d’idées</button><button type="button" class="btn btn-primary" data-act="nouveau">Nouvelle publication</button>') + M.message(S.msg);
     if (S.edition) h += editeur(S.brouillon);
     if (S.idees) h += banque();
-    h += '<div class="bsmk-kpis">' + [['Prévues ce mois', duMois.length], ['Prêtes', duMois.filter(function (p) { return p.statut === 'pret'; }).length], ['Publiées ce mois', duMois.filter(function (p) { return p.statut === 'publie'; }).length],
-      ['Rythme (4 sem.)', (publies4 / 4).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' / sem.']].map(function (k) { return M.kpi(k[0], k[1]); }).join('') + '</div>';
-    h += '<section class="card bsmk-card"><header class="card-head"><div class="bsct-nav" style="width:100%"><div class="bsmk-act"><button type="button" class="btn btn-ghost btn-sm" data-mois="-1" aria-label="Mois précédent">‹</button><h3>' +
-      esc(new Date(S.mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) + '</h3><button type="button" class="btn btn-ghost btn-sm" data-mois="1" aria-label="Mois suivant">›</button>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-mois="0">Aujourd’hui</button></div><div class="bsmk-tabs">' + [['tous', 'Tous']].concat(Object.keys(RESEAUX).map(function (k) { return [k, RESEAUX[k].nom]; })).map(function (t) {
+    h += '<div class="bsmk-kpis">' + [['Prévues ce mois', duMois.length, 'calendar-days'], ['Prêtes', duMois.filter(function (p) { return p.statut === 'pret'; }).length, 'circle-check'], ['Publiées ce mois', duMois.filter(function (p) { return p.statut === 'publie'; }).length, 'send'],
+      ['Rythme (4 sem.)', (publies4 / 4).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' / sem.', 'activity']].map(function (k) { return M.kpi(k[0], k[1], '', k[2]); }).join('') + '</div>';
+    h += '<section class="card bsmk-card"><header class="card-head"><div class="bsct-nav" style="width:100%"><div class="bsmk-act"><button type="button" class="bsct-fl" data-mois="-1" aria-label="Mois précédent">' + fleche('M15 6l-6 6 6 6') + '</button><h3>' +
+      esc(new Date(S.mois + '-01T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) + '</h3><button type="button" class="bsct-fl" data-mois="1" aria-label="Mois suivant">' + fleche('M9 6l6 6-6 6') + '</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-mois="0">Aujourd’hui</button></div><div class="bsmk-tabs">' + [['tous', 'Tous']].concat(Object.keys(RESEAUX).map(function (k) { return [k, RESEAUX[k].nom]; })).map(function (t) {
       return '<button type="button" class="bsmk-tab' + (S.reseau === t[0] ? ' on' : '') + '" data-reseau="' + t[0] + '">' + esc(t[1]) + '</button>';
     }).join('') + '</div></div></header>' + calendrier(l) + liste(l) +
       '<p class="bsmk-vide" style="margin-top:10px">Conseil : 2 à 3 publications LinkedIn par semaine, le mardi et le jeudi matin, et une réponse à chaque commentaire dans l’heure.</p></section>';

@@ -61,7 +61,7 @@
 
   var CSS = '.bse-enr{border-top:1px solid var(--border,rgba(127,127,127,.2));padding:14px 16px;display:flex;flex-direction:column;gap:10px}' +
     '.bse-enr-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bse-enr-h b{flex:1;min-width:180px}' +
-    '.bse-enr-h .select{max-width:220px}.bse-enr-hint{font-size:12.5px;opacity:.7;margin:0}' +
+    '.bse-enr-h .select{max-width:220px}.bse-enr-hint{font-size:12.5px;color:var(--text-2);margin:0}' +
     '.bse-enr-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--border,rgba(127,127,127,.12))}' +
     '.bse-enr-l:last-child{border-bottom:0}.bse-enr-m{flex:1;min-width:160px}.bse-enr-m b{display:block}.bse-enr-m small{opacity:.7}' +
     '.bse-enr-l audio{width:100%;height:36px}.bse-enr-a{display:flex;gap:6px;flex-wrap:wrap}' +

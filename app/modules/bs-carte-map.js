@@ -81,9 +81,9 @@
       frEdge: 'rgba(125,211,252,.7)', frGlow: 'rgba(56,189,248,.4)', heat: [56, 189, 248], grat: 'rgba(148,163,184,.07)', text: '#eaf1fb', sub: '#9fb3d1',
       halo: 'rgba(6,11,23,.9)', disc: '#0b1426', client: '#34d399', prospect: '#60a5fa', hub: '#fbbf24', glow: 0.38, vignette: 'rgba(2,5,12,.4)',
       country: 'rgba(214,226,243,.78)', countryHalo: 'rgba(10,18,34,.85)', city: '#dbe7f7', cityDot: '#e2ecf9', ocean: 'rgba(125,170,230,.5)' },
-    light: { sea0: '#d4e4f6', sea1: '#c3d7ef', land: '#fbfcfe', land2: '#f1f5fa', landLine: 'rgba(71,85,105,.42)', coast: 'rgba(37,99,235,.18)', fr: '#ffffff', frLine: 'rgba(100,116,139,.24)',
+    light: { sea0: '#d4e4f6', sea1: '#c3d7ef', land: '#fbfcfe', land2: '#f1f5fa', landLine: 'rgba(71,85,125,.38)', coast: 'rgba(37,99,235,.18)', fr: '#ffffff', frLine: 'rgba(100,116,139,.24)',
       frEdge: 'rgba(37,99,235,.6)', frGlow: 'rgba(59,130,246,.2)', heat: [37, 99, 235], grat: 'rgba(71,85,105,.08)', text: '#0f172a', sub: '#475569',
-      halo: 'rgba(255,255,255,.92)', disc: '#ffffff', client: '#10b981', prospect: '#3b82f6', hub: '#f59e0b', glow: 0.2, vignette: 'rgba(148,163,184,.18)',
+      halo: 'rgba(255,255,255,.92)', disc: '#ffffff', client: '#10b981', prospect: '#3b82f6', hub: '#f59e0b', glow: 0.2, vignette: 'rgba(47,107,255,.09)',
       country: 'rgba(51,65,85,.82)', countryHalo: 'rgba(255,255,255,.9)', city: '#1e293b', cityDot: '#334155', ocean: 'rgba(30,64,140,.5)' },
   };
   // Mode réaliste : textes clairs sur l'imagerie, quel que soit le thème.

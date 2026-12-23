@@ -182,6 +182,7 @@ Connecter la boîte ⇒ Connect the mailbox
 Mes boîtes mail ⇒ My mailboxes
 Les mails partent de votre propre adresse : ils arrivent comme si vous les envoyiez depuis votre messagerie. ⇒ Emails go out from your own address: they arrive as if you'd sent them from your mail app.
 Aucune boîte connectée pour l'instant. Choisissez votre messagerie ci-dessous. ⇒ No mailbox connected yet. Choose your mail provider below.
+Aucune boîte connectée ⇒ No mailbox connected
 Connecter une boîte mail ⇒ Connect a mailbox
 Cliquez sur votre messagerie. ⇒ Click your mail provider.
 Relais d'envoi ⇒ Sending relay

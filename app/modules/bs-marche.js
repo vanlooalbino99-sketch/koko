@@ -50,6 +50,7 @@
     var p = pl || (window.bsIcones && window.bsIcones.svg ? window.bsIcones.svg(name) : '');
     return '<svg width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p || '<circle cx="12" cy="12" r="8"/>') + '</svg>';
   }
+  function tuile(nom) { return window.bsIcones && window.bsIcones.tuile ? window.bsIcones.tuile(nom) : ''; }
   var nf = function (n) { return new Intl.NumberFormat('fr-FR').format(Math.round(n)); };
   var euro = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n); };
   function pct(n) { return (Math.round(n * 10) / 10).toString().replace('.', ',') + ' %'; }
@@ -209,7 +210,7 @@
   function vuePotentiel() {
     var res = lire(clePotentiel()), h = '';
     var ts = tailles();
-    h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">Votre marché</h3><p class="card-sub">Entreprises en activité dans la zone, d’après la base officielle Sirene (INSEE).</p></div></header>' +
+    h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('globe') + '<div><h3 class="card-title">Votre marché</h3><p class="card-sub">Entreprises en activité dans la zone, d’après la base officielle Sirene (INSEE).</p></div></div></header>' +
       '<form class="bsmar-form" data-form="potentiel">' +
       '<label class="field"><span class="field-label">Zone</span><input class="input" name="zone" value="' + esc(ui.zone) + '" placeholder="Ville, code postal ou département : Lyon, 69003, 69"><span class="field-hint">Vide : toute la France.</span></label>' +
       '<label class="field"><span class="field-label">Taille</span><select class="input" name="taille">' + ts.map(function (t) { return '<option value="' + esc(t.id) + '"' + (ui.taille === t.id ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select></label>' +
@@ -239,9 +240,9 @@
     var vierge = L.filter(function (l) { return !l.au && l.total >= 20; }).sort(function (a, b) { return b.total - a.total; })[0];
     if (vierge && vierge !== top) conseils.push('Marché encore vierge pour vous : <b>' + esc(vierge.label.toLowerCase()) + '</b>, ' + nf(vierge.total) + ' entreprises et aucune dans le CRM.');
     if (hy.tauxSource !== 'crm') conseils.push('Le taux de signature sera calculé sur vos chiffres dès ' + MIN_ECHANTILLON + ' prospects contactés (vous en avez ' + c.contactes + ').');
-    if (conseils.length) h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">À retenir</h3></div></header><ul class="bsmar-conseils">' + conseils.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></section>';
+    if (conseils.length) h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('lightbulb') + '<div><h3 class="card-title">À retenir</h3></div></div></header><ul class="bsmar-conseils">' + conseils.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></section>';
 
-    h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">Où prospecter en priorité</h3><p class="card-sub">Clients possibles = entreprises pas encore dans le CRM × taux de signature (celui du secteur dès ' + MIN_ECHANTILLON + ' prospects contactés, rapproché de votre moyenne tant qu’ils sont peu nombreux).</p></div></header>' +
+    h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('target') + '<div><h3 class="card-title">Où prospecter en priorité</h3><p class="card-sub">Clients possibles = entreprises pas encore dans le CRM × taux de signature (celui du secteur dès ' + MIN_ECHANTILLON + ' prospects contactés, rapproché de votre moyenne tant qu’ils sont peu nombreux).</p></div></div></header>' +
       '<div class="table-wrap"><table class="table bsmar-table"><thead><tr><th>Métier</th><th class="num">Entreprises</th><th class="num">Au CRM</th><th class="num">Signature</th><th class="num">Clients possibles</th>' + (hy.valeur != null ? '<th class="num">CA possible</th>' : '') + '<th></th></tr></thead><tbody>' +
       L.slice(0, ui.tout ? L.length : VISIBLES).map(function (l) {
         return '<tr data-metier="' + esc(l.id) + '"><td><b>' + esc(l.label) + '</b><small>' + esc(l.secteur) + '</small></td><td class="num">' + nf(l.total) + '</td><td class="num">' + (l.au ? nf(l.au) : '–') + '</td>' +
@@ -328,7 +329,7 @@
   }
   function vueCreations() {
     var zone = zones[norm(ui.zone)], res = zone && lire(cleCreations(zone)), h = '';
-    h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">Entreprises qui viennent de se créer</h3><p class="card-sub">Publiées au BODACC (Bulletin officiel des annonces civiles et commerciales). Elles ont tout à mettre en place : clients, outils, site. Appelez-les dans les deux semaines.</p></div></header>' +
+    h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('sprout') + '<div><h3 class="card-title">Entreprises qui viennent de se créer</h3><p class="card-sub">Publiées au BODACC (Bulletin officiel des annonces civiles et commerciales). Elles ont tout à mettre en place : clients, outils, site. Appelez-les dans les deux semaines.</p></div></div></header>' +
       '<form class="bsmar-form" data-form="creations"><label class="field"><span class="field-label">Zone</span><input class="input" name="zone" value="' + esc(ui.zone) + '" placeholder="Ville, code postal ou département"><span class="field-hint">Tout le département de la zone.</span></label>' +
       '<label class="field"><span class="field-label">Période</span><select class="input" name="jours">' + [['7', '7 derniers jours'], ['14', '14 derniers jours'], ['30', '30 derniers jours']].map(function (p) { return '<option value="' + p[0] + '"' + (ui.jours === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
       '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + ic('search', 15) + (S.charge === 'creations' ? ' Recherche…' : ' Voir les créations') + '</button></form>' +
@@ -339,7 +340,7 @@
     });
     var parS = {};
     res.liste.forEach(function (x) { if (x.secteur) parS[x.secteur] = (parS[x.secteur] || 0) + 1; });
-    h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">' + nf(res.total) + ' création' + (res.total > 1 ? 's' : '') + ' · ' + esc(res.zone === 'département ' + res.dep ? res.zone : 'département ' + res.dep) + '</h3><p class="card-sub">' + (res.total > res.liste.length ? 'Les ' + res.liste.length + ' plus récentes. ' : '') + 'Mis à jour le ' + new Date(res.at).toLocaleDateString('fr-FR') + '.</p></div>' +
+    h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('building') + '<div><h3 class="card-title">' + nf(res.total) + ' création' + (res.total > 1 ? 's' : '') + ' · ' + esc(res.zone === 'département ' + res.dep ? res.zone : 'département ' + res.dep) + '</h3><p class="card-sub">' + (res.total > res.liste.length ? 'Les ' + res.liste.length + ' plus récentes. ' : '') + 'Mis à jour le ' + new Date(res.at).toLocaleDateString('fr-FR') + '.</p></div></div>' +
       '<div class="card-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="actualiser-creations">Actualiser</button></div></header>' +
       '<div class="bsmar-filtres"><input class="input" data-filtre placeholder="Filtrer : restaurant, plomberie, Lyon…" value="' + esc(ui.filtre) + '">' +
       '<div class="bsmar-chips"><button type="button" class="bsmar-chip' + (!ui.secteurC ? ' on' : '') + '" data-secteurc="">Tous</button>' + Object.keys(parS).sort(function (a, b) { return parS[b] - parS[a]; }).map(function (s) {
@@ -388,7 +389,7 @@
   }
   function vueConcurrence() {
     var res = lire(cleConcurrence()), pot = lire(clePotentiel()), h = '';
-    h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">Vos concurrents dans la zone</h3><p class="card-sub">Agences et prestataires en activité qui vendent la même chose que vous, d’après la base officielle Sirene.</p></div></header>' +
+    h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('users-round') + '<div><h3 class="card-title">Vos concurrents dans la zone</h3><p class="card-sub">Agences et prestataires en activité qui vendent la même chose que vous, d’après la base officielle Sirene.</p></div></div></header>' +
       '<form class="bsmar-form" data-form="concurrence"><label class="field"><span class="field-label">Zone</span><input class="input" name="zone" value="' + esc(ui.zone) + '" placeholder="Ville, code postal ou département"></label>' +
       '<button type="submit" class="btn btn-primary btn-md"' + (S.charge ? ' disabled' : '') + '>' + ic('search', 15) + (S.charge === 'concurrence' ? ' Recherche… ' + S.progres + '/' + S.total : ' Voir la concurrence') + '</button></form>' +
       (S.charge === 'concurrence' ? '<div class="bsmar-prog"><i style="width:' + Math.round(S.progres / Math.max(1, S.total) * 100) + '%"></i></div>' : '') +
@@ -404,12 +405,12 @@
       ['target', ratio ? nf(ratio) : '–', 'entreprises ciblables par concurrent', ratio ? (ratio >= 50 ? 'marché peu disputé : foncez' : ratio >= 15 ? 'concurrence normale : misez sur une niche' : 'marché disputé : spécialisez-vous') : 'lancez l’onglet Potentiel sur la même zone pour comparer'],
     ].map(function (x) { return '<div class="bsmar-kpi"><span class="bsmar-kic">' + ic(x[0], 16) + '</span><div><b>' + x[1] + '</b><span>' + x[2] + '</span><small>' + x[3] + '</small></div></div>'; }).join('') + '</div>';
     var max = Math.max.apply(null, res.cats.map(function (c) { return c.total; }).concat([1]));
-    h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">Par type de prestataire</h3></div></header><div class="table-wrap"><table class="table bsmar-table"><thead><tr><th>Type</th><th class="num">En activité</th><th class="num">10 salariés et plus</th></tr></thead><tbody>' +
+    h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('chart-column') + '<div><h3 class="card-title">Par type de prestataire</h3></div></div></header><div class="table-wrap"><table class="table bsmar-table"><thead><tr><th>Type</th><th class="num">En activité</th><th class="num">10 salariés et plus</th></tr></thead><tbody>' +
       res.cats.map(function (c) {
         return '<tr><td><b>' + esc(c.label) + '</b><small>' + (c.direct ? 'concurrent direct' : 'concurrent indirect') + ' · NAF ' + esc(c.naf) + '</small></td><td class="num"><span class="bsmar-bar"><i style="width:' + Math.round(c.total / max * 100) + '%"></i></span>' + nf(c.total) + '</td><td class="num">' + nf(c.etablis) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
     if (res.top.length) {
-      h += '<section class="card bsmar-card"><header class="card-head"><div><h3 class="card-title">Les mieux établis</h3><p class="card-sub">Regardez leurs offres et leurs prix pour vous démarquer.</p></div></header><div class="bsmar-liste">' + res.top.map(function (x) {
+      h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('trophy') + '<div><h3 class="card-title">Les mieux établis</h3><p class="card-sub">Regardez leurs offres et leurs prix pour vous démarquer.</p></div></div></header><div class="bsmar-liste">' + res.top.map(function (x) {
         return '<div class="bsmar-crea"><div class="bsmar-crea-t"><b>' + esc(x.nom) + '</b><span>' + esc([x.ville, x.effectif, x.creation ? 'créée en ' + x.creation : ''].filter(Boolean).join(' · ')) + '</span><em class="bsmar-tag">' + esc(x.metier) + '</em></div>' +
           '<div class="bsmar-crea-a"><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/search?q=' + encodeURIComponent(x.nom + ' ' + x.ville) + '">' + ic('search', 14) + ' Site et avis</a>' +
           (x.siren ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://annuaire-entreprises.data.gouv.fr/entreprise/' + esc(x.siren) + '">Fiche officielle</a>' : '') + '</div></div>';
@@ -487,8 +488,9 @@
   var CSS = [
     '.bsmar{display:flex;flex-direction:column;gap:16px}',
     '.bsmar-tabs{align-self:flex-start;max-width:100%;overflow-x:auto}.bsmar-tabs .seg{display:inline-flex;align-items:center;gap:6px}',
-    '.bsmar-card>*:not(.card-head):not(.table-wrap){margin-left:18px;margin-right:18px}.bsmar-card{padding-bottom:14px}',
+    '.bsmar-card>.card-head{align-items:center}',
     '.bsmar-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.bsmar-form .field{flex:1 1 200px;min-width:0;margin:0}.bsmar-form .field:nth-child(2){flex:0 1 200px}',
+    '@media (min-width:761px){.bsmar-form:has(.field-hint){align-items:flex-start}.bsmar-form:has(.field-hint)>button{margin-top:24px}}',
     '.bsmar-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13px;color:var(--text-3)}',
     '.bsmar-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}',
     '.bsmar-chip.on{border-color:rgb(var(--accent-rgb)/.55);background:rgb(var(--accent-rgb)/.12);color:var(--accent-text)}.bsmar-chip em{font-style:normal;opacity:.7}',
@@ -499,7 +501,7 @@
     '.bsmar-kpi{display:flex;gap:10px;align-items:flex-start;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--border)}.bsmar-kpi>div{min-width:0}',
     '.bsmar-kic{flex:none;width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:rgb(var(--accent-rgb)/.12);color:var(--accent-text)}',
     '.bsmar-kpi b{display:block;font-size:22px;letter-spacing:-.02em;line-height:1.15}.bsmar-kpi span{display:block;font-size:13px;color:var(--text-2);font-weight:600}.bsmar-kpi small{display:block;font-size:12px;color:var(--text-3);margin-top:2px}',
-    '.bsmar-conseils{margin:0;padding:0 18px 0 36px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;color:var(--text-2)}.bsmar-conseils b{color:var(--text)}',
+    '.bsmar-conseils{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;color:var(--text-2)}.bsmar-conseils b{color:var(--text)}',
     '.bsmar-table td small{display:block;font-size:11.5px;color:var(--text-3);font-weight:500}.bsmar-table td b{font-weight:650}',
     '.bsmar-bar{display:inline-block;vertical-align:middle;width:60px;height:6px;border-radius:999px;background:var(--surface-2);margin-right:8px;overflow:hidden}.bsmar-bar i{display:block;height:100%;background:var(--accent);border-radius:999px}',
     '.bsmar-hyp{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--text-2);margin-top:12px}.bsmar-hyp label{display:inline-flex;gap:6px;align-items:center}.bsmar-hyp .input{width:90px;padding:4px 8px;height:30px}',
@@ -510,7 +512,7 @@
     '.bsmar-crea-t{flex:1 1 300px;min-width:0}.bsmar-crea-t b{display:block;font-size:14.5px}.bsmar-crea-t span{display:block;font-size:12.5px;color:var(--text-3)}.bsmar-crea-t p{margin:3px 0 0;font-size:13px;color:var(--text-2);line-height:1.4}',
     '.bsmar-tag{display:inline-block;margin-top:4px;font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:rgb(var(--accent-rgb)/.12);color:var(--accent-text)}',
     '.bsmar-crea-a{display:flex;gap:6px;flex-wrap:wrap}',
-    '@media (max-width:640px){.bsmar-card>*:not(.card-head):not(.table-wrap){margin-left:12px;margin-right:12px}.bsmar-kpi b{font-size:19px}}',
+    '@media (max-width:640px){.bsmar-kpi b{font-size:19px}}',
   ].join('');
   function css() { if (document.getElementById('bsmar-css')) return; var s = document.createElement('style'); s.id = 'bsmar-css'; s.textContent = CSS; document.head.appendChild(s); }
 

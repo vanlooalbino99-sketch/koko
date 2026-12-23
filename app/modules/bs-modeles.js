@@ -11,7 +11,8 @@
   if (window.bsModeles || !window.bsMarketing) return;
   var M = window.bsMarketing, esc = M.esc;
 
-  var TYPES = { email: ['Email', 'tone-blue'], sms: ['SMS', 'tone-emerald'], linkedin: ['LinkedIn', 'tone-sky'], whatsapp: ['WhatsApp', 'tone-cyan'], appel: ['Script d’appel', 'tone-violet'] };
+  // Libellé, teinte du badge et icône de chaque canal.
+  var TYPES = { email: ['Email', 'tone-blue', 'mail'], sms: ['SMS', 'tone-emerald', 'message-circle'], linkedin: ['LinkedIn', 'tone-sky', 'contact'], whatsapp: ['WhatsApp', 'tone-cyan', 'messages-square'], appel: ['Script d’appel', 'tone-violet', 'phone'] };
   var DEFAUTS = [
     { id: 'mdl-premier-mail', type: 'email', titre: 'Premier mail de prospection', sujet: '{{entreprise}} : une question rapide',
       texte: 'Bonjour {{prenom}},\n\nJe m’occupe de la prospection et du suivi client pour des entreprises du secteur {{secteur}}.\n\nSouvent, les demandes arrivent par téléphone, par mail, par le site… et une partie se perd. Nous mettons en place un CRM simple, adapté à votre métier, et nous vous apportons de nouveaux clients chaque mois.\n\nAuriez-vous 15 minutes cette semaine pour voir si cela peut servir à {{entreprise}} ?\n\nBien à vous,\n{{moi}}\n{{agence}}' },
@@ -52,7 +53,7 @@
     M.majReglages({ modelesInities: true });
   }
 
-  function apercu(t) { var l = String(t || '').split('\n').filter(function (x) { return x.trim(); }); return l.slice(0, 3).join(' · ').slice(0, 200); }
+  function apercu(t) { var l = String(t || '').split('\n').filter(function (x) { return x.trim(); }); l = l.slice(0, 3).join(' '); return l.length > 190 ? l.slice(0, 190).replace(/[\s,;:]*\S*$/, '') + '…' : l; }
   function carteEdition(b) {
     return '<div class="bsmk-grid" style="margin-top:4px"><label>Type<select class="input select" data-b="type">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (b.type === k ? ' selected' : '') + '>' + TYPES[k][0] + '</option>'; }).join('') + '</select></label>' +
       '<label>Titre<input class="input" data-b="titre" value="' + esc(b.titre) + '"></label></div>' +
@@ -87,23 +88,29 @@
     if (p && /sms|whatsapp|appel/.test(m.type) && !tel) h += '<small>Pas de numéro sur la fiche de ce prospect.</small>';
     return h + '</div>';
   }
+  // Deux modèles par ligne ; celui qu'on modifie ou qu'on utilise prend toute la largeur.
+  var CSS = '.bsmd-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:16px}.bsmd-grille>.large{grid-column:1/-1}' +
+    '.bsmd-grille>:not(.large){display:flex;flex-direction:column}.bsmd-grille>:not(.large) .bsmk-act{margin-top:auto!important;padding-top:14px}' +
+    '.bsmd-sujet{display:block;margin-bottom:3px;color:var(--text)}.bsmd-grille .bsmk-txt{text-wrap:pretty}.bsmd-cherche{max-width:240px}@media (max-width:640px){.bsmd-cherche{max-width:none;flex:1 0 100%}}';
   function rendre(el) {
+    if (!document.getElementById('bsmd-css')) { var st = document.createElement('style'); st.id = 'bsmd-css'; st.textContent = CSS; document.head.appendChild(st); }
     var l = modeles(), q = S.recherche.trim().toLowerCase();
     var compte = {}; l.forEach(function (m) { compte[m.type] = (compte[m.type] || 0) + 1; });
     var vis = l.filter(function (m) { return (S.filtre === 'tous' || m.type === S.filtre) && (!q || (m.titre + ' ' + m.texte).toLowerCase().indexOf(q) >= 0); });
     var h = M.tete('Modèles', 'Vos messages prêts à l’emploi : choisissez un prospect, le texte se remplit tout seul.', '<button type="button" class="btn btn-primary" data-act="nouveau">Nouveau modèle</button>') + M.message(S.msg);
-    if (S.edition === 'nouveau') h += '<section class="card bsmk-card"><header class="card-head"><div><h3 class="card-title">Nouveau modèle</h3></div></header>' + carteEdition(S.brouillon) + '</section>';
+    if (S.edition === 'nouveau') h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('file-pen-line') + '<div><h3 class="card-title">Nouveau modèle</h3></div></div></header>' + carteEdition(S.brouillon) + '</section>';
     h += '<div class="bsmk-act" style="justify-content:space-between"><div class="bsmk-tabs">' + [['tous', 'Tous', l.length]].concat(Object.keys(TYPES).map(function (k) { return [k, TYPES[k][0], compte[k] || 0]; })).map(function (t) {
       return '<button type="button" class="bsmk-tab' + (S.filtre === t[0] ? ' on' : '') + '" data-filtre="' + t[0] + '">' + esc(t[1]) + ' (' + t[2] + ')</button>';
-    }).join('') + '</div><input class="input" type="search" name="recherche" placeholder="Rechercher un modèle" value="' + esc(S.recherche) + '" style="max-width:240px"></div>';
+    }).join('') + '</div><input class="input bsmd-cherche" type="search" name="recherche" placeholder="Rechercher un modèle" value="' + esc(S.recherche) + '"></div>';
     if (!vis.length) h += '<p class="bsmk-vide">Aucun modèle ici pour le moment.</p>';
-    h += vis.map(function (m) {
-      var t = TYPES[m.type] || TYPES.email;
+    h += '<div class="bsmd-grille">' + vis.map(function (m) {
+      var t = TYPES[m.type] || TYPES.email, ouvert = S.edition === m.id || S.utiliser === m.id;
       var corps = S.edition === m.id ? carteEdition(S.brouillon)
-        : '<p class="bsmk-txt">' + (m.sujet ? '<b>' + esc(m.sujet) + '</b><br>' : '') + esc(apercu(m.texte)) + '</p>' +
+        : '<p class="bsmk-txt">' + (m.sujet ? '<b class="bsmd-sujet">' + esc(m.sujet) + '</b>' : '') + esc(apercu(m.texte)) + '</p>' +
           (S.utiliser === m.id ? carteUtiliser(m) : '<div class="bsmk-act" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" data-utiliser="' + esc(m.id) + '">Utiliser</button><button type="button" class="btn btn-ghost btn-sm" data-modifier="' + esc(m.id) + '">Modifier</button></div>');
-      return '<section class="card bsmk-card" data-id="' + esc(m.id) + '"><header class="card-head"><div style="min-width:0"><h3 class="card-title">' + esc(m.titre) + ' <span class="badge ' + t[1] + '">' + t[0] + '</span></h3></div></header>' + corps + '</section>';
-    }).join('');
+      return '<section class="card bsmk-card' + (ouvert ? ' large' : '') + '" data-id="' + esc(m.id) + '"><header class="card-head"><div class="card-title-wrap">' + M.tuile(t[2]) + '<h3 class="card-title">' + esc(m.titre) + '</h3></div>' +
+        '<div class="card-actions"><span class="badge ' + t[1] + '">' + t[0] + '</span></div></header>' + corps + '</section>';
+    }).join('') + '</div>';
     el.innerHTML = h;
   }
   function noterEnvoi(m, p, quoi) { if (p) M.noter(p.id, m.type === 'appel' ? 'note' : m.type === 'email' ? 'email' : 'note', quoi + ' (modèle « ' + m.titre + ' »)'); }

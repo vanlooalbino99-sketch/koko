@@ -50,11 +50,11 @@ test('icônes deux tons : interface, sélection active et bibliothèque des Rég
   await page.fill('[data-q]', 'téléphone');
   await page.waitForFunction(() => document.querySelector('.bsi-grid .bsi-ic[data-ic^="ph-phone"], .bsi-grid .bsi-ic[data-ic^="ix-call"]'));
 
-  // Choisir une icône deux tons pour « Formations » : le menu change et garde le style « Pleines ».
+  // Choisir une icône deux tons pour « Formations » : le menu change et garde le style en cours (« Verre 3D » par défaut).
   const nom = await page.locator('.bsi-grid .bsi-ic').first().getAttribute('data-ic');
   await page.locator('.bsi-grid .bsi-ic').first().click();
   await page.waitForFunction((n) => window.bsIcones.choix().formations === n, nom);
-  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-bsi-forme')), 'pleine');
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-bsi-forme')), 'verre');
   const svgMenu = () => page.evaluate(() => document.querySelector('.sidebar [data-nav="formations"] svg').innerHTML);
   // (le navigateur réécrit les balises : on compare au même tracé passé par le navigateur)
   await page.waitForFunction((n) => {

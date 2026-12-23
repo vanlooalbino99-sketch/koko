@@ -218,6 +218,16 @@
     '.bse-msg.ok{color:var(--good,#34d399)}',
     '.bse-table td,.bse-table th{vertical-align:middle}',
     '.bse-table .select{min-width:130px}',
+    // Équipe : chaque membre tient sur deux lignes, avec ses libellés, sans défilement de côté.
+    '.bse-eq,.bse-eq tbody{display:block}.bse-eq thead{display:none}',
+    '.bse-eq tbody>tr{display:grid;grid-template-columns:minmax(150px,1.15fr) repeat(3,minmax(0,1fr));gap:10px 14px;padding:16px;border-top:1px solid var(--border)}.bse-eq tbody>tr:first-child{border-top:0}',
+    '.bse-eq tbody>tr>td{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:0;border:0;min-width:0;white-space:normal}',
+    '.bse-eq tbody>tr>td:first-child{grid-row:span 2;justify-content:center;gap:2px;overflow-wrap:anywhere}',
+    '.bse-l{font-size:12px;font-weight:600;color:var(--text-2)}',
+    '.bse-eq td .select{min-width:0;width:100%}.bse-eq td>[data-acces]{margin-left:-10px}',
+    '.bse-eq td.bse-eq-act{flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:2px}.bse-eq-act .btn{white-space:nowrap}',
+    '.bse-eq tbody>tr.bse-acces-row{display:block;padding:0 16px 16px;border-top:0;background:var(--surface-2,rgba(127,127,127,.06))}.bse-eq tbody>tr.bse-acces-row>td{display:block;background:none}',
+    '@media (max-width:760px){.bse-eq tbody>tr{grid-template-columns:1fr 1fr;padding:14px 12px}.bse-eq tbody>tr>td:first-child,.bse-eq td.bse-eq-act{grid-row:auto;grid-column:1/-1;justify-content:flex-start}.bse-eq td.bse-eq-act:empty{display:none}}',
     '.bse-acces-row>td{background:var(--surface-2,rgba(127,127,127,.06))}',
     '.bse-acces-p{display:flex;flex-direction:column;gap:10px;padding:6px 2px;position:sticky;left:0;white-space:normal}',
     '.bse-acces-modes{display:flex;flex-wrap:wrap;gap:8px 20px}',
@@ -236,7 +246,7 @@
     '.bse-son.on{border-color:rgb(var(--accent-rgb)/.7);background:rgb(var(--accent-rgb)/.08)}',
     '.bse-son label{flex:1;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;font-weight:600;min-height:32px}',
     '.bse-son input{accent-color:rgb(var(--accent-rgb))}',
-    '.bse-vol{display:flex;gap:6px}',
+    '.bse-vol{display:flex;gap:6px}.bse-vol .btn-primary{background:var(--vs-ba,var(--accent))!important;box-shadow:none!important}',
     '.bse-perso{margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}',
     '.bse-perso-h{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}',
     '.bse-perso-h small,.bse-perso-t small{color:var(--text-3,#8a8f98);font-size:12.5px}',
@@ -246,7 +256,7 @@
     '.bse-mp3{cursor:pointer}',
     // Photo de profil : dans Mon compte et en haut à droite.
     '.bse-av.ph,.bs-moi .ph,.bs-moi-tete .ph{background:var(--ph) center/cover no-repeat;color:transparent}',
-    '.bse-me .bse-av{width:64px;height:64px;border-radius:50%;font-size:22px}',
+    '.bse-me .bse-av{width:64px;height:64px;border-radius:50%;font-size:22px;color:#fff}.bse-me .bse-av.ph{color:transparent}',
     '.bse-photo{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}',
     '.bs-moi{flex:none;display:inline-flex;align-items:center;gap:12px;padding:4px 10px 4px 4px;margin-left:6px;border-radius:16px;border:1px solid transparent;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s;text-align:left}',
     '.bs-moi .nm{display:flex;flex-direction:column;gap:1px;min-width:0;max-width:220px;line-height:1.2}',
@@ -275,7 +285,7 @@
     '.bs-moi-menu button{display:flex;align-items:center;gap:11px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer}',
     '.bs-moi-menu button svg{flex:none;opacity:.75}',
     '.bs-moi-menu button:hover,.bs-moi-menu button:focus-visible{background:rgb(var(--text-rgb,148 163 184)/.09);outline:none}',
-    '.bs-moi-menu button.sortie{color:#f43f5e}',
+    '.bs-moi-menu button.sortie{color:var(--bad)}',
     '.bs-moi-menu button.sortie svg{opacity:1}',
     '.bs-moi-menu button.sortie:hover,.bs-moi-menu button.sortie:focus-visible{background:rgb(244 63 94/.12)}',
   ].join('\n');
@@ -317,8 +327,10 @@
   }
 
   // ---------------------------------------------------------------- Réglages › Équipe & compte
+  // Icône d'une carte : celle de la bibliothèque (en verre quand ce style est actif), sinon le tracé d'ici.
+  function icone(n) { return window.bsIcones ? window.bsIcones.icon(n, 16) : ICON[n]; }
   function card(title, sub, body, icon) {
-    return '<section class="card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + (icon || ICON.users) + '</span><div><h3 class="card-title">' + title + '</h3>' +
+    return '<section class="card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + icone(icon || 'users') + '</span><div><h3 class="card-title">' + title + '</h3>' +
       (sub ? '<p class="card-sub">' + sub + '</p>' : '') + '</div></div></header>' + body + '</section>';
   }
   var ICON = {
@@ -499,7 +511,7 @@
         '<p class="sr-hint">La <b>version équipe</b> fonctionne avec le serveur Blackstart (Node.js) : chaque membre a son compte, ' +
         'les prospects, devis, factures, tâches et ambiances sont partagés et synchronisés en direct, avec un historique des sauvegardes. ' +
         'Installation : voir le fichier README du projet (dossier <span class="bse-code">server/</span>, commande <span class="bse-code">npm start</span> ou Docker).</p>' +
-        '<p class="sr-hint" style="margin-top:10px">Pour y passer avec vos données : Réglages › Données › Exporter, puis importez le fichier une fois connecté à la version équipe.</p>', ICON.server);
+        '<p class="sr-hint" style="margin-top:10px">Pour y passer avec vos données : Réglages › Données › Exporter, puis importez le fichier une fois connecté à la version équipe.</p>', 'server');
       return;
     }
     var isAdmin = USER && USER.role === 'admin';
@@ -554,31 +566,31 @@
         '<label class="field"><span class="field-label">Mot de passe actuel</span><input class="input" type="password" name="current" autocomplete="current-password" required></label>' +
         '<label class="field"><span class="field-label">Nouveau mot de passe</span><input class="input" type="password" name="next" autocomplete="new-password" minlength="8" required></label>' +
         '</div><div class="bse-actions"><button type="submit" class="btn btn-secondary btn-md">Changer le mot de passe</button>' +
-        '<span style="flex:1"></span><button type="button" class="btn btn-ghost btn-md" data-act="logout">Se déconnecter</button></div>' + msg('pass') + '</form>', ICON.user);
+        '<span style="flex:1"></span><button type="button" class="btn btn-ghost btn-md" data-act="logout">Se déconnecter</button></div>' + msg('pass') + '</form>', 'user');
       var sync = card('Synchronisation', 'Les données du CRM sont enregistrées sur le serveur et partagées avec l’équipe.',
         '<div class="setting-row"><div class="sr-text"><div class="sr-label"><span class="bse-dot" style="--c:' + d[1] + '"></span>' + esc(d[0]) + '</div>' +
         '<div class="sr-hint">Version ' + s.version + (s.at ? ' · vérifiée le ' + esc(fmtDate(s.at)) : '') + (statusMsg && status !== 'ok' ? ' · ' + esc(statusMsg) : '') + '</div></div>' +
-        '<button type="button" class="btn btn-secondary btn-md" data-act="sync">Synchroniser maintenant</button></div>', ICON.cloud);
+        '<button type="button" class="btn btn-secondary btn-md" data-act="sync">Synchroniser maintenant</button></div>', 'cloud');
       var team = '';
       if (isAdmin) {
         var rows = (ui.users || []).map(function (u) {
           var self = u.id === USER.id;
           var postes = ui.postes.slice(); if (u.poste && postes.indexOf(u.poste) < 0) postes.push(u.poste);
           return '<tr><td><b>' + esc(u.name) + '</b>' + (self ? ' <span class="badge tone-sky">vous</span>' : '') + '<div class="sr-hint">' + esc(u.email) + '</div></td>' +
-            '<td><select class="input select" data-poste="' + esc(u.id) + '"><option value="">— À définir</option>' + postes.map(function (p) { return '<option' + (p === u.poste ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></td>' +
-            '<td><select class="input select" data-chef="' + esc(u.id) + '"><option value="">— Personne</option>' + (ui.users || []).filter(function (x) { return x.id !== u.id; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === u.managerId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></td>' +
-            '<td><select class="input select" data-role="' + esc(u.id) + '"' + (self ? ' disabled' : '') + '><option value="membre"' + (u.role === 'membre' ? ' selected' : '') + '>Membre</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrateur</option></select></td>' +
-            '<td>' + (A ? accesLabel(u) : '') + '</td>' +
-            '<td class="sr-hint">' + esc(fmtDate(u.lastLogin)) + '</td>' +
-            '<td style="text-align:right;white-space:nowrap">' + (self ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-reset="' + esc(u.id) + '">Nouveau mot de passe</button> <button type="button" class="btn btn-ghost btn-sm" data-del="' + esc(u.id) + '">Retirer</button>') + '</td></tr>' +
+            '<td><span class=\"bse-l\">Poste</span><select class="input select" data-poste="' + esc(u.id) + '"><option value="">— À définir</option>' + postes.map(function (p) { return '<option' + (p === u.poste ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></td>' +
+            '<td><span class=\"bse-l\">Responsable</span><select class="input select" data-chef="' + esc(u.id) + '"><option value="">— Personne</option>' + (ui.users || []).filter(function (x) { return x.id !== u.id; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === u.managerId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></td>' +
+            '<td><span class=\"bse-l\">Rôle</span><select class="input select" data-role="' + esc(u.id) + '"' + (self ? ' disabled' : '') + '><option value="membre"' + (u.role === 'membre' ? ' selected' : '') + '>Membre</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrateur</option></select></td>' +
+            '<td><span class=\"bse-l\">Accès</span>' + (A ? accesLabel(u) : '') + '</td>' +
+            '<td><span class=\"bse-l\">Dernière connexion</span>' + esc(fmtDate(u.lastLogin)) + '</td>' +
+            '<td class="bse-eq-act">' + (self ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-reset="' + esc(u.id) + '">Nouveau mot de passe</button> <button type="button" class="btn btn-ghost btn-sm" data-del="' + esc(u.id) + '">Retirer</button>') + '</td></tr>' +
             (A && ui.accesOuvert === u.id && u.role !== 'admin' ? panneauAcces(u) : '');
         }).join('');
         team = card('Équipe', 'Les membres voient et modifient les données du CRM dans les rubriques que vous leur ouvrez (colonne Accès) ; les administrateurs ont accès à tout et gèrent aussi l’équipe, les ambiances, les icônes et les sauvegardes.',
-          (ui.users ? '<div class="table-wrap"><table class="table bse-table"><thead><tr><th>Membre</th><th>Poste</th><th>Responsable</th><th>Rôle</th><th>Accès</th><th>Dernière connexion</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="sr-hint">Chargement…</p>') +
+          (ui.users ? '<div class="table-wrap"><table class="table bse-table bse-eq"><thead><tr><th>Membre</th><th>Poste</th><th>Responsable</th><th>Rôle</th><th>Accès</th><th>Dernière connexion</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="sr-hint">Chargement…</p>') +
           msg('team') + '<div class="bse-actions"><button type="button" class="btn btn-secondary btn-sm" data-act="organigramme">Voir l’organigramme</button></div>' +
           '<div class="bse-sep"></div>' +
           '<form data-form="postes"><div class="sr-label" style="margin-bottom:6px">Postes de l’équipe</div><p class="sr-hint" style="margin:0 0 8px">Un poste par ligne, du plus haut au plus bas : cet ordre range aussi l’organigramme.</p>' +
-          '<textarea class="input" name="postes" rows="5" style="width:100%;resize:vertical">' + esc(ui.postes.join('\n')) + '</textarea>' +
+          '<textarea class="input textarea" name="postes" rows="5" style="width:100%;resize:vertical">' + esc(ui.postes.join('\n')) + '</textarea>' +
           '<div class="bse-actions"><button type="submit" class="btn btn-secondary btn-md">Enregistrer les postes</button></div>' + msg('postes') + '</form>' +
           '<div class="bse-sep"></div>' +
           '<form data-form="add"><div class="sr-label" style="margin-bottom:10px">Ajouter un membre</div><div class="bse-grid">' +
@@ -586,17 +598,17 @@
           '<label class="field"><span class="field-label">E-mail</span><input class="input" type="email" name="email" required placeholder="nom@entreprise.fr"></label>' +
           '<label class="field"><span class="field-label">Mot de passe provisoire</span><input class="input" name="password" required minlength="8" value="' + esc(ui.newPass || (ui.newPass = genPassword())) + '"></label>' +
           '<label class="field"><span class="field-label">Rôle</span><select class="input select" name="role"><option value="membre">Membre</option><option value="admin">Administrateur</option></select></label>' +
-          '</div><div class="bse-actions"><button type="submit" class="btn btn-primary btn-md">Ajouter à l’équipe</button><span class="sr-hint">Transmettez-lui l’adresse du CRM, son e-mail et ce mot de passe ; il pourra le changer ici.</span></div>' + msg('add') + '</form>', ICON.users);
+          '</div><div class="bse-actions"><button type="submit" class="btn btn-primary btn-md">Ajouter à l’équipe</button><span class="sr-hint">Transmettez-lui l’adresse du CRM, son e-mail et ce mot de passe ; il pourra le changer ici.</span></div>' + msg('add') + '</form>', 'users');
         var hist = (ui.history || []).slice(0, 15).map(function (h, i) {
           return '<tr><td><b>v' + h.version + '</b>' + (i === 0 ? ' <span class="badge tone-emerald">actuelle</span>' : '') + '</td><td>' + esc(fmtDate(h.updatedAt)) + '</td><td>' + esc(h.updatedBy || '—') + '</td><td class="sr-hint">' + fmtSize(h.size) + '</td>' +
             '<td style="text-align:right">' + (i === 0 ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-restore="' + h.version + '">Restaurer</button>') + '</td></tr>';
         }).join('');
         team += card('Sauvegardes', 'Chaque enregistrement est conservé (100 dernières versions). Restaurer remet le CRM de toute l’équipe dans l’état choisi ; la version actuelle reste dans l’historique.',
           (ui.history ? (hist ? '<div class="table-wrap"><table class="table bse-table"><thead><tr><th>Version</th><th>Date</th><th>Par</th><th>Taille</th><th></th></tr></thead><tbody>' + hist + '</tbody></table></div>' : '<p class="sr-hint">Aucune sauvegarde pour l’instant.</p>') : '<p class="sr-hint">Chargement…</p>') +
-          '<div class="bse-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="hist">Actualiser</button></div>' + msg('hist'), ICON.history);
+          '<div class="bse-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="hist">Actualiser</button></div>' + msg('hist'), 'history');
       } else {
         team = card('Équipe', '', '<p class="sr-hint">Seul un administrateur ajoute ou retire des membres de l’équipe, leur attribue un poste et choisit les rubriques ouvertes à chacun.</p>' +
-          (!A || A.peut('messages') ? '<div class="bse-actions"><button type="button" class="btn btn-secondary btn-sm" data-act="organigramme">Voir l’organigramme</button></div>' : ''), ICON.users);
+          (!A || A.peut('messages') ? '<div class="bse-actions"><button type="button" class="btn btn-secondary btn-sm" data-act="organigramme">Voir l’organigramme</button></div>' : ''), 'users');
       }
       // La liste peut arriver pendant qu'on tape : la saisie en cours et le curseur sont conservés.
       var keep = {}, act = document.activeElement, focusKey = '';
@@ -623,7 +635,7 @@
           }).join('') + '</div>' +
           '<div class="setting-row" style="margin-top:12px"><div class="sr-text"><div class="sr-label">Volume</div></div><div class="bse-vol">' +
           [['faible', 'Faible'], ['normal', 'Normal'], ['fort', 'Fort']].map(function (v) { return '<button type="button" class="btn btn-sm ' + (SN.volume() === v[0] ? 'btn-primary' : 'btn-secondary') + '" data-vol="' + v[0] + '">' + v[1] + '</button>'; }).join('') +
-          '</div></div>' + perso, ICON.bell);
+          '</div></div>' + perso, 'bell');
       }
       el.innerHTML = me + son + sync + team;
       // Le panneau d'accès reste dans la partie visible du tableau (qui défile en largeur).

@@ -52,9 +52,9 @@ button.rap-ligne:hover { background: var(--surface-2); }
 .rap-jour.n2 { background: color-mix(in srgb, var(--accent) 50%, var(--surface)); }
 .rap-jour.n3 { background: color-mix(in srgb, var(--accent) 75%, var(--surface)); }
 .rap-jour.n4 { background: var(--accent); }
-html.dark .rap-jour.n1 { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
-html.dark .rap-jour.n2 { background: color-mix(in srgb, var(--accent) 58%, var(--surface)); }
-html.dark .rap-jour.n3 { background: color-mix(in srgb, var(--accent) 78%, var(--surface)); }
+[data-scheme="dark"] .rap-jour.n1 { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
+[data-scheme="dark"] .rap-jour.n2 { background: color-mix(in srgb, var(--accent) 58%, var(--surface)); }
+[data-scheme="dark"] .rap-jour.n3 { background: color-mix(in srgb, var(--accent) 78%, var(--surface)); }
 .rap-grille .rap-jour:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .rap-echelle { display: flex; align-items: center; gap: 4px; font-size: var(--t-note); color: var(--text-3); }
 .rap-echelle .rap-jour { width: 13px; border-radius: 4px; }

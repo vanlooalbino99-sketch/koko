@@ -507,5 +507,5 @@
     document.head.appendChild(st);
   }
 
-  window.bsCeo = { monter: monter, rafraichir: rafraichir, recharger: charger };
+  window.bsCeo = { brancher: function () {}, Vue: function () { return null; }, monter: monter, rafraichir: rafraichir, recharger: charger };
 })();

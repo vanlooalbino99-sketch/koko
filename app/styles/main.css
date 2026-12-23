@@ -188,6 +188,7 @@ input[type="date"].input, input[type="time"].input { min-width: 0; }
 .checkbox.on { background: var(--accent); border-color: var(--accent); }
 .checkbox-dash { width: 8px; height: 2px; background: var(--on-accent); border-radius: 2px; }
 .checkbox.round { border-radius: 50%; width: 20px; height: 20px; }
+.td-check .checkbox { vertical-align: middle; }
 
 .segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-sm); background: var(--surface-3); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .segmented::-webkit-scrollbar { display: none; }

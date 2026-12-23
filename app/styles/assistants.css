@@ -1,0 +1,141 @@
+/* =====================================================================
+   BLACKSTART CRM — assistants IA (modules/bs-assistants.js)
+   .bsas-  : la conversation avec un assistant (compacte sur Aujourd'hui, .grand sur la page Assistants IA)
+   .bsasp- : la page Assistants IA et la fenêtre des accès
+   ===================================================================== */
+.bsas-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; min-width: 0; }
+.bsas-pastille { flex: none; width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: rgb(var(--t) / .13); color: var(--tt); }
+.bsas-tete { position: relative; display: flex; align-items: center; gap: 12px; }
+.bsas-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bsas-t b { font-size: var(--t-carte); font-weight: 650; letter-spacing: -.012em; color: var(--titre); }
+.bsas-t span { font-size: var(--t-note); color: var(--text-3); }
+
+/* ---- Changer d'assistant ---- */
+.menu.bsas-menu { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: min(300px, 100%); max-height: 420px; }
+.bsas-menu button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 7px 9px; border-radius: 9px; text-align: left; color: var(--text); transition: background-color var(--vite); }
+.bsas-menu button:hover, .bsas-menu button:focus-visible { background: rgb(var(--text-rgb) / .055); }
+.bsas-menu button > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bsas-menu button > .ic { color: var(--accent-text); }
+.bsas-menu b { font-size: var(--t-petit); font-weight: 600; }
+.bsas-menu small { font-size: var(--t-note); color: var(--text-3); }
+.bsas-menu .bsas-pastille { width: 30px; height: 30px; border-radius: 9px; }
+.bsas-menu-tout { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px -6px -6px; padding: 11px; border-top: 1px solid var(--border); font-size: var(--t-petit); font-weight: 600; color: var(--accent-text); }
+
+/* ---- Conversation ---- */
+.bsas-fil { display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.bsas-bulle { padding: 11px 14px; border-radius: 14px; font-size: var(--t-petit); line-height: 1.5; background: var(--surface-2); border: 1px solid var(--border); overflow-wrap: anywhere; }
+.bsas-bulle p + p { margin-top: 6px; }
+.bsas-bulle :is(ul, ol):not(.bsas-aides) { margin: 6px 0 0; padding-left: 19px; }
+.bsas-bulle li + li { margin-top: 3px; }
+.bsas-bulle.ia { align-self: flex-start; max-width: 100%; border-bottom-left-radius: 5px; }
+.bsas-bulle.moi { align-self: flex-end; max-width: 88%; border-bottom-right-radius: 5px; border-color: transparent; background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); color: var(--on-accent); }
+.bsas-bulle.info { border-style: dashed; color: var(--text-2); }
+.bsas-ecrit { color: var(--text-2); }
+.bsas-tag { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 5px; padding: 2px 8px; border-radius: 99px; background: rgb(255 255 255 / .2); font-size: .88em; font-weight: 600; }
+.bsas-card:not(.grand) .bsas-intro { padding: 0; border: 0; background: none; color: var(--text-2); }
+.bsas-aides { list-style: none; margin: 8px -8px 0; padding: 0; }
+.bsas-aides button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left; font-weight: 500; color: var(--text); transition: background-color var(--vite); }
+.bsas-aides button .ic { color: var(--accent-text); }
+.bsas-aides button span { flex: 1; }
+.bsas-aides button .ic:last-child { color: var(--text-3); opacity: 0; transform: translateX(-4px); transition: opacity var(--vite), transform var(--moyen) var(--ease); }
+.bsas-aides button:is(:hover, :focus-visible) { background: rgb(var(--text-rgb) / .045); }
+.bsas-aides button:is(:hover, :focus-visible) .ic:last-child { opacity: 1; transform: none; }
+.bsas-aides li + li { margin-top: 0; }
+
+/* ---- Compétences et questions ---- */
+.bsas-missions, .bsas-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
+.bsas-card .chip { height: auto; min-height: 30px; padding: 5px 12px; color: var(--text); text-align: left; }
+.bsas-card .chip:hover { border-color: rgb(var(--accent-rgb) / .5); background: var(--accent-soft); color: var(--accent-text); }
+.bsas-comp-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.bsas-comp-l h4 { grid-column: 1 / -1; font-size: var(--t-petit); font-weight: 600; color: var(--text-2); }
+.bsas-comp-r { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 13px 15px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); transition: border-color var(--vite), box-shadow var(--vite); }
+.bsas-comp-r:hover { border-color: rgb(var(--accent-rgb) / .45); box-shadow: var(--shadow-sm); }
+.bsas-comp-go { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.bsas-comp-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.bsas-comp-go b { font-size: var(--t-petit); font-weight: 650; color: var(--titre); }
+.bsas-comp-go small { font-size: var(--t-note); line-height: 1.45; color: var(--text-2); }
+.bsas-comp-m { position: relative; z-index: 1; margin-top: auto; font-size: var(--t-note); }
+.bsas-comp-r.ouvert { grid-column: 1 / -1; background: var(--surface-2); }
+.bsas-comp-r > p { font-size: var(--t-petit); line-height: 1.55; color: var(--text-2); max-width: 78ch; }
+
+/* ---- Actions proposées ---- */
+.bsas-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 11px; }
+.bsas-action { display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); }
+.bsas-action.fait { opacity: .72; }
+.bsas-action-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-text); }
+.bsas-action-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bsas-action-t b { font-weight: 600; color: var(--titre); }
+.bsas-action-t small { font-size: .92em; color: var(--text-3); white-space: pre-line; }
+.bsas-action button, .bsas-tout { flex: none; height: 30px; padding: 0 11px; border-radius: 8px; font-size: var(--t-note); font-weight: 600; background: var(--accent-soft); color: var(--accent-text); transition: background-color var(--vite); }
+.bsas-action button:hover:not(:disabled) { background: var(--accent-soft-2); }
+.bsas-action button:disabled { opacity: .5; }
+.bsas-tout { align-self: flex-start; background: var(--accent); color: var(--on-accent); }
+.bsas-tout:hover { background: var(--accent-hover); }
+.bsas-ok { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-note); font-weight: 600; color: var(--good); }
+
+/* ---- Écrire ---- */
+.bsas-form { display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 14px; border-radius: 12px; border: 1px solid var(--border-2); background: var(--surface); box-shadow: var(--shadow-xs); transition: border-color var(--vite), box-shadow var(--vite); }
+.bsas-form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+.bsas-champ { flex: 1; min-width: 0; height: 36px; border: 0; background: none; outline: none; color: var(--text); }
+.bsas-champ::placeholder { color: var(--text-3); opacity: 1; }
+.bsas-form .btn { --h: 36px; }
+.bsas-pied { display: flex; justify-content: space-between; gap: 10px; margin-top: -4px; }
+.bsas-pied button { font-size: var(--t-note); font-weight: 550; color: var(--text-3); }
+.bsas-pied button:hover { color: var(--accent-text); }
+
+/* ---- Page Assistants IA ---- */
+.bsasp { container: bsasp / inline-size; }
+.bsasp-bandeau { align-items: center; margin-bottom: var(--ecart); }
+.bsasp-bandeau > .ic { margin-top: 0; }
+.bsasp-bandeau > span { flex: 1; }
+.bsasp-corps { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: var(--ecart); align-items: start; }
+.bsasp-grille { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.bsasp-carte { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border-radius: 10px; text-align: left; transition: background-color var(--vite); }
+.bsasp-carte:hover { background: rgb(var(--text-rgb) / .045); }
+.bsasp-carte.on { background: var(--accent-soft); }
+.bsasp-c-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bsasp-c-t b { font-weight: 600; font-size: var(--t-petit); color: var(--titre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bsasp-c-t small { font-size: var(--t-note); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bsasp-carte.on b { color: var(--accent-text); }
+.bsasp-c-n { color: var(--accent-text); }
+.bsasp-vide { padding: 14px; font-size: var(--t-petit); color: var(--text-2); }
+.bsas-card.grand { height: calc(100vh - var(--topbar-h) - 152px); min-height: 520px; padding: 0; gap: 0; overflow: hidden; }
+.grand .bsas-tete { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.grand .bsas-fil { flex: 1; max-height: none; gap: 14px; padding: 22px 24px; }
+.grand .bsas-bulle { font-size: 1em; }
+.grand .bsas-bulle:is(.ia, .moi) { max-width: min(720px, 88%); }
+.grand .bsas-intro { align-self: center; display: flex; flex-direction: column; align-items: center; max-width: 560px; padding: 14px 0 8px; border: 0; background: none; text-align: center; color: var(--text-2); }
+.grand .bsas-intro .bsas-pastille { width: 56px; height: 56px; border-radius: 17px; margin-bottom: 12px; }
+.grand .bsas-intro h3 { font-size: 1.36em; font-weight: 700; letter-spacing: -.02em; color: var(--titre); }
+.grand .bsas-intro p { margin-top: 4px; text-wrap: balance; }
+.grand .bsas-sugg { padding-top: 4px; }
+.grand .bsas-form { margin: 0 20px 16px; }
+.grand .bsas-pied { order: 1; margin: -6px 24px 14px; }
+
+/* ---- Accès à un assistant ---- */
+.bsasp-fond { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: var(--voile); }
+.bsasp-modal { width: min(480px, 100%); max-height: 90vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: var(--radius-xl); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-lg); animation: popIn .16s var(--ease) backwards; }
+.bsasp-modal h2 { display: flex; align-items: center; gap: 11px; font-size: 1.215em; font-weight: 650; letter-spacing: -.015em; color: var(--titre); }
+.bsasp-modal > p { font-size: var(--t-petit); color: var(--text-2); }
+.bsasp-tous, .bsasp-m { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; transition: background-color var(--vite); }
+.bsasp-tous:hover, .bsasp-m:hover { background: var(--surface-2); }
+.bsasp-tous > span, .bsasp-m > span { display: flex; flex-direction: column; }
+.bsasp-tous b, .bsasp-m b { font-size: var(--t-petit); font-weight: 600; }
+.bsasp-tous small, .bsasp-m small { font-size: var(--t-note); color: var(--text-3); }
+.bsasp-tous input, .bsasp-m input { width: 18px; height: 18px; accent-color: var(--accent); }
+.bsasp-liste { display: flex; flex-direction: column; gap: 6px; }
+.bsasp-liste.gris { opacity: .55; }
+.bsasp-err { padding: 9px 12px; border-radius: 9px; background: rgb(var(--bad-rgb) / .1); color: var(--bad); font-size: var(--t-petit); }
+.bsasp-pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+@container bsasp (max-width: 820px) {
+  .bsasp-corps { grid-template-columns: minmax(0, 1fr); }
+  .bsasp-grille { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+  .bsasp-carte { flex: none; width: auto; padding: 7px 14px 7px 8px; }
+  .bsasp-c-t small, .bsasp-c-n { display: none; }
+  .bsasp-carte .bsas-pastille { width: 32px; height: 32px; border-radius: 9px; }
+  .bsas-card.grand { height: auto; min-height: 0; }
+  .grand .bsas-fil { max-height: 62vh; padding: 16px; }
+  .grand .bsas-tete { padding: 12px 16px; }
+  .grand .bsas-form { margin: 12px 16px 16px; }
+}

@@ -1,511 +1,392 @@
 /* Blackstart CRM : page « Aujourd'hui ».
  *
- * - En-tête : bonjour, date du jour.
- * - 4 chiffres du jour comparés à hier : nouveaux prospects, messages envoyés (appels + e-mails), réponses reçues
- *   (appels où le contact a décroché), rendez-vous planifiés.
- * - Mes prospects : onglets par étape, recherche, filtres, score IA, dernière action, e-mail, appel, fiche ;
- *   cases à cocher pour enchaîner les appels de la sélection.
- * - À droite : l'assistant IA (window.bsAssistants), la performance de la prospection (7 ou 30 jours) et les
- *   dernières activités.
- * Le CRM monte cette page à la place de l'ancienne dès qu'il y a des prospects (sinon l'accueil « Charger la démo »).
+ * Le cœur affiche window.bsAujourdhui.Page sur la page « today » dès qu'il y a des prospects (sinon son accueil avec
+ * « Charger la démo ») et lui prête ses outils par brancher(). Tout vient des fiches, des tâches et des réglages du CRM.
+ * - « À faire maintenant » : le prochain appel de la file, avec ce qu'il faut savoir avant de composer le numéro.
+ * - Les deux anneaux : appels et rendez-vous du jour face aux objectifs (la semaine entière quand on est en week-end).
+ * - Les chiffres du jour sont comparés à hier à la même heure : à 9 h, face à une journée entière, tout serait en baisse.
+ * - L'agenda montre ce qui est en retard et les sept prochains jours.
+ * - « Vue CEO » (administrateurs) : l'équipe, dans modules/bs-ceo.js.
+ * Styles : styles/aujourdhui.css.
  */
 (function () {
   'use strict';
   if (window.bsAujourdhui) return;
+  var N = null, C = null, K = null, el = null, T = null, texte = null, Carte = null, Lien = null, Chiffre = null;
+  var PAR_PAGE = 10, FERMES = ['client_signe', 'perdu', 'resilie'];
 
-  var CONF = window.BS_SERVER && typeof window.BS_SERVER === 'object' ? window.BS_SERVER : null;
-  var USER = CONF && CONF.user ? CONF.user : null;
-  var PAR_PAGE = 8;
-
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* ---------------- Outils ---------------- */
+  function ic(nom, taille, classe) { return C.icone(nom, taille, classe); }
   function deux(n) { return (n < 10 ? '0' : '') + n; }
-  function jour(d) { d = d || new Date(); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
-  function decale(n) { var d = new Date(); d.setDate(d.getDate() + n); return jour(d); }
-  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
-  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-  var EXTRA = {
-    'aj-plus': '<path d="M12 5v14M5 12h14"/>',
-    'aj-points': '<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>',
-    'aj-haut': '<path d="M12 19V5M5 12l7-7 7 7"/>',
-    'aj-bas': '<path d="M12 5v14M19 12l-7 7-7-7"/>',
-  };
-  function ic(name, size) {
-    var pl = window.bsIcones && window.bsIcones.plein && window.bsIcones.plein(name);
-    var hs = window.__bsHs ? window.__bsHs() : null;
-    var inner = pl || EXTRA[name] || (window.bsIcones && window.bsIcones.svg(name)) || (hs && hs[name]) || '';
-    return '<svg class="ic" width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
-  }
+  function cle(d) { return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
+  function heureDe(d) { return deux(d.getHours()) + ':' + deux(d.getMinutes()); }
+  function dateDe(c) { var p = String(c).split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+  function ecart(a, b) { return Math.round((dateDe(b) - dateDe(a)) / 864e5); }
+  function dite(c, o) { return dateDe(c).toLocaleDateString('fr-FR', o || { day: 'numeric', month: 'short' }); }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function nomDe(p) { return p.entreprise || p.contact || 'Prospect'; }
+  function propre(l) { return String(l).replace(/[^\p{L}\p{N}\s/’'().-]/gu, '').trim(); }
+  function actif(p) { return FERMES.indexOf(p.statut) < 0 && !p.nePlusContacter; }
+  function fiche(id) { return function () { N.ouvrir('prospect', { id: id }); }; }
+  function appeler(id) { return function (ev) { ev.stopPropagation(); N.ouvrir('call', { id: id, mode: 'live' }); }; }
 
-  // ---------------------------------------------------------------- données
-  function R() { return window.__bsStore || null; }
-  function etat() { var r = R(); return r && r.get ? r.get() : {}; }
-  function prospects() { return (etat().prospects || []).filter(function (p) { return p && !p.supprime && (p.entreprise || p.contact); }); }
-  var STATUTS = {
-    a_appeler: { l: 'À appeler', t: 'blue' }, injoignable: { l: 'Injoignable', t: 'orange' }, rdv_pris: { l: 'RDV pris', t: 'sky' },
-    audit_realise: { l: 'Audit réalisé', t: 'violet' }, proposition_envoyee: { l: 'Proposition', t: 'indigo' }, client_signe: { l: 'Client', t: 'emerald' },
-    resilie: { l: 'Résilié', t: 'rose' }, perdu: { l: 'Perdu', t: 'slate' },
-  };
-  var FERMES = ['client_signe', 'perdu', 'resilie'];
-  var ONGLETS = [
-    { id: 'tous', l: 'Tous', f: function () { return true; } },
-    { id: 'contacter', l: 'À contacter', f: function (p) { return p.statut === 'a_appeler' || p.statut === 'injoignable'; } },
-    { id: 'cours', l: 'En cours', f: function (p) { return p.statut === 'rdv_pris' || p.statut === 'audit_realise' || p.statut === 'proposition_envoyee'; } },
-    { id: 'clients', l: 'Clients', f: function (p) { return p.statut === 'client_signe'; } },
-    { id: 'perdus', l: 'Non intéressés', f: function (p) { return p.statut === 'perdu' || p.statut === 'resilie'; } },
-  ];
-  var PRIO = { haute: 'Chaud', moyenne: 'Tiède', basse: 'Froid' };
-
-  // Moment d'une entrée d'historique (appel ou événement) en millisecondes.
+  // Moment d'une ligne d'historique (appel ou événement), en millisecondes.
   function quand(date, heure, ts) {
     if (ts) { var x = Date.parse(ts); if (!isNaN(x)) return x; }
     if (!date) return 0;
-    var y = Date.parse(String(date).slice(0, 10) + 'T' + (heure && /^\d{1,2}:\d{2}/.test(heure) ? (heure.length === 4 ? '0' + heure : heure.slice(0, 5)) : '12:00') + ':00');
+    var y = Date.parse(String(date).slice(0, 10) + 'T' + (/^\d{1,2}:\d{2}/.test(heure || '') ? (heure.length === 4 ? '0' + heure : heure.slice(0, 5)) : '12:00') + ':00');
     return isNaN(y) ? 0 : y;
   }
   function derniere(p) {
     var t = 0;
     (p.callLog || []).forEach(function (c) { t = Math.max(t, quand(c.date, c.time)); });
     (p.events || []).forEach(function (e) { t = Math.max(t, quand(e.date, e.time, e.ts || e.at)); });
-    if (!t && p.updatedAt) t = quand(p.updatedAt);
-    if (!t && p.createdAt) t = quand(p.createdAt);
-    return t;
+    return t || quand(p.updatedAt) || quand(p.createdAt);
   }
   function ilya(t) {
     if (!t) return '—';
-    if (t > Date.now() + 60000) return jour(new Date(t)) === jour() ? 'Aujourd’hui' : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-    var s = Math.max(0, (Date.now() - t) / 1000);
+    var s = (Date.now() - t) / 1000;
+    if (s < -60) return cle(new Date(t)) === cle(new Date()) ? 'Aujourd’hui' : dite(cle(new Date(t)));
     if (s < 60) return 'À l’instant';
     if (s < 3600) return 'Il y a ' + Math.floor(s / 60) + ' min';
     if (s < 86400) return 'Il y a ' + Math.floor(s / 3600) + ' h';
     var j = Math.floor(s / 86400);
-    if (j < 31) return 'Il y a ' + j + ' j';
-    return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    return j < 31 ? 'Il y a ' + j + ' j' : dite(cle(new Date(t)));
   }
+
   // Score IA : estimation automatique de la chance de signer (étape, chaleur, coordonnées, activité récente).
   var BASE = { a_appeler: 46, injoignable: 32, rdv_pris: 70, audit_realise: 78, proposition_envoyee: 86, client_signe: 96, resilie: 14, perdu: 8 };
   function score(p) {
-    var s = BASE[p.statut] != null ? BASE[p.statut] : 40;
-    if (p.priorite === 'haute') s += 8; else if (p.priorite === 'basse') s -= 8;
-    if (p.email) s += 3; if (p.telephone) s += 3; if (p.contact) s += 2;
-    var joints = (p.callLog || []).filter(function (c) { return c.outcome && c.outcome !== 'injoignable'; }).length;
-    s += Math.min(6, joints * 2);
-    var d = derniere(p), age = d ? (Date.now() - d) / 86400000 : 999;
-    if (age <= 7) s += 4; else if (age > 60) s -= 6;
+    var s = BASE[p.statut] != null ? BASE[p.statut] : 40, d = derniere(p), age = d ? (Date.now() - d) / 864e5 : 999;
+    s += p.priorite === 'haute' ? 8 : p.priorite === 'basse' ? -8 : 0;
+    s += (p.email ? 3 : 0) + (p.telephone ? 3 : 0) + (p.contact ? 2 : 0);
+    s += Math.min(6, 2 * (p.callLog || []).filter(function (c) { return c.outcome && c.outcome !== 'injoignable'; }).length);
+    s += age <= 7 ? 4 : age > 60 ? -6 : 0;
     if (p.nePlusContacter) s = Math.min(s, 5);
     return Math.max(3, Math.min(99, Math.round(s)));
   }
-  function aAppeler(ps) {
-    var t = jour();
-    return ps.filter(function (p) { return p.prochaineRelance && p.prochaineRelance <= t && FERMES.indexOf(p.statut) < 0 && !p.nePlusContacter; })
-      .sort(function (a, b) { return (a.prochaineRelance + (a.prochaineRelanceHeure || '99')).localeCompare(b.prochaineRelance + (b.prochaineRelanceHeure || '99')); });
-  }
-  // Chiffres d'une journée (ou d'une période du..au).
-  function chiffres(ps, du, au) {
-    au = au || du;
-    var c = { nouveaux: 0, appels: 0, emails: 0, joints: 0, rdv: 0 };
+  function Score(p) { return el('span', { class: 'auj-score ' + (p.n >= 75 ? 'haut' : p.n >= 50 ? 'moyen' : 'bas'), title: 'Estimation automatique : étape, chaleur, coordonnées et activité récente' }, el('i', {}, el('i', { style: { width: p.n + '%' } })), el('b', {}, p.n + ' %')); }
+
+  /* ---------------- Calculs ---------------- */
+  function vide() { return { nouveaux: 0, appels: 0, emails: 0, joints: 0, rdv: 0, duree: 0 }; }
+  // Une seule lecture des fiches : les chiffres de chaque jour. « jusqua » (HH:MM) arrête la journée à cette heure-là.
+  function parJour(ps, jusqua) {
+    var o = {};
+    function jour(d) { d = String(d).slice(0, 10); return o[d] = o[d] || vide(); }
+    function tard(h) { return jusqua && h && h > jusqua; }
     ps.forEach(function (p) {
-      if (p.createdAt && p.createdAt >= du && p.createdAt <= au) c.nouveaux++;
+      if (p.createdAt) jour(p.createdAt).nouveaux++;
       (p.callLog || []).forEach(function (x) {
-        if (x.date < du || x.date > au) return;
-        c.appels++;
+        if (!x.date || tard(x.time)) return;
+        var c = jour(x.date); c.appels++; c.duree += Number(x.duration) || 0;
         if (x.outcome && x.outcome !== 'injoignable') c.joints++;
         if (x.outcome === 'rdv_pris') c.rdv++;
       });
-      (p.events || []).forEach(function (e) { if (e.type === 'email' && e.date >= du && e.date <= au) c.emails++; });
+      (p.events || []).forEach(function (e) { if (e.type === 'email' && e.date && !tard(e.time)) jour(e.date).emails++; });
     });
+    return o;
+  }
+  function somme(jours, du, au) {
+    var c = vide();
+    for (var d = du; d <= au; d = N.ajouter(d, 1)) if (jours[d]) for (var k in c) c[k] += jours[d][k];
     return c;
   }
-
-  // ---------------------------------------------------------------- actions du CRM
-  function ouvrir(type, extra) {
-    var Y = window.__bsY; if (!Y || !Y.set) return;
-    Y.set(function (s) { return { overlays: (s.overlays || []).concat([Object.assign({ key: 'bsaj' + uid(), type: type }, extra || {})]) }; });
+  function file(ps) {
+    var j = N.aujourdhui();
+    return ps.filter(function (p) { return p.prochaineRelance && p.prochaineRelance <= j && actif(p); })
+      .sort(function (a, b) { return (a.prochaineRelance + (a.prochaineRelanceHeure || '99')).localeCompare(b.prochaineRelance + (b.prochaineRelanceHeure || '99')); });
   }
-  function session(ids) {
-    var Y = window.__bsY; if (!Y || !Y.set) return;
-    ids = ids && ids.length ? ids : aAppeler(prospects()).map(function (p) { return p.id; });
-    if (!ids.length) { toast('Aucun appel en attente'); return; }
-    Y.set({ session: { ids: ids, index: 0, done: 0, startedAt: Date.now() } });
-    ouvrir('call', { id: ids[0], mode: 'live', session: true });
-  }
-  function toast(t) {
-    var Y = window.__bsY; if (!Y || !Y.set) return;
-    var x = { id: uid(), message: t, tone: 'error', action: null, actionLabel: 'Annuler' };
-    Y.set(function (s) { return { toasts: (s.toasts || []).slice(-2).concat([x]) }; });
-    setTimeout(function () { Y.set(function (s) { return { toasts: (s.toasts || []).filter(function (y) { return y.id !== x.id; }) }; }); }, 2800);
+  // Objectifs du jour : un cinquième de ceux de la semaine. Le week-end, on regarde la semaine entière.
+  function objectifs(jours, reglages) {
+    var j = N.aujourdhui(), rang = (dateDe(j).getDay() + 6) % 7, repos = rang > 4, c = repos ? somme(jours, N.ajouter(j, -rang), j) : jours[j] || vide();
+    function but(v) { v = Number(v) || 0; return !v ? 0 : repos ? v : Math.max(1, Math.round(v / 5)); }
+    return { semaine: repos, appels: c.appels, rdv: c.rdv, butAppels: but(reglages.targetCallsWeek), butRdv: but(reglages.targetRdvWeek), duree: c.duree };
   }
 
-  // ---------------------------------------------------------------- page
-  var UI = { onglet: 'tous', q: '', secteur: '', prio: '', tri: 'action', page: 0, sel: {}, filtres: false, periode: 7, survol: -1 };
-  var racine = null, desabo = null, minuteur = 0;
-
-  function bonjour() {
-    var n = (USER && USER.name) || ((etat().companyInfo || {}).expediteur || '').split(/[\s—-]/)[0] || '';
-    n = String(n).trim().split(/\s+/)[0];
-    return (new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir') + (n ? ' ' + esc(n) : '') + ' 👋';
+  /* ---------------- À faire maintenant ---------------- */
+  function raison(p) {
+    var j = N.aujourdhui(), n = ecart(p.prochaineRelance, j), h = p.prochaineRelanceHeure;
+    if (n > 0) return { retard: true, mots: n > 1 ? texte('En retard de {0} jours', n) : 'En retard d’un jour' };
+    if (!h) return { mots: 'Prévu aujourd’hui' };
+    return { retard: h < heureDe(new Date()), mots: texte('Prévu à {0}', h) };
   }
-  function dateLongue() { var s = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return s.charAt(0).toUpperCase() + s.slice(1); }
-
-  function variation(a, b, unite) {
-    if (!a && !b) return '<span class="bsaj-var nul">—</span>';
-    if (!b) return '<span class="bsaj-var up">' + ic('aj-haut', 13) + '+' + a + (unite || '') + '</span>';
-    var p = Math.round((a - b) / b * 100);
-    if (!p) return '<span class="bsaj-var nul">=</span>';
-    return '<span class="bsaj-var ' + (p > 0 ? 'up' : 'down') + '">' + ic(p > 0 ? 'aj-haut' : 'aj-bas', 13) + (p > 0 ? '+' : '') + p + '%</span>';
+  function Suivant(p) {
+    var l = p.file, r = N.useState(0), rang = Math.min(r[0], l.length - 1), x = l[rang], pourquoi = raison(x), noms = {};
+    N.RESULTATS.forEach(function (o) { noms[o.id] = propre(o.label); });
+    var der = (x.callLog || []).slice().sort(function (a, b) { return (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')); })[0];
+    var ev = p.evs.filter(function (e) { return e.k === 'p' && e.id === x.id; })[0], note = String(der && der.note || x.notes || '').trim();
+    var valeur = [Number(x.dealValue) ? N.argent(x.dealValue) : '', Number(x.mrrValue) ? N.argent(x.mrrValue) + '/mois' : ''].filter(Boolean).join(' + ');
+    function bouger(d) { r[1]((rang + d + l.length) % l.length); }
+    return el('div', { class: 'auj-tache' },
+      el('div', { class: 'auj-tache-tete' }, el('h2', {}, 'À faire maintenant'), el('span', { class: N.classes('auj-puce', pourquoi.retard && 'tard') }, ic('clock', 13), el('span', {}, pourquoi.mots)),
+        l.length > 1 ? el('div', { class: 'auj-tourner' },
+          el('button', { type: 'button', 'aria-label': 'Prospect précédent', onClick: function () { bouger(-1); } }, ic('chevronLeft', 15)),
+          el('span', { translate: 'no' }, (rang + 1) + ' / ' + l.length),
+          el('button', { type: 'button', 'aria-label': 'Prospect suivant', onClick: function () { bouger(1); } }, ic('chevronRight', 15))) : null),
+      el('div', { key: x.id, class: 'auj-tache-corps' },
+        el('button', { type: 'button', class: 'auj-qui', title: 'Ouvrir la fiche', onClick: fiche(x.id) }, el(N.Avatar, { name: nomDe(x), size: 54 }),
+          el('span', {}, el('strong', { translate: 'no' }, nomDe(x)), el('small', {}, [x.entreprise ? x.contact : '', x.secteur, x.ville].filter(Boolean).join(' · ')))),
+        el('dl', { class: 'auj-faits' },
+          el('div', {}, el('dt', {}, 'Prévu'), el('dd', {}, ev ? ev.quoi : 'Appel')),
+          el('div', {}, el('dt', {}, 'Dernier échange'), el('dd', {}, der ? [el('span', { key: 'q' }, noms[der.outcome] || 'Appel'), el('small', { key: 'd' }, ilya(quand(der.date, der.time)))] : 'Jamais appelé')),
+          el('div', {}, el('dt', {}, 'Score IA'), el('dd', {}, score(x) + ' %')),
+          valeur ? el('div', {}, el('dt', {}, 'Valeur possible'), el('dd', {}, valeur)) : null),
+        note ? el('p', { class: 'auj-note', translate: 'no', title: note }, note) : null),
+      el('div', { class: 'auj-tache-actions' },
+        el('button', { type: 'button', class: 'btn btn-lg auj-clair', disabled: !x.telephone, title: x.telephone ? undefined : 'Pas de numéro sur la fiche', onClick: appeler(x.id) }, ic('phone', 17), el('span', {}, 'Appeler')),
+        l.length > 1 ? el('button', { type: 'button', class: 'btn btn-lg auj-verre auj-session', onClick: function () { N.session(l.map(function (q) { return q.id; })); } }, ic('zap', 17), el('span', {}, T('Enchaîner les {0} appels', l.length))) : null,
+        el('button', { type: 'button', class: 'btn btn-lg auj-verre', onClick: function () { N.ouvrir('reschedule', { id: x.id }); } }, ic('calendarClock', 17), el('span', {}, 'Reporter')),
+        x.email ? el('button', { type: 'button', class: 'btn btn-lg btn-icon-only auj-verre', 'aria-label': 'Envoyer un e-mail', title: 'Envoyer un e-mail', onClick: function () { N.ouvrir('email', { id: x.id }); } }, ic('mail', 17)) : null));
   }
-  function zoneKpis(ps) {
-    var a = chiffres(ps, jour()), h = chiffres(ps, decale(-1));
-    var k = [
-      { i: 'users', l: 'Nouveaux prospects', v: a.nouveaux, w: h.nouveaux, t: 'Prospects ajoutés aujourd’hui' },
-      { i: 'mail', l: 'Messages envoyés', v: a.appels + a.emails, w: h.appels + h.emails, t: 'Appels passés et e-mails envoyés aujourd’hui' },
-      { i: 'message-square', l: 'Réponses reçues', v: a.joints, w: h.joints, t: 'Appels où le contact a décroché aujourd’hui' },
-      { i: 'calendar', l: 'Rendez-vous planifiés', v: a.rdv, w: h.rdv, t: 'Rendez-vous obtenus aujourd’hui' },
-    ];
-    return k.map(function (x) {
-      return '<div class="bsaj-kpi" title="' + esc(x.t) + '"><span class="bsaj-kpi-ic">' + ic(x.i, 20) + '</span><div class="bsaj-kpi-l">' + esc(x.l) + '</div>' +
-        '<div class="bsaj-kpi-v"><b>' + x.v.toLocaleString('fr-FR') + '</b>' + variation(x.v, x.w) + '</div><div class="bsaj-kpi-s">vs. hier</div></div>';
-    }).join('');
-  }
-
-  function filtrer(ps) {
-    var o = ONGLETS.filter(function (x) { return x.id === UI.onglet; })[0] || ONGLETS[0], q = norm(UI.q).trim();
-    var l = ps.filter(o.f).filter(function (p) {
-      if (UI.secteur && p.secteur !== UI.secteur) return false;
-      if (UI.prio && p.priorite !== UI.prio) return false;
-      if (!q) return true;
-      return norm([p.entreprise, p.contact, p.ville, p.secteur, p.email, p.telephone, (p.tags || []).join(' ')].join(' ')).indexOf(q) >= 0;
-    }).map(function (p) { return { p: p, s: score(p), d: derniere(p) }; });
-    l.sort(UI.tri === 'score' ? function (a, b) { return b.s - a.s || b.d - a.d; }
-      : UI.tri === 'nom' ? function (a, b) { return String(a.p.entreprise || '').localeCompare(String(b.p.entreprise || ''), 'fr'); }
-        : function (a, b) { return b.d - a.d; });
-    return l;
-  }
-  function initiales(n) { var m = String(n || '?').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/); return ((m[0] || '?')[0] + (m[1] ? m[1][0] : (m[0] || '')[1] || '')).toUpperCase(); }
-  function teinte(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
-  function zoneOnglets(ps) {
-    return ONGLETS.map(function (o) {
-      return '<button type="button" class="bsaj-onglet' + (UI.onglet === o.id ? ' on' : '') + '" data-onglet="' + o.id + '">' + esc(o.l) + ' (' + ps.filter(o.f).length + ')</button>';
-    }).join('');
-  }
-  function zoneTable(ps) {
-    var l = filtrer(ps), pages = Math.max(1, Math.ceil(l.length / PAR_PAGE));
-    if (UI.page >= pages) UI.page = pages - 1;
-    var vus = l.slice(UI.page * PAR_PAGE, UI.page * PAR_PAGE + PAR_PAGE);
-    var tousCoches = vus.length && vus.every(function (x) { return UI.sel[x.p.id]; });
-    var nSel = Object.keys(UI.sel).length;
-    var lignes = vus.map(function (x) {
-      var p = x.p, st = STATUTS[p.statut] || { l: p.statut || '—', t: 'slate' };
-      var sc = x.s >= 75 ? 'haut' : x.s >= 50 ? 'moyen' : 'bas';
-      return '<tr data-fiche="' + esc(p.id) + '"><td class="bsaj-cc"><input type="checkbox" data-sel="' + esc(p.id) + '"' + (UI.sel[p.id] ? ' checked' : '') + ' aria-label="Sélectionner ' + esc(p.entreprise) + '"></td>' +
-        '<td><div class="bsaj-ent"><span class="bsaj-logo bs-av" style="--h:' + teinte(p.entreprise || p.contact) + '">' + esc(initiales(p.entreprise || p.contact)) + '</span><span><b>' + esc(p.entreprise || p.contact) + '</b><small>' + esc(p.secteur || p.ville || '') + '</small></span></div></td>' +
-        '<td><div class="bsaj-ct"><b>' + esc(p.contact || '—') + '</b><small>' + esc(p.poste || p.ville || (PRIO[p.priorite] || '')) + '</small></div></td>' +
-        '<td><span class="bsaj-statut tone-' + st.t + '">' + esc(st.l) + '</span></td>' +
-        '<td><span class="bsaj-score ' + sc + '">' + x.s + '%</span></td>' +
-        '<td class="bsaj-quand">' + esc(ilya(x.d)) + '</td>' +
-        '<td><div class="bsaj-acts">' +
-        '<button type="button" data-mail="' + esc(p.id) + '" title="' + (p.email ? 'Envoyer un e-mail' : 'Pas d’e-mail sur la fiche') + '"' + (p.email ? '' : ' disabled') + '>' + ic('mail', 15) + '</button>' +
-        '<button type="button" data-appel="' + esc(p.id) + '" title="Appeler"' + (p.telephone ? '' : ' disabled') + '>' + ic('phone', 15) + '</button>' +
-        '<button type="button" data-ouvrir="' + esc(p.id) + '" title="Ouvrir la fiche" class="nu">' + ic('aj-points', 16) + '</button></div></td></tr>';
-    }).join('');
-    return '<div class="bsaj-tablewrap"><table class="bsaj-table"><thead><tr><th class="bsaj-cc"><input type="checkbox" data-tout' + (tousCoches ? ' checked' : '') + ' aria-label="Tout sélectionner"></th><th>Entreprise</th><th>Contact</th><th>Statut</th><th title="Estimation automatique : étape, chaleur, coordonnées et activité récente">Score IA</th><th>Dernière action</th><th>Actions</th></tr></thead>' +
-      '<tbody>' + (lignes || '<tr><td colspan="7" class="bsaj-vide">Aucun prospect ne correspond.</td></tr>') + '</tbody></table></div>' +
-      '<div class="bsaj-pied"><span>' + (l.length ? (UI.page * PAR_PAGE + 1) + '–' + Math.min(l.length, UI.page * PAR_PAGE + PAR_PAGE) + ' sur ' + l.length : '0 prospect') + '</span>' +
-      (nSel ? '<span class="bsaj-sel">' + nSel + ' sélectionné' + (nSel > 1 ? 's' : '') + ' <button type="button" data-act="appeler-sel">' + ic('phone', 14) + 'Appeler la sélection</button><button type="button" data-act="vider-sel">Annuler</button></span>' : '') +
-      '<span class="bsaj-pages"><button type="button" data-page="-1"' + (UI.page ? '' : ' disabled') + ' aria-label="Page précédente">‹</button><button type="button" data-page="1"' + (UI.page < pages - 1 ? '' : ' disabled') + ' aria-label="Page suivante">›</button></span></div>';
-  }
-  function zoneFiltres(ps) {
-    if (!UI.filtres) return '';
-    var secteurs = {};
-    ps.forEach(function (p) { if (p.secteur) secteurs[p.secteur] = 1; });
-    var opt = function (v, l, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>'; };
-    return '<div class="bsaj-filtres">' +
-      '<label>Secteur<select data-f="secteur">' + opt('', 'Tous', UI.secteur) + Object.keys(secteurs).sort().map(function (s) { return opt(s, s, UI.secteur); }).join('') + '</select></label>' +
-      '<label>Chaleur<select data-f="prio">' + opt('', 'Toutes', UI.prio) + opt('haute', 'Chaud', UI.prio) + opt('moyenne', 'Tiède', UI.prio) + opt('basse', 'Froid', UI.prio) + '</select></label>' +
-      '<label>Trier par<select data-f="tri">' + opt('action', 'Dernière action', UI.tri) + opt('score', 'Score IA', UI.tri) + opt('nom', 'Nom', UI.tri) + '</select></label>' +
-      ((UI.secteur || UI.prio) ? '<button type="button" data-act="raz">Effacer les filtres</button>' : '') + '</div>';
+  // File vide : la prochaine échéance, et les meilleurs prospects que personne n'a encore prévu d'appeler.
+  function RienEnAttente(p) {
+    var j = N.aujourdhui(), oublies = p.prospects.filter(function (x) { return (x.statut === 'a_appeler' || x.statut === 'injoignable') && x.telephone && !x.prochaineRelance && !x.nePlusContacter; })
+      .map(function (x) { return { id: x.id, s: score(x) }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 10);
+    var suite = p.evs.filter(function (e) { return e.k === 'p' && e.d > j; })[0];
+    return el('div', { class: 'auj-tache auj-rien' },
+      el('div', { class: 'auj-tache-tete' }, el('h2', {}, 'À faire maintenant'), el('span', { class: 'auj-puce bon' }, ic('check', 13), el('span', {}, 'Tout est à jour'))),
+      el('strong', {}, oublies.length ? T(oublies.length > 1 ? '{0} prospects attendent un premier rappel' : '{0} prospect attend un premier rappel', oublies.length) : 'Aucun appel en attente'),
+      el('p', {}, suite ? T('Prochaine échéance : {0}, {1}.', suite.qui, N.relatif(suite.d).toLowerCase() + (suite.min != null ? ' ' + deux(Math.floor(suite.min / 60)) + ':' + deux(suite.min % 60) : '')) : 'Ajoutez des prospects ou planifiez vos prochains rappels.'),
+      el('div', { class: 'auj-tache-actions' },
+        oublies.length ? el('button', { type: 'button', class: 'btn btn-lg auj-clair auj-session', onClick: function () { N.session(oublies.map(function (x) { return x.id; })); } }, ic('phone', 17), el('span', {}, 'Les appeler')) : null,
+        el('button', { type: 'button', class: N.classes('btn btn-lg', oublies.length ? 'auj-verre' : 'auj-clair'), onClick: function () { N.ouvrir('schedule', {}); } }, ic('calendarClock', 17), el('span', {}, 'Planifier')),
+        N.autorise('prospects') ? el('button', { type: 'button', class: 'btn btn-lg auj-verre', onClick: function () { N.aller('prospects'); } }, el('span', {}, 'Voir les prospects')) : null));
   }
 
-  // Performance : activité de prospection par jour (appels + e-mails), leads générés et taux de réponse.
-  function zonePerf(ps) {
-    var n = UI.periode, jours = [], i;
-    for (i = n - 1; i >= 0; i--) jours.push(decale(-i));
-    var serie = jours.map(function (d) { var c = chiffres(ps, d); return { d: d, v: c.appels + c.emails, c: c }; });
-    var du = jours[0], au = jours[n - 1], avDu = decale(-(2 * n - 1)), avAu = decale(-n);
-    var cur = chiffres(ps, du, au), av = chiffres(ps, avDu, avAu);
-    var taux = cur.appels ? Math.round(cur.joints / cur.appels * 100) : 0, tauxAv = av.appels ? Math.round(av.joints / av.appels * 100) : 0;
-    var leadsTxt = av.nouveaux ? ((cur.nouveaux >= av.nouveaux ? '+' : '') + Math.round((cur.nouveaux - av.nouveaux) / av.nouveaux * 100) + '%') : (cur.nouveaux ? '+' + cur.nouveaux : '0');
-    var tauxTxt = av.appels && cur.appels ? ((taux >= tauxAv ? '+' : '') + (taux - tauxAv) + ' pts') : taux + '%';
-    var W = 340, H = 130, P = 9, max = Math.max(4, Math.max.apply(null, serie.map(function (x) { return x.v; })));
-    var pts = serie.map(function (x, k) { return [P + k * (W - 2 * P) / Math.max(1, n - 1), H - 12 - x.v / max * (H - 26)]; });
-    var trait = window.bsGraphiques.courbe(pts), aire = trait + 'L' + pts[n - 1][0].toFixed(1) + ' ' + H + 'L' + pts[0][0].toFixed(1) + ' ' + H + 'Z';
-    var perle = function (p, r) { return '<circle class="vs-perle" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r + '" style="stroke:var(--vs-b)"/>'; };
-    var sv = UI.survol >= 0 && UI.survol < n ? serie[UI.survol] : null, sp = sv ? pts[UI.survol] : null;
-    var bulle = sv ? '<div class="bsaj-bulle" style="left:' + (sp[0] / W * 100).toFixed(1) + '%;top:' + (sp[1] / H * 100).toFixed(1) + '%"><b>' +
-      esc(new Date(sv.d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })) + '</b>' +
-      sv.c.appels + ' appel' + (sv.c.appels > 1 ? 's' : '') + ' · ' + sv.c.emails + ' e-mail' + (sv.c.emails > 1 ? 's' : '') + '<br>' + sv.c.joints + ' réponse' + (sv.c.joints > 1 ? 's' : '') + ' · ' + sv.c.rdv + ' RDV</div>' : '';
-    return '<div class="bsaj-carte-tete"><span class="bsaj-tic">' + ic('trending-up', 18) + '</span><b>Performance de la prospection</b>' +
-      '<select class="bsaj-periode" data-f="periode" aria-label="Période"><option value="7"' + (n === 7 ? ' selected' : '') + '>7 derniers jours</option><option value="30"' + (n === 30 ? ' selected' : '') + '>30 derniers jours</option></select></div>' +
-      '<div class="bsaj-graph" data-graph>' +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Appels et e-mails par jour sur ' + n + ' jours">' +
-      '<defs><linearGradient id="bsajAire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--vs-b);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--vs-b);stop-opacity:0"/></linearGradient>' +
-      '<linearGradient id="bsajLigne" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + W + '" y2="0"><stop offset="0" style="stop-color:var(--vs-a)"/><stop offset="1" style="stop-color:var(--vs-b)"/></linearGradient></defs>' +
-      '<path d="' + aire + '" fill="url(#bsajAire)"/>' + (sp ? '<line x1="' + sp[0] + '" x2="' + sp[0] + '" y1="0" y2="' + H + '" class="chart-cross"/>' : '') +
-      '<g class="vs-fil"><rect width="' + W + '" height="' + H + '" fill="none"/><path d="' + trait + '" fill="none" stroke="url(#bsajLigne)" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/></g>' +
-      (n <= 7 ? pts.slice(0, -1).map(function (p) { return perle(p, 3.8); }).join('') : '') + perle(pts[n - 1], 5.4) +
-      '</svg>' + (sp ? '<i class="bsaj-point" style="left:' + (sp[0] / W * 100).toFixed(1) + '%;top:' + (sp[1] / H * 100).toFixed(1) + '%"></i>' : '') + bulle + '</div>' +
-      '<div class="bsaj-perf-chiffres"><div><b class="c1">' + esc(leadsTxt) + '</b><span>de leads générés</span><small>' + cur.nouveaux + ' sur ' + n + ' jours</small></div>' +
-      '<div><b class="c2">' + esc(tauxTxt) + '</b><span>de taux de réponse</span><small>' + taux + '% des appels décrochés</small></div></div>';
+  // Deux anneaux concentriques : appels dehors, rendez-vous dedans.
+  function Anneaux(p) {
+    return el('svg', { class: 'auj-anneaux', viewBox: '0 0 160 160', 'aria-hidden': 'true' },
+      el('defs', {}, p.l.map(function (x, i) { return el('linearGradient', { key: i, id: 'auj-a' + i, x1: 0, y1: 0, x2: 1, y2: 1 }, el('stop', { offset: 0, 'stop-color': x.c[0] }), el('stop', { offset: 1, 'stop-color': x.c[1] })); })),
+      p.l.map(function (x, i) {
+        var r = 70 - i * 20, tour = 2 * Math.PI * r, part = x.but ? Math.min(1, x.n / x.but) : 0, long = part < 1 ? Math.max(.1, tour * part - 7) : tour;
+        return el('g', { key: i }, el('circle', { cx: 80, cy: 80, r: r, class: 'auj-voie' }),
+          part ? el('circle', { cx: 80, cy: 80, r: r, class: 'auj-arc', stroke: 'url(#auj-a' + i + ')', 'stroke-dasharray': long.toFixed(1) + ' ' + (tour + 1).toFixed(1), style: { '--l': long.toFixed(1), '--h': x.c[0] }, transform: 'rotate(-' + (part < 1 ? 84 - i * 3 : 90) + ' 80 80)' }) : null);
+      }),
+      el('text', { x: 80, y: 80, class: 'auj-a-valeur' }, N.nombre(p.l[0].n)), el('text', { x: 80, y: 96, class: 'auj-a-nom' }, p.l[0].n > 1 ? 'appels' : 'appel'));
+  }
+  function Objectif(p) {
+    var o = p.objectifs, reste = o.butAppels - o.appels, l = [
+      { nom: 'Appels', n: o.appels, but: o.butAppels, c: ['#A48BFF', '#6D5BFF'] },
+      { nom: 'Rendez-vous', n: o.rdv, but: o.butRdv, c: ['#5BD6FF', '#2F8CFF'] }];
+    var modele = o.semaine ? (reste > 1 ? 'Encore {0} appels pour votre objectif de la semaine.' : 'Encore {0} appel pour votre objectif de la semaine.') : reste > 1 ? 'Encore {0} appels pour votre objectif du jour.' : 'Encore {0} appel pour votre objectif du jour.';
+    return el('div', { class: 'auj-objectif' }, el(Anneaux, { l: l }),
+      el('div', { class: 'auj-o-texte' }, el('h2', {}, o.semaine ? 'Objectif de la semaine' : 'Objectif du jour'),
+        el('ul', {}, l.map(function (x) { return el('li', { key: x.nom, style: { '--c': x.c[0] } }, el('span', {}, x.nom), el('b', {}, x.n, x.but ? el('small', {}, ' / ' + N.nombre(x.but)) : null)); })),
+        el('p', {}, !o.butAppels ? 'Fixez vos objectifs dans les réglages.' : reste > 0 ? T(modele, reste) : [ic('check', 15), el('span', {}, 'Objectif d’appels atteint, bravo !')]),
+        p.serie > 1 ? el('p', { class: 'auj-serie', title: 'Jours ouvrés d’affilée avec au moins un appel' }, ic('flame', 15), T('{0} jours d’affilée', p.serie)) : null));
   }
 
-  // Dernières activités de toute l'équipe sur les prospects.
-  var TYPES = {
-    rdv: { i: 'calendar', t: 'Nouveau rendez-vous planifié' }, client: { i: 'circle-check', t: 'Client signé' }, joint: { i: 'phone-call', t: 'Réponse reçue' },
-    injoignable: { i: 'phone', t: 'Appel sans réponse' }, appel: { i: 'phone', t: 'Appel passé' }, email: { i: 'mail', t: 'E-mail envoyé' },
-    create: { i: 'user-plus', t: 'Nouveau prospect' }, status: { i: 'activity', t: 'Statut modifié' }, devis: { i: 'file-text', t: 'Devis' },
-    facture: { i: 'receipt', t: 'Facture' }, task: { i: 'list-checks', t: 'Tâche planifiée' }, relance: { i: 'calendar-check', t: 'Relance planifiée' },
-    note: { i: 'sticky-note', t: 'Note ajoutée' }, call: { i: 'phone-call', t: 'Appel' },
+  /* ---------------- Chiffres du jour ---------------- */
+  function Ecart(p) {
+    var d = p.n - p.avant;
+    if (!d) return null;
+    return el('span', { class: 'delta ' + (d > 0 ? 'delta-good' : 'delta-bad') }, ic(d > 0 ? 'arrow-up-right' : 'arrow-down-right', 13), (d > 0 ? '+' : '−') + N.nombre(Math.abs(d)));
+  }
+  function Chiffres(p) {
+    var j = N.aujourdhui(), hier = N.ajouter(j, -1), h = p.hier[hier] || vide(), c = p.jours[j] || vide(), sept = [];
+    for (var i = 6; i >= 0; i--) sept.push(p.jours[N.ajouter(j, -i)] || vide());
+    function une(nom, bulle, lire, entiere) {
+      var n = lire(c), avant = lire(entiere ? p.jours[hier] || vide() : h);
+      return el(Chiffre, { key: nom, label: nom, value: N.nombre(n), bulle: bulle, evolution: el(Ecart, { n: n, avant: avant }), sub: n === avant ? (entiere ? 'comme hier' : 'comme hier à cette heure') : entiere ? 'vs hier' : 'vs hier à cette heure', courbe: sept.map(lire) });
+    }
+    return el('div', { class: 'auj-chiffres' },
+      une('Nouveaux prospects', 'Prospects ajoutés aujourd’hui', function (x) { return x.nouveaux; }, true),
+      une('Messages envoyés', 'Appels passés et e-mails envoyés aujourd’hui', function (x) { return x.appels + x.emails; }),
+      une('Réponses reçues', 'Appels où le contact a décroché aujourd’hui', function (x) { return x.joints; }),
+      une('Rendez-vous planifiés', 'Rendez-vous obtenus aujourd’hui', function (x) { return x.rdv; }));
+  }
+
+  /* ---------------- Agenda ---------------- */
+  var TONS = { purple: 'violet', green: 'emerald', pink: 'pink', sky: 'sky', blue: 'blue', orange: 'orange', amber: 'amber' };
+  function LigneAgenda(p) {
+    var e = p.e, tache = e.k === 't', x = tache ? null : p.prospect, date = p.date;
+    function ouvrir() { if (tache) N.ouvrir('taskForm', { id: e.id }); else N.ouvrir('prospect', { id: e.id }); }
+    return el('li', { class: N.classes('auj-ev', 'tone-' + (TONS[e.ton] || 'slate'), p.passe && 'passe') },
+      el('time', {}, date ? dite(e.d) : e.min == null ? 'Journée' : deux(Math.floor(e.min / 60)) + ':' + deux(e.min % 60)),
+      el('button', { type: 'button', class: 'auj-ev-corps', onClick: ouvrir },
+        el('span', { class: 'auj-ev-t' }, el('b', { translate: tache ? undefined : 'no' }, tache ? e.titre : e.qui), el('small', {}, tache ? (e.sous && e.sous !== 'Tâche' ? e.sous : 'Tâche') : [e.quoi, x && x.entreprise ? x.contact : '', x && x.ville].filter(Boolean).join(' · ')))),
+      tache ? el(N.BoutonIcone, { icon: 'check', label: 'Terminer la tâche', variant: 'secondary', size: 16, onClick: function () { N.tacheFaite(e.id); N.avis('Tâche terminée', { action: function () { N.tacheFaite(e.id); }, actionLabel: 'Annuler' }); } })
+        : el(N.BoutonIcone, { icon: 'phone', label: 'Appeler', variant: 'secondary', size: 16, disabled: !x || !x.telephone, onClick: appeler(e.id) }));
+  }
+  function Agenda(p) {
+    var j = p.jour, s = N.useState(j), t = N.useState(false), tout = t[0], evs = p.evs, parId = {}, jours = [];
+    var retard = evs.filter(function (e) { return e.d < j; }), vu = s[0] === 'retard' ? (retard.length ? 'retard' : j) : s[0] < j ? j : s[0];
+    p.prospects.forEach(function (x) { parId[x.id] = x; });
+    for (var i = 0; i < 7; i++) jours.push(N.ajouter(j, i));
+    var liste = vu === 'retard' ? retard : evs.filter(function (e) { return e.d === vu; }), minute = new Date().getHours() * 60 + new Date().getMinutes();
+    var vus = tout ? liste : liste.slice(0, 5), reste = liste.length - vus.length, ici = -1;
+    if (vu === j) vus.forEach(function (e, k) { if (ici < 0 && e.min != null && e.min > minute) ici = k; });
+    function choisir(d) { return function () { s[1](d); t[1](false); }; }
+    function onglet(d, haut, bas, n) { return el('button', { key: d, type: 'button', role: 'tab', 'aria-selected': String(vu === d), class: N.classes('auj-jour', vu === d && 'active', d === 'retard' && 'tard'), onClick: choisir(d) }, el('small', {}, haut), el('b', {}, bas), n ? el('span', { class: 'auj-jour-n' }, n) : el('span', { class: 'auj-jour-rien', 'aria-hidden': 'true' })); }
+    return el(Carte, { titre: 'Votre agenda', class: 'auj-agenda', sous: vu === 'retard' ? 'Ce qui aurait déjà dû être fait' : N.dateLongue(vu), actions: [
+      el(N.Bouton, { key: 'p', size: 'sm', variant: 'secondary', icon: 'plus', onClick: function () { N.ouvrir('schedule', { date: vu === 'retard' ? j : vu }); } }, 'Planifier'),
+      N.autorise('agenda') ? el(N.BoutonIcone, { key: 'c', icon: 'calendar', label: 'Ouvrir le calendrier', variant: 'secondary', class: 'auj-petit', onClick: function () { N.aller('agenda'); } }) : null] },
+    el('div', { class: 'auj-semaine', role: 'tablist', 'aria-label': 'Choisir un jour' },
+      retard.length ? onglet('retard', 'En retard', ic('alert', 17), retard.length) : null,
+      jours.map(function (d) { return onglet(d, d === j ? 'Auj.' : dite(d, { weekday: 'short' }).replace('.', ''), String(dateDe(d).getDate()), evs.filter(function (e) { return e.d === d; }).length); })),
+    liste.length ? el('ul', { class: 'auj-evs' }, vus.map(function (e, k) {
+      var ligne = el(LigneAgenda, { key: e.k + e.id, e: e, prospect: parId[e.id], date: vu === 'retard', passe: vu === j && e.min != null && e.min + e.dur < minute });
+      return k === ici && k > 0 ? [el('li', { key: 'ici', class: 'auj-ici', 'aria-hidden': 'true' }, el('time', {}, heureDe(new Date()))), ligne] : ligne;
+    })) : el('div', { class: 'auj-libre' }, ic('calendar', 18), el('p', {}, vu === j ? 'Rien de prévu aujourd’hui.' : 'Rien de prévu ce jour-là.'), el('button', { type: 'button', class: 'lien', onClick: function () { N.ouvrir('schedule', { date: vu }); } }, el('span', {}, 'Planifier un appel'), ic('arrowRight', 14))),
+    reste > 0 ? el('button', { type: 'button', class: 'auj-plus', onClick: function () { t[1](true); } }, el('span', {}, T(reste > 1 ? 'Voir les {0} autres' : 'Voir l’autre', reste)), ic('chevronDown', 14)) : null);
+  }
+
+  /* ---------------- Mes prospects ---------------- */
+  var ONGLETS = [
+    { id: 'tous', nom: 'Tous', f: function () { return true; } },
+    { id: 'contacter', nom: 'À contacter', f: function (p) { return p.statut === 'a_appeler' || p.statut === 'injoignable'; } },
+    { id: 'cours', nom: 'En cours', f: function (p) { return p.statut === 'rdv_pris' || p.statut === 'audit_realise' || p.statut === 'proposition_envoyee'; } },
+    { id: 'clients', nom: 'Clients', f: function (p) { return p.statut === 'client_signe'; } },
+    { id: 'perdus', nom: 'Non intéressés', f: function (p) { return p.statut === 'perdu' || p.statut === 'resilie'; } }
+  ];
+  var CHALEURS = [['', 'Toutes'], ['haute', 'Chaud'], ['moyenne', 'Tiède'], ['basse', 'Froid']], TRIS = [['action', 'Dernière action'], ['score', 'Score IA'], ['nom', 'Nom']];
+  // Gardé d'une visite à l'autre : ouvrir une page puis revenir ne perd ni l'onglet, ni la recherche.
+  var memoire = { onglet: 'tous', q: '', secteur: '', prio: '', tri: 'action', page: 0, filtres: false, choisis: {} };
+  function Choix(p) {
+    return el('label', { class: 'auj-choix' }, el('span', {}, p.nom), el('span', { class: 'select-wrap' },
+      el('select', { class: 'select', name: p.cle, value: p.valeur, onChange: function (ev) { p.choisir(ev.target.value); } }, p.options.map(function (o) { return el('option', { key: o[0], value: o[0] }, o[1]); })), ic('chevronDown', 15, 'select-caret')));
+  }
+  function Prospects(p) {
+    var s = N.useState(memoire), u = s[0], telephone = C.useFormat() === 'telephone';
+    function poser(x) { var n = {}, k; for (k in memoire) n[k] = memoire[k]; for (k in x) n[k] = x[k]; memoire = n; s[1](n); }
+    function filtrer(x) { x.page = 0; poser(x); }
+    var tous = N.useMemo(function () { return p.prospects.map(function (x) { return { p: x, s: score(x), d: derniere(x) }; }); }, [p.prospects]);
+    var secteurs = N.useMemo(function () { var o = {}; p.prospects.forEach(function (x) { if (x.secteur) o[x.secteur] = 1; }); return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, 'fr'); }); }, [p.prospects]);
+    var liste = N.useMemo(function () {
+      var o = ONGLETS.filter(function (x) { return x.id === u.onglet; })[0], q = norm(u.q).trim();
+      return tous.filter(function (l) {
+        var x = l.p;
+        return o.f(x) && (!u.secteur || x.secteur === u.secteur) && (!u.prio || x.priorite === u.prio) &&
+          (!q || norm([x.entreprise, x.contact, x.ville, x.secteur, x.email, x.telephone, (x.tags || []).join(' ')].join(' ')).indexOf(q) >= 0);
+      }).sort(u.tri === 'score' ? function (a, b) { return b.s - a.s || b.d - a.d; } : u.tri === 'nom' ? function (a, b) { return nomDe(a.p).localeCompare(nomDe(b.p), 'fr'); } : function (a, b) { return b.d - a.d; });
+    }, [tous, u.onglet, u.q, u.secteur, u.prio, u.tri]);
+    var pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE)), page = Math.min(u.page, pages - 1), vus = liste.slice(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE);
+    var choisis = tous.filter(function (l) { return u.choisis[l.p.id]; }), coches = vus.filter(function (l) { return u.choisis[l.p.id]; }).length, actifs = (u.secteur ? 1 : 0) + (u.prio ? 1 : 0);
+    function cocher(l, oui) { var n = {}, k; for (k in u.choisis) n[k] = 1; l.forEach(function (x) { if (oui) n[x.p.id] = 1; else delete n[x.p.id]; }); poser({ choisis: n }); }
+    function appelerChoisis() { // dans l'ordre affiché, puis ceux que les filtres cachent
+      var ordre = liste.filter(function (l) { return u.choisis[l.p.id]; }); choisis.forEach(function (l) { if (ordre.indexOf(l) < 0) ordre.push(l); });
+      N.session(ordre.map(function (l) { return l.p.id; }));
+    }
+    function actions(x) {
+      return el('div', { class: 'auj-actions' },
+        el(N.BoutonIcone, { icon: 'mail', label: x.email ? 'Envoyer un e-mail' : 'Pas d’e-mail sur la fiche', disabled: !x.email, 'data-mail': x.id, onClick: function (ev) { ev.stopPropagation(); N.ouvrir('email', { id: x.id }); } }),
+        el(N.BoutonIcone, { icon: 'phone', label: x.telephone ? 'Appeler' : 'Pas de numéro sur la fiche', disabled: !x.telephone, 'data-appel': x.id, onClick: appeler(x.id) }));
+    }
+    function qui(x, sous) { return el('div', { class: 'auj-ent' }, el(N.Avatar, { name: nomDe(x), size: 34 }), el('span', { class: 'td-nom' }, el('b', { translate: 'no' }, nomDe(x)), el('small', {}, sous))); }
+    return el(Carte, { titre: 'Mes prospects', class: 'card-flush auj-prospects', sous: 'Les fiches à faire avancer, avec leur chance de signer', actions: N.autorise('prospects') ? el(Lien, { onClick: function () { N.aller('prospects'); } }, 'Tout voir') : null },
+      el('div', { class: 'tabs auj-onglets', role: 'tablist' }, ONGLETS.map(function (o) {
+        return el('button', { key: o.id, type: 'button', role: 'tab', 'aria-selected': String(u.onglet === o.id), class: N.classes('tab', u.onglet === o.id && 'active'), onClick: function () { filtrer({ onglet: o.id }); } }, el('span', {}, o.nom), el('span', { class: 'tab-count' }, tous.filter(function (l) { return o.f(l.p); }).length));
+      })),
+      el('div', { class: 'auj-barre' },
+        el('div', { class: 'search' }, ic('search', 16), el('input', { type: 'search', class: 'search-input', name: 'prospect', placeholder: 'Rechercher un prospect…', 'aria-label': 'Rechercher un prospect', value: u.q, onInput: function (ev) { filtrer({ q: ev.target.value }); } })),
+        el('button', { type: 'button', class: N.classes('btn btn-secondary', (u.filtres || actifs) && 'actif'), 'aria-expanded': String(u.filtres), onClick: function () { poser({ filtres: !u.filtres }); } }, ic('filter', 16), el('span', {}, 'Filtres'), actifs ? el('span', { class: 'tab-count' }, actifs) : null)),
+      u.filtres ? el('div', { class: 'auj-filtres' },
+        el(Choix, { nom: 'Secteur', cle: 'secteur', valeur: u.secteur, options: [['', 'Tous']].concat(secteurs.map(function (x) { return [x, x]; })), choisir: function (v) { filtrer({ secteur: v }); } }),
+        el(Choix, { nom: 'Chaleur', cle: 'chaleur', valeur: u.prio, options: CHALEURS, choisir: function (v) { filtrer({ prio: v }); } }),
+        el(Choix, { nom: 'Trier par', cle: 'tri', valeur: u.tri, options: TRIS, choisir: function (v) { filtrer({ tri: v }); } }),
+        actifs ? el(N.Bouton, { size: 'sm', variant: 'ghost', onClick: function () { filtrer({ secteur: '', prio: '' }); } }, 'Effacer les filtres') : null) : null,
+      !vus.length ? el(N.Vide, { compact: true, icon: 'search', title: 'Aucun prospect ne correspond', text: 'Essayez un autre onglet, une autre recherche ou retirez les filtres.' })
+        : telephone ? el('ul', { class: 'auj-fiches' }, vus.map(function (l) {
+          return el('li', { key: l.p.id, 'data-fiche': l.p.id, onClick: fiche(l.p.id) }, qui(l.p, ilya(l.d)), el('div', { class: 'auj-f-etat' }, el(N.Statut, { statut: l.p.statut }), el(Score, { n: l.s })), actions(l.p));
+        }))
+          : el('div', { class: 'table-wrap' }, el('table', { class: 'table auj-table' },
+            el('thead', {}, el('tr', {}, el('th', { class: 'td-check' }, el(N.Case, { checked: coches === vus.length, indeterminate: coches > 0, label: 'Tout sélectionner', onChange: function (oui) { cocher(vus, oui); } })),
+              el('th', {}, 'Entreprise'), el('th', {}, 'Statut'), el('th', {}, 'Score IA'), el('th', { class: 'auj-c-date' }, 'Dernière action'), el('th', { class: 'td-actions' }, el('span', { class: 'sr-only' }, 'Actions')))),
+            el('tbody', {}, vus.map(function (l) {
+              var x = l.p, oui = !!u.choisis[x.id];
+              return el('tr', { key: x.id, 'data-fiche': x.id, class: N.classes('clickable', oui && 'selected'), onClick: fiche(x.id) },
+                el('td', { class: 'td-check', onClick: function (ev) { ev.stopPropagation(); } }, el(N.Case, { checked: oui, label: texte('Sélectionner {0}', nomDe(x)), onChange: function (o) { cocher([l], o); } })),
+                el('td', {}, qui(x, [x.entreprise ? x.contact : '', x.ville || x.secteur].filter(Boolean).join(' · '))),
+                el('td', {}, el(N.Statut, { statut: x.statut })), el('td', {}, el(Score, { n: l.s })), el('td', { class: 'auj-c-date' }, ilya(l.d)), el('td', { class: 'td-actions' }, actions(x)));
+            })))),
+      el('footer', { class: 'auj-pied' },
+        choisis.length ? el('div', { class: 'auj-selection' }, T(choisis.length > 1 ? '{0} prospects choisis' : '{0} prospect choisi', choisis.length), el(N.Bouton, { size: 'sm', variant: 'primary', icon: 'phone', onClick: appelerChoisis }, 'Appeler la sélection'), el(N.Bouton, { size: 'sm', variant: 'ghost', onClick: function () { poser({ choisis: {} }); } }, 'Annuler'))
+          : el('span', {}, liste.length ? T('{0} sur {1}', (page * PAR_PAGE + 1) + '–' + (page * PAR_PAGE + vus.length), N.nombre(liste.length)) : '0 prospect'),
+        pages > 1 ? el('div', { class: 'auj-pages' },
+          el(N.BoutonIcone, { icon: 'chevronLeft', label: 'Page précédente', variant: 'secondary', disabled: !page, onClick: function () { poser({ page: page - 1 }); } }),
+          el(N.BoutonIcone, { icon: 'chevronRight', label: 'Page suivante', variant: 'secondary', disabled: page >= pages - 1, onClick: function () { poser({ page: page + 1 }); } })) : null));
+  }
+
+  /* ---------------- Activité ---------------- */
+  function Activite(p) {
+    var s = N.useState(C.lire('bs-aujourdhui-periode', 7) === 30 ? 30 : 7), n = s[0], j = N.aujourdhui(), l = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var d = N.ajouter(j, -i), c = p.jours[d] || vide();
+      l.push({ key: d, label: n === 7 ? dite(d, { weekday: 'short' }).replace('.', '') : String(dateDe(d).getDate()), tipLabel: dite(d, { weekday: 'long', day: 'numeric', month: 'long' }), fort: d === j, appels: c.appels, emails: c.emails, joints: c.joints, rdv: c.rdv });
+    }
+    var cur = somme(p.jours, N.ajouter(j, 1 - n), j), av = somme(p.jours, N.ajouter(j, 1 - 2 * n), N.ajouter(j, -n)), total = cur.appels + cur.emails;
+    var taux = N.part(cur.joints, cur.appels), points = av.appels && cur.appels ? Math.round(taux - N.part(av.joints, av.appels)) : 0;
+    return el(Carte, { titre: 'Votre activité', class: 'auj-activite', sous: 'Appels et e-mails par jour', actions: el(N.Segments, { size: 'sm', value: n, options: [{ value: 7, label: '7 jours' }, { value: 30, label: '30 jours' }], onChange: function (v) { s[1](v); C.garder('bs-aujourdhui-periode', v); } }) },
+      el('div', { class: 'auj-total' }, el('strong', {}, N.nombre(total)), el(K.Evolution, { valeur: total, avant: av.appels + av.emails }), el('span', {}, n === 7 ? 'vs 7 jours d’avant' : 'vs 30 jours d’avant')),
+      el(N.Barres, { data: l, height: 128, empile: true, tendance: false, totalLabel: 'Au total', series: [{ key: 'appels', label: 'Appels', color: 'var(--accent)' }, { key: 'emails', label: 'E-mails', color: 'var(--g-5)' }],
+        detail: function (x) { return [{ color: 'var(--g-4)', value: x.joints, label: 'Réponses' }, { color: 'var(--g-1)', value: x.rdv, label: 'RDV' }].filter(function (y) { return y.value; }); } }),
+      el('dl', { class: 'tdb-reperes auj-reperes' },
+        el('div', {}, el('dt', {}, 'Nouveaux prospects'), el('dd', {}, N.nombre(cur.nouveaux), el(K.Evolution, { valeur: cur.nouveaux, avant: av.nouveaux }))),
+        el('div', { title: 'Part des appels où le contact a décroché' }, el('dt', {}, 'Taux de réponse'), el('dd', {}, cur.appels ? K.part(cur.joints, cur.appels) : '—', points ? el('span', { class: 'delta ' + (points > 0 ? 'delta-good' : 'delta-bad') }, ic(points > 0 ? 'arrow-up-right' : 'arrow-down-right', 13), (points > 0 ? '+' : '−') + Math.abs(points) + ' pts') : null))));
+  }
+
+  // Les six derniers événements de toute l'équipe sur les prospects.
+  var FAITS = {
+    rdv: ['calendarCheck', 'Rendez-vous obtenu', 'violet'], client: ['checkCircle', 'Client signé', 'emerald'], joint: ['phoneCall', 'Réponse reçue', 'blue'], injoignable: ['phone', 'Appel sans réponse', 'orange'],
+    appel: ['phone', 'Appel passé', 'blue'], call: ['phone', 'Appel passé', 'blue'], email: ['mail', 'E-mail envoyé', 'sky'], create: ['userPlus', 'Nouveau prospect', 'violet'], status: ['activity', 'Statut modifié', 'slate'],
+    devis: ['fileText', 'Devis', 'plum'], facture: ['receipt', 'Facture', 'amber'], task: ['checkSquare', 'Tâche planifiée', 'amber'], relance: ['calendarClock', 'Relance planifiée', 'blue'], note: ['pencil', 'Note ajoutée', 'slate']
   };
-  function activites(ps) {
-    var l = [];
+  function derniersFaits(ps) {
+    var l = [], fin = Date.now() + 6e4;
     ps.forEach(function (p) {
-      (p.callLog || []).slice(0, 10).forEach(function (c) {
-        var k = c.outcome === 'rdv_pris' ? 'rdv' : c.outcome === 'client_signe' ? 'client' : c.outcome === 'injoignable' ? 'injoignable' : c.outcome ? 'joint' : 'appel';
-        l.push({ k: k, p: p, t: quand(c.date, c.time) });
-      });
-      (p.events || []).slice(0, 10).forEach(function (e) {
-        if (!TYPES[e.type]) return;
-        l.push({ k: e.type, p: p, t: quand(e.date, e.time, e.ts || e.at), x: e.type === 'status' || e.type === 'devis' || e.type === 'facture' ? e.text : '' });
-      });
+      (p.callLog || []).slice(0, 10).forEach(function (c) { l.push({ k: c.outcome === 'rdv_pris' ? 'rdv' : c.outcome === 'client_signe' ? 'client' : c.outcome === 'injoignable' ? 'injoignable' : c.outcome ? 'joint' : 'appel', p: p, t: quand(c.date, c.time) }); });
+      (p.events || []).slice(0, 10).forEach(function (e) { if (FAITS[e.type]) l.push({ k: e.type, p: p, t: quand(e.date, e.time, e.ts || e.at), x: /^(status|devis|facture)$/.test(e.type) ? e.text : '' }); });
     });
-    return l.filter(function (x) { return x.t && x.t <= Date.now() + 60000; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 6);
+    return l.filter(function (x) { return x.t && x.t <= fin; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 6);
   }
-  function zoneActs(ps) {
-    var l = activites(ps);
-    return '<div class="bsaj-carte-tete"><span class="bsaj-tic">' + ic('activity', 18) + '</span><b>Dernières activités</b></div>' +
-      (l.length ? '<ul class="bsaj-acts-l">' + l.map(function (x) {
-        var ty = TYPES[x.k] || TYPES.appel;
-        return '<li><button type="button" data-ouvrir="' + esc(x.p.id) + '"><span class="bsaj-acts-ic k-' + esc(x.k) + '">' + ic(ty.i, 16) + '</span><span class="bsaj-acts-t"><b>' + esc(x.x || ty.t) + '</b><small>' + esc(x.p.entreprise || x.p.contact) + '</small></span><time>' + esc(ilya(x.t)) + '</time></button></li>';
-      }).join('') + '</ul>' : '<p class="bsaj-rien">Les appels, e-mails et rendez-vous apparaîtront ici.</p>');
+  function Derniers(p) {
+    var l = N.useMemo(function () { return derniersFaits(p.prospects); }, [p.prospects]);
+    return el(Carte, { titre: 'Dernières activités', class: 'auj-derniers' }, l.length ? el('ul', { class: 'auj-fil' }, l.map(function (x, i) {
+      var f = FAITS[x.k];
+      return el('li', { key: i, class: 'tone-' + f[2] }, el('button', { type: 'button', onClick: fiche(x.p.id) }, el('span', { class: 'auj-fil-ic' }, ic(f[0], 15)),
+        el('span', { class: 'td-nom' }, el('b', {}, x.x || f[1]), el('small', { translate: 'no' }, nomDe(x.p))), el('time', {}, ilya(x.t))));
+    })) : el('p', { class: 'tdb-note' }, 'Vos appels, e-mails et rendez-vous apparaîtront ici.'));
+  }
+  // La carte de l'assistant se dessine elle-même (modules/bs-assistants.js) : on lui donne sa place.
+  function Assistant() {
+    var place = N.useRef(null);
+    N.useEffect(function () { if (window.bsAssistants && place.current) window.bsAssistants.panneau(place.current, { defaut: 'membre', session: function () { N.session(); } }); }, []);
+    return el('div', { class: 'auj-assistant', ref: place });
   }
 
-  function dessiner(tout) {
-    if (!racine) return;
-    var ps = prospects();
-    if (tout || !racine.querySelector('.bsaj')) {
-      var file = aAppeler(ps).length;
-      // Administrateurs : la vue d'ensemble CEO (équipe, simulations, objectifs) passe en tête de page.
-      var ceo = !!(window.bsCeo && window.BS_SERVER && window.BS_SERVER.user && window.BS_SERVER.user.role === 'admin');
-      racine.innerHTML = (ceo ? '<div data-z="ceo"></div>' : '') + '<div class="bsaj">' +
-        '<div class="bsaj-gauche">' +
-        (ceo ? '<header class="bsaj-tete bsaj-tete-ceo"><div><h2>Ma prospection du jour</h2><p>Vos prospects, vos appels et vos rendez-vous.</p></div><time>' + esc(dateLongue()) + '</time></header>'
-          : '<header class="bsaj-tete"><div><h1>' + bonjour() + '</h1><p>Voici un aperçu de votre prospection aujourd’hui.</p></div><time>' + esc(dateLongue()) + '</time></header>') +
-        '<div class="bsaj-kpis" data-z="kpis"></div>' +
-        '<section class="bsaj-carte bsaj-prospects"><div class="bsaj-p-tete"><div><h2>Mes prospects</h2><p>Liste des prospects qualifiés pour votre campagne.</p></div>' +
-        '<div class="bsaj-p-boutons"><button type="button" class="bsaj-btn2" data-act="session" title="Session d’appels : enchaîner les appels prévus aujourd’hui">' + ic('zap', 16) + 'Appels<span data-z="file">' + (file ? ' (' + file + ')' : '') + '</span></button>' +
-        '<button type="button" class="bsaj-btn" data-act="ajouter">' + ic('aj-plus', 17) + 'Ajouter des prospects</button></div></div>' +
-        '<div class="bsaj-onglets" data-z="onglets"></div>' +
-        '<div class="bsaj-cherche"><label class="bsaj-q">' + ic('search', 16) + '<input type="search" data-q placeholder="Rechercher un prospect..." value="' + esc(UI.q) + '" aria-label="Rechercher un prospect"></label>' +
-        '<button type="button" class="bsaj-fbtn' + (UI.filtres || UI.secteur || UI.prio ? ' on' : '') + '" data-act="filtres" aria-expanded="' + UI.filtres + '">' + ic('list-filter', 16) + 'Filtres</button></div>' +
-        '<div data-z="filtres"></div><div data-z="table"></div></section></div>' +
-        '<aside class="bsaj-droite"><div data-z="ia"></div><section class="bsaj-carte bsaj-perf" data-z="perf"></section><section class="bsaj-carte bsaj-activ" data-z="acts"></section></aside></div>';
-      if (window.bsAssistants) window.bsAssistants.panneau(racine.querySelector('.bsaj [data-z=ia]'), { defaut: 'membre', session: function () { session(); } });
-      if (ceo) window.bsCeo.monter(racine.querySelector('[data-z=ceo]'));
-    }
-    var z = function (n) { return racine.querySelector('.bsaj [data-z=' + n + ']'); };
-    z('kpis').innerHTML = zoneKpis(ps);
-    z('onglets').innerHTML = zoneOnglets(ps);
-    z('filtres').innerHTML = zoneFiltres(ps);
-    z('table').innerHTML = zoneTable(ps);
-    z('perf').innerHTML = zonePerf(ps);
-    z('acts').innerHTML = zoneActs(ps);
-    var f = aAppeler(ps).length; z('file').textContent = f ? ' (' + f + ')' : '';
-    var fb = racine.querySelector('.bsaj-fbtn'); if (fb) { fb.classList.toggle('on', !!(UI.filtres || UI.secteur || UI.prio)); fb.setAttribute('aria-expanded', UI.filtres); }
+  /* ---------------- Page ---------------- */
+  function salut() {
+    var u = (window.BS_SERVER || {}).user, n = String(u && u.name || (N.donnees.get().companyInfo || {}).expediteur || '').trim().split(/[\s—-]+/)[0], h = new Date().getHours();
+    if (window.bsLangue && window.bsLangue.langue === 'en' && h >= 12 && h < 18) return 'Good afternoon' + (n ? ' ' + n : '');
+    return K.mot(h < 18 ? 'Bonjour' : 'Bonsoir') + (n ? ' ' + n : '');
+  }
+  function Journee(p) {
+    var d = p.donnees, ps = p.prospects, j = N.aujourdhui();
+    var jours = N.useMemo(function () { return parJour(ps); }, [ps]), hier = N.useMemo(function () { return parJour(ps, heureDe(new Date())); }, [ps, p.minute]);
+    return [
+      el('section', { key: 'h', class: 'auj-hero' }, p.file.length ? el(Suivant, { file: p.file, evs: p.evs }) : el(RienEnAttente, { prospects: ps, evs: p.evs }), el(Objectif, { objectifs: objectifs(jours, d.settings || {}), serie: N.serieJours(d.prospects) })),
+      el(Chiffres, { key: 'c', jours: jours, hier: hier }),
+      el('div', { key: 'g', class: 'auj-grille' },
+        el('div', { class: 'auj-col' }, el(Agenda, { jour: j, evs: p.evs, prospects: ps }), el(Prospects, { prospects: ps })),
+        el('div', { class: 'auj-col' }, window.bsAssistants ? el(Assistant, {}) : null, el(Activite, { jours: jours }), el(Derniers, { prospects: ps })))];
+  }
+  function Page() {
+    var d = N.useStore(N.donnees), m = N.useState(0), v = N.useState(C.lire('bs-aujourdhui-vue', 'jour')), u = (window.BS_SERVER || {}).user, ceo = !!(window.bsCeo && u && u.role === 'admin'), vue = ceo ? v[0] : 'jour';
+    N.useStore(N.ecran, function (r) { return r.bsAcces; });
+    N.useEffect(function () { var t = setInterval(function () { if (!document.hidden) m[1](function (x) { return x + 1; }); }, 6e4); return function () { clearInterval(t); }; }, []); // l'heure et les retards avancent
+    var ps = N.useMemo(function () { return d.prospects.filter(function (p) { return p && !p.supprime && (p.entreprise || p.contact); }); }, [d.prospects]);
+    var evs = N.useMemo(function () { return window.bsCalendrier ? window.bsCalendrier.evenements() : []; }, [d.prospects, d.tasks]), attente = file(ps), j = N.aujourdhui();
+    var rdv = evs.filter(function (e) { return e.d === j && e.k === 'p' && e.ton === 'purple'; }).length, taches = evs.filter(function (e) { return e.d <= j && e.k === 't'; }).length;
+    var resume = vue === 'ceo' ? ['La performance de votre entreprise en un coup d’œil'] : [N.dateLongue(j), attente.length ? N.pluriel(attente.length, 'appel à passer', 'appels à passer') : '', rdv ? N.pluriel(rdv, 'rendez-vous', 'rendez-vous') : '', taches ? N.pluriel(taches, 'tâche') : ''];
+    return el('div', { class: 'tdb auj' },
+      el(N.EnTete, { title: salut(), subtitle: resume.filter(Boolean).join(' · ') },
+        ceo ? el(N.Segments, { value: vue, onChange: function (x) { v[1](x); C.garder('bs-aujourdhui-vue', x); }, options: [{ value: 'jour', label: 'Ma journée' }, { value: 'ceo', label: 'Vue CEO' }] }) : null,
+        el(N.Bouton, { variant: 'secondary', icon: 'userPlus', onClick: function () { N.ouvrir('prospectForm'); } }, 'Ajouter un prospect')),
+      vue === 'ceo' ? el(window.bsCeo.Vue, {}) : el(Journee, { donnees: d, prospects: ps, evs: evs, file: attente, minute: m[0] }));
   }
 
-  function brancher(el) {
-    el.addEventListener('click', function (ev) {
-      var t = ev.target;
-      var b = t.closest('button,input,a,select,label');
-      if (b && b.closest('.bsaj [data-z=ia],[data-z=ceo]')) return;
-      if (b && b.dataset) {
-        var d = b.dataset;
-        if (d.onglet) { UI.onglet = d.onglet; UI.page = 0; dessiner(); return; }
-        if (d.page) { UI.page = Math.max(0, UI.page + Number(d.page)); dessiner(); return; }
-        if (d.mail) { ouvrir('email', { id: d.mail }); return; }
-        if (d.appel) { ouvrir('call', { id: d.appel, mode: 'live' }); return; }
-        if (d.ouvrir) { ouvrir('prospect', { id: d.ouvrir }); return; }
-        if (d.sel != null || d.tout != null) return;
-        if (d.act === 'ajouter') { ouvrir('prospectForm'); return; }
-        if (d.act === 'session') { session(); return; }
-        if (d.act === 'filtres') { UI.filtres = !UI.filtres; dessiner(); return; }
-        if (d.act === 'raz') { UI.secteur = ''; UI.prio = ''; UI.page = 0; dessiner(); return; }
-        if (d.act === 'appeler-sel') {
-          var ordre = filtrer(prospects()).map(function (x) { return x.p.id; }).filter(function (id) { return UI.sel[id]; });
-          var autres = Object.keys(UI.sel).filter(function (id) { return ordre.indexOf(id) < 0 && prospects().some(function (p) { return p.id === id; }); });
-          session(ordre.concat(autres)); return;
-        }
-        if (d.act === 'vider-sel') { UI.sel = {}; dessiner(); return; }
-        if (b.tagName === 'INPUT' || b.tagName === 'SELECT' || b.tagName === 'LABEL') return;
-      }
-      var tr = t.closest('tr[data-fiche]');
-      if (tr && !t.closest('.bsaj-cc')) ouvrir('prospect', { id: tr.dataset.fiche });
-    });
-    el.addEventListener('change', function (ev) {
-      var t = ev.target, d = t.dataset || {};
-      if (t.closest('[data-z=ceo]')) return;
-      if (d.sel) { if (t.checked) UI.sel[d.sel] = 1; else delete UI.sel[d.sel]; dessiner(); return; }
-      if (d.tout != null) {
-        var l = filtrer(prospects()).slice(UI.page * PAR_PAGE, UI.page * PAR_PAGE + PAR_PAGE);
-        l.forEach(function (x) { if (t.checked) UI.sel[x.p.id] = 1; else delete UI.sel[x.p.id]; });
-        dessiner(); return;
-      }
-      if (d.f === 'periode') { UI.periode = Number(t.value) || 7; UI.survol = -1; dessiner(); return; }
-      if (d.f) { UI[d.f] = t.value; UI.page = 0; dessiner(); }
-    });
-    el.addEventListener('input', function (ev) {
-      if (ev.target.dataset && ev.target.dataset.q != null) { UI.q = ev.target.value; UI.page = 0; dessiner(); }
-    });
-    el.addEventListener('pointermove', function (ev) {
-      var g = ev.target.closest && ev.target.closest('.bsaj [data-graph]'); if (!g) { if (UI.survol >= 0) { UI.survol = -1; dessiner(); } return; }
-      var r = g.getBoundingClientRect(), n = UI.periode, k = Math.round((ev.clientX - r.left) / r.width * (n - 1));
-      k = Math.max(0, Math.min(n - 1, k));
-      if (k !== UI.survol) { UI.survol = k; racine.querySelector('.bsaj [data-z=perf]').innerHTML = zonePerf(prospects()); }
-    });
-    el.addEventListener('pointerleave', function () { if (UI.survol >= 0) { UI.survol = -1; var p = racine && racine.querySelector('.bsaj [data-z=perf]'); if (p) p.innerHTML = zonePerf(prospects()); } });
-  }
-
-  function monter(el) {
-    if (!el) return;
-    css();
-    if (el === racine && el.__bsaj) return;
-    racine = el; el.__bsaj = true; el.classList.add('bsaj-root');
-    brancher(el);
-    dessiner(true);
-    if (desabo) { try { desabo(); } catch (e) { /* déjà fait */ } desabo = null; }
-    var r = R();
-    if (r && r.subscribe) {
-      var avant = null;
-      var sub = r.subscribe(function (s) {
-        if (!racine || !racine.isConnected) { if (desabo) { desabo(); desabo = null; } return; }
-        if (avant === s.prospects) return;
-        avant = s.prospects; clearTimeout(minuteur); minuteur = setTimeout(function () { dessiner(); }, 200);
-        if (window.bsCeo && racine.querySelector('[data-z=ceo]')) window.bsCeo.rafraichir();
-      });
-      desabo = typeof sub === 'function' ? sub : null;
-    }
-    // L'heure relative (« il y a 5 min ») et le bonjour/bonsoir avancent avec le temps.
-    var tic = setInterval(function () { if (!racine || !racine.isConnected) { clearInterval(tic); return; } if (!document.hidden) dessiner(); }, 60000);
-  }
-
-  var cssFait = false;
-  function css() {
-    if (cssFait) return; cssFait = true;
-    var st = document.createElement('style'); st.id = 'bs-aujourdhui-css';
-    st.textContent = [
-      '.bsaj{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,350px);gap:20px;align-items:start}',
-      '.bsaj-gauche,.bsaj-droite{display:flex;flex-direction:column;gap:20px;min-width:0}',
-      '.bsaj-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:6px 2px 0}',
-      '.bsaj-tete h1{margin:0;font-size:2em;font-weight:800;letter-spacing:-.02em;line-height:1.15}',
-      '.bsaj-tete p{margin:6px 0 0;color:var(--text-2);font-size:1.02em}',
-      '.bsaj-tete time{flex:none;margin-top:8px;color:var(--text-2);font-size:.9em;font-weight:500}',
-      '.bsaj-tete-ceo h2{margin:0;font-family:var(--display);font-size:1.6em;font-weight:700;letter-spacing:-.04em}.bsaj-tete-ceo p{font-size:.96em}',
-      '.bsaj-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}',
-      '.bsaj-kpi{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:16px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-sm);min-width:0}',
-      '.bsaj-kpi-ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;margin-bottom:10px;background:linear-gradient(145deg,rgb(var(--accent-rgb)),rgb(var(--accent-rgb)/.7));box-shadow:0 8px 20px -8px rgb(var(--accent-rgb)/.85),inset 0 1px 0 rgb(255 255 255/.22)}',
-      '.bsaj-kpi-l{font-size:.9em;font-weight:600;color:var(--text)}',
-      '.bsaj-kpi-v{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}',
-      '.bsaj-kpi-v b{font-size:2.05em;font-weight:700;letter-spacing:-.05em}',
-      '.bsaj-var{display:inline-flex;align-items:center;gap:2px;font-size:.84em;font-weight:700}',
-      '.bsaj-var.up{color:var(--good)}.bsaj-var.down{color:var(--bad)}.bsaj-var.nul{color:var(--text-3)}',
-      '.bsaj-kpi-s{font-size:.84em;color:var(--text-2)}',
-      '.bsaj-carte{padding:20px;border-radius:18px;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow-sm);min-width:0}',
-      '.bsaj-p-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}',
-      '.bsaj-p-tete>div:first-child{flex:1;min-width:220px}',
-      '.bsaj-p-tete h2{margin:0;font-family:var(--display);font-size:1.36em;font-weight:700;letter-spacing:-.035em}',
-      '.bsaj-p-tete p{margin:4px 0 0;color:var(--text-2);font-size:.9em}',
-      '.bsaj-p-boutons{display:flex;gap:8px;flex-wrap:wrap}',
-      '.bsaj-btn,.bsaj-btn2{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:11px;font:inherit;font-weight:650;font-size:.92em;cursor:pointer;white-space:nowrap}',
-      '.bsaj-btn{border:0;color:#fff}',
-      '.bsaj-btn:hover{filter:brightness(1.08)}',
-      '.bsaj-btn2{border:1px solid var(--vs-ligne);color:var(--text);background:var(--surface);box-shadow:0 1px 2px rgb(20 26 70/.05)}',
-      '.bsaj-btn2:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--surface))}',
-      '.bsaj-btn2 span{color:var(--text-3);font-weight:600}',
-      '.bsaj-onglets{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px}',
-      '.bsaj-onglet{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);font:inherit;font-size:.88em;font-weight:600;cursor:pointer}',
-      '.bsaj-onglet:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--surface))}',
-      '.bsaj-onglet.on{background:var(--vs-ba);border-color:transparent;color:#fff}',
-      '.bsaj-cherche{display:flex;gap:10px;margin-bottom:12px}',
-      '.bsaj-q{flex:1;display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:11px;border:1px solid var(--border-2);background:var(--surface);color:var(--text-2)}',
-      '.bsaj-q:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}',
-      '.bsaj-q input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:.92em;outline:none}',
-      '.bsaj-fbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:11px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);font:inherit;font-weight:600;font-size:.9em;cursor:pointer}',
-      '.bsaj-fbtn.on{border-color:rgb(var(--accent-rgb)/.7);color:var(--accent-text,var(--text))}',
-      '.bsaj-filtres{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:-2px 0 12px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2)}',
-      '.bsaj-filtres label{display:flex;flex-direction:column;gap:4px;font-size:.78em;font-weight:600;color:var(--text-3)}',
-      '.bsaj-filtres select{height:34px;min-width:150px;padding:0 8px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface);color:var(--text);font:inherit;font-size:1.12em}',
-      '.bsaj-filtres button{height:34px;padding:0 10px;border:0;background:none;color:var(--text-2);font:inherit;font-size:.85em;cursor:pointer;text-decoration:underline}',
-      '.bsaj-tablewrap{overflow-x:auto;margin:0 -20px;padding:0 20px}',
-      '.bsaj-table{width:100%;border-collapse:collapse;font-size:.87em;min-width:640px}',
-      '.bsaj-table th{text-align:left;font-weight:600;color:var(--text-2);font-size:.92em;padding:12px 6px;border-bottom:1px solid var(--vs-ligne);background:var(--surface-2);white-space:nowrap}',
-      '.bsaj-table td{padding:11px 6px;border-bottom:1px solid var(--vs-ligne);vertical-align:middle}',
-      '.bsaj-table tbody tr{cursor:pointer;transition:background .12s}',
-      '.bsaj-table tbody tr:hover{background:rgb(var(--accent-rgb)/.06)}',
-      '.bsaj-cc{width:34px}',
-      '.bsaj-table input[type=checkbox]{display:block;width:18px;height:18px;margin:0}',
-      '.bsaj-ent,.bsaj-ct{display:flex;align-items:center;gap:10px;min-width:0}',
-      '.bsaj-ent>span:last-child,.bsaj-ct{flex-direction:column;align-items:flex-start;gap:2px}',
-      '.bsaj-ent b,.bsaj-ct b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:148px}',
-      '.bsaj-ent small,.bsaj-ct small{color:var(--text-3);font-size:.9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:148px}',
-      '.bsaj-ent>span:last-child{display:flex;min-width:0}',
-      '.bsaj-logo{flex:none;width:36px;height:36px;font-size:13px}',
-      '.bsaj-statut{display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:7px;font-size:.88em;font-weight:650;white-space:nowrap;color:#fff;background:color-mix(in srgb,rgb(var(--t)) 80%,#000);box-shadow:inset 0 1px 0 rgb(255 255 255/.22)}',
-      '.bsaj-score{font-weight:750;font-variant-numeric:tabular-nums}',
-      '.bsaj-score.haut{color:var(--text)}.bsaj-score.moyen{color:var(--text-2)}.bsaj-score.bas{color:var(--text-3)}',
-      '.bsaj-quand{color:var(--text-2);white-space:nowrap}',
-      '.bsaj-acts{display:flex;gap:4px}',
-      '.bsaj-acts button{width:29px;height:30px;padding:0;border-radius:9px;display:grid;place-items:center;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);cursor:pointer}',
-      '.bsaj-acts button.nu{border-color:transparent;background:none;color:var(--text-2)}',
-      '.bsaj-acts button:hover:not(:disabled){border-color:rgb(var(--accent-rgb)/.6);color:var(--accent-text,var(--text))}',
-      '.bsaj-acts button:disabled{opacity:.35;cursor:default}',
-      '.bsaj-vide{text-align:center;color:var(--text-3);padding:28px 10px!important;cursor:default}',
-      '.bsaj-pied{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;font-size:.88em;color:var(--text-2)}',
-      '.bsaj-sel{display:inline-flex;align-items:center;gap:8px;color:var(--text)}',
-      '.bsaj-sel button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text);font:inherit;font-weight:600;cursor:pointer}',
-      '.bsaj-sel button:first-of-type{border:0;color:#fff;background:var(--vs-ba)}',
-      '.bsaj-pages{margin-left:auto;display:flex;gap:6px}',
-      '.bsaj-pages button{width:32px;height:32px;border-radius:9px;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);font-size:1.2em;cursor:pointer}',
-      '.bsaj-pages button:disabled{opacity:.35;cursor:default}',
-      '.bsaj-carte-tete{display:flex;align-items:center;gap:10px;margin-bottom:12px}',
-      '.bsaj-carte-tete b{flex:1;font-family:var(--display);font-size:1.1em;font-weight:650;letter-spacing:-.03em}',
-      '.bsaj-tic{display:grid;place-items:center;color:var(--accent-text,rgb(var(--accent-rgb)))}',
-      '.bsaj-periode{height:32px;padding:0 8px;border-radius:10px;border:1px solid var(--vs-ligne);background:var(--surface);color:var(--text);font:inherit;font-size:.86em;font-weight:600}',
-      '.bsaj-graph{position:relative;margin:0 -4px}',
-      '.bsaj-graph svg{display:block;width:100%;height:auto;overflow:visible}',
-      '.bsaj-point{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3.4px solid var(--vs-b);box-shadow:0 5px 10px -4px var(--vs-b);pointer-events:none}',
-      '.bsaj-bulle{position:absolute;transform:translate(-50%,calc(-100% - 14px));padding:9px 12px;border-radius:13px;background:var(--surface);border:1px solid var(--vs-ligne);font-size:.8em;line-height:1.45;white-space:nowrap;pointer-events:none;box-shadow:0 2px 4px rgb(20 26 70/.06),0 22px 40px -18px rgb(30 40 140/.45)}',
-      '.bsaj-bulle b{display:block;font-size:1.05em}',
-      '.bsaj-perf-chiffres{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}',
-      '.bsaj-perf-chiffres div{display:flex;flex-direction:column;gap:1px}',
-      '.bsaj-perf-chiffres b{font-size:1.45em;font-weight:800;letter-spacing:-.01em}',
-      '.bsaj-perf-chiffres b.c1{color:var(--accent-text,rgb(var(--accent-rgb)))}.bsaj-perf-chiffres b.c2{color:var(--vg-5)}',
-      '.bsaj-perf-chiffres span{font-size:.88em;color:var(--text)}',
-      '.bsaj-perf-chiffres small{font-size:.8em;color:var(--text-2)}',
-      '.bsaj-acts-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}',
-      '.bsaj-acts-l button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 6px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}',
-      '.bsaj-acts-l button:hover{background:var(--surface-2)}',
-      '.bsaj-acts-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,rgb(var(--accent-rgb)),rgb(var(--accent-rgb)/.7))}',
-      '.bsaj-acts-ic.k-client{background:linear-gradient(145deg,#10b981,#059669)}.bsaj-acts-ic.k-injoignable{background:var(--surface-3);color:var(--text-2)}.bsaj-acts-ic.k-create{background:linear-gradient(145deg,#8b5cf6,#6d28d9)}',
-      '.bsaj-acts-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}',
-      '.bsaj-acts-t b{font-size:.88em;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.bsaj-acts-t small{font-size:.8em;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.bsaj-acts-l time{flex:none;font-size:.8em;color:var(--text-2)}',
-      '.bsaj-rien{margin:0;color:var(--text-3);font-size:.88em}',
-      '@media (max-width:1240px){.bsaj{grid-template-columns:minmax(0,1fr)}.bsaj-droite{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}}',
-      '@media (max-width:900px){.bsaj-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}',
-      '@media (max-width:640px){.bsaj-tete{flex-direction:column;gap:4px}.bsaj-tete h1{font-size:1.6em}.bsaj-tete time{margin-top:0}.bsaj-kpi{padding:14px}.bsaj-kpi-v b{font-size:1.6em}.bsaj-carte{padding:16px}.bsaj-tablewrap{margin:0 -16px;padding:0 16px}.bsaj-droite{display:flex}}',
-    ].join('\n');
-    document.head.appendChild(st);
-  }
-
-  window.bsAujourdhui = { monter: monter, score: score, session: session, etat: function () { return UI; } };
+  window.bsAujourdhui = {
+    brancher: function (noyau) { N = noyau; C = window.bsCoquille; K = window.bsKit; el = C.el; T = K.phrase; texte = K.texte; Carte = K.Carte; Lien = K.Lien; Chiffre = K.Chiffre; },
+    Page: Page, score: score
+  };
 })();

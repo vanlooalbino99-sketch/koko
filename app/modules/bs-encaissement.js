@@ -268,7 +268,7 @@
       (recus.length ? recus.slice(0, 8).map(function (o) {
         var c = correspondances(o), best = c[0];
         return '<div class="bsenc-fact" data-op="' + esc(o.id) + '"><span>' + esc(jour(o.date) + ' · ' + (o.libelle || 'Virement') + (o.detail ? ' · ' + o.detail : '')) + '</span><b>' + usd(o.montant) + '</b>' +
-          (fs.length ? '<select class="input" aria-label="Facture réglée par ce virement"><option value="">Choisir la facture…</option>' + fs.map(function (f) {
+          (fs.length ? '<select class="input" name="virement-' + esc(o.id) + '" aria-label="Facture réglée par ce virement"><option value="">Choisir la facture…</option>' + fs.map(function (f) {
             return '<option value="' + esc(f.id) + '"' + (best && best.f.id === f.id ? ' selected' : '') + '>' + esc((f.numero || 'Facture') + ' · ' + (f.clientNom || 'Sans client') + ' · ' + eur(reste(f) / 100)) + '</option>';
           }).join('') + '</select><button type="button" class="btn btn-secondary btn-sm" data-rapprocher="' + esc(o.id) + '">Marquer payée</button>' : '') +
           (best ? '<span class="bsenc-why">Correspond à ' + esc(best.f.numero || 'la facture') + ' : ' + esc(best.pourquoi.join(', ')) + '</span>' : '') + '</div>';
@@ -280,9 +280,9 @@
 
   function rendre() {
     if (!racine || !racine.isConnected) return;
-    racine.innerHTML = '<section class="card bsenc"><header class="card-head"><div class="card-title-wrap">' + tuile('credit-card') + '<div><h3 class="card-title">Paiement en ligne</h3><p class="card-sub">Vos clients paient leurs factures par carte ou PayPal.</p></div></div><div class="card-actions bsenc-tetes">' + logo('stripe', 22) + logo('paypal', 22) + '</div></header>' +
+    window.bsSaisie(racine, '<section class="card bsenc"><header class="card-head"><div class="card-title-wrap">' + tuile('credit-card') + '<div><h3 class="card-title">Paiement en ligne</h3><p class="card-sub">Vos clients paient leurs factures par carte ou PayPal.</p></div></div><div class="card-actions bsenc-tetes">' + logo('stripe', 22) + logo('paypal', 22) + '</div></header>' +
       vueStripe() + vuePaypal() + (S.msg ? '<div class="bsenc-msg ' + S.msg.k + '">' + esc(S.msg.t) + '</div>' : '') + '</section>' +
-      (S.etat ? '<section class="card bsenc"><header class="card-head"><div class="card-title-wrap">' + tuile('banknote') + '<div><h3 class="card-title">Banque</h3><p class="card-sub">Soldes et virements reçus, rapprochés de vos factures.</p></div></div><div class="card-actions bsenc-tetes">' + logo('mercury', 22) + '</div></header>' + vueMercury() + '</section>' : '');
+      (S.etat ? '<section class="card bsenc"><header class="card-head"><div class="card-title-wrap">' + tuile('banknote') + '<div><h3 class="card-title">Banque</h3><p class="card-sub">Soldes et virements reçus, rapprochés de vos factures.</p></div></div><div class="card-actions bsenc-tetes">' + logo('mercury', 22) + '</div></header>' + vueMercury() + '</section>' : ''));
   }
 
   var CONNEXION = {

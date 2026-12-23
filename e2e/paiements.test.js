@@ -66,6 +66,29 @@ after(async () => { await browser?.close(); hub?.close(); server?.close(); await
 
 const facture = (id) => page.evaluate((i) => window.__bsStore.get().factures.find((f) => f.id === i), id);
 
+test('Paiements : les identifiants tapés restent quand les données du serveur arrivent', async () => {
+  // La page s'ouvre avec l'état lu au démarrage et le redemande : ici, la réponse arrive pendant la frappe, avec Stripe
+  // connecté entre-temps par un autre administrateur.
+  await page.waitForFunction(() => window.bsEncaissement._etat.etat);
+  let repondre;
+  const frappe = new Promise((r) => { repondre = r; });
+  await page.route('**/api/paiements/etat', async (route) => {
+    await frappe;
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), stripe: { connecte: true, test: true, compte: 'Autre administrateur' } } });
+  }, { times: 1 });
+  await page.evaluate(() => { location.hash = '#/payments'; });
+  const client = page.locator('form[data-form=paypal] input[name=clientId]'), secret = page.locator('form[data-form=paypal] input[name=secret]');
+  await client.fill(PP_ID);
+  await secret.fill('EFgH');
+  repondre();
+  await page.getByText('Compte : Autre administrateur').waitFor();
+  await page.keyboard.type('iJkL');
+  assert.deepEqual([await client.inputValue(), await secret.inputValue()], [PP_ID, 'EFgHiJkL']);
+  await page.evaluate(() => { location.hash = '#/today'; });
+  await page.waitForSelector('.bsenc', { state: 'detached' });
+});
+
 test('PayPal : compte connecté, facture PayPal sur la facture, paiement relevé tout seul', async () => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

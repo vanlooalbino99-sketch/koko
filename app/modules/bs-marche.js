@@ -342,7 +342,7 @@
     res.liste.forEach(function (x) { if (x.secteur) parS[x.secteur] = (parS[x.secteur] || 0) + 1; });
     h += '<section class="card bsmar-card"><header class="card-head"><div class="card-title-wrap">' + tuile('building') + '<div><h3 class="card-title">' + nf(res.total) + ' création' + (res.total > 1 ? 's' : '') + ' · ' + esc(res.zone === 'département ' + res.dep ? res.zone : 'département ' + res.dep) + '</h3><p class="card-sub">' + (res.total > res.liste.length ? 'Les ' + res.liste.length + ' plus récentes. ' : '') + 'Mis à jour le ' + new Date(res.at).toLocaleDateString('fr-FR') + '.</p></div></div>' +
       '<div class="card-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="actualiser-creations">Actualiser</button></div></header>' +
-      '<div class="bsmar-filtres"><input class="input" data-filtre placeholder="Filtrer : restaurant, plomberie, Lyon…" value="' + esc(ui.filtre) + '">' +
+      '<div class="bsmar-filtres"><input class="input" name="filtre" data-filtre placeholder="Filtrer : restaurant, plomberie, Lyon…" value="' + esc(ui.filtre) + '">' +
       '<div class="bsmar-chips"><button type="button" class="bsmar-chip' + (!ui.secteurC ? ' on' : '') + '" data-secteurc="">Tous</button>' + Object.keys(parS).sort(function (a, b) { return parS[b] - parS[a]; }).map(function (s) {
         return '<button type="button" class="bsmar-chip' + (ui.secteurC === s ? ' on' : '') + '" data-secteurc="' + esc(s) + '">' + esc(s) + ' <em>' + parS[s] + '</em></button>';
       }).join('') + '</div></div>' +
@@ -423,14 +423,12 @@
   var ONGLETS = [['potentiel', 'Potentiel', 'trending-up'], ['creations', 'Nouvelles entreprises', 'sparkles'], ['concurrence', 'Concurrence', 'users']];
   function rendre() {
     if (!racine || !racine.isConnected) return;
-    var actif = document.activeElement, focusFiltre = actif && actif.hasAttribute && actif.hasAttribute('data-filtre'), pos = focusFiltre ? actif.selectionStart : 0;
-    racine.innerHTML = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Marché</h1><p class="page-sub">Où sont vos prochains clients : taille du marché, nouvelles entreprises et concurrence, chiffres officiels à l’appui</p></div></div>' +
+    window.bsSaisie(racine, '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Marché</h1><p class="page-sub">Où sont vos prochains clients : taille du marché, nouvelles entreprises et concurrence, chiffres officiels à l’appui</p></div></div>' +
       '<div role="tablist" class="segmented bsmar-tabs">' + ONGLETS.map(function (o) {
         return '<button type="button" role="tab" aria-selected="' + (ui.onglet === o[0]) + '" class="seg' + (ui.onglet === o[0] ? ' active' : '') + '" data-onglet="' + o[0] + '">' + ic(o[2], 14) + '<span>' + o[1] + '</span></button>';
       }).join('') + '</div>' +
       (ui.onglet === 'creations' ? vueCreations() : ui.onglet === 'concurrence' ? vueConcurrence() : vuePotentiel()) +
-      (S.msg ? '<div class="bsmar-msg ' + S.msg.k + '">' + esc(S.msg.t) + '</div>' : '');
-    if (focusFiltre) { var f = racine.querySelector('[data-filtre]'); if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (e) {} } }
+      (S.msg ? '<div class="bsmar-msg ' + S.msg.k + '">' + esc(S.msg.t) + '</div>' : ''));
   }
   function brancher(el) {
     el.addEventListener('submit', function (ev) {

@@ -153,6 +153,7 @@ app/                      Le CRM (navigateur), découpé en fichiers
   modules/bs-tendance.js  Courbes de tendance des graphiques en barres
   modules/bs-icones*.js   Icônes du menu (≈ 1 000 icônes, styles, couleurs)
   modules/bs-reglement.js Règlement des devis et factures, QR codes
+  modules/bs-saisie.js    Redessine une page sans effacer ce qu'on est en train de taper
   modules/bs-messages.js  Messagerie d'équipe (v5.10) : Messages, Groupes et Visio (WebRTC, signalisation par le serveur)
   modules/bs-aujourdhui.js Page « Aujourd'hui » : chiffres du jour, Mes prospects (score IA), performance, activités
   modules/bs-assistants.js Équipe d'assistants IA (Claude) : assistant de l'équipe, CEO, VP Sales, Production…

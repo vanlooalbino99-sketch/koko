@@ -81,7 +81,7 @@
     '#bs-pres .s-eyebrow{font-size:13px;letter-spacing:.3em;text-transform:uppercase;opacity:.75;font-weight:700}',
     '#bs-pres .s-h{font-family:var(--display,inherit);font-size:clamp(40px,6.6vw,100px);font-weight:700;letter-spacing:-.045em;line-height:1.04;margin:16px 0 14px;text-wrap:balance}',
     '#bs-pres .s-h span{display:inline-block;white-space:pre}',
-    '#bs-pres .s-date{font-size:clamp(17px,1.8vw,24px);opacity:.85;text-transform:capitalize}',
+    '#bs-pres .s-date{font-size:clamp(17px,1.8vw,24px);opacity:.85}#bs-pres .s-date::first-letter{text-transform:uppercase}',
     '#bs-pres .s-hint{margin-top:34px;font-size:13.5px;opacity:.65}',
     '#bs-pres .s-line{width:120px;height:3px;border-radius:3px;margin:26px auto 0;background:linear-gradient(90deg,transparent,var(--pa),transparent)}',
     // Diapositive chiffres clés

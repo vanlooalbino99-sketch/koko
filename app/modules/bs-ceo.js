@@ -131,7 +131,7 @@
       var s7 = simsEntre(now - 7 * J, now).length, s14 = simsEntre(now - 14 * J, now - 7 * J).length;
       points.push(s7 || s14 ? 'Simulations cette semaine : ' + s7 + (s14 ? ' (' + (s7 >= s14 ? '+' : '') + Math.round((s7 - s14) / s14 * 100) + ' %)' : '') : 'Aucune simulation cette semaine : lancez l’équipe sur Simulations IA');
       var faibles = d.membres.filter(function (m) { var l = notes(simsEntre(now - 30 * J, now, m.id)); return l.length && moyenne(l) < 60; }).length;
-      points.push(faibles + ' membre' + (faibles > 1 ? 's' : '') + ' à accompagner (score < 60)');
+      points.push(faibles + ' membre' + (faibles > 1 ? 's' : '') + ' à accompagner (score < 60)');
       var ps = prospects(), j = jour(), retard = ps.filter(function (p) { return p.prochaineRelance && p.prochaineRelance < j && ['client_signe', 'perdu', 'resilie'].indexOf(p.statut) < 0; }).length;
       points.push(retard ? retard + ' relance' + (retard > 1 ? 's' : '') + ' en retard sur les prospects' : 'Aucune relance en retard');
       points.push('Requêtes Claude ce mois : ' + nb(d.ia.mois));
@@ -454,7 +454,7 @@
       '.bsceo-ia-box li{position:relative;padding-left:17px}.bsceo-ia-box li::before{content:"";position:absolute;left:0;top:.42em;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 12%,transparent 34%),linear-gradient(135deg,var(--vs-a,#3b82f6),var(--vs-b,#6366f1))}',
       '.bsceo-rapport{display:inline-flex;align-items:center;gap:7px;text-decoration:none}',
       '.bsceo-q{display:flex;gap:6px;margin-top:14px;padding:6px 6px 6px 15px;border-radius:15px;border:1px solid var(--ligne);background:var(--surface)}.bsceo-q:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}',
-      '.bsceo-q input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;outline:none}.bsceo-q .btn{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:11px}',
+      '.bsceo-q input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;text-overflow:ellipsis;outline:none}.bsceo-q input::placeholder{font-size:12.6px}.bsceo-q .btn{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:11px}',
       // Graphiques
       '.bsceo-legende{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:550;color:var(--text);margin:-2px 0 10px}.bsceo-legende span{display:inline-flex;align-items:center;gap:7px}',
       '.bsceo-legende i,.bsceo-bulle i,.bsceo-forma li i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 -2px 2px rgb(20 10 70/.22),inset 0 1.5px 1px rgb(255 255 255/.7)}',

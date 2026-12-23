@@ -329,6 +329,7 @@ input[type="date"].input, input[type="time"].input { min-width: 0; }
 .empty-compact { padding: 26px 12px; }
 .empty-icon { width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent-text); margin-bottom: 8px; }
 .empty-compact .empty-icon { width: 40px; height: 40px; margin-bottom: 4px; }
+.empty-dessin { display: block; height: 164px; margin: 0 0 6px; overflow: visible; } /* page vide : le personnage en pied */
 .empty-title { font-weight: 650; color: var(--titre); }
 .empty-text { font-size: var(--t-petit); color: var(--text-3); max-width: 400px; text-wrap: pretty; }
 .empty-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
@@ -354,12 +355,15 @@ input[type="date"].input, input[type="time"].input { min-width: 0; }
 .page-head-text > .page-icone { grid-column: 1; grid-row: 1 / 4; }
 .page-icone { display: inline-flex; color: var(--icone); }
 .page-icone > .ic { width: 38px; height: 38px; }
+/* Le personnage de la rubrique (bs-portraits.js) : il dépasse un peu vers la barre du haut, pour ne pas allonger la page. */
+.page-perso { width: 104px; margin: -22px 0 -6px -4px; }
+.page-perso > svg { display: block; width: 100%; height: auto; }
 .eyebrow { font-size: var(--t-note); font-weight: 600; color: var(--accent-text); margin-bottom: 2px; }
 .page-title { font-size: 1.5em; font-weight: 700; letter-spacing: -0.024em; line-height: 1.25; color: var(--titre); text-wrap: balance; }
 .page-sub { color: var(--text-3); font-size: 0.965em; margin-top: 3px; text-wrap: pretty; }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media (min-width: 1024px) { .page-title { font-size: var(--t-page); } }
-@media (max-width: 767px) { .page-head-text:has(> .page-icone) { column-gap: 12px; } .page-icone > .ic { width: 32px; height: 32px; } }
+@media (max-width: 767px) { .page-head-text:has(> .page-icone) { column-gap: 12px; } .page-icone > .ic { width: 32px; height: 32px; } .page-perso { width: 78px; margin: -8px 0 -2px -4px; } }
 
 /* ---------------- Fenêtres, panneaux, menus, messages ---------------- */
 .overlay { position: fixed; inset: 0; z-index: 60; background: var(--voile); display: flex; animation: fadeIn .16s ease; }

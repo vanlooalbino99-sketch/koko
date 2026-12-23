@@ -4,7 +4,7 @@
  * deux personnes qui jouent au ballon, une recherche à la loupe, un calendrier où l'on pose le ballon, une signature
  * au stylo géant… Aucun mot dans les dessins : ils servent dans toutes les langues.
  *
- * window.bsScenes : { noms, dessine(nom, t), svg(nom, options), vignette(nom), joue(suite, t, options) }
+ * window.bsScenes : { noms, dessine(nom, t), svg(nom, options), vignette(nom), joue(suite, t, options), vit(svg, nom, options) }
  * - t en secondes depuis l'entrée en scène : la scène se construit, puis vit doucement. Sans t : la scène posée, immobile.
  */
 (function (racine) {
@@ -73,8 +73,8 @@
       '<g transform="translate(' + pt([x, y]) + ') scale(' + (k || 1) + ')">' + (dedans || '') + '</g>' + en(x, y, 0, '<path d="M' + n1(-r * .62) + ' ' + n1(-r * .28) + 'A' + n1(r * .68) + ' ' + n1(r * .68) + ' 0 0 1 ' + n1(-r * .1) + ' ' + n1(-r * .66) + '" fill="none" stroke="' + CYAN + '" stroke-width="7" stroke-linecap="round"/>');
   }
   function epingle(x, y, k, c) { return pousse(k, x, y, trace('M0 0C-8-16-30-34-30-58A30 30 0 1 1 30-58C30-34 8-16 0 0Z', c || BLANC, ' stroke="' + ENCRE + '" stroke-width="5" stroke-linejoin="round"') + disque(0, -58, 11, c === BLANC || !c ? BLEU : BLANC)); }
-  function megaphone(x, y, deg) { // l'embouchure en (0, 0), le pavillon vers +x
-    return en(x, y, deg, piece('M8-15L46-22C86-34 122-56 150-86C160-96 172-92 174-78C180-32 180 34 172 80C169 93 158 96 148 86C120 58 86 36 46 24L8 16C0 14 0-13 8-15Z', BLANC, { ombre: CYAN, decale: -6, bas: 6 }) + trace('M46-22C86-34 122-56 150-86C155-91 160-92 164-90C158-40 158 40 163 90C158 93 153 91 148 86C120 58 86 36 46 24Z', BLEU) +
+  function megaphone(x, y, deg, c) { // l'embouchure en (0, 0), le pavillon vers +x
+    return en(x, y, deg, piece('M8-15L46-22C86-34 122-56 150-86C160-96 172-92 174-78C180-32 180 34 172 80C169 93 158 96 148 86C120 58 86 36 46 24L8 16C0 14 0-13 8-15Z', BLANC, { ombre: CYAN, decale: -6, bas: 6 }) + trace('M46-22C86-34 122-56 150-86C155-91 160-92 164-90C158-40 158 40 163 90C158 93 153 91 148 86C120 58 86 36 46 24Z', c || BLEU) +
       trait('M46-21V24', 5) + trace('M150-86C160-96 172-92 174-78C180-32 180 34 172 80C169 93 158 96 148 86C158 40 158-40 150-86Z', BLANC, ' stroke="' + ENCRE + '" stroke-width="6" stroke-linejoin="round"') + trait('M62 30L56 70C55 80 70 82 73 73L80 38', 6) + trait('M4-14V15', 9));
   }
   function stylo(a, b, l) { // de la pointe a vers b, longueur l
@@ -106,14 +106,14 @@
   function trophee(x, y, k) {
     return pousse(k, x, y, trait('M-52-132C-96-140-94-74-40-72M52-132C96-140 94-74 40-72', 17) + trait('M-52-132C-96-140-94-74-40-72M52-132C96-140 94-74 40-72', 7, CYAN) + piece('M-58-160H58C60-104 44-58 14-48V-26H34V0H-34V-26H-14V-48C-44-58-60-104-58-160Z', CYAN, { ombre: BLEU, decale: -7, bas: 3 }) + trace('M-55-157H-22C-24-104-12-70 2-50L-11-50C-42-60-57-104-55-157Z', BLANC) + trait('M-34-13H34', 5) + '<path d="M0-138l9 18 20 3-14.500 14 3.500 20-18-9.500-18 9.500 3.500-20-14.500-14 20-3Z" fill="' + BLANC + '"/>');
   }
-  // Le robot : la bulle au sourire, sur deux jambes. Mains données dans son repère, pieds en y = 0.
+  // Le robot : la bulle au sourire, sur deux jambes. Mains données dans son repère, pieds en y = 0. tete : sa couleur (bleu par défaut).
   function robot(x, y, o) {
     o = o || {};
     var g = o.mainG || [-96, -150], d = o.mainD || [96, -150], v = o.saut || 0;
     function bras(a, m, c) { var k = [(a[0] + m[0]) / 2 + c, (a[1] + m[1]) / 2 + 26], z = 'M' + pt(a) + 'Q' + pt(k) + ' ' + pt(m); return trait(z, 25) + trait(z, 15, BLANC) + disque(m[0], m[1], 17, ENCRE) + disque(m[0], m[1], 11.5, CYAN); }
     return en(x, y - v, 0, trait('M-26-62V-14M26-62V-14', 26) + trait('M-26-60V-20M26-60V-20', 12, BLEU) + trace('M-50 0C-52-22-4-22-4 0Z', BLANC, ' stroke="' + ENCRE + '" stroke-width="5" stroke-linejoin="round"') + trace('M4 0C4-22 52-22 50 0Z', BLANC, ' stroke="' + ENCRE + '" stroke-width="5" stroke-linejoin="round"') + bras([-50, -152], g, -20) + bras([50, -152], d, 20) +
       piece(carre(-58, -182, 116, 122, 30), BLANC, { ombre: BLEU, decale: -8, bas: 2 }) + trace(carre(-34, -146, 68, 46, 12), PALE) + disque(-14, -123, 7, BLEU) + disque(12, -123, 7, CYAN) + trait('M-10-184V-206M10-184V-206', 9) +
-      trait('M0-306V-332', 7) + disque(0, -340, 13, ENCRE) + disque(0, -340, 7.5, CYAN) + piece(carre(-78, -308, 156, 108, 26), BLEU, { ombre: CYAN, decale: -8, bas: 3 }) + '<g fill="' + BLANC + '"><rect x="-42" y="-282" width="20" height="' + n1(20 * (o.clin == null ? 1 : o.clin)) + '" rx="3"/><rect x="24" y="-282" width="20" height="' + n1(20 * (o.clin == null ? 1 : o.clin)) + '" rx="3"/><path d="M-22-246L22-248C22-230 12-222 0-222C-11-222-20-230-22-246Z"/></g>');
+      trait('M0-306V-332', 7) + disque(0, -340, 13, ENCRE) + disque(0, -340, 7.5, CYAN) + piece(carre(-78, -308, 156, 108, 26), o.tete || BLEU, { ombre: o.tete ? BLANC : CYAN, decale: -8, bas: 3 }) + '<g fill="' + (o.tete ? ENCRE : BLANC) + '"><rect x="-42" y="-282" width="20" height="' + n1(20 * (o.clin == null ? 1 : o.clin)) + '" rx="3"/><rect x="24" y="-282" width="20" height="' + n1(20 * (o.clin == null ? 1 : o.clin)) + '" rx="3"/><path d="M-22-246L22-248C22-230 12-222 0-222C-11-222-20-230-22-246Z"/></g>');
   }
   function confettis(t, x, y, l, h, n) { // des bouts de papier qui tombent ; posés : semés dans l'air
     var s = '', cs = [BLEU, CYAN, ENCRE, GRIS];
@@ -344,5 +344,5 @@
     return function () { fini = true; cancelAnimationFrame(image); if (oeil) oeil.disconnect(); };
   }
 
-  racine.bsScenes = { noms: Object.keys(SCENES), vue: function (nom) { return SCENES[nom].vue; }, dessine: dessine, svg: svg, vignette: vignette, joue: joue, peint: peint, vit: vit, geste: function (icone) { return ICONES[icone] || 'montre'; }, gestes: Object.keys(GESTES), objets: { telephone: telephone, perspective: perspective, loupe: loupe, megaphone: megaphone, stylo: stylo, enveloppe: enveloppe, avion: avion, fiche: fiche, piecette: piecette, trophee: trophee, robot: robot, epingle: epingle, piece: piece, carre: carre, coche: coche, main: main } };
+  racine.bsScenes = { noms: Object.keys(SCENES), vue: function (nom) { return SCENES[nom].vue; }, dessine: dessine, svg: svg, vignette: vignette, joue: joue, peint: peint, vit: vit, geste: function (icone) { return ICONES[icone] || 'montre'; }, gestes: Object.keys(GESTES), _: { doux: doux, ressort: ressort, onde: onde, vient: vient, pousse: pousse, ferme: ferme, rond: rond, disque: disque, barre: barre, en: en, PALE: PALE }, objets: { telephone: telephone, perspective: perspective, loupe: loupe, megaphone: megaphone, stylo: stylo, enveloppe: enveloppe, avion: avion, fiche: fiche, piecette: piecette, trophee: trophee, robot: robot, epingle: epingle, piece: piece, carre: carre, coche: coche, main: main } };
 })(typeof window !== 'undefined' ? window : globalThis);

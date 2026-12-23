@@ -29,9 +29,28 @@
     var x = N.Icone({ name: nom, size: taille || 18, class: classe || '' }).props;
     return '<svg class="' + x.class.trim() + '" width="' + x.width + '" height="' + x.height + '" viewBox="' + x.viewBox + '" fill="none" stroke="currentColor" stroke-width="' + x['stroke-width'] + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.dangerouslySetInnerHTML.__html + '</svg>';
   }
-  function pageIcone() {
+  // Devant le titre : le personnage et le geste de la rubrique (bs-portraits.js). simple : l'icône du menu, là où la place manque.
+  function iconeDePage(simple) {
     var page = N.ecran.get().page, r = N.rubriques.concat(N.rubriquesBas).filter(function (x) { return x.id === page; })[0];
-    return r ? '<span class="page-icone">' + svg(N.icone(r), 36) + '</span>' : '';
+    if (!r) return null;
+    var perso = !simple && window.bsPortraits && window.bsPortraits.a(page);
+    return { perso: perso ? page : null, classe: 'page-icone' + (perso ? ' page-perso' : ''), dessin: perso ? window.bsPortraits.pose(page) : svg(N.icone(r), 36) };
+  }
+  function pageIcone(simple) {
+    var i = iconeDePage(simple);
+    return i ? '<span class="' + i.classe + '"' + (i.perso ? ' data-perso="' + i.perso + '"' : '') + '>' + i.dessin + '</span>' : '';
+  }
+  // La même, pour les pages écrites avec h (N.EnTete).
+  function PageIcone() {
+    var i = iconeDePage();
+    return i ? el('span', { class: i.classe, 'data-perso': i.perso, dangerouslySetInnerHTML: { __html: i.dessin } }) : null;
+  }
+  // Page vide (N.Vide) : le personnage en pied, dans un geste accordé à l'icône. Il bouge deux secondes, puis se pose.
+  var GESTES_VIDES = { check2: 'gagne', checkSquare: 'gagne', search: 'cherche', rocket: 'lance', briefcase: 'attrape', users: 'tient', barChart: 'montre', lineChart: 'montre', fileText: 'signe', invoice: 'signe' };
+  function DessinVide(p) {
+    var svg = N.useRef(null), geste = GESTES_VIDES[p.icon] || 'pose';
+    N.useEffect(function () { return window.bsScenes.vit(svg.current, [[0, geste === 'montre' ? 'pose' : 'montre'], [.35, geste]], { duree: 2.4, calme: window.bsCoquille.calme() }); }, [geste]);
+    return el('svg', { ref: svg, class: 'empty-dessin', viewBox: '-250 -640 560 660', 'aria-hidden': 'true', focusable: 'false' });
   }
   // Une carte de chiffre en HTML, comme N.Kpi : icône à gauche, libellé, valeur, précision. « cle » la garde en place d'un dessin à l'autre.
   function kpi(o) {
@@ -558,10 +577,10 @@
   if (window.matchMedia && matchMedia('(hover: hover)').matches) infobulles();
 
   window.bsCoquille = {
-    brancher: function (noyau) { N = noyau; N.ecran.set({ notifsLues: lire(CLE_LUES, {}) }); },
+    brancher: function (noyau) { N = noyau; N.ecran.set({ notifsLues: lire(CLE_LUES, {}) }); if (window.bsPortraits) window.bsPortraits.brancher(N, window.bsCoquille.calme); },
     Menu: Menu, Entete: Entete, Onglets: Onglets, MenuMobile: MenuMobile, Recherche: Recherche,
     outils: outils,
-    el: el, icone: ic, svg: svg, pageIcone: pageIcone, kpi: kpi, lire: lire, garder: garder,
+    el: el, icone: ic, svg: svg, pageIcone: pageIcone, PageIcone: PageIcone, DessinVide: DessinVide, kpi: kpi, lire: lire, garder: garder,
     calme: function () { return document.documentElement.getAttribute('data-motion') === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; },
     useFormat: useFormat
   };

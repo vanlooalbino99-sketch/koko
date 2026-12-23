@@ -157,6 +157,7 @@
 /* ---------------- Sombre ---------------- */
 [data-scheme="dark"] {
   color-scheme: dark;
+  --p-encre: #24467A; --p-sol: #050D1A; /* les dessins (bs-personnages.js) */
   --bg: #081527;
   --bg-rgb: 8 21 39;
   --barre: #0B1A30;

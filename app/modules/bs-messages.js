@@ -857,7 +857,7 @@
         '<span class="bsm-conv-l2"><span' + (texteLibre && !live ? ' data-brut' : '') + '>' + (live ? '<em class="bsm-live">' + ic('video', 12) + ' Visio en cours</em>' : esc(apercu)) + '</span>' + (c.unread ? '<i class="bsm-nl">' + c.unread + '</i>' : '') + '</span></span></button>';
     };
     var enLigne = S.users.filter(function (u) { return u.id !== S.me && S.online.indexOf(u.id) >= 0; });
-    return '<aside class="bsm-side card"><div class="bsm-side-head"><div class="bsm-side-t">' + window.bsCoquille.pageIcone() + '<h1 class="page-title">' + (grp ? 'Groupes' : 'Messages') + '</h1></div>' +
+    return '<aside class="bsm-side card"><div class="bsm-side-head"><div class="bsm-side-t">' + window.bsCoquille.pageIcone(true) + '<h1 class="page-title">' + (grp ? 'Groupes' : 'Messages') + '</h1></div>' +
       '<div class="bsm-side-act">' + (grp ? '<button type="button" class="btn btn-primary btn-sm" data-act="groupe">' + ic('plus', 14) + 'Nouveau groupe</button>'
         : '<button type="button" class="btn btn-primary btn-sm" data-act="direct">' + ic('plus', 14) + 'Nouveau message</button>') + '</div></div>' +
       puces + '<div class="bsm-cherche"><label class="search bsm-search">' + ic('search', 16) + '<input class="search-input" name="bsm-filtre" placeholder="' + (grp ? 'Rechercher un groupe…' : 'Rechercher une conversation…') + '" value="' + esc(S.filtre) + '" autocomplete="off"></label>' + tri + '</div>' +

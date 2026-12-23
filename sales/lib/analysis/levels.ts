@@ -1,11 +1,12 @@
-// Niveaux atteints à chaque évaluation d'appel : Débutant, Intermédiaire, Expert, Pro.
+// Niveaux atteints à chaque évaluation d'appel : Débutant, Intermédiaire, Pro, Expert (le sommet, couronne d'or).
+// Ordre fixé par albino le 2026-12-23 avec les quatre images officielles (public/niveaux) : Pro avant Expert.
 // Ils se lisent sur le score global de l'appel (et sur chaque compétence). Les seuils rejoignent ceux du rapport :
-// une compétence « point fort » est notée 70 ou plus (Expert), une compétence « à améliorer » sous 50 (Débutant).
-export const LEVELS = ['beginner', 'intermediate', 'expert', 'pro'] as const;
+// une compétence « point fort » est notée 70 ou plus (Pro), une compétence « à améliorer » sous 50 (Débutant).
+export const LEVELS = ['beginner', 'intermediate', 'pro', 'expert'] as const;
 export type Level = (typeof LEVELS)[number];
 
 // Score minimal de chaque niveau, du plus bas au plus haut.
-export const LEVEL_MIN: Record<Level, number> = { beginner: 0, intermediate: 50, expert: 70, pro: 85 };
+export const LEVEL_MIN: Record<Level, number> = { beginner: 0, intermediate: 50, pro: 70, expert: 85 };
 
 export function levelOf(score: number): Level {
   const s = Number.isFinite(score) ? score : 0;
@@ -20,12 +21,12 @@ export function levelMax(level: Level): number {
 
 export type LevelProgress = {
   level: Level;
-  // Rang du niveau, de 1 (Débutant) à 4 (Pro).
+  // Rang du niveau, de 1 (Débutant) à 4 (Expert).
   rank: number;
-  // Niveau suivant et points qui manquent pour l'atteindre (null au niveau Pro).
+  // Niveau suivant et points qui manquent pour l'atteindre (null au niveau Expert).
   next: Level | null;
   pointsToNext: number | null;
-  // Avancement dans le niveau actuel, de 0 à 100 (100 au sommet du niveau Pro).
+  // Avancement dans le niveau actuel, de 0 à 100 (100 au sommet du niveau Expert).
   progress: number;
 };
 
@@ -45,12 +46,29 @@ export function levelProgress(score: number): LevelProgress {
   };
 }
 
-// Couleurs de chaque niveau : fond pastel et texte foncé lisibles sur blanc, teinte pleine pour les graphiques.
-// Teintes vérifiées pour les daltoniens (deutan, protan) dans l'ordre des niveaux ; le nom du niveau les accompagne toujours.
-export const LEVEL_COLORS: Record<Level, string> = { beginner: '#f28a4e', intermediate: '#2f9bf0', expert: '#4a35ff', pro: '#d63fc6' };
+// Couleurs de chaque niveau, tirées des quatre images : bleu doux argenté, bleu électrique, violet royal, or.
+// Fond pastel et texte foncé lisibles sur blanc ; teinte pleine pour les graphiques. Le nom du niveau (et son image)
+// accompagne toujours la couleur : elle n'est jamais seule à porter le sens.
+export const LEVEL_COLORS: Record<Level, string> = { beginner: '#7f9be0', intermediate: '#2563eb', pro: '#6d3fd6', expert: '#c08a1e' };
 export const LEVEL_TONE: Record<Level, string> = {
-  beginner: 'border-[#f6d3bd] bg-[#fdf1e7] text-[#a8481a]',
-  intermediate: 'border-[#c9e2fb] bg-[#ecf6ff] text-[#1560ad]',
-  expert: 'border-[#d3cdfd] bg-[#efedff] text-[#3d2bd6]',
-  pro: 'border-[#f3c6e8] bg-[#fcebf7] text-[#a3268a]',
+  beginner: 'border-[#d6e0f6] bg-[#f1f5fd] text-[#34488a]',
+  intermediate: 'border-[#c8d8fb] bg-[#ebf1ff] text-[#1846b8]',
+  pro: 'border-[#dacdfa] bg-[#f3eeff] text-[#4e2aa8]',
+  expert: 'border-[#ecd9a8] bg-[#fdf6e4] text-[#7d5508]',
+};
+
+// Images officielles des niveaux (fournies par albino, détourées et recadrées pour un poids visuel égal).
+// Changer v1 si une image est remplacée : elles sont mises en cache longtemps.
+export const LEVEL_IMAGE_SIZES = [96, 192, 384] as const;
+export function levelImage(level: Level, size: (typeof LEVEL_IMAGE_SIZES)[number] = 192) {
+  return `/niveaux/v1/${level}-${size}.webp`;
+}
+
+// Dégradé de chaque niveau (barres de progression, halo derrière l'image), dans les teintes des images :
+// bleu doux → violet clair, bleu électrique → violet, violet royal → bleu métal, or → or clair.
+export const LEVEL_GRADIENT: Record<Level, [string, string]> = {
+  beginner: ['#8aa6ea', '#b9a8f0'],
+  intermediate: ['#2563eb', '#7c4dff'],
+  pro: ['#4a2bbd', '#5d7cf0'],
+  expert: ['#a8740f', '#e8c35e'],
 };

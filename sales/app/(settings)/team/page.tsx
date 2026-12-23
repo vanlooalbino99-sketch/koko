@@ -21,6 +21,8 @@ import { INVITATION_DAYS, listInvitations } from '@/lib/organization/invitations
 import { assignableRoles, canManageMember, type TeamErrorCode } from '@/lib/organization/service';
 import { listScenarios } from '@/lib/scenarios/service';
 import { getI18n, requireOnboarded } from '@/lib/server/context';
+import { BlackStartLevelBadge } from '@/components/niveaux/level-badge';
+import { memberCareers } from '@/lib/dashboard/career';
 import { leaderboard, listTeamMissions, TEAM_PERIOD_DAYS, teamOverview, type MissionStatus } from '@/lib/team/service';
 import { cn } from '@/lib/utils';
 import { InviteForm } from './invite-form';
@@ -67,6 +69,8 @@ export default async function TeamPage({ searchParams }: Props) {
   const roles = assignableRoles(auth.role);
   const { totals } = overview;
   const ranking = leaderboard(overview.members);
+  // Niveau de chaque membre classé, sur tout son historique noté dans l'organisation.
+  const careers = await memberCareers(db, auth.organization.id, ranking.map((r) => r.member.id));
 
   return (
     <SettingsPanel
@@ -137,7 +141,12 @@ export default async function TeamPage({ searchParams }: Props) {
                   <span className="block truncate font-semibold text-bs-ink">
                     {member.name} {member.id === auth.user.id && <span className="text-xs font-normal text-bs-ink-2">({tm.you})</span>}
                   </span>
-                  <span className="block text-xs text-bs-ink-2">{format(tm.leaderboardCalls, { n: member.calls })}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-bs-ink-2">
+                    {careers.get(member.id) && (
+                      <BlackStartLevelBadge variant="pill" size="sm" level={careers.get(member.id)!.level} name={t.career.names[careers.get(member.id)!.level]} />
+                    )}
+                    {format(tm.leaderboardCalls, { n: member.calls })}
+                  </span>
                 </span>
                 <span className="text-right">
                   <span className="block font-display text-[26px] leading-none font-bold tracking-[-0.04em] text-bs-ink tabular-nums">{member.averageScore}</span>

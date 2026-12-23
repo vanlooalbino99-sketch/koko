@@ -45,6 +45,11 @@ import { voiceProviderFromEnv } from '@/lib/voice/provider';
 import { LevelBadge } from '@/components/report/level';
 import { VerreIcon } from '@/components/verre/icon';
 import { levelOf } from '@/lib/analysis/levels';
+import { BlackStartAchievements, BlackStartLevelCard } from '@/components/niveaux/level-card';
+import { BlackStartLevelTimeline } from '@/components/niveaux/level-timeline';
+import { BlackStartLevelUpModal } from '@/components/niveaux/level-up-modal';
+import { levelUpCopy } from '@/components/niveaux/copy';
+import { getCareer } from '@/lib/dashboard/career';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -81,7 +86,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   // Appels restés sans transcription (onglet fermé pendant l'appel) : rattrapés avant d'afficher les chiffres.
   if (provider) await syncPendingSimulations(db, provider, auth).catch(() => undefined);
   const now = new Date();
-  const [data, pulse, credits, picks, missions, intel, personal] = await Promise.all([
+  const [data, pulse, credits, picks, missions, intel, personal, career] = await Promise.all([
     getDashboard(db, auth),
     trainingPulse(db, auth, { days, now }),
     creditStatus(db, auth.organization, now),
@@ -89,6 +94,7 @@ export default async function DashboardPage({ searchParams }: Props) {
     listMyMissions(db, auth),
     aiIntelligence(db, auth, { locale, experience: profile.experience as Difficulty, now }),
     listPersonalScenarios(db, auth),
+    getCareer(db, auth),
   ]);
   // Exercice pour la compétence la plus faible : le scénario du catalogue qui la travaille le plus, à son niveau.
   const [practice] = pulse.weakest
@@ -334,6 +340,24 @@ export default async function DashboardPage({ searchParams }: Props) {
           />
         </KpiCard>
       </div>
+
+      {/* Progression : niveau actuel, XP, succès, et la frise des quatre niveaux. */}
+      <section id="progression" aria-labelledby="progression-title" className="grid scroll-mt-24 gap-4">
+        <div className="min-w-0">
+          <h2 id="progression-title" className="font-display text-[28px] font-bold tracking-[-0.03em] text-bs-ink">
+            {t.career.title}
+          </h2>
+          <p className="mt-0.5 text-[14px] text-bs-ink-2">{t.career.subtitle}</p>
+        </div>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <BlackStartLevelCard career={career} name={auth.user.name} t={t} locale={locale} achievements={false} />
+          <div className="grid min-w-0 gap-4">
+            <BlackStartLevelTimeline career={career} t={t} locale={locale} />
+            <BlackStartAchievements career={career} t={t} locale={locale} panel />
+          </div>
+        </div>
+      </section>
+      <BlackStartLevelUpModal userId={auth.user.id} level={career.level} rank={career.rank} copy={levelUpCopy(career, t, locale)} />
 
       {/* Intelligence IA : point faible, objections qui coûtent des points et exercice conseillé, d'après les analyses. */}
       <AiIntelligence intel={intel} t={t} locale={locale} voiceReady={!!provider} />

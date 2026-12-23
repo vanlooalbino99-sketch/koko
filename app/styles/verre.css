@@ -1,0 +1,518 @@
+/* =====================================================================
+   VERRE SOUFFLÉ (v6.4) — surfaces calmes, objets riches.
+   Fonds et cartes nets, sans brume ni grisaille ; la profondeur vient des
+   objets en verre : icônes 3D (bs-icones.js, images de /verre/v1), Terre
+   du bandeau, graphiques en tubes de verre. Chargé après neon.css. Les
+   teintes suivent la couleur d'accent des Réglages. Tout est immobile, à
+   part la courte apparition d'ouverture. Uniquement du visuel.
+   ===================================================================== */
+
+:root {
+  --vs-a: var(--accent);
+  --vs-b: var(--aur-2);
+  /* Boutons pleins : un cran plus sombre que les tubes, pour un texte blanc bien lisible. */
+  --vs-ba: var(--accent);
+  --vs-bb: color-mix(in srgb, var(--accent) 45%, var(--aur-2));
+  --vs-ligne: #e6e9f4;
+  --vs-rigole: #eceef7;
+  --vs-ombre: 0 1px 2px rgb(20 26 70 / .04), 0 20px 40px -32px rgb(40 54 160 / .42);
+  --vs-ombre-2: 0 1px 2px rgb(20 26 70 / .05), 0 28px 54px -30px rgb(40 54 160 / .6);
+  /* Reflet posé sur un tube : un trait franc en haut, un retour de lumière en bas. */
+  --vs-reflet: linear-gradient(180deg, rgb(255 255 255 / .12) 0, rgb(255 255 255 / .78) 20%, rgb(255 255 255 / .08) 44%, transparent 60%, rgb(255 255 255 / .26) 88%, transparent);
+  /* Séries des graphiques, toujours dans cet ordre : distinctes aussi pour les daltoniens, sur blanc comme sur bleu nuit.
+     Trois séries : 1, 3, 4. Le 6 est réservé à « Autres ». */
+  --vg-1: #2f7bff;
+  --vg-2: #f28a4e;
+  --vg-3: #d63fc6;
+  --vg-4: #0f9f70;
+  --vg-5: #7a4dff;
+  --vg-6: #8a93ad;
+  --good: #0c7f4c;
+  --bad: #cf1f4b;
+  --moyen: #935600;
+}
+html:not([data-scheme="light"]) {
+  --vg-1: #4a8dff;
+  --vg-2: #e07f3f;
+  --vg-3: #dd52cd;
+  --vg-4: #1fae7d;
+  --vg-5: #9078ff;
+  --vg-6: #7f8bad;
+  --good: #37d592;
+  --bad: #ff7a96;
+  --moyen: #ffc24d;
+  --vs-a: var(--neon, var(--accent));
+  /* Le thème mélange le texte et le fond : gris ternes sur le bleu nuit. Ici, des bleus clairs, un cran plus lisibles. */
+  --vs-encre: color-mix(in srgb, var(--accent) 42%, var(--bg));
+  --text-2: color-mix(in srgb, var(--text) 78%, var(--vs-encre)) !important;
+  --text-3: color-mix(in srgb, var(--text) 60%, var(--vs-encre)) !important;
+  --surface-2: color-mix(in srgb, color-mix(in srgb, var(--accent) 55%, #fff) 11%, var(--surface)) !important;
+  --vs-ligne: color-mix(in srgb, var(--accent) 26%, transparent);
+  --vs-rigole: color-mix(in srgb, var(--text) 9%, transparent);
+  --vs-ombre: inset 0 1px 0 rgb(255 255 255 / .06), 0 26px 50px -34px color-mix(in srgb, var(--accent) 80%, #000);
+  --vs-ombre-2: inset 0 1px 0 rgb(255 255 255 / .09), 0 30px 60px -32px color-mix(in srgb, var(--accent) 95%, #000);
+  --vs-reflet: linear-gradient(180deg, rgb(255 255 255 / .08) 0, rgb(255 255 255 / .58) 20%, rgb(255 255 255 / .06) 44%, transparent 60%, rgb(255 255 255 / .2) 88%, transparent);
+}
+@supports (color: hsl(from red h s l)) {
+  /* En clair, l'accent des tubes et des boutons est plus vif que la couleur de texte. */
+  html[data-scheme="light"] {
+    --vs-a: hsl(from var(--accent) h min(100, calc(s * 1.4)) calc(l + 3));
+    --vs-b: hsl(from var(--accent) calc(h + 46) min(92, calc(s * 1.35)) calc(l + 6));
+    --vs-ba: hsl(from var(--accent) h min(100, calc(s * 1.35)) calc(l - 4));
+    --vs-bb: hsl(from var(--accent) calc(h + 44) min(90, calc(s * 1.25)) l);
+    --neon: var(--vs-ba);
+  }
+  html:not([data-scheme="light"]) {
+    --vs-ba: hsl(from var(--accent) h min(100, calc(s * 1.45)) calc(l + 1));
+    --vs-bb: hsl(from var(--accent) calc(h + 22) min(100, calc(s * 1.4)) calc(l + 1));
+  }
+}
+
+/* ---------------------------------------------------------------------
+   1. Fond : une seule lumière en haut, plus de halos ni de trame
+   --------------------------------------------------------------------- */
+html:not(.bs-amb-fond) #root::after { display: none; }
+/* Fond immobile : il couvre juste la fenêtre, la dérive de main.css en découvrirait les bords. */
+html:not(.bs-amb-fond) body::before { animation: none; translate: none; will-change: auto; }
+html[data-scheme="light"]:not(.bs-amb-fond) #root::before { display: none; }
+html:not([data-scheme="light"]):not(.bs-amb-fond) #root::before { opacity: .5; }
+html[data-scheme="light"] { --d-gloss: none; }
+html[data-scheme="light"]:not(.bs-amb-fond) { --bg: #f7f8fd; --surface-2: #f7f8fe !important; --surface-3: #eceff9 !important; --border: #e6e9f4 !important; --border-2: #d3d9ea !important; }
+html[data-scheme="light"]:not(.bs-amb-fond) body::before {
+  inset: 0;
+  opacity: 1;
+  filter: none;
+  background:
+    radial-gradient(56% 340px at 70% 0%, color-mix(in srgb, var(--accent) 7%, #fff), transparent 100%),
+    linear-gradient(180deg, #fcfdff, #f6f8fd 620px);
+}
+html:not([data-scheme="light"]):not(.bs-amb-fond) body::before {
+  inset: 0;
+  opacity: 1;
+  filter: none;
+  background: radial-gradient(64% 520px at 70% -60px, color-mix(in srgb, var(--accent) 30%, transparent), transparent 100%);
+}
+@media (min-width: 1024px) {
+  html[data-scheme="light"]:not(.bs-amb-fond) .sidebar {
+    background: #fff;
+    border-right-color: var(--vs-ligne);
+    box-shadow: none;
+  }
+}
+html[data-scheme="light"]:not(.bs-amb-fond) .topbar {
+  background: rgb(255 255 255 / .82);
+  border-bottom-color: var(--vs-ligne);
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------------
+   2. Cartes : blanc franc (ou bleu nuit), filet fin, ombre colorée douce
+   --------------------------------------------------------------------- */
+html:not(.bs-amb-fond) :is(.card, .kpi, .kb-col, .bsaj-kpi, .bsaj-carte, .bsr-carte) {
+  border-color: var(--vs-ligne);
+  border-radius: calc(var(--radius-lg) + 4px);
+  background-image: none;
+  box-shadow: var(--vs-ombre);
+}
+html[data-scheme="light"]:not(.bs-amb-fond) :is(.card, .kpi, .kb-col, .bsaj-kpi, .bsaj-carte, .bsr-carte) { background-color: #fff; }
+html:not([data-scheme="light"]):not(.bs-amb-fond) :is(.card, .kpi, .bsaj-kpi, .bsaj-carte, .bsr-carte) {
+  background-color: var(--surface);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%);
+}
+html:not(.bs-amb-fond) :is(.card, .kpi):hover { box-shadow: var(--vs-ombre-2); }
+html:not(.bs-amb-fond) .card::before { display: none; }
+
+/* ---------------------------------------------------------------------
+   3. Titres
+   --------------------------------------------------------------------- */
+.page-title,
+main h1:is(.page-title, :not([class])) {
+  font-family: var(--display);
+  font-size: 2.05em;
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.08;
+  word-spacing: .06em;
+}
+html[data-scheme="light"] :is(.page-title, .hero-hello, .kpi-value) {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--text);
+}
+.page-sub { font-size: .96em; margin-top: 5px; }
+.card-title, .bsceo-tete h2, .bsr-tete h2 { font-family: var(--display); font-weight: 650; letter-spacing: -.03em; }
+.card-title { font-size: 1.1em; }
+
+/* L'icône en verre de la rubrique, devant le titre de chaque page. */
+html[data-bsi-forme="verre"] :is(.page-head-text, .bsasp-tete, .bsau-tete > div) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
+html[data-bsi-forme="verre"] :is(.page-head-text, .bsasp-tete, .bsau-tete > div)::before {
+  content: "";
+  grid-row: 1 / span 2;
+  width: 76px;
+  height: 76px;
+  margin: -8px 0 -8px -8px;
+  background: var(--bs-page) center / contain no-repeat;
+}
+html[data-bsi-forme="verre"] :is(.page-head-text, .bsasp-tete, .bsau-tete > div) > * { grid-column: 2; }
+html[data-bsi-forme="verre"] :is(.page-head-text > .page-title, .bsasp-tete > h1, .bsau-tete > div > h1) { align-self: end; }
+html[data-bsi-forme="verre"] :is(.page-head-text > .page-sub, .bsasp-tete > p, .bsau-tete > div > p) { align-self: start; }
+html[data-bsi-forme="verre"] .page-head-text > .page-title:last-child { grid-row: 1 / span 2; align-self: center; }
+
+/* ---------------------------------------------------------------------
+   4. Icônes en verre dans les tuiles, les en-têtes et les listes : la taille
+   de chaque emplacement (les règles communes viennent de bs-icones.js)
+   --------------------------------------------------------------------- */
+html[data-bsi-forme="verre"] .kpi-icon:has(> svg > [data-v]) { width: 58px; height: 58px; margin: -10px -8px -26px 0; }
+html[data-bsi-forme="verre"] .card-icon:has(> svg > [data-v]) { width: 44px; height: 44px; margin: -6px -2px -6px -6px; }
+html[data-bsi-forme="verre"] .bsr-tic:has(> svg > [data-v]) { width: 46px; height: 46px; margin: -5px -2px -5px -6px; }
+html[data-bsi-forme="verre"] :is(.bsr-logo, .bscal-logo):has(> svg > [data-v]) { width: 76px; height: 76px; margin: -8px 0 -8px -8px; }
+html[data-bsi-forme="verre"] :is(.bsr-kpi-ic, .bsaj-kpi-ic, .bsk-kic, .bsceo-obj-ic):has(> svg > [data-v]) { width: 56px; height: 56px; margin: -4px; }
+html[data-bsi-forme="verre"] .bsceo-kpi-ic:has(> svg > [data-v]) { width: 42px; height: 42px; margin: -6px -7px -4px 0; }
+html[data-bsi-forme="verre"] :is(.bsc-kic, .bsv-kic, .bsmar-kic, .bsau-kic, .bscal-st-ic, .bsceo-dep-ic, .bsau-ic, .bsas-pastille, .bsent-tuile, .bsent-vx-ic, .file-ic, .bsaj-acts-ic):has(> svg > [data-v]) { width: 48px; height: 48px; margin: -4px; }
+html[data-bsi-forme="verre"] .bsau-ic.petit:has(> svg > [data-v]), html[data-bsi-forme="verre"] .bsc-evi:has(> svg > [data-v]) { width: 34px; height: 34px; margin: -3px; }
+html[data-bsi-forme="verre"] .bsr-reco-logo:has(> svg > [data-v]) { width: 78px; height: 78px; margin: -8px; }
+html[data-bsi-forme="verre"] .bsceo-logo:has(> svg > [data-v]) { width: 42px; height: 42px; margin: -6px -2px -6px -6px; }
+html[data-bsi-forme="verre"] .bsm-side-head > div:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 5px; }
+html[data-bsi-forme="verre"] .bsm-side-head > div:first-child::before { content: ""; grid-row: 1 / span 2; width: 38px; height: 38px; margin: -5px 0 -5px -5px; background: var(--bs-page) center / contain no-repeat; }
+html[data-bsi-forme="verre"] .bsm-side-head .page-title { grid-column: 2; font-size: 1.32em; }
+html[data-bsi-forme="verre"] .bsm-side-head .page-title:last-child { grid-row: 1 / span 2; }
+html[data-bsi-forme="verre"] .bsm-side-head .page-sub { grid-column: 2; margin: 0; font-size: .82em; }
+.bsm-av-grp { --vt: 122%; --vm: -11%; }
+.bsas-logo { --vt: 128%; --vm: -14%; }
+:is(.bsceo-tete, .bsaj-tic) { --vt: 38px; --vm: -9px -2px -9px -6px; }
+:is(.bsent-h3, .bsc-card h3, .bsv-card h3) { --vt: 34px; --vm: -8px -1px -8px -5px; }
+.bsv-dic { --vt: 38px; --vm: -4px 0 0 -6px; }
+:is(.bsv-empty, .bsl-empty, .bsk-empty) { --vt: 84px; }
+.bsmail-accueil { --vt: 104px; --vm: -10px 0 -4px; }
+.bsmar-vide { --vt: 52px; --vm: -6px 0; }
+.rec-orb { --vt: 74px; }
+.dropzone { --vt: 58px; --vm: -8px auto 2px; }
+
+/* Compteur de la page ouverte : blanc sur la pastille, comme en sombre. */
+html[data-scheme="light"] .nav-item.active .nav-count { color: #fff; background: rgb(255 255 255 / .24); box-shadow: none; }
+
+/* Menu : icônes en verre, un peu plus grandes que le tracé qu'elles remplacent. */
+html[data-bsi-forme="verre"] .sidebar .nav-item[data-nav] .ic { width: 28px; height: 28px; margin: 0 -4px; }
+html[data-bsi-forme="verre"] .bottom-nav .bn-item .ic { width: 28px; height: 28px; }
+/* Barre du bas (téléphone) : la rubrique ouverte est en verre blanc sur une pastille pleine, comme dans le menu. */
+html .bottom-nav .bn-item.active .bn-icon { background: linear-gradient(100deg, var(--vs-ba), var(--vs-bb)); box-shadow: 0 8px 14px -8px var(--vs-ba); }
+.bottom-nav .bn-item:not([data-nav]) { font-size: 10px; letter-spacing: -.035em; }
+
+/* Marché : l'invitation de départ occupe une vraie carte, comme les autres pages vides. */
+.bsmar > .bsmar-vide {
+  --vt: 84px;
+  --vm: 0;
+  flex-direction: column;
+  gap: 14px;
+  max-width: none;
+  padding: 44px 24px 48px;
+  border: 1px solid var(--vs-ligne);
+  border-radius: calc(var(--radius-lg) + 4px);
+  background: var(--surface);
+  box-shadow: var(--vs-ombre);
+  text-align: center;
+  text-wrap: balance;
+}
+html:not(.bs-amb-fond) :is(.bsau-regle, .bsau-journal, .bsas-card, .bsasp-carte:not(.on), .bscal-carte, .bsc-kpi, .bsv-kpi) { box-shadow: var(--vs-ombre); }
+/* Deux cartes côte à côte : même hauteur, le classement occupe toute la sienne. */
+.layout-2b:has(> .card > .hbars) { align-items: stretch; }
+.layout-2b > .card:has(> .hbars) { display: flex; flex-direction: column; }
+.layout-2b > .card > .hbars { flex: 1; justify-content: space-around; }
+/* Réglages : le sommaire est une carte. */
+@media (min-width: 1024px) {
+  html:not(.bs-amb-fond) .settings-nav {
+    padding: 6px;
+    border: 1px solid var(--vs-ligne);
+    border-radius: calc(var(--radius-lg) + 4px);
+    background: var(--surface);
+    box-shadow: var(--vs-ombre);
+  }
+}
+.sn-item { border-radius: calc(var(--radius) + 1px); }
+/* La rubrique ouverte ne se cache pas sous le fondu du bas du menu. */
+.sidebar .nav-item { scroll-margin-block: 34px 42px; }
+
+/* ---------------------------------------------------------------------
+   5. Chiffres
+   --------------------------------------------------------------------- */
+.kpi { padding: 18px 20px 17px; gap: 4px; }
+.kpi-label { font-size: .92em; font-weight: 600; color: var(--text); }
+.kpi-value { font-size: 2.25em; font-weight: 700; letter-spacing: -.055em; line-height: 1.12; }
+
+/* ---------------------------------------------------------------------
+   6. Graphiques : des tubes de verre (filtres #bsVerre et #bsVerreFin d'index.html)
+   Dessinés par bs-graphiques.js, bs-ceo.js et bs-rapports.js. Le filtre se pose
+   uniquement sur les tracés, jamais sur un texte ni une graduation.
+   --------------------------------------------------------------------- */
+html { --series-1: var(--vg-1) !important; --series-2: var(--vg-2) !important; --series-3: var(--vg-4) !important; }
+.vs-tube { filter: url(#bsVerre); }
+.vs-fil { filter: url(#bsVerreFin); }
+.vs-rigole, .ring circle:not(.ring-arc) { fill: none; stroke: var(--vs-rigole); }
+.ring-arc[stroke="var(--accent)"] { stroke: url(#vsAccent); filter: url(#bsVerre); }
+.ring-arc[stroke="var(--warn)"] { stroke: url(#vsChaud); filter: url(#bsVerre); }
+.ring-arc[stroke="var(--good)"] { stroke: url(#vsVert); filter: url(#bsVerre); }
+.ring-value { font-weight: 700; letter-spacing: -.045em; }
+.ring-sub { color: var(--text-2); }
+.vs-voie { fill: var(--vs-rigole); opacity: .5; }
+.vs-survol { fill: rgb(var(--accent-rgb) / .08); }
+.vs-perle { fill: #fff; stroke-width: 2.2; }
+.vs-perle.grande { stroke-width: 3; }
+.vs-valeur { fill: var(--text); font-size: 12px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: rgb(var(--surface-rgb) / .9); stroke-width: 4px; stroke-linejoin: round; }
+.chart-axis { fill: var(--text-2); }
+html .chart svg path[stroke]:not([stroke="none"]) { filter: none; }
+
+/* Repères des légendes et des infobulles : une petite bille de la couleur de la série. */
+.legend { gap: 16px; font-size: .88em; color: var(--text); }
+.legend-swatch, .chart-tip-key, .vs-bille {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-image: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .9) 0 12%, rgb(255 255 255 / 0) 40%) !important;
+  box-shadow: inset 0 0 0 .75px rgb(20 10 90 / .18);
+}
+.vs-bille { display: inline-block; margin-right: 8px; background-color: var(--c); }
+.chart-tip { border-color: var(--vs-ligne); border-radius: 13px; padding: 10px 13px; box-shadow: 0 2px 4px rgb(20 26 70 / .06), 0 22px 40px -18px rgb(30 40 140 / .45); }
+.chart-tip-title { color: var(--text-2); }
+
+/* Barres : une rigole claire, un tube plein dedans. Une couleur propre se donne par --ta et --tb. */
+.meter, .hbar-track, .bsceo-barre, .bsceo-jauge,
+html :is(.bsmk-bar, .bsc-pbar, .bsent-jauge > i, .bsent-bl > i, .bsf-pbar, .bsmar-prog, .bsmar-bar, .bsn-bar, .bsn-conv, .bsv-bt, .bsr-pipe li > i) {
+  height: 10px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--vs-rigole);
+  box-shadow: inset 0 1px 2px rgb(20 26 70 / .12);
+  overflow: visible;
+}
+html .bsn-bar.ref { height: 7px; margin-top: 5px; }
+.hbar-track { height: 13px; }
+.bsceo-barre.grand { height: 14px; }
+.meter span, .hbar-fill, .funnel-bar span, .bsceo-barre > i, .bsceo-jauge > i,
+html :is(.bsmk-bar > i, .bsc-pbar > i, .bsent-jauge > i > s, .bsent-bl > i > s, .bsf-pbar > i, .bsmar-prog > i, .bsmar-bar > i, .bsn-bar > i, .bsn-conv > i, .bsv-bt > i, .bsr-pipe li > i > i) {
+  display: block;
+  height: 100%;
+  min-width: 10px;
+  border-radius: 99px !important;
+  background: var(--vs-reflet), linear-gradient(90deg, var(--ta, var(--vs-a)), var(--tb, var(--vs-b))) !important;
+  background-size: auto !important;
+  box-shadow: inset 0 0 0 .75px rgb(20 10 90 / .2), inset 0 -2px 3px rgb(20 0 100 / .24), 0 7px 12px -6px color-mix(in srgb, var(--tb, var(--vs-b)) 70%, transparent) !important;
+}
+.meter-warn, .bsent-bl s.f { --ta: #ffc24d; --tb: #f0603f; }
+.meter-good, .bsent-bl s.b, .bsent-jauge, .bsc-pbar i.c, .bsn-conv { --ta: #3ddb9c; --tb: #0a8a68; }
+.bsn-bar.ref { --ta: #b9c1d8; --tb: #8a93ad; }
+:is(.meter span, .bsceo-barre > i, .bsceo-jauge > i, .bsmk-bar > i, .bsc-pbar > i, .bsent-jauge s, .bsent-bl s, .bsf-pbar > i, .bsmar-prog > i, .bsmar-bar > i, .bsn-bar > i, .bsn-conv > i, .bsv-bt > i, .bsr-pipe li > i > i):is([style*="width:0%"], [style*="width: 0%"], [style*="width:0.0%"], [style*="width:0;"]) { display: none !important; }
+html .bsc-pbar { display: flex; gap: 2px; }
+/* Colonnes verticales en tubes de verre (visiteurs heure par heure). */
+html .bsv-col:not(.fut) i {
+  border-radius: 9px 9px 4px 4px;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / .06) 0, rgb(255 255 255 / .58) 20%, rgb(255 255 255 / .06) 46%, transparent 64%, rgb(255 255 255 / .24) 90%, transparent),
+    linear-gradient(180deg, var(--vs-a), var(--vs-b));
+  box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .75), inset 0 -1px 1px rgb(255 255 255 / .3), inset 0 0 0 1px color-mix(in srgb, var(--vs-b) 34%, transparent), 0 12px 16px -12px color-mix(in srgb, var(--vs-a) 80%, transparent);
+}
+html .bsv-stack { height: 12px; gap: 2px; overflow: visible; background: var(--vs-rigole); }
+html .bsv-stack i { border-radius: 99px; background: var(--vs-reflet), var(--vs-a); }
+
+.hbars { gap: 14px; }
+.hbar-top { margin-bottom: 7px; font-size: .94em; }
+.hbar-label { color: var(--text); font-weight: 550; }
+.hbar-value { font-weight: 700; }
+.hbar-sub { color: var(--text-2); }
+
+/* Entonnoir : des disques de verre empilés, de plus en plus étroits. */
+.funnel { gap: 9px; }
+.funnel-row { font-size: .94em; }
+.funnel-label { color: var(--text); font-weight: 550; }
+.funnel-bar { display: flex; justify-content: center; height: 28px; background: none; box-shadow: none; }
+.funnel-rate { color: var(--text-2); font-size: .92em; }
+/* Plus de reflet qui passe en boucle : le verre des jauges est immobile. */
+.meter span, .funnel-bar span { animation: none; }
+.funnel-bar span.vide { background: var(--vs-rigole) !important; box-shadow: inset 0 1px 2px rgb(20 26 70 / .12) !important; }
+
+/* Régularité : un carreau par jour, éteint quand il n'y a pas eu d'appel. */
+.heatmap { grid-template-columns: repeat(auto-fill, minmax(20px, 1fr)); gap: 5px; }
+.heat { border-radius: 6px; }
+.heat, .bsr-cell { background: var(--vs-rigole); box-shadow: none; }
+.bsr-cell.n1 { --p: 30%; }
+.bsr-cell.n2 { --p: 53%; }
+.bsr-cell.n3 { --p: 76%; }
+.bsr-cell.n4 { --p: 100%; }
+.heat.plein, .bsr-cell:is(.n1, .n2, .n3, .n4) {
+  background: linear-gradient(160deg, rgb(255 255 255 / .55) 0, rgb(255 255 255 / 0) 46%), color-mix(in srgb, var(--vs-a) var(--p), var(--vs-rigole));
+  box-shadow: inset 0 0 0 .75px rgb(20 10 90 / .16), 0 4px 8px -5px var(--vs-a);
+}
+
+/* ---------------------------------------------------------------------
+   7. Commandes : boutons nets, sans biseau ; un seul reflet en haut du bouton principal
+   --------------------------------------------------------------------- */
+.btn, .icon-btn { border-radius: calc(var(--radius-sm) + 3px); }
+.btn-lg { border-radius: calc(var(--radius) + 1px); }
+:is(.btn-primary, .p-action.primary, .quick-dates button.on, .fab, .session-cta, .bsaj-btn, .bsas-go) {
+  background-color: var(--vs-ba);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 48%), linear-gradient(100deg, var(--vs-ba), var(--vs-bb));
+  background-origin: border-box;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 12px 22px -12px color-mix(in srgb, var(--vs-bb) 80%, transparent);
+}
+html:not([data-scheme="light"]) :is(.btn-primary, .p-action.primary, .fab, .bsaj-btn, .bsas-go) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 48%), linear-gradient(100deg, var(--vs-ba), var(--vs-bb));
+}
+:is(.btn-primary, .bsaj-btn, .bsas-go):hover:not(:disabled) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / .3), rgb(255 255 255 / .06) 52%), linear-gradient(100deg, var(--vs-ba), var(--vs-bb));
+}
+html[data-scheme="light"] :is(.btn-secondary, .icon-btn-secondary, .p-action:not(.primary), .mm-item, .value-box, .quick-dates button:not(.on)) {
+  background: #fff;
+  border-color: var(--vs-ligne);
+  box-shadow: 0 1px 2px rgb(20 26 70 / .05);
+}
+html[data-scheme="light"] :is(.btn-secondary, .icon-btn-secondary):hover:not(:disabled) {
+  background: #fff;
+  border-color: color-mix(in srgb, var(--accent) 45%, #fff);
+  box-shadow: 0 10px 20px -14px rgb(40 54 160 / .6);
+}
+html[data-scheme="light"] .btn-soft { background: color-mix(in srgb, var(--accent) 9%, #fff); }
+
+/* Barre du haut : « Créer » et la cloche en blanc net (en clair). */
+@media (min-width: 1024px) {
+  html[data-scheme="light"] .topbar .btn-primary {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--vs-ligne), 0 1px 2px rgb(20 26 70 / .05);
+  }
+  html[data-scheme="light"] .topbar .btn-primary:hover:not(:disabled) {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, #fff), 0 10px 20px -14px rgb(40 54 160 / .6);
+  }
+  .topbar .btn { --h: 42px; border-radius: 12px; }
+}
+html[data-scheme="light"] .topbar .tb-cloche { background: #fff; border-color: var(--vs-ligne); box-shadow: 0 1px 2px rgb(20 26 70 / .05); }
+html[data-scheme="light"] .topbar .tb-cloche:hover { background: #fff; border-color: color-mix(in srgb, var(--accent) 45%, #fff); }
+html[data-scheme="light"] .topbar .tb-cloche .icon-btn-badge { box-shadow: 0 0 0 2px #fff; }
+html[data-scheme="light"] .topbar-search { background: #fff; border-color: var(--vs-ligne); box-shadow: 0 1px 2px rgb(20 26 70 / .04); }
+
+/* Onglets, filtres et boutons segmentés : fond blanc, un seul filet. */
+html[data-scheme="light"] :is(.segmented, .chip:not(.active)) { background-color: #fff; border-color: var(--vs-ligne); box-shadow: 0 1px 2px rgb(20 26 70 / .04); }
+html:not([data-scheme="light"]) .segmented { box-shadow: none; }
+.segmented { border-radius: calc(var(--radius-sm) + 5px); }
+.seg { border-radius: calc(var(--radius-sm) + 1px); }
+
+/* Champs : un filet, un anneau au focus. */
+.input, .search-input { border-radius: calc(var(--radius-sm) + 3px); }
+html[data-scheme="light"] :is(.input, .search-input) { background-color: #fff; border-color: #d5dbea; box-shadow: none; }
+html[data-scheme="light"] :is(.input, .search-input):hover { border-color: color-mix(in srgb, var(--accent) 45%, #cfd5e6); }
+:is(.input, .search-input):focus, html[data-scheme="light"] :is(.input, .search-input):focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+html[data-scheme="light"] .checkbox:not(.on) { background: #fff; border-color: #c3cadd; box-shadow: none; }
+html[data-scheme="light"] .toggle:not(.on) { background: #e3e7f2; border-color: #d3d9e8; box-shadow: none; }
+.toggle.on, .checkbox.on, html .bsau-switch input:checked + i { background-image: linear-gradient(100deg, var(--vs-ba), var(--vs-bb)); }
+html[data-scheme="light"] .kbd { box-shadow: 0 1px 0 var(--vs-ligne); }
+/* Cases à cocher des modules, au dessin des cases de l'interface. */
+:where(input[type="checkbox"]) {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--border-2);
+  border-radius: 6px;
+  background: var(--surface) center / 12px no-repeat;
+  vertical-align: -4px;
+  cursor: pointer;
+}
+html[data-scheme="light"] :where(input[type="checkbox"]) { border-color: #c3cadd; }
+:where(input[type="checkbox"]):hover { border-color: var(--accent); }
+html :where(input[type="checkbox"]):checked {
+  border-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.3 5 8.7l4.6-5.2'/%3E%3C/svg%3E"), linear-gradient(100deg, var(--vs-ba), var(--vs-bb));
+  background-origin: border-box;
+  background-size: 12px, 100% 100%;
+}
+:where(input[type="checkbox"]):disabled { opacity: .55; cursor: default; }
+:where(input[type="checkbox"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Boutons radio : un anneau, rempli par le dégradé quand il est choisi. */
+:where(input[type="radio"]) {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--border-2);
+  border-radius: 50%;
+  background: var(--surface);
+  vertical-align: -4px;
+  cursor: pointer;
+}
+html[data-scheme="light"] :where(input[type="radio"]) { border-color: #c3cadd; }
+:where(input[type="radio"]):hover { border-color: var(--accent); }
+html :where(input[type="radio"]):checked {
+  border-color: transparent;
+  background: radial-gradient(circle, #fff 0 3px, transparent 3.75px), linear-gradient(100deg, var(--vs-ba), var(--vs-bb));
+  background-origin: border-box;
+}
+:where(input[type="radio"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Listes déroulantes des modules : la même flèche que celles de l'interface. */
+:not(.select-wrap) > select.input {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475069' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 11px center;
+  background-size: 16px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+html:not([data-scheme="light"]) :not(.select-wrap) > select.input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab8dc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+
+/* ---------------------------------------------------------------------
+   8. Listes, tableaux, pipeline
+   --------------------------------------------------------------------- */
+html[data-scheme="light"]:not(.bs-amb-fond) .table th { background: #fbfcff; box-shadow: 0 1px 0 var(--vs-ligne); }
+html[data-scheme="light"] .table td { border-color: #eef0f8; }
+.badge-dot { width: 7px; height: 7px; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .95) 0 12%, rgb(255 255 255 / 0) 36%), rgb(var(--t)); box-shadow: none; }
+html[data-scheme="light"] .kb-card { background: #fff; border-color: var(--vs-ligne); box-shadow: 0 1px 2px rgb(20 26 70 / .05); }
+.kb-card { border-radius: calc(var(--radius) + 3px); }
+.kb-head { background: none; box-shadow: none; }
+/* Résultat d'un appel : une bille de verre par choix. */
+.outcome .badge-dot { width: 15px; height: 15px; flex: none; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .95) 0 10%, rgb(255 255 255 / 0) 34%), radial-gradient(circle at 50% 50%, rgb(var(--t)) 0 52%, color-mix(in srgb, rgb(var(--t)) 68%, #101a3c) 100%) !important; box-shadow: 0 4px 8px -4px rgb(var(--t)); }
+/* Chaque étape du pipeline porte sa bille de verre et un tube de sa couleur. */
+.kb-head .badge-dot { width: 14px !important; height: 14px !important; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / .95) 0 10%, rgb(255 255 255 / 0) 34%), radial-gradient(circle at 62% 74%, rgb(255 255 255 / .4), transparent 42%), rgb(var(--t)); box-shadow: inset 0 0 0 .75px rgb(20 10 90 / .22), 0 5px 9px -4px rgb(var(--t) / .8); }
+.kb-col { position: relative; }
+.kb-col::before {
+  content: "";
+  position: absolute;
+  inset: -1px 18px auto;
+  height: 5px;
+  border-radius: 0 0 99px 99px;
+  background: var(--vs-reflet), rgb(var(--t));
+  box-shadow: 0 6px 12px -5px rgb(var(--t) / .7);
+}
+
+/* Flèches des champs de nombre : seulement au survol ou pendant la saisie. */
+input[type="number"]:not(:hover, :focus)::-webkit-inner-spin-button { opacity: 0; }
+
+/* Menu : la liste s'efface en haut et en bas tant qu'il reste des rubriques à faire défiler de ce côté. */
+@property --vs-tete { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --vs-pied { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  html:not([data-nav="horizontal"]) .sidebar .sb-scroll {
+    --vs-voile: linear-gradient(transparent, #000 var(--vs-tete), #000 calc(100% - var(--vs-pied)), transparent);
+    -webkit-mask-image: var(--vs-voile);
+    mask-image: var(--vs-voile);
+    animation: vs-fondu linear both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes vs-fondu {
+    0% { --vs-tete: 0px; --vs-pied: 34px; }
+    10% { --vs-tete: 26px; }
+    90% { --vs-pied: 34px; }
+    100% { --vs-tete: 26px; --vs-pied: 0px; }
+  }
+}
+
+/* Cartes de chiffres étroites (téléphone, tablette) : le nombre passe toujours sous l'icône. */
+.kpi { container-type: inline-size; }
+@container (max-width: 190px) {
+  html[data-bsi-forme="verre"] .kpi-icon:has(> svg > [data-v]) { width: 46px; height: 46px; margin: -8px -9px -12px 0; }
+  .kpi-top { min-height: 38px; align-items: flex-start; }
+}
+@media (max-width: 639px) {
+  .kpi { padding: 16px 16px 15px; }
+  html[data-bsi-forme="verre"] .bsceo-kpi-ic:has(> svg > [data-v]) { width: 36px; height: 36px; margin: -4px -9px -4px -4px; }
+}

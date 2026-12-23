@@ -45,7 +45,10 @@ Renseignez le secteur de vos prospects ⇒ Fill in your prospects' sector
 CA cumulé (€) ⇒ Cumulative revenue (€)
 Taux de conversion (%) ⇒ Conversion rate (%)
 # Réglages › Icônes du menu : style des icônes.
+Verre 3D ⇒ 3D glass
 Pleines (deux tons) ⇒ Filled (two-tone)
+D'origine ⇒ Original
+Chiffre d'affaires signé ce mois-ci ⇒ Revenue signed this month
 Traits ⇒ Outline
 Style ⇒ Style
 # Rapports : MRR (badge ARR) et séries du mode présentation.

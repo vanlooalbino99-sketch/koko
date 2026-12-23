@@ -272,7 +272,7 @@
     var bri = briefingActif();
     el.innerHTML = '<div class="bsau">' +
       '<header class="bsau-tete"><div><h1>Automatisations</h1><p>Le CRM fait le travail répétitif pour toute l’équipe : chaque règle active s’applique toute seule et note ce qu’elle a fait.</p></div></header>' +
-      '<div class="bsau-chiffres"><div><b>' + actives + ' / ' + REGLES.length + '</b><span>règles actives</span></div><div><b>' + semaineN + '</b><span>actions automatiques cette semaine</span></div><div><b>≈ ' + Math.round(semaineN * MINUTES_PAR_ACTION) + ' min</b><span>de travail évité cette semaine</span></div></div>' +
+      '<div class="bsau-chiffres"><div><span class="bsau-kic">' + ic('workflow', 22) + '</span><b>' + actives + ' / ' + REGLES.length + '</b><span>règles actives</span></div><div><span class="bsau-kic">' + ic('zap', 22) + '</span><b>' + semaineN + '</b><span>actions automatiques cette semaine</span></div><div><span class="bsau-kic">' + ic('hourglass', 22) + '</span><b>≈ ' + Math.round(semaineN * MINUTES_PAR_ACTION) + ' min</b><span>de travail évité cette semaine</span></div></div>' +
       (admin ? '' : '<p class="bsau-note">' + ic('info', 15) + 'Seuls les administrateurs peuvent changer les règles.</p>') +
       '<div class="bsau-corps"><div class="bsau-regles">' + groupes.map(function (g) {
         return '<h2>' + esc(g) + '</h2>' + REGLES.filter(function (r) { return r.groupe === g; }).map(function (r) {
@@ -330,10 +330,10 @@
     st.textContent = [
       '.bsau{display:flex;flex-direction:column;gap:18px}',
       '.bsau-tete h1{margin:0;font-size:1.9em;font-weight:800;letter-spacing:-.02em}',
-      '.bsau-tete p{margin:6px 0 0;color:var(--text-2);max-width:760px}',
+      '.bsau-tete p{margin:6px 0 0;color:var(--text-2);max-width:820px;text-wrap:pretty}',
       '.bsau-chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}',
-      '.bsau-chiffres div{display:flex;flex-direction:column;gap:2px;padding:16px;border-radius:16px;border:1px solid var(--border);background:var(--surface)}',
-      '.bsau-chiffres b{font-size:1.7em;font-weight:800;letter-spacing:-.02em}',
+      '.bsau-chiffres div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding:16px 18px;border-radius:calc(var(--radius-lg) + 4px);border:1px solid var(--vs-ligne);background:var(--surface);box-shadow:var(--vs-ombre)}.bsau-chiffres .bsau-kic{grid-row:1/span 2}.bsau-chiffres b{align-self:end}.bsau-chiffres b+span{align-self:start}',
+      '.bsau-chiffres b{font-family:var(--display);font-size:1.75em;font-weight:700;letter-spacing:-.045em;line-height:1.2}',
       '.bsau-chiffres span{font-size:.86em;color:var(--text-2)}',
       '.bsau-note{display:flex;align-items:center;gap:8px;margin:0;color:var(--text-2);font-size:.9em}',
       '.bsau-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:20px;align-items:start}',

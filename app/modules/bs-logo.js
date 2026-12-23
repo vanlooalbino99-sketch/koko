@@ -101,7 +101,7 @@
     '.bslogo-apercu img{max-width:100%;max-height:100%;object-fit:contain}' +
     '.bslogo-txt{flex:1;min-width:200px}.bslogo-txt p{margin:0;font-size:13.5px;color:var(--text-2)}' +
     '.bslogo-act{display:flex;gap:8px;margin:8px 0 4px}.bslogo-act label{cursor:pointer}' +
-    '.bslogo-aide{font-size:12px!important;color:var(--text-3)!important}.bslogo-msg.ok{color:#16a34a!important}.bslogo-msg.warn{color:#b45309!important}';
+    '.bslogo-aide{font-size:12px!important;color:var(--text-3)!important}.bslogo-msg.ok{color:var(--good)!important}.bslogo-msg.warn{color:#b45309!important}';
   function css() { if (document.getElementById('bslogo-css')) return; var s = document.createElement('style'); s.id = 'bslogo-css'; s.textContent = CSS; document.head.appendChild(s); }
   css();
 

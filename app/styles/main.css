@@ -816,7 +816,7 @@ audio { width: 100%; height: 36px; }
 [data-scheme="light"] #splash .splash-brand { color: #0B1728; }
 
 /* ---------------- Animations d'entrée ---------------- */
-.fade-in { animation: fadeUp .35s var(--ease) both; }
+.fade-in { animation: fadeUp .35s var(--ease) backwards; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } }
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; } }
@@ -1324,7 +1324,8 @@ input[type="color"] { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 2px 8p
    10. Mouvement — entrée en profondeur, léger décalage en cascade
    --------------------------------------------------------------------- */
 @keyframes fadeUp { from { opacity: 0; transform: perspective(1200px) translateY(14px) rotateX(2.4deg); } }
-.page.fade-in > * { animation: dRise .52s var(--ease) both; }
+.page.fade-in > * { animation: dRise .52s var(--ease) backwards; }
+.page.fade-in:has(.bsm-overlay), .page.fade-in:has(.bsm-overlay) > * { animation: none; }
 .page.fade-in > *:nth-child(1) { animation-delay: .02s; }
 .page.fade-in > *:nth-child(2) { animation-delay: .06s; }
 .page.fade-in > *:nth-child(3) { animation-delay: .1s; }

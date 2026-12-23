@@ -1212,8 +1212,8 @@
             '<div class="bsa-name"><span class="bsa-cat' + (cat === 'IA' ? ' ia' : '') + '">' + esc(cat) + '</span>' + esc(sc.nom) + '</div></div>';
         }).join('') + '</div>';
     }
-    function card(title, sub, body) {
-      return '<section class="card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ICON.sparkles + '</span><div><h3 class="card-title">' + title + '</h3>' +
+    function card(title, sub, body, icone) {
+      return '<section class="card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + (window.bsIcones ? window.bsIcones.icon(icone, 16) : ICON.sparkles) + '</span><div><h3 class="card-title">' + title + '</h3>' +
         (sub ? '<p class="card-sub">' + sub + '</p>' : '') + '</div></div></header>' + body + '</section>';
     }
     function render() {
@@ -1246,8 +1246,8 @@
       var preview = imgs.length ? '<div class="bsa-preview" style="background-image:url(&quot;' + esc(pv) + '&quot;)"><div class="bsa-pv-veil" style="background:rgb(var(--bg-rgb)/' + (c.voile / 100) + ');backdrop-filter:blur(' + c.flou + 'px);-webkit-backdrop-filter:blur(' + c.flou + 'px)"></div><div class="bsa-pv-card"><b>Aperçu de lisibilité</b>Vos textes restent nets sur l’image grâce au voile et au verre dépoli.</div></div>' : '';
 
       el.innerHTML =
-        card('Vos images d’ambiance', where + ' Elles s’affichent en fond, sur la bannière d’« Aujourd’hui » et à l’ouverture du CRM.', lock + drop + msg + grid) +
-        (ro ? '' : card('Galerie d’ambiances', scenes().length + ' créations originales, dessinées dans votre navigateur en haute définition : intelligence artificielle, espace, paysages, abstrait. L’aperçu montre l’image exacte qui sera ajoutée ; « Autre version » en propose une nouvelle.', galerie())) +
+        card('Vos images d’ambiance', where + ' Elles s’affichent en fond, sur la bannière d’« Aujourd’hui » et à l’ouverture du CRM.', lock + drop + msg + grid, 'images') +
+        (ro ? '' : card('Galerie d’ambiances', scenes().length + ' créations originales, dessinées dans votre navigateur en haute définition : intelligence artificielle, espace, paysages, abstrait. L’aperçu montre l’image exacte qui sera ajoutée ; « Autre version » en propose une nouvelle.', galerie(), 'sparkles')) +
         card('Où les afficher', '', (window.bsOrbite ? '<label class="toggle-row"><span class="toggle-text"><span class="toggle-label">Fond animé</span><span class="toggle-hint">Des vagues de particules bleu-violet qui ondulent lentement derrière toutes les pages, sur cet appareil (ou une forme en verre 3D, au choix ci-dessous). Activé, il remplace les images d’ambiance dans le CRM (fond et bannière) ; elles restent à l’ouverture et sur la page de connexion.</span></span><button type="button" role="switch" aria-checked="' + window.bsOrbite.voulu() + '" class="toggle' + (window.bsOrbite.voulu() ? ' on' : '') + '" data-orbite><span></span></button></label>' +
             (window.bsOrbite.voulu() && window.bsOrbite.formes ? '<div class="setting-row"><div class="sr-text"><div class="sr-label">Style du fond animé</div><div class="sr-hint">Vagues de particules, ou une forme en verre 3D qui tourne.</div></div><select class="input select" data-orbite-forme aria-label="Style du fond animé">' +
               window.bsOrbite.formes().map(function (f) { return '<option value="' + f.id + '"' + (f.id === window.bsOrbite.forme() ? ' selected' : '') + '>' + esc(f.nom) + '</option>'; }).join('') + '</select></div>' : '') : '') +
@@ -1256,7 +1256,7 @@
           toggle('demarrage', 'Écran d’ouverture', 'L’image accueille le chargement du CRM.', ro) +
           (SERVER ? toggle('connexion', 'Page de connexion', 'Fond de la page de connexion (visible sans compte : n’y mettez pas d’image confidentielle).', ro)
             : '<label class="toggle-row is-disabled"><span class="toggle-text"><span class="toggle-label">Page de connexion</span><span class="toggle-hint">Disponible dans la version équipe (serveur).</span></span></label>') +
-          (SERVER ? '<label class="toggle-row"><span class="toggle-text"><span class="toggle-label">Désactiver sur cet appareil</span><span class="toggle-hint">Pour vous seulement, sans changer l’ambiance de l’équipe.</span></span><button type="button" role="switch" aria-checked="' + !!perso.off + '" class="toggle' + (perso.off ? ' on' : '') + '" data-perso="off"><span></span></button></label>' : '')) +
+          (SERVER ? '<label class="toggle-row"><span class="toggle-text"><span class="toggle-label">Désactiver sur cet appareil</span><span class="toggle-hint">Pour vous seulement, sans changer l’ambiance de l’équipe.</span></span><button type="button" role="switch" aria-checked="' + !!perso.off + '" class="toggle' + (perso.off ? ' on' : '') + '" data-perso="off"><span></span></button></label>' : ''), 'monitor') +
         card('Rythme et lisibilité', '',
           '<div class="setting-row"><div class="sr-text"><div class="sr-label">Choix de l’image</div><div class="sr-hint">Diaporama en fondu, une image différente chaque jour, ou toujours l’image épinglée.</div></div>' +
           '<div role="tablist" class="segmented">' + [['diaporama', 'Diaporama'], ['jour', 'Une par jour'], ['fixe', 'Épinglée']].map(function (m) {
@@ -1265,7 +1265,7 @@
           (c.mode === 'diaporama' ? range('intervalle', 'Changement d’image', 'Toutes les…', 10, 600, 5, '', ro) : '') +
           range('voile', 'Voile de lisibilité', 'Plus fort = textes plus contrastés, image plus discrète.', 15, 90, 1, ' %', ro) +
           range('flou', 'Flou du fond', 'Adoucit l’image derrière les pages.', 0, 16, 1, ' px', ro) +
-          toggle('mouvement', 'Images animées', 'Mouvement de caméra et lumières vivantes (étoiles filantes, flux de données, reflets, poussières dorées) sur le fond et la bannière. Le mode immersion est toujours animé.', ro) + preview);
+          toggle('mouvement', 'Images animées', 'Mouvement de caméra et lumières vivantes (étoiles filantes, flux de données, reflets, poussières dorées) sur le fond et la bannière. Le mode immersion est toujours animé.', ro) + preview, 'sliders-horizontal');
 
       var fi = el.querySelector('[data-file]');
       if (fi) fi.addEventListener('change', function () { if (fi.files.length) busy(addFiles(fi.files, setMsgBusy)); });

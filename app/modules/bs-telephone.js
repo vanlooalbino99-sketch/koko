@@ -23,6 +23,7 @@
   function lire(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function ecrire(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function tuile(nom) { return window.bsIcones && window.bsIcones.tuile ? window.bsIcones.tuile(nom) : ''; }
 
   var pref = lire(CLE, {});
   if (typeof pref !== 'object' || !pref) pref = {};
@@ -79,13 +80,13 @@
     '#bs-tel-btn.on{display:inline-flex}#bs-tel-btn.appel{background:#ef4444;animation:bstelpouls 1.2s infinite}#bs-tel-btn i{position:absolute;top:3px;right:3px;width:11px;height:11px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 2px var(--bg,#111)}#bs-tel-btn.pret i{background:#22c55e}' +
     '@keyframes bstelpouls{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}50%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}' +
     '@media (max-width:1023px){#bs-tel-btn{right:auto;left:16px;bottom:calc(80px + env(safe-area-inset-bottom))}#bs-tel{right:0;bottom:0;left:0;top:0;width:auto;height:auto;border-radius:0;border:0}}' +
-    '.bstel-root{display:flex;flex-direction:column;gap:16px;max-width:980px}' +
-    '.bstel-card{padding-bottom:16px}.bstel-card>*:not(.card-head){margin-left:18px;margin-right:18px}' +
+    '.bstel-root{display:flex;flex-direction:column;gap:16px}' +
+    '.bstel-card>.card-head{align-items:center}' +
     '.bstel-fh{display:flex;align-items:center;gap:12px}.bstel-logo{display:inline-flex;width:44px;height:44px;flex:none;border-radius:12px;overflow:hidden}.bstel-logo svg{width:100%;height:100%}' +
     '.bstel-txt{margin:0;font-size:14px;line-height:1.5;color:var(--text-2)}.bstel-txt b{color:var(--text)}' +
     '.bstel-liste{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45;color:var(--text-2)}' +
     '.bstel-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}' +
-    '.bstel-etat{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;border-radius:999px;padding:5px 12px;background:rgba(245,158,11,.12);color:#d97706}.bstel-etat.ok{background:rgba(34,197,94,.13);color:#16a34a}.bstel-etat i{width:8px;height:8px;border-radius:50%;background:currentColor}' +
+    '.bstel-etat{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;border-radius:999px;padding:5px 12px;background:rgba(245,158,11,.12);color:#d97706}.bstel-etat.ok{background:rgba(34,197,94,.13);color:var(--good)}.bstel-etat i{width:8px;height:8px;border-radius:50%;background:currentColor}' +
     '.bstel-appeler{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.bstel-appeler .input{flex:1;min-width:220px}' +
     '.bstel-opts{display:flex;flex-direction:column;gap:10px;margin-top:6px;font-size:14px}.bstel-opts label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bstel-opts select{max-width:240px}' +
     '.bstel-j{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}.bstel-j:last-child{border-bottom:0}' +
@@ -262,14 +263,14 @@
       '<button type="submit" class="btn btn-primary">Appeler</button></form>' +
       (S.pret ? '' : '<p class="bstel-txt" style="margin-top:12px">Première fois : ouvrez le téléphone et connectez-vous avec votre compte Ringover. Si la fenêtre reste blanche, autorisez le micro et les cookies pour ringover.com dans votre navigateur, puis cliquez sur « Recharger ».</p>') +
       '</section>' +
-      '<section class="card bstel-card"><header class="card-head"><div><h3 class="card-title">Derniers appels depuis le CRM</h3><p class="card-sub">Sur cet appareil. Les appels avec un prospect sont aussi notés sur sa fiche.</p></div></header>' +
+      '<section class="card bstel-card"><header class="card-head"><div class="card-title-wrap">' + tuile('phone-outgoing') + '<div><h3 class="card-title">Derniers appels depuis le CRM</h3><p class="card-sub">Sur cet appareil. Les appels avec un prospect sont aussi notés sur sa fiche.</p></div></div></header>' +
       (journal.length ? '<div>' + journal.slice(0, 15).map(function (j, i) {
         return '<div class="bstel-j"><span class="bstel-sens" title="' + (j.sens === 'in' ? 'Entrant' : 'Sortant') + '">' + (j.sens === 'in' ? '↙' : '↗') + '</span>' +
           '<b>' + esc(j.nom || j.numero) + '</b><button type="button" class="btn btn-ghost btn-sm" data-rappel="' + i + '">Rappeler</button>' +
           '<small>' + esc((j.nom ? j.numero + ' · ' : '') + quand(j.at) + ' · ' + (j.duree > 0 ? duree(j.duree) : (j.sens === 'in' ? 'manqué' : 'sans réponse'))) + '</small></div>';
       }).join('') + '</div>' : '<p class="bstel-vide">Aucun appel pour l’instant. Cliquez sur le numéro d’un prospect pour l’appeler.</p>') +
       '</section>' +
-      '<section class="card bstel-card"><header class="card-head"><div><h3 class="card-title">Réglages sur cet appareil</h3></div></header><div class="bstel-opts">' +
+      '<section class="card bstel-card"><header class="card-head"><div class="card-title-wrap">' + tuile('sliders-horizontal') + '<div><h3 class="card-title">Réglages sur cet appareil</h3></div></div></header><div class="bstel-opts">' +
       '<label><input type="checkbox" data-opt="clic"' + (pref.clic ? ' checked' : '') + '> Un clic sur un numéro du CRM appelle avec Ringover</label>' +
       '<label>Numéros écrits sans indicatif : <select class="input" data-opt="pays">' + PAYS.map(function (p) { return '<option value="' + p[0] + '"' + (pref.pays === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
       '</div><div class="bstel-act"><button type="button" class="btn btn-ghost btn-sm" data-act="recharger">Recharger Ringover</button><button type="button" class="btn btn-ghost btn-sm" data-act="desactiver">Désactiver sur cet appareil</button></div></section>';

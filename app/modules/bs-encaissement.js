@@ -17,6 +17,7 @@
   if (window.bsEncaissement) return;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function tuile(nom) { return window.bsIcones && window.bsIcones.tuile ? window.bsIcones.tuile(nom) : ''; }
   var eur = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n); };
   var usd = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }).format(n); };
   var jour = function (d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; };
@@ -166,21 +167,20 @@
     rendre();
   }
 
-  var CSS = '.bsenc{padding-bottom:14px}.bsenc>*:not(.card-head){margin-left:18px;margin-right:18px}.bsenc+.bsenc{margin-top:16px}' +
+  var CSS = '.bsenc>.card-head{align-items:center}.bsenc+.bsenc{margin-top:16px}' +
     '.bsenc-logo{flex:none;display:inline-block;vertical-align:middle;border-radius:6px}' +
     '.bsenc-tetes{display:flex;gap:6px;align-items:center}' +
     '.bsenc-bloc{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--border)}.bsenc-bloc:first-of-type{border-top:0}' +
     '.bsenc-bloc>div{flex:1;min-width:0;font-size:14px;line-height:1.5}.bsenc-bloc b{font-size:14.5px}.bsenc-bloc p{margin:2px 0 0;color:var(--text-2);font-size:13.5px}' +
     '.bsenc-bloc ol{margin:6px 0 8px;padding-left:20px;color:var(--text-2);font-size:13.5px}' +
     '.bsenc form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.bsenc form input{flex:1 1 180px;min-width:0}' +
-    '.bsenc-ok{color:#16a34a;font-weight:700}.bsenc-test{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:rgba(245,158,11,.15);color:#b45309}' +
+    '.bsenc-ok{color:var(--good);font-weight:700}.bsenc-test{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:rgba(245,158,11,.15);color:#b45309}' +
     '.bsenc-fact{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 0;border-top:1px dashed var(--border);font-size:13.5px}.bsenc-fact span{flex:1 1 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}.bsenc-fact b{flex:1;white-space:nowrap}' +
-    '.bsenc-fact select{flex:1 1 200px;min-width:0;max-width:100%}.bsenc-fact .bsenc-why{flex:1 1 100%;font-size:12.5px;color:#16a34a;white-space:normal}' +
+    '.bsenc-fact select{flex:1 1 200px;min-width:0;max-width:100%}.bsenc-fact .bsenc-why{flex:1 1 100%;font-size:12.5px;color:var(--good);white-space:normal}' +
     '.bsenc-solde{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:6px 0}.bsenc-solde b{font-size:18px}.bsenc-solde span{color:var(--text-2);font-size:13px}' +
     '.bsenc-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}' +
     '.bsenc-msg{border-radius:10px;padding:9px 12px;font-size:13.5px;margin-top:10px;background:var(--surface-2);border:1px solid var(--border)}.bsenc-msg.ok{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}.bsenc-msg.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}' +
-    '.bsenc-lab{display:inline-flex;align-items:center;gap:8px}.bsenc-tool{background:none!important;padding:0!important;overflow:hidden}.bsenc-tool svg{display:block;width:100%;height:100%}' +
-    '@media (max-width:640px){.bsenc>*:not(.card-head){margin-left:12px;margin-right:12px}}';
+    '.bsenc-lab{display:inline-flex;align-items:center;gap:8px}.bsenc-tool{background:none!important;padding:0!important;overflow:hidden}.bsenc-tool svg{display:block;width:100%;height:100%}';
   function css() { if (document.getElementById('bsenc-css')) return; var s = document.createElement('style'); s.id = 'bsenc-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   function bouton(form, libelle) { return '<button type="submit" class="btn btn-primary btn-sm"' + (S.envoi ? ' disabled' : '') + '>' + (S.envoi === form ? 'Vérification…' : libelle) + '</button>'; }
@@ -268,7 +268,7 @@
       (recus.length ? recus.slice(0, 8).map(function (o) {
         var c = correspondances(o), best = c[0];
         return '<div class="bsenc-fact" data-op="' + esc(o.id) + '"><span>' + esc(jour(o.date) + ' · ' + (o.libelle || 'Virement') + (o.detail ? ' · ' + o.detail : '')) + '</span><b>' + usd(o.montant) + '</b>' +
-          (fs.length ? '<select class="input" aria-label="Facture réglée par ce virement"><option value="">Choisir la facture…</option>' + fs.map(function (f) {
+          (fs.length ? '<select class="input" name="virement-' + esc(o.id) + '" aria-label="Facture réglée par ce virement"><option value="">Choisir la facture…</option>' + fs.map(function (f) {
             return '<option value="' + esc(f.id) + '"' + (best && best.f.id === f.id ? ' selected' : '') + '>' + esc((f.numero || 'Facture') + ' · ' + (f.clientNom || 'Sans client') + ' · ' + eur(reste(f) / 100)) + '</option>';
           }).join('') + '</select><button type="button" class="btn btn-secondary btn-sm" data-rapprocher="' + esc(o.id) + '">Marquer payée</button>' : '') +
           (best ? '<span class="bsenc-why">Correspond à ' + esc(best.f.numero || 'la facture') + ' : ' + esc(best.pourquoi.join(', ')) + '</span>' : '') + '</div>';
@@ -280,9 +280,9 @@
 
   function rendre() {
     if (!racine || !racine.isConnected) return;
-    racine.innerHTML = '<section class="card bsenc"><header class="card-head"><div><h3 class="card-title">Paiement en ligne</h3><p class="card-sub">Vos clients paient leurs factures par carte ou PayPal.</p></div><div class="card-actions bsenc-tetes">' + logo('stripe', 22) + logo('paypal', 22) + '</div></header>' +
+    window.bsSaisie(racine, '<section class="card bsenc"><header class="card-head"><div class="card-title-wrap">' + tuile('credit-card') + '<div><h3 class="card-title">Paiement en ligne</h3><p class="card-sub">Vos clients paient leurs factures par carte ou PayPal.</p></div></div><div class="card-actions bsenc-tetes">' + logo('stripe', 22) + logo('paypal', 22) + '</div></header>' +
       vueStripe() + vuePaypal() + (S.msg ? '<div class="bsenc-msg ' + S.msg.k + '">' + esc(S.msg.t) + '</div>' : '') + '</section>' +
-      (S.etat ? '<section class="card bsenc"><header class="card-head"><div><h3 class="card-title">Banque</h3><p class="card-sub">Soldes et virements reçus, rapprochés de vos factures.</p></div><div class="card-actions bsenc-tetes">' + logo('mercury', 22) + '</div></header>' + vueMercury() + '</section>' : '');
+      (S.etat ? '<section class="card bsenc"><header class="card-head"><div class="card-title-wrap">' + tuile('banknote') + '<div><h3 class="card-title">Banque</h3><p class="card-sub">Soldes et virements reçus, rapprochés de vos factures.</p></div></div><div class="card-actions bsenc-tetes">' + logo('mercury', 22) + '</div></header>' + vueMercury() + '</section>' : ''));
   }
 
   var CONNEXION = {

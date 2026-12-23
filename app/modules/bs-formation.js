@@ -1506,6 +1506,12 @@
   }
 
   // ================================================================== rubrique « Formations »
+  // Affiche du lecteur avant la lecture : la Terre du CRM et l'icône en verre du module.
+  var AFFICHES = ['rocket', 'crown', 'mic', 'users-round', 'radar', 'calendar-days', 'phone', 'file-text', 'megaphone', 'bot', 'messages-square', 'chart-line', 'settings'];
+  var LECTURE = '<svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2c0-1.2 1.3-1.9 2.3-1.3l10 6.5c.9.6.9 2 0 2.6l-10 6.5c-1 .6-2.3-.1-2.3-1.3z" fill="#fff"/></svg>';
+  function affiche(rang, titre, module) {
+    return '<div class="bsf-affiche" aria-hidden="true"><i style="background-image:url(/verre/v1/i/' + (AFFICHES[module] || 'circle-play') + (AFFICHES[module] ? '-384' : '-192') + '.webp)"></i><span>' + esc(rang) + '</span><b>' + esc(titre) + '</b></div>';
+  }
   function monter(root) {
     if (!root || root.getAttribute('data-bsf')) return;
     root.setAttribute('data-bsf', '1');
@@ -1528,8 +1534,8 @@
         '<div class="bsf-progress"><strong>' + done + ' / ' + MODULES.length + '</strong> modules vus<span class="bsf-pbar"><i style="width:' + Math.round(done / MODULES.length * 100) + '%"></i></span>' +
         (done === MODULES.length ? '<button type="button" class="btn btn-secondary btn-sm" data-act="cert">' + ic('award', 15) + ' Mon certificat</button>' : '') + '</div></div>' +
         '<div class="bsf-layout"><div class="card bsf-player">' +
-        '<div class="bsf-screen" tabindex="0" aria-label="Lecteur de la formation"><div class="bsf-stage"><div class="bsf-bgfx"><i></i><i></i><i></i></div></div><div class="bsf-cap" aria-live="polite"></div>' +
-        '<button type="button" class="bsf-bigplay" data-act="play" aria-label="Lecture">' + ic('play', 34, '#fff') + '</button><div class="bsf-over"></div></div>' +
+        '<div class="bsf-screen" tabindex="0" aria-label="Lecteur de la formation"><div class="bsf-stage"><div class="bsf-bgfx"><i></i><i></i><i></i></div></div>' + affiche(T ? 'Tuto ' + (ui.tidx + 1) + ' sur ' + TUTOS.length : 'Module ' + (ui.idx + 1) + ' sur ' + MODULES.length, m.t, T ? m.mod : ui.idx) + '<div class="bsf-cap" aria-live="polite"></div>' +
+        '<button type="button" class="bsf-bigplay" data-act="play" aria-label="Lecture">' + LECTURE + '</button><div class="bsf-over"></div></div>' +
         '<div class="bsf-ctrl"><button type="button" class="bsf-cb-btn" data-act="toggle" aria-label="Lecture ou pause">' + ic('play', 18) + '</button>' +
         '<span class="bsf-time">0:00 / 0:00</span><div class="bsf-scrub" role="slider" aria-label="Avancement" tabindex="0"><div class="bsf-scrub-fill"></div><div class="bsf-scrub-chap"></div><div class="bsf-scrub-knob"></div></div>' +
         '<button type="button" class="bsf-cb-btn txt" data-act="speed" title="Vitesse">' + prefs.vit + '×</button>' +
@@ -1815,7 +1821,7 @@
     '.bsf-pbar{display:inline-block;width:110px;height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden}',
     '.bsf-pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#22d3ee);transition:width .6s}',
     '.bsf-layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);margin-top:4px}',
-    '@media (min-width:1150px){.bsf-layout{grid-template-columns:minmax(0,1fr) 330px;align-items:start}}',
+    '@media (min-width:1150px){.bsf-layout{grid-template-columns:minmax(0,1fr) 330px}.bsf-player{align-self:start}.bsf-list{height:0;min-height:100%;overflow-y:auto;scrollbar-width:thin}}',
     '.bsf-player{padding:0;overflow:hidden}',
     '.bsf-player:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#05080f;border-radius:0}',
     '.bsf-player:fullscreen .bsf-meta{display:none}',
@@ -1832,9 +1838,14 @@
     // sous-titres
     '.bsf-cap{position:absolute;left:50%;bottom:4.5%;transform:translate(-50%,8px);max-width:82%;padding:.55em 1.1em;border-radius:12px;background:rgb(3 7 15/.78);color:#fff;font-size:clamp(12px,1.7vw,19px);font-weight:600;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
     '.bsf-cap.on{opacity:1;transform:translate(-50%,0)}',
-    '.bsf-bigplay{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:0;display:grid;place-items:center;background:rgb(59 130 246/.92);box-shadow:0 0 0 10px rgb(59 130 246/.2),0 20px 40px -10px rgb(0 0 0/.6);cursor:pointer;transition:opacity .3s,transform .3s;padding-left:6px}',
-    '.bsf-bigplay:hover{transform:scale(1.06)}',
-    '.bsf-screen.playing .bsf-bigplay,.bsf-screen.started .bsf-bigplay{opacity:0;pointer-events:none;transform:scale(.8)}',
+    // Affiche : même Terre que l'accueil du CRM, l'icône du module en grand, le titre en bas.
+    '.bsf-affiche{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:.35em;padding:clamp(16px,4.4%,38px);color:#fff;font-size:clamp(13px,1.5vw,17px);background:linear-gradient(0deg,rgb(3 6 20/.86) 0,rgb(3 6 20/0) 52%),url(/verre/v1/terre-nuit.webp) 72% 0/cover no-repeat #050a1c;transition:opacity .3s;pointer-events:none}',
+    '.bsf-affiche i{position:absolute;right:5%;top:8%;width:27%;aspect-ratio:1;background:center/contain no-repeat}',
+    '.bsf-affiche span{font-weight:600;color:#c9d6ff}.bsf-affiche b{max-width:72%;font-family:var(--display);font-size:2.05em;font-weight:700;letter-spacing:-.04em;line-height:1.08;text-wrap:balance}',
+    '.bsf-bigplay{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:0;display:grid;place-items:center;background:linear-gradient(180deg,rgb(255 255 255/.38),rgb(255 255 255/0) 52%),linear-gradient(135deg,var(--vs-ba),var(--vs-bb));box-shadow:inset 0 1px 0 rgb(255 255 255/.5),0 0 0 11px rgb(255 255 255/.13),0 26px 50px -14px rgb(18 10 110/.95);cursor:pointer;transition:opacity .3s,transform .3s}',
+    '.bsf-bigplay:hover{transform:scale(1.05)}.bsf-bigplay svg{display:block;margin-left:5px}',
+    '.bsf-screen.playing :is(.bsf-bigplay,.bsf-affiche),.bsf-screen.started :is(.bsf-bigplay,.bsf-affiche){opacity:0;pointer-events:none}.bsf-screen.playing .bsf-bigplay,.bsf-screen.started .bsf-bigplay{transform:scale(.8)}',
+    '@media (max-width:640px){.bsf-bigplay{width:64px;height:64px;margin:-54px 0 0 -32px}.bsf-bigplay svg{width:26px;height:26px}}',
     // contrôles
     '.bsf-ctrl{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:rgb(var(--text-rgb)/.02)}',
     '.bsf-player:fullscreen .bsf-ctrl{background:#0b1220;border:0}',
@@ -1844,10 +1855,12 @@
     '.bsf-time{font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums;min-width:86px}',
     '.bsf-scrub{position:relative;flex:1;height:22px;cursor:pointer;touch-action:none}',
     '.bsf-scrub::before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;border-radius:99px;background:rgb(var(--text-rgb)/.14)}',
-    '.bsf-scrub-fill{position:absolute;left:0;top:9px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--accent),#22d3ee)}',
+    '.bsf-scrub-fill{position:absolute;left:0;top:9px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--vs-ba),var(--vs-bb))}',
     '.bsf-scrub-chap i{position:absolute;top:6px;width:2px;height:10px;margin-left:-1px;border-radius:2px;background:rgb(var(--text-rgb)/.35)}',
     '.bsf-scrub-chap i.on{background:#fff}',
     '.bsf-scrub-knob{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgb(var(--accent-rgb)/.35)}',
+    // Sur téléphone, la barre d'avancement prend toute la largeur, au-dessus des boutons.
+    '@media (max-width:640px){.bsf-ctrl{flex-wrap:wrap;gap:2px 4px;padding:8px 12px 10px}.bsf-ctrl .bsf-scrub{order:-1;flex:1 0 100%;margin:0 4px}.bsf-ctrl .bsf-time{flex:1}}',
     '.bsf-meta{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;padding:16px 18px 18px}',
     '.bsf-kick{font-size:.78em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text,var(--text-2))}',
     '.bsf-title{margin:4px 0;font-size:1.25em}',
@@ -1867,7 +1880,7 @@
     '.bsf-item:hover{background:var(--surface-2)}',
     '.bsf-item.active{background:var(--accent-soft)}',
     '.bsf-inum{flex-shrink:0;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:.85em;background:var(--surface-3);color:var(--text-2)}',
-    '.bsf-item.active .bsf-inum{background:var(--accent);color:#fff}',
+    '.bsf-item.active .bsf-inum{background:linear-gradient(125deg,var(--vs-ba),var(--vs-bb));color:#fff}',
     '.bsf-item.done .bsf-inum{background:rgba(16,185,129,.18);color:#10b981}',
     '.bsf-itxt{display:flex;flex-direction:column;flex:1;min-width:0}',
     '.bsf-it{font-weight:650;font-size:.92em;line-height:1.3}',

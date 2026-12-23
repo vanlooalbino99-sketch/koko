@@ -660,7 +660,7 @@
     '.bsl-msg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:var(--radius-sm,10px);border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-size:.9em}',
     '.bsl-msg>span{flex:1;min-width:200px}',
     '.bsl-msg.bad{border-color:rgb(244 63 94/.35);background:rgb(244 63 94/.08);color:var(--text)}',
-    '.bsl-msg.bad svg{color:#f43f5e}',
+    '.bsl-msg.bad svg{color:var(--bad)}',
     '.bsl-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}',
     '.bsl-bar h2{font-size:1.05em;font-weight:700;margin:0;display:flex;align-items:center;gap:10px}',
     '.bsl-bar h2 small{font-size:.78em;font-weight:500;color:var(--text-3);display:inline-flex;align-items:center;gap:6px}',

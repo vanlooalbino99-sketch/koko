@@ -69,7 +69,7 @@
   motif(/^(.+?)\s*(\(\d[^)]*\)|\d[\d\s  .,]*)$/, function (_, debut, n) {
     var r = brut(debut); return r == null ? null : r + ' ' + n;
   });
-  motif(/^(Bonjour|Bonsoir|Bon après-midi|Bonne nuit) ([^,.!?:;]{1,40})$/, function (_, b, x) { return D[b] + ' ' + x; });
+  motif(/^(Bonjour|Bonsoir|Bon après-midi|Bonne nuit) ([^,.!?:;]{1,40})(,)?$/, function (_, b, x, v) { return D[b] + ' ' + x + (v || ''); });
   motif(/^Assistant IA - (.+)$/, function (_, x) { return 'AI assistant - ' + x; });
   motif(/^Sélectionner (.+)$/, function (_, x) { return 'Select ' + x; });
   motif(/^Appeler (.+)$/, function (_, x) { return 'Call ' + x; });
@@ -103,7 +103,7 @@
   motif(/^(\d+) h – (\d+) h$/, function (_, a, b) { return a + ':00 – ' + b + ':00'; });
   motif(/^(\d+) \/ (\d+) rendez-vous$/, function (_, a, b) { return a + ' / ' + b + ' meetings'; });
   motif(/^(\S+) sur (\S+)$/, function (_, a, b) { return /\d/.test(a) && /\d/.test(b) ? a + ' of ' + b : null; });
-  motif(/^Module (\d+) sur (\d+)$/, function (_, a, b) { return 'Module ' + a + ' of ' + b; });
+  motif(/^(Module|Tuto) (\d+) sur (\d+)( ·)?$/, function (_, k, a, b, p) { return (k === 'Tuto' ? 'Tutorial ' : 'Module ') + a + ' of ' + b + (p || ''); });
   motif(/^depuis le (.+)$/, function (_, x) { return 'since ' + x; });
   motif(/^Il y a (\d+) (min|minutes?|h|heures?|jours?|semaines?|mois|ans?)$/, function (_, n, u) {
     var U = { min: 'min', minute: 'minute', minutes: 'minutes', h: 'h', heure: 'hour', heures: 'hours', jour: 'day', jours: 'days', semaine: 'week', semaines: 'weeks', mois: n > 1 ? 'months' : 'month', an: 'year', ans: 'years' };

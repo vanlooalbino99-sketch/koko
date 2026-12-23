@@ -69,6 +69,24 @@ before(async () => {
 });
 after(async () => { await browser?.close(); hub?.close(); server?.close(); await db?.close(); rmSync(dir, { recursive: true, force: true }); });
 
+test('Marché : la zone tapée reste quand la page se redessine', async () => {
+  await page.evaluate(() => { location.hash = '#/marche'; });
+  const zone = page.locator('form[data-form=potentiel] input[name=zone]'), secteur = page.locator('[data-sect]').first();
+  await zone.fill('Ly');
+  // Un autre membre de l'équipe modifie un prospect pendant la frappe : le curseur ne quitte pas le champ.
+  await page.evaluate(async () => {
+    window.__bsStore.set((s) => ({ prospects: s.prospects.map((p, i) => (i ? p : { ...p, notes: 'Vu ce matin' })) }));
+    await new Promise((r) => { setTimeout(r, 300); });
+  });
+  await page.keyboard.type('on');
+  assert.equal(await zone.inputValue(), 'Lyon');
+  await secteur.click();
+  assert.equal(await secteur.getAttribute('aria-pressed'), 'false', 'la page est redessinée sans ce secteur');
+  assert.equal(await zone.inputValue(), 'Lyon');
+  await secteur.click();
+  assert.equal(await secteur.getAttribute('aria-pressed'), 'true');
+});
+
 test('Analyse › Marché : potentiel par métier, classé, et « Prospecter » vers le générateur de leads', async () => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

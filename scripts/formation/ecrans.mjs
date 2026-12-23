@@ -173,10 +173,10 @@ const ECRANS = [
     profil: bloc('Profil du prospect', 280, 220), analyse: bloc('Analyse de performance', 280, 110), filtres: bloc('Découverte', 240, 100) } },
   { id: 'simulation-appel', act: async (p) => { await aller(p, 'entrainement', 2000); await cliquer(p, 'button:has-text("Démarrer l’appel")', 2500);
     await p.evaluate(() => document.querySelector('[aria-label="Raccrocher"]')?.scrollIntoView({ block: 'center' })); await sleep(700); }, z: {
-    appel: bloc('Répondre à la voix', 560, 250), raccrocher: sel('[aria-label="Raccrocher"]'), notes: bloc('Notes', 560, 150) } },
+    appel: sel('.bsent-appel'), raccrocher: sel('[aria-label="Raccrocher"]'), notes: bloc('Notes', 560, 150) } },
   // Calendrier
   { id: 'calendrier', act: (p) => aller(p, 'agenda', 2000), z: {
-    vues: bloc('Semaine', 240, 40), semaine: bloc('Journée', 700, 400), mini: bloc('Octobre 2026', 280, 250), prochains: bloc('Prochains rendez-vous', 280, 200),
+    vues: bloc('Semaine', 240, 40), semaine: bloc('Journée', 700, 400), mini: sel('.bscal-mini'), prochains: bloc('Prochains rendez-vous', 280, 200),
     stats: bloc('Statistiques rapides', 280, 180) } },
   { id: 'calendrier-mois', act: async (p) => { await aller(p, 'agenda', 2000); await cliquer(p, 'button:has-text("Mois")', 1200); }, z: { mois: bloc('Lun', 700, 400), vues: bloc('Semaine', 240, 40) } },
   // Téléphone et mail
@@ -195,14 +195,16 @@ const ECRANS = [
   { id: 'automatisations', act: (p) => aller(p, 'automatisations', 1500), z: { kpi: bloc('règles actives', 860, 80), regle: bloc('Nouveau lead', 700, 100), historique: bloc('Historique', 300, 250), interrupteur: sel('input[type=checkbox] >> nth=0') } },
   // Analyse
   { id: 'rapports', act: (p) => aller(p, 'reports', 3500), z: {
-    kpi: bloc('Prospects contactés', 600, 100), perf: bloc('Performance commerciale', 450, 250), ca: bloc('Évolution du chiffre', 250, 250), presenter: bouton('Présenter'), exporter: bouton('Exporter le rapport'), periode: bouton('mai 2026') } },
+    kpi: bloc('Prospects contactés', 600, 100), perf: bloc('Performance commerciale', 450, 250), ca: bloc('Évolution du chiffre', 250, 250), presenter: bouton('Présenter'), exporter: bouton('Exporter le rapport'), periode: sel('.bsr-per') } },
   { id: 'rapports-presentation', act: async (p) => { await aller(p, 'reports', 3500); await cliquer(p, 'button:has-text("Présenter")', 3000); }, z: { diapo: bloc('Prospects contactés', 600, 300) } },
   { id: 'marche', act: (p) => aller(p, 'marche', 1500), z: { onglets: bloc('Nouvelles entreprises', 300, 30), zone: bloc('Votre marché', 700, 160), analyser: bouton('Analyser le marché') } },
   { id: 'linkedin', act: async (p) => { await aller(p, 'leads', 1500); await cliquer(p, 'button:has-text("LinkedIn")', 1500); }, z: { onglets: bloc('Entreprises (Sirene)', 200, 30) } },
   // Paiements en ligne
   { id: 'paiement-en-ligne', act: (p) => aller(p, 'payments', 1500), z: { kpi: bloc('À encaisser', 860, 80), factures: bloc('Factures à encaisser', 400, 100), enligne: bloc('Paiement en ligne', 340, 400), stripe: bloc('Connecter Stripe', 200, 30) } },
   // 1. Prise en main
-  { id: 'connexion', sans: true, hash: 'connexion', z: { formulaire: sel('form'), email: sel('input[name=email]') } },
+  { id: 'connexion', sans: true, hash: 'connexion', act: async (p) => {
+    // Le logo en verre s'éclate puis se recompose : la photo attend qu'il soit entier et de face.
+    await p.waitForFunction(() => document.body.classList.contains('verre'), null, { timeout: 20000 }).catch(() => {}); await sleep(14800); }, z: { formulaire: sel('form'), email: sel('input[name=email]') } },
   { id: 'accueil', act: (p) => aller(p, 'today'), z: {
     menu: sel('.sidebar'), prospection: texte('.nav-item', 'Aujourd'), recherche: sel('.topbar-search'), creer: texte('button.btn-primary', 'Créer'),
     theme: sel('button[aria-label^="Passer en mode"]'), moi: sel('.bs-moi'), notifs: sel('.topbar button[aria-label*=otification], .topbar .icon-btn-ghost >> nth=0'), replier: texte('.nav-item', 'Replier') } },
@@ -304,8 +306,8 @@ const ECRANS = [
   { id: 'enregistreur', act: (p) => aller(p, 'tools'), z: { onglets: sel('.tabs, [role=tablist]'), demarrer: texte('button', 'Démarrer l'), liste: texte('.card', 'Enregistrements') } },
   { id: 'enregistrements-equipe', act: async (p) => { await aller(p, 'tools', 1500); await p.evaluate(() => document.querySelector('.bse-enr')?.scrollIntoView({ block: 'center' })); await sleep(600); },
     z: { liste: sel('.bse-enr'), filtre: sel('[data-enr-membre]'), ecouter: sel('[data-enr-play] >> nth=0') } },
-  { id: 'script', act: async (p) => { await aller(p, 'tools'); await cliquer(p, ':text("Script d\'appel")', 900); }, z: { script: sel('.card') } },
-  { id: 'modeles', act: async (p) => { await aller(p, 'tools'); await cliquer(p, ':text("Modèles d\'email")', 900); }, z: { modeles: sel('.card') } },
+  { id: 'script', act: async (p) => { await aller(p, 'tools'); await cliquer(p, '.tab:has-text("Script d\'appel")', 900); }, z: { script: sel('.card') } },
+  { id: 'modeles', act: async (p) => { await aller(p, 'tools'); await cliquer(p, '.tab:has-text("Modèles d\'email")', 900); }, z: { modeles: sel('.card') } },
   { id: 'apparence', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text-is("Apparence")', 1000); }, z: { themes: texte('.card', 'Thème'), accent: texte('.card', 'ccent'), sections: sel('.settings-nav, .subnav') } },
   { id: 'ambiance', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text-is("Ambiance")', 1200); }, z: { ambiance: sel('.card') } },
   { id: 'notifications', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text-is("Notifications")', 1100); }, z: { sonnerie: texte('.card', 'onnerie'), notifs: sel('.card') } },

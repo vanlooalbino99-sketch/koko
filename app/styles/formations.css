@@ -13,7 +13,14 @@
 .bsf-player:fullscreen { display: flex; flex-direction: column; justify-content: center; border-radius: 0; background: #050D1A; }
 .bsf-player:fullscreen .bsf-meta { display: none; }
 .bsf-player:fullscreen .bsf-screen { width: min(100vw, calc((100vh - 60px) * 16 / 9)); max-height: calc(100vh - 60px); margin: 0 auto; }
-.bsf-screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0B1C34; outline: none; cursor: pointer; user-select: none; container-type: inline-size; }
+.bsf-screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #F7FAFF; outline: none; cursor: pointer; user-select: none; container-type: inline-size; }
+/* Le film, son affiche et son quiz gardent leurs couleurs claires, même quand le CRM est en mode sombre. */
+.bsf-screen {
+  --p-encre: #0B1C34; --p-bleu: #0468FF; --p-cyan: #04CFFD; --p-blanc: #fff; --p-gris: #C9D6EA; --p-pale: #DCE8FB; --p-sol: #0B1C34;
+  --surface: #fff; --surface-2: #F6F8FC; --surface-3: #EAEEF5; --border: #DFE5EE; --border-2: #CBD5E3; --titre: #0B1C34; --text: #14233C; --text-2: #3F4D66; --text-3: #56637C;
+  --accent: #0468FF; --accent-rgb: 4 104 255; --accent-soft: #EAF2FF; --accent-text: #0A56D6; --plein: #0B1C34; --plein-survol: #17325C; --good: #0B7A5C; --good-rgb: 14 168 148; --bad: #C22F4B; --bad-rgb: 214 60 88;
+  color-scheme: light;
+}
 .bsf-screen:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .bsf-stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; color: #EAF1FB; background: radial-gradient(120% 100% at 50% 0%, #14305A, #0B1C34 55%, #081527); }
 .bsf-bgfx { position: absolute; inset: 0; --bsf-t: 0; }
@@ -23,22 +30,27 @@
 .bsf-bgfx i:nth-child(3) { width: 300px; height: 300px; left: 55%; top: 40%; opacity: .12; background: #0EA894; transform: translate(calc(sin(var(--bsf-t) * .4rad) * 80px), 0); }
 .bsf-layer { position: absolute; inset: 0; }
 .bsf-el { position: absolute; box-sizing: border-box; }
-.bsf-cap { position: absolute; left: 50%; bottom: 4.5%; max-width: 82%; padding: .55em 1.1em; border-radius: 10px; background: rgb(8 21 39 / .9); color: #fff; font-size: clamp(12px, 1.7vw, 19px); font-weight: 600; line-height: 1.35; text-align: center; opacity: 0; transform: translate(-50%, 8px); transition: opacity .3s, transform .3s; pointer-events: none; }
-.bsf-cap.on { opacity: 1; transform: translate(-50%, 0); }
+/* Sous-titre : chaque ligne porte son propre fond, pour cacher le moins possible du film. */
+.bsf-cap { position: absolute; left: 0; right: 0; bottom: 3.4%; max-width: 84%; margin: 0 auto; font-size: clamp(12px, 1.72cqw, 22px); font-weight: 600; line-height: 1.78; text-align: center; text-wrap: balance; color: #fff; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
+.bsf-cap > span { padding: .32em .75em .36em; border-radius: .5em; background: rgb(11 28 52 / .95); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.bsf-cap.on { opacity: 1; transform: none; }
 .bsf-screen:has(.bsf-over.on) .bsf-cap { opacity: 0; }
+/* Dans un tuto, la personne qui présente se tient à gauche : le sous-titre se décale pour ne pas couvrir ses pieds. */
+.bsf-screen.ecran .bsf-cap { left: 18%; max-width: 76%; }
 
-/* Avant la lecture : le titre du module à gauche, la page dont il parle à droite. */
-.bsf-affiche { position: absolute; inset: 0; display: flex; align-items: center; background: #0B1C34; color: #fff; pointer-events: none; transition: opacity .3s; }
-.bsf-aff-t { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; padding: 0 5.4%; }
-.bsf-aff-t > span { font-size: clamp(13px, 1.9cqw, 16px); font-weight: 600; color: #9CC4FF; }
-.bsf-aff-t > b { font-size: clamp(20px, 4.4cqw, 40px); font-weight: 700; letter-spacing: -.03em; line-height: 1.12; text-wrap: balance; }
-.bsf-lire { margin-top: 10px; background: #fff; color: #0B1C34; pointer-events: auto; }
-.bsf-lire:hover { background: #E3ECFA; }
-.bsf-aff-e { display: none; }
-@container (min-width: 560px) {
-  .bsf-affiche:has(.bsf-aff-e) .bsf-aff-t { width: 43%; padding-right: 0; }
-  .bsf-aff-e { position: absolute; left: 47%; top: 13%; display: block; width: 74%; border-radius: 12px; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 0 0 8px rgb(255 255 255 / .06); }
-}
+/* Avant la lecture : le titre à gauche, la scène du module à droite (ou l'écran du tuto et la personne qui le présente). */
+.bsf-affiche { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; background: linear-gradient(#fff, #EFF5FE); color: #0B1C34; pointer-events: none; transition: opacity .3s; }
+.bsf-aff-t { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 1.2cqw; width: 45%; padding-left: 5.6%; }
+.bsf-aff-t > span { font-size: clamp(12.5px, 1.9cqw, 17px); font-weight: 650; color: #0A56D6; }
+.bsf-aff-t > b { font-size: clamp(17px, 4.7cqw, 46px); font-weight: 800; letter-spacing: -.035em; line-height: 1.06; text-wrap: balance; }
+.bsf-lire { margin-top: 1.4cqw; pointer-events: auto; }
+.bsf-aff-d { position: absolute; right: 3%; bottom: 6%; width: 50%; height: 84%; overflow: visible; }
+.bsf-aff-e { position: absolute; left: 54%; top: 15%; width: 56%; }
+.bsf-aff-e img { display: block; width: 100%; border-radius: 1.2cqw; box-shadow: 0 0 0 3px #0B1C34, -1.1cqw .9cqw 0 3px #0468FF; }
+.bsf-aff-e svg { position: absolute; left: -15%; bottom: -14%; width: 36%; overflow: visible; }
+.bsf-aff-e.tel { left: 72%; top: 7%; width: 21%; }
+.bsf-aff-e.tel img { border-radius: 2.4cqw; }
+.bsf-aff-e.tel svg { left: -104%; bottom: 2%; width: 100%; }
 :is(.bsf-screen.playing, .bsf-screen.started) .bsf-affiche { opacity: 0; }
 :is(.bsf-screen.playing, .bsf-screen.started) .bsf-lire { pointer-events: none; visibility: hidden; }
 
@@ -76,9 +88,12 @@
 .bsf-item:hover { background: var(--surface-2); }
 .bsf-item.active { background: var(--accent-soft); }
 .bsf-item > .ic { flex: none; color: var(--icone); }
-.bsf-inum { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--surface-3); font-size: 12.5px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.bsf-item.done .bsf-inum { background: rgb(var(--good-rgb) / .14); color: var(--good); }
-.bsf-item.active .bsf-inum { background: var(--accent); color: #fff; }
+/* Vignette : un détail de la scène du module, et son numéro (ou une coche, une fois vu) dans le coin. */
+.bsf-mini { position: relative; flex: none; width: 64px; height: 48px; margin-right: 2px; }
+.bsf-mini img { display: block; width: 100%; height: 100%; border-radius: 9px; background: #DCE8FB; object-fit: cover; }
+.bsf-inum { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; border: 2px solid var(--surface); border-radius: 8px; background: #0B1C34; font-size: 11.5px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.bsf-item.active .bsf-inum { border-color: var(--accent-soft); background: var(--accent); }
+.bsf-item.done .bsf-inum { padding: 0; background: #0B7A5C; }
 .bsf-itxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bsf-it { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--titre); }
 .bsf-it .badge { height: 20px; font-size: 11.5px; font-style: normal; }
@@ -107,15 +122,20 @@
 .bsf-vx-prog .meter { flex: 1 1 140px; max-width: 260px; }
 
 /* ---------------- Quiz et certificat, par-dessus le lecteur ---------------- */
-.bsf-over { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; overflow: auto; background: rgb(11 28 52 / .94); cursor: default; }
-.bsf-over.on { display: grid; animation: bsfIn .25s ease; }
+.bsf-over { position: absolute; inset: 0; z-index: 2; display: none; align-items: center; justify-content: center; gap: 3cqw; overflow: auto; background: linear-gradient(#fff, #EFF5FE); cursor: default; }
+.bsf-over.on { display: flex; animation: bsfIn .25s ease; }
+/* La personne qui pose les questions : elle cherche avec vous, lève le pouce, ou fête un sans-faute. */
+.bsf-qd { flex: none; width: 33%; max-height: 88%; overflow: visible; }
 @keyframes bsfIn { from { opacity: 0; } }
 /* Sur un petit écran, le quiz est plus haut que la vidéo : le cadre s'agrandit avec lui. */
 @media (max-width: 760px) {
   .bsf-screen:has(.bsf-over.on) { aspect-ratio: auto; }
-  .bsf-over.on { position: relative; padding: 16px; }
+  .bsf-over.on { position: relative; flex-direction: column; padding: 16px; }
+  .bsf-qd { display: none; }
+  .bsf-qd:has(+ .end) { display: block; width: auto; height: 190px; }
 }
-.bsf-quiz, .bsf-cert { width: min(560px, 90%); padding: 20px 22px 22px; border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
+.bsf-quiz, .bsf-cert { width: min(520px, 56%); padding: 20px 22px 22px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: 0 24px 40px -30px rgb(11 28 52 / .5); }
+.bsf-cert { width: min(560px, 92%); }
 @media (max-width: 760px) { .bsf-quiz, .bsf-cert { width: 100%; } }
 .bsf-qh { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 0 0; font-size: var(--t-petit); font-weight: 600; color: var(--accent-text); }
 .bsf-quiz h3 { margin: 6px 0 14px; font-size: 17px; font-weight: 650; letter-spacing: -.01em; line-height: 1.35; color: var(--titre); }
@@ -136,7 +156,8 @@
 .bsf-score.ok { border-color: var(--good); }
 .bsf-score small { margin-left: 2px; font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--text-3); }
 .bsf-conf { position: absolute; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; }
-.bsf-cert-in { padding: 24px; border: 2px solid var(--plein); border-radius: 12px; text-align: center; }
+.bsf-cert-in { padding: 16px 24px 20px; border: 2px solid var(--plein); border-radius: 12px; text-align: center; }
+.bsf-cert-d { display: block; height: clamp(120px, 20cqw, 200px); margin: 0 auto 8px; }
 .bsf-cert-k { font-size: var(--t-petit); font-weight: 600; color: var(--accent-text); }
 .bsf-cert-in h3 { margin: 6px 0 4px; font-size: clamp(20px, 3vw, 28px); font-weight: 700; letter-spacing: -.02em; color: var(--titre); }
 .bsf-cert-in p { margin: 6px 0; font-size: 13.5px; color: var(--text-2); }

@@ -5,7 +5,7 @@
  * CRM qui se construisent, curseur qui clique, chiffres qui défilent, graphiques qui se tracent, sous-titres.
  * - Lecteur complet : lecture / pause, barre de progression avec chapitres, retour en arrière, vitesse,
  *   plein écran, sous-titres, voix off neuronale française (fichiers voix/, synthèse du navigateur en secours),
- *   musique entraînante générée en direct qui baisse sous la voix, clavier.
+ *   musique composée pour elle (scripts/formation/musique.mjs) qui baisse sous la voix, clavier.
  * - Le moteur pilote toutes les animations sur une même horloge (Web Animations API, en pause, positionnées à
  *   l'instant voulu) : on peut avancer, reculer ou sauter à un chapitre sans rien casser.
  * - À la fin de chaque module : quiz de 3 questions ; progression enregistrée ; certificat quand tout est vu.
@@ -23,6 +23,8 @@
     acc: '#1465F0', acc2: '#5B9DFF', cyan: '#04CFFD', green: '#34d399', amber: '#fbbf24', rose: '#fb7185', violet: '#7E9BF2', orange: '#fb923c' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // Espaces insécables du français : un « ? » ou un « : » ne passe jamais seul à la ligne.
+  function typo(s) { return esc(s).replace(/ (?=[:;!?»])/g, '\u00a0').replace(/« /g, '«\u00a0'); }
   function ic(name, size, color) {
     var svg = window.bsCoquille.svg(name, size || 18);
     return color ? svg.replace('<svg ', '<svg style="color:' + color + '" ') : svg;
@@ -50,7 +52,9 @@
 
   // ================================================================== moteur de scène
   // Une scène reçoit S : éléments positionnés, animations sur l'horloge de la scène, sous-titres synchronisés.
-  function makeScene(def, layer) {
+  // Dernier temps d'une scène : le volet se referme (ou le fondu), la voix doit avoir fini avant.
+  var SORTIE = 470;
+  function makeScene(def, layer, premiere, derniere) {
     var anims = [], tickers = [];
     var beats = [], t = 500;
     def.captions.forEach(function (c) { beats.push(t); t += capDur(c); });
@@ -129,11 +133,21 @@
       }
       return pts[pts.length - 1];
     }
-    // Entrée et sortie de la scène.
-    // Fondu flou à l'entrée et à la sortie, et lent travelling avant pendant toute la scène (effet caméra).
-    S.a(layer, [{ opacity: 0, filter: 'blur(12px) brightness(1.4)' }, { opacity: 1, filter: 'blur(0) brightness(1)' }], 0, 700, EASE);
-    S.a(layer, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(10px)' }], dur - 420, 420, 'ease-in', { fill: 'forwards' });
-    S.a(layer, [{ transform: 'scale(1.06)' }, { transform: 'scale(1)', offset: .12 }, { transform: 'scale(1.03)' }], 0, dur, 'linear');
+    // Entrée et sortie de la scène. Dans les films dessinés, un volet bleu passe d'une scène à l'autre, comme les panneaux du décor.
+    if (def.clair) {
+      if (premiere) S.fadeIn(layer, 0, 350);
+      S.a(layer, [{ transform: 'scale(1.015)' }, { transform: 'scale(1)' }], 0, dur, 'linear');
+      [['#04CFFD', 60], ['#0468FF', 0]].forEach(function (v) {
+        var e = S.el('', 'background:' + v[0], 'bsf-volet');
+        S.a(e, [{ transform: 'translateX(' + (premiere ? 125 : 0) + '%) skewX(-7deg)' }, { transform: 'translateX(125%) skewX(-7deg)' }], v[1], premiere ? 1 : 560, 'cubic-bezier(.7,0,.2,1)');
+        if (!derniere) S.a(e, [{ transform: 'translateX(-125%) skewX(-7deg)' }, { transform: 'translateX(0) skewX(-7deg)' }], dur - SORTIE + 70 - v[1], 400, 'cubic-bezier(.7,0,.2,1)', { fill: 'forwards' });
+      });
+    } else {
+      // Fondu flou à l'entrée et à la sortie, et lent travelling avant pendant toute la scène (effet caméra).
+      S.a(layer, [{ opacity: 0, filter: 'blur(12px) brightness(1.4)' }, { opacity: 1, filter: 'blur(0) brightness(1)' }], 0, 700, EASE);
+      S.a(layer, [{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(10px)' }], dur - 420, 420, 'ease-in', { fill: 'forwards' });
+      S.a(layer, [{ transform: 'scale(1.06)' }, { transform: 'scale(1)', offset: .12 }, { transform: 'scale(1.03)' }], 0, dur, 'linear');
+    }
     def.build(S);
     return {
       dur: dur, beats: beats, captions: def.captions,
@@ -181,91 +195,117 @@
   function cx(x) { return 90 + 200 + x; }
   function cy(y) { return 56 + 52 + y; }
 
+  // ---------------- Les personnages (modules/bs-personnages.js et bs-scenes.js) sur l'horloge du film
+  var DESSINS = ['passe', 'course', 'simulation', 'fiches', 'loupe', 'calendrier', 'appel', 'signature', 'megaphone', 'robot', 'equipe', 'graphique', 'trophee'];
+  function dessinDe(module) { return DESSINS[(module || 0) % DESSINS.length]; }
+  // Un dessin refait 30 fois par seconde au plus : dessin(t) rend le contenu du <svg>, t en secondes.
+  function anime(S, dessin, vue, css) {
+    var svg = S.el('<svg viewBox="' + vue.join(' ') + '"></svg>', css, 'bsf-dessin').firstChild, image = -1;
+    S.tick(function (lt) { var n = Math.floor(Math.max(0, lt) * .03); if (n !== image) { image = n; window.bsScenes.peint(svg, dessin(n / 30, n * 100 / 3)); } });
+    return svg;
+  }
+  // La bouche suit la voix : ouverte et fermée par à-coups, tant que la phrase dure.
+  function parole(S, captions) {
+    return function (lt) {
+      for (var i = captions.length - 1; i >= 0; i--) if (lt >= S.beats[i]) {
+        var x = (lt - S.beats[i]) / 1000, fin = (voixMs(captions[i]) || captions[i].length * 62) / 1000 - .15;
+        return x < fin && Math.sin(x * 23) + .8 * Math.sin(x * 14.3 + i) + .5 * Math.sin(x * 5.1) > .1;
+      }
+      return false;
+    };
+  }
+  function personne(S, captions, suite, vue, css, o) {
+    var parle = parole(S, captions);
+    return anime(S, function (t, lt) { return (o.fond || '') + window.bsScenes.joue(suite, t, { cheveux: o.cheveux, miroir: o.miroir, sansBulle: o.sansBulle, taille: o.taille, x: o.x, y: o.y, parle: parle(lt) }); }, vue, css);
+  }
+  // Chaque membre de l'équipe garde sa tête dans tous les films.
+  var TETES = { LM: 'boucles', SB: 'chignon', IG: 'carre', AM: 'court' };
+
   function titleScene(num, title, sub, items) {
+    var nom = dessinDe(num - 1);
     return {
-      captions: ['Module ' + num + ' : ' + title + '.', sub],
+      clair: true, captions: ['Module ' + num + ' : ' + title + '.', sub],
       build: function (S) {
-        var glow = S.el('', 'left:340px;top:60px;width:600px;height:600px', 'bsf-orb');
-        S.a(glow, [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], 0, 1600);
-        var n = S.el('<svg width="320" height="200" viewBox="0 0 320 200"><text x="160" y="160" text-anchor="middle" class="bsf-num">' + ('0' + num).slice(-2) + '</text></svg>', 'left:480px;top:90px');
-        S.a(n.querySelector('text'), [{ strokeDashoffset: 700, fillOpacity: 0 }, { strokeDashoffset: 0, fillOpacity: 0, offset: .7 }, { strokeDashoffset: 0, fillOpacity: 1 }], 200, 1800, EASE_IO);
-        var k = S.el('Formation Blackstart CRM', 'left:0;top:318px;width:1280px', 'bsf-kicker');
-        S.fadeUp(k, 700, 700, 12);
-        var t = S.el(title.split(' ').map(function (w) { return '<span>' + esc(w) + '</span>'; }).join(' '), 'left:80px;top:350px;width:1120px' + (title.length > 32 ? ';font-size:' + Math.max(38, Math.round(56 * 32 / title.length)) + 'px' : ''), 'bsf-bigtitle');
-        var dl = cascade(t.children.length, 90);
+        anime(S, function (t) { return window.bsScenes.dessine(nom, t - .15); }, window.bsScenes.vue(nom), 'left:606px;top:44px;width:644px;height:556px');
+        var bloc = S.el('<svg class="bsf-num" width="220" height="112" viewBox="0 0 220 112"><text x="-4" y="104">' + ('0' + num).slice(-2) + '</text></svg><div class="bsf-kicker">Formation Blackstart CRM</div><div class="bsf-bigtitle' + (title.length > 30 ? ' long' : '') + '">' +
+          typo(title).split(' ').map(function (w) { return '<span>' + w + '</span>'; }).join(' ') + '</div><div class="bsf-trait"></div><div class="bsf-chips">' + (items || []).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>', 'left:72px;top:36px;width:530px;height:566px', 'bsf-titre');
+        S.a(bloc.querySelector('text'), [{ strokeDashoffset: 520, fillOpacity: 0 }, { strokeDashoffset: 0, fillOpacity: 0, offset: .7 }, { strokeDashoffset: 0, fillOpacity: 1 }], 150, 1500, EASE_IO);
+        S.fadeUp(bloc.querySelector('.bsf-kicker'), 450, 600, 12);
+        var t = bloc.querySelector('.bsf-bigtitle'), dl = cascade(t.children.length, 80);
         Array.prototype.forEach.call(t.children, function (w, i) {
-          S.a(w, [{ opacity: 0 }, { opacity: 1 }], 900 + dl[i], 260, 'linear');
-          S.spring(w, [{ transform: 'translateY(46px) rotate(5deg) scale(.9)' }, { transform: 'none' }], 900 + dl[i], { duree: .55, rebond: .4 });
+          S.a(w, [{ opacity: 0 }, { opacity: 1 }], 600 + dl[i], 240, 'linear');
+          S.spring(w, [{ transform: 'translateY(40px) rotate(4deg)' }, { transform: 'none' }], 600 + dl[i], { duree: .5, rebond: .35 });
         });
-        var line = S.el('', 'left:540px;top:446px;width:200px;height:3px', 'bsf-trait');
-        S.growX(line, 1500, 900);
-        var chips = S.el((items || []).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join(''), 'left:0;top:478px;width:1280px', 'bsf-chips');
-        var dc = cascade(chips.children.length, 140, 'center');
-        Array.prototype.forEach.call(chips.children, function (c, i) { S.pop(c, S.b(1) + dc[i], 500); });
+        S.growX(bloc.querySelector('.bsf-trait'), 1300, 700);
+        var chips = bloc.querySelector('.bsf-chips'), dc = cascade(chips.children.length, 120);
+        Array.prototype.forEach.call(chips.children, function (c, i) { S.pop(c, S.b(1) + dc[i], 460); });
       },
     };
   }
-  // Exemple concret animé : un membre de l'équipe, une petite histoire en étapes, et le résultat.
+  // Exemple concret animé : un membre de l'équipe, une petite histoire en étapes, et le résultat. La personne change de geste
+  // à chaque étape (au téléphone, à la loupe, le ballon en main…) et fête la fin.
   // o : { titre, qui: [initiales, nom, rôle, couleur], intro, etapes: [[heure, icône, texte court, phrase dite]], fin: [icône, texte, phrase dite] }
-  var TEINTES = { bleu: ['#0468FF', '#04CFFD'], violet: ['#2A62EA', '#7E9BF2'], vert: ['#0EA894', '#04CFFD'], orange: ['#1981E4', '#7E9BF2'], rose: ['#0468FF', '#7E9BF2'] };
   function exempleScene(o) {
     var et = o.etapes, caps = [o.intro].concat(et.map(function (e) { return e[3]; })).concat(o.fin ? [o.fin[2]] : []);
     return {
-      exemple: true, captions: caps,
+      exemple: true, clair: true, captions: caps,
       build: function (S) {
-        var tc = TEINTES[o.qui[3]] || TEINTES.bleu;
-        var k = S.el(ic('sparkles', 15, '#fde68a') + '<span>Exemple concret</span>', 'left:90px;top:52px', 'bsf-ex-kick');
-        S.pop(k, 150, 500);
-        var h = S.el(esc(o.titre), 'left:90px;top:92px;width:1100px', 'bsf-ex-h');
-        S.spring(h, [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], 300, { duree: .6, rebond: .25 });
-        // Le personnage : carte qui rebondit, avatar qui respire.
-        var p = S.el('<div class="bsf-ex-av" style="background:linear-gradient(135deg,' + tc[0] + ',' + tc[1] + ')">' + esc(o.qui[0]) + '</div><b>' + esc(o.qui[1]) + '</b><span>' + esc(o.qui[2]) + '</span>',
-          'left:90px;top:168px;width:300px;height:226px', 'bsf-ex-qui');
-        S.a(p, [{ opacity: 0 }, { opacity: 1 }], 500, 300, 'linear');
-        S.spring(p, [{ transform: 'translateX(-80px) rotate(-6deg) scale(.85)' }, { transform: 'none' }], 500, { duree: .7, rebond: .35 });
-        S.a(p.querySelector('.bsf-ex-av'), [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 1400, 2400, 'ease-in-out', { iterations: 40 });
+        S.pop(S.el('Exemple concret', 'left:72px;top:30px', 'bsf-ex-kick'), 250, 450);
+        S.spring(S.el(typo(o.titre), 'left:72px;top:70px;width:1130px', 'bsf-ex-h'), [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], 350, { duree: .55, rebond: .2 });
+        var suite = [[0, 'parle']], P = window.bsPersonnages, avant = 'parle';
+        et.forEach(function (e, i) { var g = window.bsScenes.geste(e[1]); if (g === avant) g = g === 'montre' ? 'pose' : 'montre'; suite.push([S.b(i + 1) / 1000 - .1, avant = g]); });
+        if (o.fin) suite.push([S.b(caps.length - 1) / 1000 - .1, 'gagne']);
+        var panneau = S.el('<svg viewBox="0 0 400 420"><path d="' + 'M26 34Q27 14 47 13L352 1Q372 0 373 20L389 376Q390 396 370 397L34 411Q14 412 13 392Z' + '" fill="#0468FF"/></svg>', 'left:66px;top:172px;width:372px;height:391px', 'bsf-dessin');
+        S.spring(panneau, [{ opacity: 0, transform: 'translateY(90px) rotate(-3deg)' }, { opacity: 1, transform: 'none' }], 300, { duree: .6, rebond: .25 });
+        var qui = personne(S, caps, suite, [-330, -790, 760, 830], 'left:26px;top:132px;width:436px;height:476px', { cheveux: TETES[o.qui[0]], taille: .94 });
+        S.slide(qui.parentNode, 450, -160, 0, 700);
+        S.slide(S.el('<b>' + esc(o.qui[1]) + '</b><span>' + esc(o.qui[2]) + '</span>', 'left:252px;top:506px', 'bsf-ex-qui'), 800, 0, 30, 600);
         // La frise : un trait qui se dessine, une carte par étape.
-        var top0 = 176, pas = Math.min(104, 320 / Math.max(1, et.length - 1));
-        var rail = S.el('', 'left:470px;top:' + (top0 + 20) + 'px;width:3px;height:' + (pas * (et.length - 1) + 30) + 'px;background:linear-gradient(' + tc[0] + ',' + tc[1] + ');border-radius:3px', '');
+        var top0 = 178, pas = Math.min(104, 348 / Math.max(1, et.length));
+        var rail = S.el('', 'left:541px;top:' + (top0 + 22) + 'px;width:4px;height:' + (pas * (et.length - 1) + (o.fin ? 84 : 20)) + 'px;background:#C9D9F5;border-radius:4px', '');
         rail.style.transformOrigin = '50% 0'; S.a(rail, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], S.b(1) - 300, (S.b(caps.length - 1) - S.b(1)) || 1200, 'linear');
         et.forEach(function (e, i) {
           var at = S.b(i + 1), y = top0 + i * pas;
-          var dot = S.el(ic(e[1], 20, '#fff'), 'left:450px;top:' + y + 'px;width:44px;height:44px;background:linear-gradient(135deg,' + tc[0] + ',' + tc[1] + ')', 'bsf-ex-dot');
-          S.pop(dot, at - 150, 550);
-          var c = S.el('<em>' + esc(e[0]) + '</em><span>' + esc(e[2]) + '</span>', 'left:516px;top:' + (y - 6) + 'px;width:680px', 'bsf-ex-card');
+          S.slide(S.el('<i></i><i></i>', 'left:592px;top:' + (y - 8) + 'px;width:616px;height:76px', 'bsf-ex-vide'), 700 + i * 130, 60, 0, 600);
+          S.pop(S.el('', 'left:518px;top:' + (y + 4) + 'px;width:50px;height:50px', 'bsf-ex-dot vide'), 700 + i * 130, 450);
+          S.pop(S.el(ic(e[1], 24), 'left:518px;top:' + (y + 4) + 'px;width:50px;height:50px', 'bsf-ex-dot'), at - 150, 550);
+          var c = S.el('<em>' + esc(e[0]) + '</em><span>' + typo(e[2]) + '</span>', 'left:592px;top:' + (y - 8) + 'px;width:616px', 'bsf-ex-card');
           S.a(c, [{ opacity: 0 }, { opacity: 1 }], at, 280, 'linear');
-          S.spring(c, [{ transform: 'translateX(120px) scale(.92)' }, { transform: 'none' }], at, { duree: .6, rebond: .3 });
-          if (i < et.length - 1) S.a(c, [{ opacity: 1 }, { opacity: .55 }], S.b(i + 2), 500, 'linear', { fill: 'forwards' });
+          S.spring(c, [{ transform: 'translateX(120px)' }, { transform: 'none' }], at, { duree: .55, rebond: .22 });
         });
         if (o.fin) {
-          var at = S.b(caps.length - 1);
-          var f = S.el(ic(o.fin[0], 22, '#052e1b') + '<span>' + esc(o.fin[1]) + '</span>', 'left:90px;top:414px;width:300px', 'bsf-ex-fin');
+          var at = S.b(caps.length - 1), yf = top0 + et.length * pas;
+          S.pop(S.el(ic(o.fin[0], 24), 'left:518px;top:' + (yf + 4) + 'px;width:50px;height:50px', 'bsf-ex-dot fin'), at - 150, 550);
+          var f = S.el('<span>' + typo(o.fin[1]) + '</span>', 'left:592px;top:' + (yf - 4) + 'px', 'bsf-ex-fin');
           S.a(f, [{ opacity: 0 }, { opacity: 1 }], at, 200, 'linear');
-          S.spring(f, [{ transform: 'scale(.3) rotate(-8deg)' }, { transform: 'none' }], at, { duree: .5, rebond: .55 });
-          // Petites étincelles qui jaillissent du badge.
-          var dl = cascade(12, 25, 'center');
-          for (var j = 0; j < 12; j++) {
-            var a = j / 12 * Math.PI * 2, sp = S.el('', 'left:236px;top:440px;width:8px;height:8px;opacity:0;background:' + [C.amber, C.green, C.cyan, C.rose][j % 4], 'bsf-ex-spark');
-            S.a(sp, [{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 0, transform: 'translate(' + Math.round(Math.cos(a) * 170) + 'px,' + Math.round(Math.sin(a) * 110) + 'px) scale(.3)' }], at + 120 + dl[j], 900, 'cubic-bezier(.2,.8,.3,1)', { fill: 'forwards' });
-          }
+          S.spring(f, [{ transform: 'scale(.4) rotate(-6deg)' }, { transform: 'none' }], at, { duree: .5, rebond: .5 });
         }
       },
     };
   }
-  function recapScene(points, next) {
+  // « À retenir » : la liste à gauche, et la personne qui la montre du doigt ; le ballon retombe dans ses mains à la fin.
+  function recapScene(points, next, module) {
+    var caps = ['À retenir.'].concat(points).concat(next ? ['Prochain module : ' + next + '.'] : ['Bravo, vous connaissez maintenant tout le CRM !']);
     return {
-      captions: ['À retenir.'].concat(points).concat(next ? ['Prochain module : ' + next + '.'] : ['Bravo, vous connaissez maintenant tout le CRM !']),
+      clair: true, captions: caps,
       build: function (S) {
-        var h = S.el('À retenir', 'left:150px;top:70px', 'bsf-recap-h');
-        S.fadeUp(h, 200, 700);
+        S.fadeUp(S.el('À retenir', 'left:72px;top:64px', 'bsf-recap-h'), 250, 600);
         points.forEach(function (p, i) {
-          var row = S.el('<span class="bsf-check"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" pathLength="1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>' + esc(p) + '</span>', 'left:150px;top:' + (158 + i * 78) + 'px;width:980px', 'bsf-recap');
+          var vide = S.el('<span class="bsf-check"></span><i></i>', 'left:72px;top:' + (160 + i * 96) + 'px;width:690px', 'bsf-recap vide');
+          S.slide(vide, 350 + i * 120, -40, 0, 600);
+          S.fadeOut(vide, S.b(i + 1) - 200, 150);
+          var row = S.el('<span class="bsf-check"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" pathLength="1" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>' + typo(p) + '</span>', 'left:72px;top:' + (160 + i * 96) + 'px;width:690px', 'bsf-recap');
           S.slide(row, S.b(i + 1) - 200, -40, 0, 700);
           S.pop(row.querySelector('.bsf-check'), S.b(i + 1), 500);
           S.draw(row.querySelector('path'), S.b(i + 1) + 200, 500);
         });
-        var nx = S.el(next ? 'Suivant : ' + esc(next) + ' ' + ic('arrow-right', 18) : ic('trophy', 22) + ' Formation terminée', 'left:150px;top:' + (178 + points.length * 78) + 'px', 'bsf-next');
-        S.fadeUp(nx, S.b(points.length + 1), 700);
+        S.fadeUp(S.el(next ? 'Suivant\u00a0: ' + typo(next) + ' ' + ic('arrow-right', 20) : ic('trophy', 24) + ' Formation terminée', 'left:72px;top:' + (178 + points.length * 96) + 'px', 'bsf-next'), S.b(points.length + 1), 700);
+        var suite = [[0, 'tient']], tour = ['pouce', 'montre', 'parle', 'pose'];
+        points.forEach(function (p, i) { suite.push([S.b(i + 1) / 1000 - .1, tour[i % 4]]); });
+        suite.push([S.b(points.length + 1) / 1000 - .1, 'gagne']);
+        S.spring(S.el('<svg viewBox="0 0 400 420"><path d="M26 34Q27 14 47 13L352 1Q372 0 373 20L389 376Q390 396 370 397L34 411Q14 412 13 392Z" fill="#0468FF"/></svg>', 'left:812px;top:150px;width:396px;height:416px', 'bsf-dessin'), [{ opacity: 0, transform: 'translateY(90px) rotate(3deg)' }, { opacity: 1, transform: 'none' }], 200, { duree: .6, rebond: .25 });
+        var qui = personne(S, caps, suite, [-420, -800, 760, 840], 'left:786px;top:112px;width:452px;height:500px', { cheveux: ['boucles', 'chignon', 'carre', 'court'][(module || 0) % 4], miroir: true });
+        S.slide(qui.parentNode, 350, 160, 0, 700);
       },
     };
   }
@@ -285,13 +325,15 @@
   function tuto(o) {
     var ids = [o.ecran].concat((o.steps || []).filter(function (s) { return s.ecran; }).map(function (s) { return s.ecran; }));
     if (!ids.every(ecranOk)) return null;
-    return {
-      tuto: o.t, nouveau: !!o.nouveau, ecrans: ids, captions: o.captions, min: o.min,
+    var scene = {
+      clair: true, tuto: o.t, nouveau: !!o.nouveau, ecrans: ids, captions: o.captions, min: o.min,
       build: function (S) {
         var E0 = ECRANS[o.ecran], mobile = E0.w < 600;
         // Fenêtre : navigateur (ordinateur) ou téléphone, au format de la capture.
-        var VW = mobile ? 300 : 1040, VH = Math.round(VW * E0.h / E0.w), k = VW / E0.w;
-        var left = Math.round((W - VW) / 2), top = mobile ? 26 : 16;
+        var VW = mobile ? 300 : 1016, VH = Math.round(VW * E0.h / E0.w), k = VW / E0.w;
+        var left = mobile ? 690 : 236, top = mobile ? 26 : 16;
+        var fond = S.el('<svg viewBox="0 0 1280 720">' + window.bsPersonnages.panneau(mobile ? [[520, 74], [1130, 34], [1156, 640], [540, 676]] : [[176, 128], [1262, 60], [1290, 742], [168, 742]], '#0468FF', 34) + '</svg>', 'left:0;top:0;width:1280px;height:720px', 'bsf-dessin');
+        S.spring(fond, [{ opacity: 0, transform: 'translateY(120px) rotate(-2deg)' }, { opacity: 1, transform: 'none' }], 0, { duree: .6, rebond: .2 });
         var win = S.el('<div class="bsf-bbar"><i></i><i></i><i></i><span>' + ic('lock', 11) + ' crm.blackstart.ai/#/' + esc(o.page || '') + '</span></div><div class="bsf-bview"><div class="bsf-bcam"></div></div>',
           'left:' + left + 'px;top:' + top + 'px;width:' + VW + 'px', 'bsf-browser' + (mobile ? ' phone' : ''));
         var view = win.querySelector('.bsf-bview'), cam = win.querySelector('.bsf-bcam');
@@ -357,9 +399,19 @@
           }
         });
         if (curPts.length > 1) S.cursor(curPts, clicks, cam, mobile ? 30 : 22);
+        // La personne de l'exemple présente l'écran : elle arrive en courant, montre, puis ses gestes suivent le sujet.
+        var fin = o.captions.length - 1, suite = [[0, 'court'], [1, 'montre']];
+        for (var i = 1; i <= fin; i++) suite.push([S.b(i) / 1000, i === fin ? 'pouce' : SUJETS[o.ecran] || 'parle']);
+        var e = mobile ? .8 : .56, x = mobile ? 318 : 128;
+        var qui = personne(S, o.captions, suite, [-330, -790, 760, 830], 'left:' + (x - 330 * e) + 'px;top:' + (H - 830 * e - (mobile ? 24 : 12)) + 'px;width:' + 760 * e + 'px;height:' + 830 * e + 'px', { cheveux: scene.tete, sansBulle: !mobile });
+        S.a(qui.parentNode, [{ transform: 'translateX(-360px)' }, { transform: 'none' }], 100, 1000, 'cubic-bezier(.3,.6,.4,1)');
       },
     };
+    return scene;
   }
+  // Le geste du milieu, selon l'écran présenté.
+  var SUJETS = { aujourdhui: 'telephone', appel: 'telephone', telephone: 'telephone', visio: 'telephone', 'mail-ecrire': 'lance', 'mail-boites': 'lance', 'piece-jointe': 'lance', campagnes: 'crie', contenu: 'crie', devis: 'signe', 'paiement-en-ligne': 'tient',
+    leads: 'cherche', linkedin: 'cherche', marche: 'cherche', niche: 'cherche', prospects: 'cherche', carte: 'cherche', calendrier: 'pose', taches: 'pose', pipeline: 'montre', rapports: 'montre', tableau: 'tire' };
   // Scènes d'un module : on retire celles dont les captures manquent.
   function scenes(list) { return list.filter(Boolean); }
 
@@ -910,8 +962,8 @@
   function module(o) {
     var tutos = o.tutos.filter(Boolean);
     var ex = o.exemple ? [exempleScene(o.exemple)] : [];
-    var list = tutos.length ? [titleScene(o.n, o.t, o.accroche, o.chips)].concat(ex, o.avant || [], tutos, o.apres || [], [recapScene(o.recap, o.suivant)]) : o.secours.slice(0, 1).concat(ex, o.secours.slice(1));
-    tutos.forEach(function (s) { s.module = o.n; });
+    var list = tutos.length ? [titleScene(o.n, o.t, o.accroche, o.chips)].concat(ex, o.avant || [], tutos, o.apres || [], [recapScene(o.recap, o.suivant, o.n - 1)]) : o.secours.slice(0, 1).concat(ex, o.secours.slice(1));
+    tutos.forEach(function (s) { s.module = o.n; s.tete = o.exemple && TETES[o.exemple.qui[0]]; });
     return { f: o.f, t: o.t, s: o.s, quiz: o.quiz, scenes: list };
   }
   var MODULES = [
@@ -1247,116 +1299,76 @@
   MODULES.forEach(function (m, i) { m.scenes.forEach(function (s) { if (s.tuto) TUTOS.push({ f: null, t: s.tuto, s: m.t, mod: i, quiz: [], scenes: [s], tutoSeul: true }); }); });
 
   // ================================================================== musique
-  // Musique rigolote générée en direct (Web Audio) : marimba, ukulélé, basse qui rebondit, claquements de doigts,
-  // sifflement, kazoo, glockenspiel et petits « boing » en fin de phrase. Quatre couplets qui tournent, rien ne
-  // se répète trop. Aucun fichier, aucun droit d'auteur. Elle baisse toute seule quand la voix off parle.
+  // Morceau composé pour la Formation par scripts/formation/musique.mjs : la boucle, la chute qui conclut un film et le
+  // souffle du volet entre deux scènes, dans un seul fichier. La version sans serveur n'en dispose pas : quelques instruments
+  // joués en direct reprennent alors la même grille d'accords. La musique baisse pendant que la voix parle.
+  var PISTE = { fichier: 'formation/musique.mp3?v=1', boucle: [0.5, 74.346], chute: [75.146, 4.4], volet: [79.846, 0.9] };
   var Musique = (function () {
-    var ctx = null, master = null, duck = null, noise = null, timer = 0, step = 0, nextT = 0, cycle = 0, pans = {};
-    var SPB = 60 / 116 / 4; // double croche à 116 battements par minute
-    // Do, La mineur, Fa, Sol7 : la grille la plus joyeuse qui soit.
-    var CH = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 65]];
-    var MEL = [
-      [72, 0, 74, 76, 0, 79, 0, 76, 74, 0, 72, 0, 67, 0, 0, 0], [69, 0, 72, 0, 76, 0, 74, 72, 0, 69, 0, 72, 0, 0, 0, 0],
-      [65, 0, 69, 72, 0, 77, 0, 76, 0, 74, 72, 0, 69, 0, 0, 0], [71, 0, 74, 0, 77, 76, 74, 0, 72, 0, 71, 0, 67, 0, 79, 0]];
-    var REP = [ // réponses courtes (glockenspiel, kazoo) entre les phrases
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 84, 86, 88], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 81, 0, 84],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 77, 81, 84], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]];
-    function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-    function bus(p) { // une sortie par position dans l'espace stéréo
-      if (pans[p] != null) return pans[p];
-      var n = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
-      if (n.pan) n.pan.value = p;
-      n.connect(duck); pans[p] = n; return n;
+    var ctx = null, master = null, duck = null, son = null, attente = null, source = null, veut = false, depart = 0, avance = 0;
+    function ouvrir() {
+      if (ctx) return;
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); duck = ctx.createGain(); duck.connect(master); master.connect(ctx.destination);
+      master.gain.value = 0.0001;
     }
-    function tone(m, t, v, d, type, dest, detune) {
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type; o.frequency.value = hz(m); if (detune) o.detune.value = detune;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(dest || duck); o.start(t); o.stop(t + d + 0.05);
+    // Le fichier n'est demandé qu'à la première lecture, une seule fois.
+    function charger() {
+      if (!attente) attente = !SERVER ? Promise.resolve() : fetch(PISTE.fichier).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(function (b) { return ctx.decodeAudioData(b); }).then(function (s) { son = s; }).catch(function () {});
+      return attente;
     }
-    function marimba(m, t, v) { tone(m, t, v, 0.42, 'sine', bus(-0.25)); tone(m + 24, t, v * 0.22, 0.07, 'sine', bus(-0.25)); }
-    function glock(m, t, v) { tone(m, t, v, 0.7, 'sine', bus(0.4)); tone(m + 31.02, t, v * 0.18, 0.25, 'sine', bus(0.4)); }
-    function whistle(m, t, v) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(hz(m) * 0.94, t); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.07);
-      lfo.frequency.value = 5.5; lg.gain.value = hz(m) * 0.014; lfo.connect(lg); lg.connect(o.frequency);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-      o.connect(g); g.connect(bus(0.15)); o.start(t); lfo.start(t); o.stop(t + 0.34); lfo.stop(t + 0.34);
+    function extrait(e, vers) { var s = ctx.createBufferSource(); s.buffer = son; s.connect(vers); s.start(0, e[0], e[1]); }
+    function lancer() {
+      if (!veut || source || timer) return;
+      if (!son) { prochain = ctx.currentTime + 0.08; timer = setInterval(enDirect, 25); return; }
+      source = ctx.createBufferSource(); source.buffer = son; source.loop = true; source.loopStart = PISTE.boucle[0]; source.loopEnd = PISTE.boucle[1];
+      source.connect(duck); source.start(0, PISTE.boucle[0] + avance); depart = ctx.currentTime - avance;
     }
-    // Kazoo : dent de scie filtrée, vibrato rapide, petit glissé à l'attaque.
-    function kazoo(m, t, v) {
-      var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(hz(m - 1), t); o.frequency.linearRampToValueAtTime(hz(m), t + 0.05);
-      lfo.frequency.value = 7; lg.gain.value = hz(m) * 0.02; lfo.connect(lg); lg.connect(o.frequency);
-      f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 2.2;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.setValueAtTime(v, t + 0.14); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-      o.connect(f); f.connect(g); g.connect(bus(0.3)); o.start(t); lfo.start(t); o.stop(t + 0.27); lfo.stop(t + 0.27);
+
+    // ---------------- en direct, sans le fichier
+    var timer = 0, prochain = 0, pas = 0, souffle = null, SPB = 60 / 104 / 4;
+    var GRILLE = [[34, 65, 70, 72, 74, 77], [33, 65, 69, 72, 77, 79], [31, 67, 70, 74, 77, 81], [29, 65, 69, 72, 76, 79], [34, 65, 70, 72, 74, 77], [33, 65, 69, 72, 77, 79], [36, 67, 72, 74, 77, 79], [36, 67, 72, 74, 76, 79]];
+    var ARPEGE = [1, 3, 5, 2, 4, 0, 5, 3, 1, 3, 5, 2, 4, 5, 4, 3];
+    function note(m, t, v, d, type, coupe) {
+      var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), h = 440 * Math.pow(2, (m - 69) / 12);
+      o.type = type; o.frequency.value = h; f.type = 'lowpass'; f.frequency.setValueAtTime(coupe, t); f.frequency.exponentialRampToValueAtTime(h * 1.6, t + d * .6);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(f); f.connect(g); g.connect(duck); o.start(t); o.stop(t + d + 0.05);
     }
-    // « Boing » : une note qui tombe en glissant, façon dessin animé.
-    function boing(t, haut) {
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.setValueAtTime(haut ? 720 : 420, t); o.frequency.exponentialRampToValueAtTime(haut ? 180 : 110, t + 0.32);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
-      o.connect(g); g.connect(bus(-0.4)); o.start(t); o.stop(t + 0.4);
+    function frappe(t, f, v, d) {
+      if (!souffle) { souffle = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); var x = souffle.getChannelData(0); for (var i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; }
+      var s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = souffle; b.type = 'bandpass'; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(b); b.connect(g); g.connect(duck); s.start(t); s.stop(t + d + 0.02);
     }
-    function hit(t, f, q, v, d, p) {
-      var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = noise; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q;
-      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      s.connect(fl); fl.connect(g); g.connect(p == null ? duck : bus(p)); s.start(t); s.stop(t + d + 0.02);
-    }
-    function snap(t) { hit(t, 2600, 4, 0.32, 0.05, 0.35); }
-    function kick(t) {
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-      g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-      o.connect(g); g.connect(duck); o.start(t); o.stop(t + 0.22);
-    }
-    function play16(i, t) {
-      var bar = Math.floor(i / 16) % 4, k = i % 16, ch = CH[bar], part = cycle % 4;
-      // Batterie : grosse caisse qui sautille, claquements de mains ou de doigts, charleston léger.
-      if (k === 0 || k === 8 || (k === 10 && part % 2)) kick(t);
-      if (k === 4 || k === 12) { if (part === 2) snap(t); else { hit(t, 1400, 0.8, 0.24, 0.13, -0.1); hit(t + 0.014, 2200, 1.2, 0.16, 0.1, 0.1); } }
-      if (k % 2 === 0) hit(t, 8000, 1.5, k % 4 === 2 ? 0.08 : 0.045, 0.04, 0.25);
-      // Basse qui rebondit d'une octave.
-      if (k === 0 || k === 8) tone(ch[0] - 24, t, 0.26, 0.26, 'triangle');
-      if (k === 3 || k === 11) tone(ch[0] - 12, t, 0.16, 0.12, 'triangle');
-      if (k === 6 || k === 14) tone(ch[2] - 24, t, 0.2, 0.18, 'triangle');
-      // Ukulélé : accords brefs à contretemps.
-      if (k % 4 === 2) ch.slice(0, 3).forEach(function (n, j) { tone(n, t + j * 0.011, 0.04, 0.2, 'triangle', bus(-0.35), j * 4); });
-      // Mélodie : marimba, puis sifflement, puis kazoo, puis marimba + glockenspiel.
-      var m = MEL[bar][k];
-      if (m) { if (part === 1) whistle(m + 12, t, 0.055); else if (part === 2) kazoo(m, t, 0.05); else marimba(m, t, 0.11); }
-      var r = REP[bar][k];
-      if (r && part !== 2) glock(r, t, 0.05);
-      if (bar === 3 && k === 15) boing(t, part % 2);
-    }
-    function sched() {
-      while (nextT < ctx.currentTime + 0.15) {
-        play16(step, nextT); nextT += SPB * (step % 2 ? 0.9 : 1.1); // swing sautillant
-        step++; if (step % 64 === 0) cycle++;
+    function enDirect() {
+      while (prochain < ctx.currentTime + 0.15) {
+        var k = pas % 16, a = GRILLE[Math.floor(pas / 16) % 8], n = ARPEGE[k];
+        if (n) note(a[n], prochain, k % 3 ? 0.05 : 0.08, 0.42, 'sawtooth', 4200);
+        if (k === 0 || k === 8) { note(a[0], prochain, 0.3, 0.7, 'triangle', 700); note(33, prochain, 0.35, 0.14, 'sine', 900); }
+        if (k === 4 || k === 12) frappe(prochain, 1700, 0.22, 0.12);
+        frappe(prochain, 8200, k % 4 ? 0.02 : 0.045, 0.04);
+        prochain += SPB; pas++;
       }
     }
+
     return {
-      start: function (vol) {
+      start: function () {
         try {
-          if (!ctx) {
-            ctx = new (window.AudioContext || window.webkitAudioContext)();
-            master = ctx.createGain(); duck = ctx.createGain(); duck.connect(master); master.connect(ctx.destination);
-            noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-            var d = noise.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-          }
-          ctx.resume(); master.gain.cancelScheduledValues(ctx.currentTime);
-          master.gain.setTargetAtTime(vol == null ? 0.2 : vol, ctx.currentTime, 0.4);
-          if (!timer) { nextT = ctx.currentTime + 0.08; timer = setInterval(sched, 25); }
+          ouvrir(); ctx.resume(); veut = true;
+          master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0.75, ctx.currentTime, avance ? 0.3 : 0.02);
+          charger().then(lancer);
         } catch (e) {}
       },
       stop: function () {
-        if (!ctx) return;
-        master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
-        clearInterval(timer); timer = 0;
+        veut = false; if (!ctx) return;
+        master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12); clearInterval(timer); timer = 0;
+        if (source) { source.stop(ctx.currentTime + 0.7); avance = (ctx.currentTime - depart) % (PISTE.boucle[1] - PISTE.boucle[0]); source = null; }
       },
-      duck: function (on) { if (ctx) duck.gain.setTargetAtTime(on ? 0.3 : 1, ctx.currentTime, on ? 0.08 : 0.5); },
+      // Fin d'un film : la boucle s'efface, l'accord final reste seul. Le film suivant repartira du début du morceau.
+      fin: function () { if (!ctx || !son) return; var g = ctx.createGain(); g.gain.value = 0.75; g.connect(ctx.destination); extrait(PISTE.chute, g); avance = 0; },
+      volet: function () { if (son && veut) extrait(PISTE.volet, master); },
+      duck: function (on) { if (ctx) duck.gain.setTargetAtTime(on ? 0.34 : 1, ctx.currentTime, on ? 0.08 : 0.5); },
     };
   })();
 
@@ -1413,7 +1425,10 @@
       if (old) old.remove();
       var layer = document.createElement('div'); layer.className = 'bsf-layer';
       stage.appendChild(layer);
-      built = makeScene(scenes[i], layer);
+      if (playing && prefs.musique && i === cur + 1 && scenes[i].clair) Musique.volet();
+      stage.classList.toggle('clair', !!scenes[i].clair);
+      screen.classList.toggle('ecran', !!scenes[i].tuto);
+      built = makeScene(scenes[i], layer, i === 0, i === scenes.length - 1);
       cur = i;
     }
     function render() {
@@ -1429,7 +1444,7 @@
       var cap = ci >= 0 ? built.captions[ci] : '';
       if (cap !== lastCap) {
         lastCap = cap;
-        capEl.textContent = cap;
+        capEl.innerHTML = cap ? '<span>' + typo(cap) + '</span>' : '';
         capEl.classList.toggle('on', !!cap && prefs.st);
         if (cap && playing && prefs.voix) speak(cap);
       }
@@ -1472,7 +1487,7 @@
     function nextBeatAfter(time) {
       var i = sceneAt(time), lt = time - starts[i], b = built && cur === i ? built.beats : [];
       for (var k = 0; k < b.length; k++) if (b[k] > lt) return starts[i] + b[k];
-      return starts[i] + durs[i] - 380; // avant la sortie de scène
+      return starts[i] + durs[i] - SORTIE; // avant la sortie de scène
     }
     function frame(ts) {
       raf = requestAnimationFrame(frame);
@@ -1482,7 +1497,7 @@
       // Voix off : on attend la fin de la phrase avant de passer à la suivante.
       if (prefs.voix && speaking) { var lim = nextBeatAfter(t); if (nt >= lim) nt = Math.max(t, lim - 1); }
       t = nt;
-      if (t >= total) { t = total; render(); pause(); hooks.onEnd(); return; }
+      if (t >= total) { t = total; render(); pause(); if (prefs.musique) Musique.fin(); hooks.onEnd(); return; }
       render();
     }
     function play() { if (t >= total) seek(0); playing = true; lastCap = ''; if (prefs.musique) Musique.start(); render(); hooks.onState(true); }
@@ -1502,12 +1517,12 @@
   }
 
   // ================================================================== rubrique « Formations »
-  // Affiche avant la lecture : la page du CRM dont parle le module, et le bouton pour commencer.
-  var AFFICHES = ['accueil', 'ceo', 'simulations', 'prospects', 'leads', 'calendrier', 'telephone', 'devis', 'campagnes', 'assistants', 'messages', 'rapports', 'equipe'];
+  // Affiche avant la lecture : la scène du module, posée ; pour un tuto, l'écran dont il parle et la personne qui le montre.
   function affiche(rang, titre, m, module) {
-    var id = m.tutoSeul ? m.scenes[0].ecrans[0] : AFFICHES[module], ok = ecranOk(id) && ECRANS[id].w > 600;
-    return '<div class="bsf-affiche"><div class="bsf-aff-t"><span>' + esc(rang) + '</span><b>' + esc(titre) + '</b><button type="button" class="btn bsf-lire" data-act="play">' + ic('play', 16) + 'Lire</button></div>' +
-      (ok ? '<img class="bsf-aff-e" src="' + ecranUrl(id) + '" alt="">' : '') + '</div>';
+    var id = m.tutoSeul && m.scenes[0].ecrans[0], tel = id && ECRANS[id].w < 600;
+    return '<div class="bsf-affiche"><div class="bsf-aff-t"><span>' + esc(rang) + '</span><b>' + typo(titre) + '</b><button type="button" class="btn btn-primary bsf-lire" data-act="play">' + ic('play', 16) + 'Lire</button></div>' +
+      (id ? '<div class="bsf-aff-e' + (tel ? ' tel' : '') + '"><img src="' + ecranUrl(id) + '" alt=""><svg viewBox="-250 -620 500 660" aria-hidden="true">' + window.bsScenes.joue([[0, 'montre']], NaN, { cheveux: m.scenes[0].tete, sansBulle: true }) + '</svg></div>' :
+        window.bsScenes.svg(dessinDe(module), { classe: 'bsf-aff-d' })) + '</div>';
   }
   function entete(icone, titre, sous) {
     return '<header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + ic(icone, 28) + '</span><div><h2 class="card-title">' + titre + '</h2>' + (sous ? '<p class="card-sub">' + sous + '</p>' : '') + '</div></div></header>';
@@ -1557,7 +1572,7 @@
         '<section class="card bsf-list">' + entete('graduation-cap', 'Modules', '<span class="bsf-fait"><b>' + done + ' / ' + MODULES.length + '</b> <span>modules vus</span></span>') +
         '<div class="meter meter-accent"><span style="width:' + Math.round(done / MODULES.length * 100) + '%"></span></div><div class="bsf-items">' + MODULES.map(function (mm, i) {
           var v = seen.indexOf(mm.f) >= 0;
-          return '<button type="button" class="bsf-item' + (i === ui.idx ? ' active' : '') + (v ? ' done' : '') + '" data-mod="' + i + '"' + (i === ui.idx ? ' aria-current="true"' : '') + '><span class="bsf-inum">' + (v ? ic('check', 15) : i + 1) + '</span>' +
+          return '<button type="button" class="bsf-item' + (i === ui.idx ? ' active' : '') + (v ? ' done' : '') + '" data-mod="' + i + '"' + (i === ui.idx ? ' aria-current="true"' : '') + '><span class="bsf-mini"><img src="' + window.bsScenes.vignette(dessinDe(i)) + '" alt="" width="64" height="48"><span class="bsf-inum">' + (v ? ic('check', 13) : i + 1) + '</span></span>' +
             '<span class="bsf-itxt"><span class="bsf-it">' + esc(mm.t) + '</span><span class="bsf-is">' + esc(mm.s) + (quiz[mm.f] != null ? ' · quiz ' + quiz[mm.f] + '/3' : '') + '</span></span></button>';
         }).join('') + '</div></section></div>') + teamHtml() + voixHtml();
       if (T) filtrer();
@@ -1680,6 +1695,22 @@
         }).join('') + '</tbody></table></div></section>';
     }
 
+    // Un dessin qui s'anime deux secondes, puis reste posé.
+    function dessineCourt(svg, suite, o) {
+      if (!svg) return;
+      var fin = 2.05, debut = 0;
+      function trace(t) { window.bsScenes.peint(svg, window.bsPersonnages.panneau([[-250, -500], [236, -540], [268, -70], [-232, -52]], '#0468FF', 30) + window.bsScenes.joue(suite, t, o)); }
+      if (window.bsCoquille.calme()) { trace(fin); return; }
+      requestAnimationFrame(function pas(x) {
+        if (!svg.isConnected) return;
+        debut = debut || x; var t = Math.min(fin, (x - debut) / 1000);
+        trace(t); if (t < fin) requestAnimationFrame(pas);
+      });
+    }
+    var QUI_QUIZ = ['boucles', 'chignon', 'carre', 'court'];
+    function dessinQuiz(suite) { dessineCourt(root.querySelector('.bsf-qd'), suite, { cheveux: QUI_QUIZ[ui.idx % 4] }); }
+    var CADRE_QUIZ = '<svg class="bsf-qd" viewBox="-300 -790 640 830" aria-hidden="true"></svg>';
+
     // ---------------- quiz
     function openQuiz(auto) { if (player) player.pause(); ui.quiz = { i: 0, score: 0, picked: null, auto: !!auto }; showQuiz(); }
     function showQuiz() {
@@ -1688,24 +1719,26 @@
       if (q.i >= m.quiz.length) {
         saveQuiz(m.f, q.score);
         var perfect = q.score === m.quiz.length;
-        over.innerHTML = '<div class="bsf-quiz end"><div class="bsf-score' + (perfect ? ' ok' : '') + '">' + q.score + '<small>/' + m.quiz.length + '</small></div><h3>' + (perfect ? 'Parfait !' : q.score >= 2 ? 'Bien joué !' : 'À revoir un peu') + '</h3>' +
+        over.innerHTML = CADRE_QUIZ + '<div class="bsf-quiz end"><div class="bsf-score' + (perfect ? ' ok' : '') + '">' + q.score + '<small>/' + m.quiz.length + '</small></div><h3>' + (perfect ? 'Parfait !' : q.score >= 2 ? 'Bien joué !' : 'À revoir un peu') + '</h3>' +
           '<p>' + (perfect ? 'Vous maîtrisez ce module.' : 'Revoyez les passages utiles : la barre de progression permet de sauter à chaque chapitre.') + '</p><div class="bsf-qa">' +
           '<button type="button" class="btn btn-secondary" data-act="replay">Revoir le module</button>' +
           (ui.idx < MODULES.length - 1 ? '<button type="button" class="btn btn-primary" data-act="next">Module suivant' + ic('arrow-right', 16) + '</button>' : nbSeen() === MODULES.length ? '<button type="button" class="btn btn-primary" data-act="cert">' + ic('award', 16) + 'Mon certificat</button>' : '<button type="button" class="btn btn-primary" data-act="close">Fermer</button>') + '</div></div>';
-        burst(over, perfect);
+        dessinQuiz(perfect ? [[0, 'attrape'], [.35, 'gagne']] : q.score >= 2 ? [[0, 'tient'], [.35, 'pouce']] : [[0, 'cherche'], [.35, 'tient']]);
+        if (perfect) burst(over, true);
         return;
       }
       var Q = m.quiz[q.i];
-      over.innerHTML = '<div class="bsf-quiz"><div class="bsf-qh"><span>Quiz · question ' + (q.i + 1) + ' sur ' + m.quiz.length + '</span><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">' + ic('x', 18) + '</button></div><h3>' + esc(Q[0]) + '</h3>' +
+      over.innerHTML = CADRE_QUIZ + '<div class="bsf-quiz"><div class="bsf-qh"><span>Quiz · question ' + (q.i + 1) + ' sur ' + m.quiz.length + '</span><button type="button" class="icon-btn" data-act="close" aria-label="Fermer">' + ic('x', 18) + '</button></div><h3>' + typo(Q[0]) + '</h3>' +
         '<div class="bsf-opts">' + Q[1].map(function (o, k) {
           var cls = q.picked == null ? '' : k === Q[2] ? ' good' : k === q.picked ? ' bad' : ' dim';
-          return '<button type="button" class="bsf-opt' + cls + '" data-opt="' + k + '"' + (q.picked != null ? ' disabled' : '') + '><span>' + 'ABC'[k] + '</span>' + esc(o) + '</button>';
+          return '<button type="button" class="bsf-opt' + cls + '" data-opt="' + k + '"' + (q.picked != null ? ' disabled' : '') + '><span>' + 'ABC'[k] + '</span>' + typo(o) + '</button>';
         }).join('') + '</div>' + (q.picked != null ? '<div class="bsf-qa"><button type="button" class="btn btn-primary" data-act="qnext">' + (q.i + 1 < m.quiz.length ? 'Question suivante' : 'Voir mon score') + '</button></div>' : '') + '</div>';
+      dessinQuiz(q.picked == null ? [[0, 'parle'], [.1, 'cherche']] : q.picked === Q[2] ? [[0, 'cherche'], [.05, 'pouce']] : [[0, 'cherche'], [.05, 'pose']]);
     }
     function burst(over, big) {
       for (var i = 0; i < (big ? 40 : 14); i++) {
         var c = document.createElement('i'); c.className = 'bsf-conf';
-        c.style.cssText = 'left:50%;top:38%;background:' + [C.acc, C.green, C.amber, C.rose, C.violet, C.cyan][i % 6];
+        c.style.cssText = 'left:50%;top:38%;background:' + ['#0468FF', '#04CFFD', '#0B1C34', '#C9D6EA'][i % 4];
         over.appendChild(c);
         if (c.animate) c.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + (Math.random() * 600 - 300) + 'px,' + (Math.random() * 360 - 60) + 'px) rotate(' + (Math.random() * 720) + 'deg)', opacity: 0 }], { duration: 1200 + Math.random() * 800, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
       }
@@ -1718,7 +1751,7 @@
       var name = (window.bsEquipe && window.bsEquipe.utilisateur && window.bsEquipe.utilisateur() || {}).name ||
         (window.__bsStore && (window.__bsStore.get().companyInfo || {}).expediteur) || '';
       var avg = MODULES.reduce(function (s, m) { return s + (quiz[m.f] || 0); }, 0);
-      over.innerHTML = '<div class="bsf-cert"><div class="bsf-cert-in"><span class="bsf-cert-k">Certificat de formation</span><h3>Blackstart CRM</h3><p>décerné à</p><div class="bsf-cert-n">' + esc(name || 'vous') + '</div>' +
+      over.innerHTML = '<div class="bsf-cert"><div class="bsf-cert-in">' + window.bsScenes.svg('trophee', { classe: 'bsf-cert-d' }) + '<span class="bsf-cert-k">Certificat de formation</span><h3>Blackstart CRM</h3><p>décerné à</p><div class="bsf-cert-n">' + esc(name || 'vous') + '</div>' +
         '<p>pour avoir suivi les ' + MODULES.length + ' modules de formation · quiz : ' + avg + ' / ' + (MODULES.length * 3) + '</p><em>' + new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + '</em></div>' +
         '<div class="bsf-qa"><button type="button" class="btn btn-secondary" data-act="close">Fermer</button><button type="button" class="btn btn-primary" data-act="print">' + ic('printer', 16) + 'Imprimer</button></div></div>';
       burst(over, true);
@@ -1815,35 +1848,38 @@
   }
 
   // ================================================================== styles
-  var CERT_CSS = 'body{margin:0;display:grid;place-items:center;min-height:100vh;font-family:Inter,system-ui,sans-serif;background:#fff}.bsf-cert-in{width:760px;padding:56px;border:3px double #0B1C34;border-radius:18px;text-align:center;color:#0B1C34}.bsf-cert-k{letter-spacing:.3em;text-transform:uppercase;font-size:12px;color:#0A56D6;font-weight:800}.bsf-cert-in h3{font-size:40px;margin:14px 0}.bsf-cert-n{font-size:34px;font-weight:800;margin:10px 0 16px;color:#0468FF}.bsf-cert-in p{color:#334155}.bsf-cert-in em{display:block;margin-top:24px;color:#64748b}';
+  var CERT_CSS = 'body{margin:0;display:grid;place-items:center;min-height:100vh;font-family:Inter,system-ui,sans-serif;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bsf-cert-in{width:760px;padding:40px 56px 48px;border:3px double #0B1C34;border-radius:18px;text-align:center;color:#0B1C34}.bsf-cert-d{display:block;height:230px;margin:0 auto 18px}.bsf-cert-k{font-size:15px;color:#0A56D6;font-weight:700}.bsf-cert-in h3{font-size:40px;margin:14px 0}.bsf-cert-n{font-size:34px;font-weight:800;margin:10px 0 16px;color:#0468FF}.bsf-cert-in p{color:#334155}.bsf-cert-in em{display:block;margin-top:24px;color:#64748b}';
   var CSS = [
     // ----- éléments des scènes (dimensions en pixels de la scène 1280 × 720)
     '.bsf-stage svg{display:block}',
-    '.bsf-orb{border-radius:50%;background:radial-gradient(circle,rgb(4 104 255/.32),transparent 65%)}',
-    '.bsf-num{font:900 170px/1 Inter,system-ui,sans-serif;fill:#0468FF;stroke:#5B9DFF;stroke-width:2;stroke-dasharray:700;paint-order:stroke}',
-    '.bsf-kicker{text-align:center;font-size:15px;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:#93c5fd}',
-    '.bsf-bigtitle{text-align:center;font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1.1}',
+    // Films dessinés : fond clair, encre bleu nuit, panneaux bleus (génériques, exemples, tutos, récapitulatifs).
+    '.bsf-stage.clair{color:#0B1C34;background:linear-gradient(#fff,#EFF5FE)}.bsf-stage.clair .bsf-bgfx{display:none}',
+    '.bsf-dessin,.bsf-dessin svg{overflow:visible}.bsf-dessin svg{width:100%;height:100%}',
+    '.bsf-volet{left:-14%;top:-8%;width:128%;height:116%;z-index:90}',
+    '.bsf-titre{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}',
+    '.bsf-num text{font:900 136px/1 Inter,system-ui,sans-serif;letter-spacing:-.05em;fill:#0468FF;stroke:#0468FF;stroke-width:3;stroke-dasharray:520}',
+    '.bsf-kicker{margin-top:14px;font-size:20px;font-weight:650;color:#0A56D6}',
+    '.bsf-bigtitle{margin-top:8px;font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1.02;text-wrap:balance}.bsf-bigtitle.long{font-size:50px}',
     '.bsf-bigtitle span{display:inline-block}',
-    '.bsf-trait{border-radius:3px;background:#04CFFD}',
-    '.bsf-chips{display:flex;justify-content:center;gap:12px}',
-    '.bsf-ex-kick{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:rgb(250 204 21/.12);border:1px solid rgb(250 204 21/.35);color:#fde68a;font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}',
-    '.bsf-ex-h{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1}',
-    '.bsf-ex-qui{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:26px;background:#132745;border:1px solid rgb(148 163 184/.22)}',
-    '.bsf-ex-qui b{font-size:24px;margin-top:10px}',
-    '.bsf-ex-qui span{font-size:15px;color:' + C.text2 + '}',
-    '.bsf-ex-av{width:104px;height:104px;border-radius:30px;display:grid;place-items:center;font-size:38px;font-weight:800;color:#fff;}',
-    '.bsf-ex-dot{display:grid;place-items:center;border-radius:14px;box-shadow:0 10px 24px -8px rgb(0 0 0/.6)}',
-    '.bsf-ex-card{display:flex;flex-direction:column;gap:3px;padding:12px 18px;border-radius:16px;background:rgb(255 255 255/.06);border:1px solid rgb(148 163 184/.2)}',
-    '.bsf-ex-card em{font-style:normal;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#93c5fd}',
-    '.bsf-ex-card span{font-size:20px;font-weight:600;line-height:1.3}',
-    '.bsf-ex-fin{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:18px;background:#34d399;color:#052e1b;font-size:19px;font-weight:800}',
-    '.bsf-ex-spark{border-radius:50%}',
-    '.bsf-chips span{padding:8px 16px;border-radius:99px;border:1px solid rgb(148 163 184/.25);background:rgb(255 255 255/.05);font-size:16px;font-weight:600;color:#cfe0f7}',
-    '.bsf-recap-h{font-size:44px;font-weight:800;letter-spacing:-.02em}',
-    '.bsf-recap{display:flex;align-items:center;gap:20px;font-size:26px;font-weight:600}',
-    '.bsf-check{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:#0EA894}',
+    '.bsf-trait{width:112px;height:9px;margin:24px 0 22px;border-radius:5px;background:#04CFFD}',
+    '.bsf-chips{display:flex;flex-wrap:wrap;gap:10px}',
+    '.bsf-chips span{padding:9px 16px;border-radius:10px;border:2px solid #0B1C34;background:#fff;font-size:17px;font-weight:650}',
+    '.bsf-ex-kick{padding:7px 14px;border-radius:9px;background:#0B1C34;color:#fff;font-size:16px;font-weight:650}',
+    '.bsf-ex-h{font-size:46px;font-weight:800;letter-spacing:-.035em;line-height:1.1}',
+    '.bsf-ex-qui{display:flex;flex-direction:column;gap:2px;padding:11px 20px 12px;border-radius:12px;background:#fff;border:3px solid #0B1C34;box-shadow:-7px 6px 0 #04CFFD}',
+    '.bsf-ex-qui b{font-size:22px;letter-spacing:-.01em;line-height:1.2}.bsf-ex-qui span{font-size:16px;font-weight:550;color:#3F4D66}',
+    '.bsf-ex-dot{display:grid;place-items:center;border-radius:15px;background:#0468FF;color:#fff;box-shadow:0 0 0 6px #F7FAFF}.bsf-ex-dot.fin{background:#0B1C34}',
+    '.bsf-ex-card{display:flex;flex-direction:column;gap:2px;padding:11px 20px 13px;border-radius:13px;background:#fff;border:1.5px solid #CBD9F0;box-shadow:0 14px 26px -20px rgb(11 28 52/.5)}',
+    '.bsf-ex-card em{font-style:normal;font-size:16px;font-weight:700;color:#0A56D6}',
+    '.bsf-ex-card span{font-size:23px;font-weight:650;letter-spacing:-.01em;line-height:1.25}',
+    '.bsf-ex-dot.vide{background:#DCE8FB}.bsf-ex-vide{padding:19px 21px;border-radius:13px;border:1.5px dashed #BFD2F2;background:rgb(255 255 255/.6)}.bsf-ex-vide i{display:block;width:62px;height:12px;border-radius:6px;background:#DCE8FB}.bsf-ex-vide i+i{width:58%;margin-top:10px;background:#E8F0FD}',
+    '.bsf-ex-fin{padding:15px 26px 16px;border-radius:13px;background:#0B1C34;color:#fff;font-size:24px;font-weight:700;letter-spacing:-.01em;box-shadow:-7px 6px 0 #04CFFD;transform-origin:0 50%}',
+    '.bsf-recap-h{font-size:54px;font-weight:800;letter-spacing:-.04em}',
+    '.bsf-recap{display:flex;align-items:center;gap:20px;font-size:27px;font-weight:650;letter-spacing:-.01em;line-height:1.25}',
+    '.bsf-check{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;background:#0468FF}',
     '.bsf-check path{stroke-dasharray:1}',
-    '.bsf-next{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:#93c5fd;padding:12px 20px;border-radius:14px;background:rgb(59 130 246/.14);border:1px solid rgb(59 130 246/.4)}',
+    '.bsf-recap.vide .bsf-check{background:#DCE8FB}.bsf-recap.vide i{width:58%;height:16px;border-radius:8px;background:#E3ECFB}',
+    '.bsf-next{display:flex;align-items:center;gap:12px;padding:13px 22px 14px;border-radius:13px;background:#0B1C34;color:#fff;font-size:20px;font-weight:650;box-shadow:-7px 6px 0 #04CFFD}',
     // fenêtre du CRM
     '.bsf-win{border-radius:18px;background:#0c1729;border:1px solid rgb(148 163 184/.18);box-shadow:0 40px 90px -30px #000,inset 0 1px 0 rgb(255 255 255/.05);overflow:hidden}',
     '.bsf-side{position:absolute;left:0;top:0;bottom:0;width:200px;padding:14px 10px;background:#0a1322;border-right:1px solid rgb(148 163 184/.12)}',
@@ -1885,21 +1921,21 @@
     '.bsf-cursor{filter:drop-shadow(0 4px 6px rgb(0 0 0/.5))}',
     '.bsf-ripple{border-radius:50%;border:3px solid #fff;opacity:0}',
     // Scènes « vraie interface »
-    '.bsf-browser{border-radius:14px;overflow:hidden;background:#0b1424;box-shadow:0 30px 80px -20px rgb(0 0 0/.75),0 0 0 1px rgb(148 163 184/.22),0 0 60px -10px rgb(59 130 246/.35)}',
-    '.bsf-bbar{height:28px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#132745;border-bottom:1px solid rgb(148 163 184/.16)}',
-    '.bsf-bbar>i{width:10px;height:10px;border-radius:50%;background:#f87171}.bsf-bbar>i:nth-child(2){background:#fbbf24}.bsf-bbar>i:nth-child(3){background:#34d399}',
-    '.bsf-bbar>span{margin:0 auto;display:flex;align-items:center;gap:6px;padding:3px 14px;border-radius:7px;background:rgb(2 6 23/.45);color:#a9bfdd;font:500 11px/1.2 Inter,system-ui,sans-serif;transform:translateX(-24px)}',
+    '.bsf-browser{border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px #0B1C34,0 34px 60px -34px rgb(11 28 52/.75)}',
+    '.bsf-bbar{height:28px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#0B1C34}',
+    '.bsf-bbar>i{width:10px;height:10px;border-radius:50%;background:#0468FF}.bsf-bbar>i:nth-child(2){background:#04CFFD}.bsf-bbar>i:nth-child(3){background:#fff}',
+    '.bsf-bbar>span{margin:0 auto;display:flex;align-items:center;gap:6px;padding:3px 14px;border-radius:7px;background:rgb(255 255 255/.12);color:#DCE8FB;font:500 11px/1.2 Inter,system-ui,sans-serif;transform:translateX(-24px)}',
     '.bsf-bview{position:relative;overflow:hidden}',
     '.bsf-bcam{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}',
     '.bsf-shot{position:absolute;left:0;top:0;width:100%;height:100%;display:block;user-select:none}',
-    '.bsf-browser.phone{border-radius:38px;padding:10px;background:#05080f;box-shadow:0 30px 80px -20px rgb(0 0 0/.8),0 0 0 2px #2a3550,0 0 60px -10px rgb(59 130 246/.4)}',
+    '.bsf-browser.phone{border-radius:38px;padding:10px;background:#0B1C34;box-shadow:-12px 8px 0 #04CFFD,0 40px 60px -34px rgb(11 28 52/.8)}',
     '.bsf-browser.phone .bsf-bbar{display:none}.bsf-browser.phone .bsf-bview{border-radius:28px}',
-    '.bsf-halo{border-radius:10px;border:2px solid #60a5fa;box-shadow:0 0 0 4000px rgb(2 6 23/.5),0 0 22px 4px rgb(96 165 250/.65),inset 0 0 18px rgb(96 165 250/.25);pointer-events:none;z-index:40}',
-    '.bsf-bulle{z-index:45;white-space:nowrap;padding:6px 11px;border-radius:9px;background:#0468FF;color:#fff;font:700 12px/1.25 Inter,system-ui,sans-serif;box-shadow:0 10px 24px -6px rgb(37 99 235/.7)}',
-    '.bsf-bulle::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;background:#4f7cf6;transform:translateX(-50%) rotate(45deg);border-radius:2px}',
-    '.bsf-bulle.up::before{top:auto;bottom:-5px;background:#5b72f3}',
-    '.bsf-tutotag{z-index:60;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:999px;background:rgb(2 6 23/.78);backdrop-filter:blur(8px);border:1px solid rgb(96 165 250/.45);color:#eaf1fb;font:700 14px/1.2 Inter,system-ui,sans-serif;box-shadow:0 12px 30px -8px rgb(0 0 0/.6)}',
-    '.bsf-tutotag svg{color:#60a5fa}.bsf-tutotag span{padding:2px 7px;border-radius:6px;background:#3b82f6;color:#fff;font-size:10px;letter-spacing:.08em;text-transform:uppercase}',
+    '.bsf-halo{border-radius:10px;border:3px solid #0468FF;box-shadow:0 0 0 4000px rgb(11 28 52/.42),0 0 0 7px rgb(4 207 253/.55);pointer-events:none;z-index:40}',
+    '.bsf-bulle{z-index:45;white-space:nowrap;padding:6px 11px;border-radius:9px;background:#0468FF;color:#fff;font:700 12px/1.25 Inter,system-ui,sans-serif;box-shadow:0 10px 22px -10px rgb(11 28 52/.7)}',
+    '.bsf-bulle::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;background:#0468FF;transform:translateX(-50%) rotate(45deg);border-radius:2px}',
+    '.bsf-bulle.up::before{top:auto;bottom:-5px}',
+    '.bsf-tutotag{z-index:60;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:11px;background:#fff;border:3px solid #0B1C34;color:#0B1C34;font:700 16px/1.2 Inter,system-ui,sans-serif;box-shadow:-6px 5px 0 #04CFFD}',
+    '.bsf-tutotag svg{color:#0468FF}.bsf-tutotag span{padding:3px 8px;border-radius:7px;background:#0468FF;color:#fff;font-size:12.5px}',
     '.bsf-key{min-width:70px;height:70px;padding:0 16px;border-radius:14px;display:grid;place-items:center;font-size:24px;font-weight:800;background:#16294A;border:1px solid rgb(148 163 184/.3);box-shadow:0 5px 0 #0b1426;z-index:40}',
     '.bsf-dim{background:rgb(3 7 15/.6)}',
     '.bsf-pal{border-radius:16px;background:#101d33;border:1px solid rgb(148 163 184/.25);box-shadow:0 40px 80px -20px #000;overflow:hidden;z-index:30}',

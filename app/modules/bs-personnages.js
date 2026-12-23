@@ -106,6 +106,7 @@
   var CHEVEUX = {
     boucles: 'M37-69C45-74 48-86 40-94C37-105 22-111 10-107C-2-114-22-109-28-99C-41-95-47-81-43-70C-49-60-44-46-36-41C-33-31-24-26-15-26C-11-34-14-46-9-56C-6-62 0-66 6-68C10-62 18-64 21-72C26-66 32-66 37-69Z',
     carre: 'M37-70C44-79 42-95 29-102C14-112-10-111-23-102C-38-93-45-74-44-54C-44-38-46-24-52-13C-40-6-24-7-13-14C-11-28-15-42-11-54C-8-63 0-68 8-71C18-74 30-74 37-70Z',
+    court: 'M38-71C44-82 38-98 24-104C6-111-18-108-30-96C-40-86-43-70-39-55C-37-46-31-40-23-37C-16-35-12-41-13-50C-11-61-5-66 3-69C15-74 28-71 38-71Z',
     chignon: 'M38-70C44-79 41-93 30-101C16-110-6-110-19-102C-33-94-40-79-39-64C-38-50-33-38-23-31C-17-27-13-29-12-35C-13-46-9-56-3-62C6-70 24-75 38-70Z'
   };
   function tete(o) {
@@ -259,7 +260,7 @@
     }).join('') + 'Z';
   }
   function panneau(coins, couleur, r) { return trace(arrondi(coins, r || 26), couleur || BLEU, ' class="p-panneau"'); }
-  function ombre(x, y, l, h) { return '<path d="M' + pt([x - l / 2, y + 1]) + 'C' + pt([x - l * .36, y - h * .78]) + ' ' + pt([x + l * .3, y - h * .7]) + ' ' + pt([x + l / 2, y]) + 'C' + pt([x + l * .38, y + h * .8]) + ' ' + pt([x - l * .3, y + h * .84]) + ' ' + pt([x - l / 2, y + 1]) + 'Z" fill="' + ENCRE + '"/>'; }
+  function ombre(x, y, l, h) { return '<path d="M' + pt([x - l / 2, y + 1]) + 'C' + pt([x - l * .36, y - h * .78]) + ' ' + pt([x + l * .3, y - h * .7]) + ' ' + pt([x + l / 2, y]) + 'C' + pt([x + l * .38, y + h * .8]) + ' ' + pt([x - l * .3, y + h * .84]) + ' ' + pt([x - l / 2, y + 1]) + 'Z" fill="var(--p-sol,' + ENCRE + ')"/>'; }
   // Bulle : contenu 'sourire', 'points', 'coeur', 'coche', 'lignes', ou un morceau de SVG centré en 0.
   function bulle(x, y, l, h, o) {
     o = o || {};
@@ -286,8 +287,36 @@
     accroupi: { bassin: [0, -176], cou: [8, -304], bombe: -3, tete: 2, mainAv: [170, -318], mainAr: [-14, -190], coudeAv: 1, coudeAr: 1, prise: ['index', 'paume'], angAv: -12, angAr: 10, piedAv: [36, -24], piedAr: [-38, -24], genouAv: -1, genouAr: 1, angPiedAv: 0, angPiedAr: 0, ordre: ['jambeAr', 'jambeAv', 'buste', 'brasAr', 'tete', 'brasAv'] },
     montre: { bassin: [0, -286], cou: [6, -416], bombe: 1, tete: 2, mainAv: [186, -452], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['index', 'poing'], piedAv: [50, -24], piedAr: [-48, -24], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0 },
     assis: { bassin: [0, -128], cou: [-4, -256], bombe: 3, tete: 0, mainAv: [96, -160], mainAr: [-46, -124], coudeAv: 1, coudeAr: 1, prise: ['paume', 'paume'], piedAv: [126, -24], piedAr: [84, -24], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0 },
-    debout: { bassin: [0, -288], cou: [2, -418], bombe: 1, tete: 0, mainAv: [58, -262], mainAr: [-58, -262], coudeAv: 1, coudeAr: 1, prise: ['paume', 'paume'], piedAv: [38, -24], piedAr: [-42, -24], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0 }
+    debout: { bassin: [0, -288], cou: [2, -418], bombe: 1, tete: 0, mainAv: [58, -262], mainAr: [-58, -262], coudeAv: 1, coudeAr: 1, prise: ['paume', 'paume'], piedAv: [38, -24], piedAr: [-42, -24], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0 },
+    // Un pied sur le ballon (posé en 92, -46), la loupe, le casque à la main, le mégaphone, le stylo
+    pose: { bassin: [0, -286], cou: [2, -416], bombe: 1, tete: -4, mainAv: [176, -470], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['index', 'poing'], piedAv: [92, -113], piedAr: [-34, -24], genouAv: -1, genouAr: -1, angPiedAv: -4, angPiedAr: 0 },
+    cherche: { bassin: [-14, -274], cou: [34, -394], bombe: -3, tete: 6, mainAv: [168, -372], mainAr: [-52, -262], coudeAv: 1, coudeAr: 1, prise: ['poing', 'poing'], angAv: -50, piedAv: [74, -26], piedAr: [-90, -30], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 18 },
+    ecoute: { bassin: [0, -176], cou: [-8, -304], bombe: 2, tete: 2, mainAv: [-26, -322], mainAr: [146, -316], coudeAv: -1, coudeAr: 1, prise: ['paume', 'ouverte'], angAv: -84, angAr: -18, piedAv: [122, -44], piedAr: [74, -30], genouAv: -1, genouAr: -1, angPiedAv: 10, angPiedAr: 6 },
+    crie: { bassin: [2, -284], cou: [-10, -412], bombe: 3, tete: -12, mainAv: [118, -432], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['poing', 'poing'], angAv: -84, piedAv: [66, -26], piedAr: [-62, -26], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 4, bouche: 'ouverte' },
+    signe: { bassin: [-4, -284], cou: [14, -412], bombe: -1, tete: 8, mainAv: [150, -382], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['poing', 'poing'], angAv: -26, piedAv: [58, -26], piedAr: [-56, -26], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 4 },
+    signeBas: { bassin: [-4, -284], cou: [14, -412], bombe: -1, tete: 8, mainAv: [148, -336], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['poing', 'poing'], angAv: 0, piedAv: [58, -26], piedAr: [-56, -26], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 4 },
+    // On se tape dans la main, on tire, on soulève, on se repose
+    tape: { bassin: [-2, -290], cou: [10, -418], bombe: -2, tete: -12, mainAv: [146, -528], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['paume', 'poing'], angAv: -80, piedAv: [64, -26], piedAr: [-78, -34], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 26, bouche: 'ouverte', yeux: 'plisses' },
+    tire: { bassin: [0, -286], cou: [-30, -410], bombe: 4, tete: 0, mainAv: [90, -404], mainAr: [-138, -470], coudeAv: 1, coudeAr: -1, prise: ['ouverte', 'ouverte'], angAr: 200, piedAv: [226, -168], piedAr: [-26, -24], genouAv: -1, genouAr: -1, angPiedAv: -34, angPiedAr: 0 },
+    souleve: { bassin: [0, -290], cou: [-4, -418], bombe: 1, tete: -10, mainAv: [84, -556], mainAr: [-78, -556], coudeAv: 1, coudeAr: -1, prise: ['paume', 'paume'], angAv: -108, angAr: -72, piedAv: [46, -26], piedAr: [-46, -26], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0, bouche: 'ouverte', yeux: 'plisses' },
+    relax: { bassin: [0, -176], cou: [-46, -294], bombe: 5, tete: -4, mainAv: [-36, -360], mainAr: [-84, -352], coudeAv: 1, coudeAr: -1, prise: ['paume', 'paume'], piedAv: [186, -128], piedAr: [104, -24], genouAv: -1, genouAr: -1, angPiedAv: -20, angPiedAr: 0, yeux: 'plisses', ordre: ['brasAr', 'brasAv', 'jambeAr', 'jambeAv', 'buste', 'tete'] },
+    // Debout, pour présenter : la main ouverte, la main au casque, le pouce levé
+    parle: { bassin: [0, -286], cou: [4, -416], bombe: 1, tete: 0, mainAv: [122, -352], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['ouverte', 'poing'], angAv: -34, piedAv: [48, -24], piedAr: [-46, -24], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0 },
+    telephone: { bassin: [0, -286], cou: [-2, -416], bombe: 2, tete: 2, mainAv: [-20, -434], mainAr: [140, -384], coudeAv: -1, coudeAr: 1, prise: ['paume', 'ouverte'], angAv: -84, angAr: -26, piedAv: [48, -24], piedAr: [-46, -24], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0 },
+    pouce: { bassin: [0, -286], cou: [2, -416], bombe: 1, tete: -4, mainAv: [116, -404], mainAr: [-54, -262], coudeAv: 1, coudeAr: 1, prise: ['pouce', 'poing'], angAv: -8, piedAv: [50, -24], piedAr: [-46, -24], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 0, yeux: 'plisses' },
+    // Le saut pour poser le ballon : l'élan, puis le bras tendu
+    elan: { bassin: [-6, -250], cou: [22, -370], bombe: -4, tete: -8, mainAv: [104, -300], mainAr: [-66, -300], coudeAv: 1, coudeAr: 1, prise: ['paume', 'ouverte'], angAv: -40, piedAv: [58, -26], piedAr: [-68, -28], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 12 },
+    depose: { bassin: [4, -304], cou: [10, -432], bombe: 2, tete: -12, mainAv: [154, -424], mainAr: [-92, -512], coudeAv: 1, coudeAr: -1, prise: ['paume', 'ouverte'], angAv: -24, angAr: -128, piedAv: [48, -34], piedAr: [-126, -100], genouAv: -1, genouAr: -1, angPiedAv: 12, angPiedAr: 62 }
   };
+
+  // La foulée : quatre temps qui s'enchaînent (appui, passage, autre appui, autre passage). phase : 1 = un cycle complet.
+  var FOULEE = [
+    POSES.court,
+    { bassin: [-2, -300], cou: [34, -422], bombe: -5, tete: 4, mainAv: [40, -300], mainAr: [22, -300], coudeAv: 1, coudeAr: 1, prise: ['poing', 'poing'], piedAv: [-34, -118], piedAr: [4, -26], genouAv: -1, genouAr: -1, angPiedAv: 48, angPiedAr: 0 },
+    { bassin: [-4, -290], cou: [34, -412], bombe: -5, tete: 6, mainAv: [122, -390], mainAr: [-62, -330], coudeAv: 1, coudeAr: 1, prise: ['poing', 'poing'], piedAv: [112, -56], piedAr: [-130, -128], genouAv: -1, genouAr: -1, angPiedAv: -18, angPiedAr: 70 },
+    { bassin: [-2, -300], cou: [34, -422], bombe: -5, tete: 4, mainAv: [56, -306], mainAr: [30, -312], coudeAv: 1, coudeAr: 1, prise: ['poing', 'poing'], piedAv: [12, -26], piedAr: [-34, -118], genouAv: -1, genouAr: -1, angPiedAv: 0, angPiedAr: 48 }
+  ];
+  function foulee(phase) { var f = ((phase % 1) + 1) % 1 * 4, i = Math.floor(f), t = f - i; return entre(FOULEE[i], FOULEE[(i + 1) % 4], t * t * (3 - 2 * t) * .5 + t * .5); }
 
   /* ---------------- Scènes ---------------- */
   /* La passe : un personnage lance le ballon, l'autre l'attrape. La course du ballon est une jauge :
@@ -305,8 +334,8 @@
     }
     var balle = ballon(place[0], place[1], 46, { a: .7, b: .3, tour: o.tour || 0 }), pris = v > .94;
     return panneau([[-10, -436], [372, -452], [386, -64], [4, -56]], pan) + panneau([[L - 350, -404], [L - 14, -424], [L - 42, -60], [L - 376, -70]], pan) + ombre(X, 6, 350, 26) + ombre(Y + 4, 6, 300, 24) +
-      bulle(52, -590, 92, 70, { queue: 1, couleur: pan, contenu: g ? 'coeur' : 'sourire' }) + points + personnage(A, { x: X, ombre: om, couleurPan: pan }) + (pris ? balle : '') + personnage(B, { x: Y, miroir: true, ombre: om, couleurPan: pan, cheveux: 'chignon' }) + (pris ? '' : balle) +
-      (g ? eclat(Y - 118, -716, 2.2 * g) + eclat(Y + 96, -690, 3 * g, BLEU) + eclat(Y + 44, -742, 1.8 * g) + eclat(X - 128, -640 - 40 * g, 1.8 * g) : '');
+      bulle(52, -590 - 112 * g, 92, 70, { queue: 1, couleur: pan, contenu: g > .5 ? 'coeur' : 'sourire' }) + points + personnage(A, { x: X, ombre: om, couleurPan: pan }) + (pris ? balle : '') + personnage(B, { x: Y, miroir: true, ombre: om, couleurPan: pan, cheveux: 'chignon' }) + (pris ? '' : balle) +
+      (g ? eclat(Y - 118, -716, 2.2 * g) + eclat(Y + 96, -690, 3 * g, BLEU) + eclat(Y + 44, -742, 1.8 * g) + eclat(X + 6, -664 - 40 * g, 1.8 * g) : '');
   }
   // La même, jouée une fois dans un <svg> puis immobile. o : { part, pas, depuis, calme }. Rend une fonction qui l'arrête.
   function jouerPasse(svg, o) {
@@ -329,6 +358,6 @@
     return function () { cancelAnimationFrame(image); if (taille) taille.disconnect(); };
   }
 
-  racine.bsPersonnages = { personnage: personnage, entre: entre, ballon: ballon, tete: tete, panneau: panneau, ombre: ombre, bulle: bulle, eclat: eclat, vol: vol, pointille: pointille, passe: passe, jouerPasse: jouerPasse, POSES: POSES, _: { groupe: groupe, trace: trace, trait: trait, pt: pt, n1: n1, MAINS: MAINS, pied: pied, ENCRE: ENCRE, BLEU: BLEU, CYAN: CYAN, BLANC: BLANC, GRIS: GRIS } };
+  racine.bsPersonnages = { personnage: personnage, entre: entre, foulee: foulee, ballon: ballon, tete: tete, panneau: panneau, ombre: ombre, bulle: bulle, eclat: eclat, vol: vol, pointille: pointille, passe: passe, jouerPasse: jouerPasse, POSES: POSES, _: { groupe: groupe, trace: trace, trait: trait, pt: pt, n1: n1, MAINS: MAINS, pied: pied, ENCRE: ENCRE, BLEU: BLEU, CYAN: CYAN, BLANC: BLANC, GRIS: GRIS } };
   if (typeof module !== 'undefined' && module.exports) module.exports = racine.bsPersonnages;
 })(typeof window !== 'undefined' ? window : globalThis);

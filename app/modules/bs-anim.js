@@ -94,14 +94,15 @@
     if (el.matches('.chart > svg')) inscrire(el.parentNode);
     chacun(el.querySelectorAll(CIBLES), inscrire);
   }
-  // Nouvelle page : ses cartes visibles montent l'une après l'autre.
+  // Nouvelle page : ses cartes visibles montent l'une après l'autre. Celle qui porte le personnage (Messages, Groupes) ne bouge
+  // pas : il reste en place d'une page à l'autre.
   var page = null;
   function installer() {
     var main = document.getElementById('main'), neuve = main && main.firstElementChild, n = 0;
     if (!neuve || neuve === page) return;
     page = neuve;
     if (!calme()) chacun(main.querySelectorAll('.card, .kpi'), function (c) {
-      if (n > 11 || c.parentNode.closest('.card') || c.getBoundingClientRect().top > innerHeight) return;
+      if (n > 11 || c.parentNode.closest('.card') || c.querySelector('.page-perso') || c.getBoundingClientRect().top > innerHeight) return;
       jouer(c, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 380, 26 * n++);
     });
   }

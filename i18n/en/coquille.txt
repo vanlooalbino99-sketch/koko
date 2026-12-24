@@ -61,3 +61,11 @@ Réponse ⇒ Answer
 Chercher dans ⇒ Search in
 Essayez un nom, une ville, un numéro de téléphone ou de facture. ⇒ Try a name, a city, a phone number or an invoice number.
 Écouter le son ⇒ Play the sound
+# Réglages › Apparence : choix de la version (modules/bs-version.js)
+Version du CRM ⇒ CRM version
+Vos données sont les mêmes dans les deux versions. Le choix vaut pour cet appareil. ⇒ Your data is the same in both versions. The choice applies to this device.
+Nouvelle version ⇒ New version
+Version classique ⇒ Classic version
+Affichée ⇒ In use
+Menu clair, graphiques à plat, un personnage par rubrique. ⇒ Light menu, flat charts, a character for each section.
+Graphiques en verre, icônes 3D, comme avant le 24 décembre. ⇒ Glass charts, 3D icons, as before December 24.

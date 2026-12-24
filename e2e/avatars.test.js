@@ -118,8 +118,8 @@ test('Avatars des prospects : même pastille ronde en dégradé sur toutes les p
   await verifier('Clients', { min: 3 });
   await shot('04-clients');
 
-  await aller('today', '.bsaj-logo', 5);
-  await page.locator('.bsaj-logo').first().scrollIntoViewIfNeeded();
+  await aller('today', '.auj-table .avatar', 5);
+  await page.locator('.auj-table .avatar').first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await verifier('Aujourd’hui', { min: 5 });
   await shot('05-aujourdhui');
@@ -143,7 +143,7 @@ test('Avatars des prospects : même pastille ronde en dégradé sur toutes les p
   await page.locator('.bsent-sc[data-prospect] .bsent-tuile').first().waitFor();
   await verifier('Simulations › Vos prospects', { min: 3 });
 
-  // Messages : conversation liée à un prospect (fiche à droite), nom lisible en blanc sur le bandeau sombre.
+  // Messages : conversation liée à un prospect (fiche à droite), nom en encre foncée sur la carte claire.
   await aller('messages', '.bsm-conv');
   const lien = await page.evaluate(() => {
     const conv = document.querySelector('.bsm-conv');
@@ -151,13 +151,13 @@ test('Avatars des prospects : même pastille ronde en dégradé sur toutes les p
     localStorage.setItem('bsm-liens', JSON.stringify({ [conv.getAttribute('data-conv')]: p.id }));
     return p.entreprise;
   });
-  await aller('today', '.bsaj-logo');
+  await aller('today', '.auj-table .avatar');
   await aller('messages', '.bsm-conv');
   await page.locator('.bsm-conv').first().click();
   await page.locator('.bsm-pc-av').waitFor();
   assert.equal(await page.locator('.bsm-pc-av').evaluate((el) => el.style.getPropertyValue('--h')), String(teinte(lien)));
   assert.equal(await page.locator('.bsm-pc-logo').evaluate((el) => el.style.getPropertyValue('--h')), String(teinte(lien)));
-  assert.equal(await page.locator('.bsm-pc-id b').first().evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 255)', 'nom du prospect lisible sur le bandeau');
+  assert.equal(await page.locator('.bsm-pc-id b').first().evaluate((el) => getComputedStyle(el).color), 'rgb(11, 28, 52)', 'nom du prospect lisible');
   await verifier('Messages', { min: 2 });
   await shot('08-messages');
 

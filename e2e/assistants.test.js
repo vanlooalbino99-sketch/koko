@@ -41,7 +41,7 @@ before(async () => {
   await page.waitForURL(base + '/');
   await page.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded);
   await page.getByText('Charger la démo').first().click();
-  await page.waitForSelector('.bsaj');
+  await page.waitForSelector('.auj-table');
   const st = await page.evaluate(() => fetch('/api/ia/cle', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' }, body: JSON.stringify({ cle: 'sk-ant-api03-' + 'x'.repeat(40) }) }).then((r) => r.status));
   assert.equal(st, 200);
   await page.evaluate(() => { const s = document.getElementById('splash'); if (s) s.remove(); });
@@ -58,12 +58,15 @@ test('Assistants IA : 6 compétences par assistant, méthode, amorce, compétenc
   await page.evaluate(() => { location.hash = '#/assistants'; });
   await page.waitForSelector('.bsasp-carte');
   assert.equal(await page.locator('.bsasp-carte').count(), 8);
-  assert.equal(await page.locator('.bsasp-carte .bsasp-missions button').count(), 48);
-  assert.deepEqual([...new Set(await page.locator('.bsasp-comp-h').allTextContents())], ['6 compétences']);
+  for (const id of await page.locator('.bsasp-carte').evaluateAll((l) => l.map((x) => x.dataset.ouvrirIa))) {
+    await page.click(`[data-ouvrir-ia=${id}]`);
+    await page.waitForSelector(`[data-ouvrir-ia=${id}].on`);
+    assert.equal(await page.locator('.bsasp-chat .bsas-comp-r').count(), 6, 'compétences de ' + id);
+  }
   assert.equal(await page.locator('.bsasp-bandeau').count(), 0, 'la clé Claude est prise en compte sans recharger');
 
   // La conversation affiche les compétences de l'assistant choisi, avec leur méthode.
-  await page.click('[data-ouvrir-ia=membre] .bsasp-c-tete');
+  await page.click('[data-ouvrir-ia=membre]');
   await page.waitForSelector('.bsasp-chat .bsas-comp-r');
   assert.equal(await page.locator('.bsasp-chat .bsas-comp-r').count(), 6);
   await page.locator('.bsasp-chat .bsas-comp-m').first().click();
@@ -84,12 +87,13 @@ test('Assistants IA : 6 compétences par assistant, méthode, amorce, compétenc
   assert.match(d.messages.at(-1).content, /trop cher/);
   assert.equal(await page.textContent('.bsasp-chat .bsas-bulle.moi .bsas-tag'), 'Répondre à une objection');
 
-  // VP Sales : « Revue du pipeline » lancée depuis sa carte, deux actions proposées puis appliquées.
+  // VP Sales : « Revue du pipeline » lancée d'un clic, deux actions proposées puis appliquées.
   prochaine = reponse({ texte: 'Deux affaires à reprendre.', actions: [
     { ...vide, type: 'note', prospect: 'P1', texte: 'Relancer avant vendredi' },
     { ...vide, type: 'tache', titre: 'Appeler le décideur', date: dans(1), heure: '10:00' },
   ] });
-  await page.click('[data-lancer="vp_sales:0"]');
+  await page.click('[data-ouvrir-ia=vp_sales]');
+  await page.click('.bsasp-chat .bsas-comp-go:has-text("Revue du pipeline")');
   await page.waitForFunction(() => document.querySelectorAll('.bsasp-chat .bsas-action').length === 2);
   d = demandes.at(-1);
   assert.match(d.system, /VP Sales/);

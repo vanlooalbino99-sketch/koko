@@ -259,3 +259,10 @@ Deux tons ⇒ Two-tone
 Chargement des 2 405 icônes deux tons… ⇒ Loading the 2,405 two-tone icons…
 La bibliothèque deux tons n’a pas pu être chargée (connexion ?). Les icônes au trait restent disponibles. ⇒ The two-tone library could not be loaded (connection?). Outline icons are still available.
 Les icônes deux tons sont disponibles dans la version en ligne du CRM. ⇒ Two-tone icons are available in the online version of the CRM.
+Les membres voient et modifient les données du CRM dans les rubriques que vous leur ouvrez (colonne Accès) ; les administrateurs ont accès à tout et gèrent aussi l'équipe, les ambiances, les icônes et les sauvegardes. ⇒ Members see and edit CRM data in the sections you open to them (Access column); administrators have access to everything and also manage the team, ambiences, icons and backups.
+Tout le CRM ▾ ⇒ Whole CRM ▾
+{0} rubriques sur {1} ▾ ⇒ {0} of {1} sections ▾
+{0} rubrique sur {1} ▾ ⇒ {0} of {1} sections ▾
+vous ⇒ you
+Transmettez-lui l'adresse du CRM, son e-mail et ce mot de passe ; il pourra le changer ici. ⇒ Send them the CRM address, their email and this password; they can change it here.
+Chaque enregistrement est conservé (100 dernières versions). Restaurer remet le CRM de toute l'équipe dans l'état choisi ; la version actuelle reste dans l'historique. ⇒ Every save is kept (last 100 versions). Restoring puts the whole team's CRM back to the chosen state; the current version stays in the history.

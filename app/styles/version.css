@@ -1,0 +1,10 @@
+/* Réglages › Apparence : choix entre la version actuelle et la version classique (modules/bs-version.js, chargé par les deux). */
+.ver-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 720px; }
+.ver-choix { display: grid; align-content: start; gap: 4px; padding: 8px 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ver-choix:hover { border-color: var(--border-2); }
+.ver-choix:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ver-choix[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); cursor: default; }
+.ver-choix img { display: block; width: 100%; height: auto; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.ver-nom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-weight: 600; }
+.ver-nom em { padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-style: normal; }
+.ver-mot { padding: 0 4px; color: var(--text-2); font-size: 13px; line-height: 1.45; }

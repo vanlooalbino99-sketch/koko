@@ -351,11 +351,9 @@
       charger();
     });
     es = new EventSource(API + '/flux');
-    var premier = true;
     es.addEventListener('pret', function (e) {
       S.online = JSON.parse(e.data).online;
-      if (!premier) charger(); // reconnexion : on resynchronise tout
-      premier = false;
+      charger(); // tout ce qui a changé avant l'ouverture du flux, ou pendant une coupure
     });
     es.addEventListener('presence', function (e) { S.online = JSON.parse(e.data).online; rendre(); });
     es.addEventListener('conversation', function (e) {
@@ -500,7 +498,7 @@
     if (!c || !txt.trim()) return;
     S.brouillons[c.id] = ''; S.ecritEnvoi = 0; S.emojis = false;
     api('POST', '/conversations/' + encodeURIComponent(c.id) + '/messages', { body: txt }).then(function (b) { recu(b.message); envoye(c, b.message); })
-      .catch(function (e) { S.brouillons[c.id] = txt; S.err = e.message; rendre(); });
+      .catch(function (e) { S.brouillons[c.id] = txt; rendre(); echec(e); });
   }
   // Bannière iPhone aussi à l'envoi : « Message envoyé », destinataire, texte, petit son « swoosh ».
   function envoye(c, m) {
@@ -530,6 +528,8 @@
     if (document.hidden || !enAttente.length) return;
     var l = enAttente.splice(0); l.slice(-3).forEach(function (o, i) { setTimeout(function () { carte(o); }, i * 350); });
   });
+  // Une action refusée par le serveur se dit toujours : sans cela, le bouton paraît ne rien faire.
+  function echec(e) { carte({ titre: 'Action impossible', sous: e.message, icone: 'video', bouton: 'OK', action: function () {}, force: true }); }
   function carte(o) {
     if (visible() && !o.force) { if (o.icone !== 'video') return null; }
     if (document.hidden && !o.sonne) { if (!o.envoye) enAttente.push(o); return { fermer: function () {} }; }
@@ -1468,7 +1468,7 @@
       if ((id = b.getAttribute('data-dm'))) {
         S.modal = null;
         api('POST', '/directs', { userId: id }).then(function (r) { S.convs[r.conversation.id] = r.conversation; aller(r.conversation.id); })
-          .catch(function (e) { S.err = e.message; rendre(); });
+          .catch(echec);
         return;
       }
       if ((id = b.getAttribute('data-retirer'))) { modifierGroupe({ remove: [id] }, false); return; }
@@ -1478,7 +1478,7 @@
       if ((id = b.getAttribute('data-visio'))) { Appel.rejoindre(id); return; }
       if ((id = b.getAttribute('data-appeler'))) {
         api('POST', '/directs', { userId: id }).then(function (r) { S.convs[r.conversation.id] = r.conversation; Appel.rejoindre(r.conversation.id); })
-          .catch(function (e) { S.err = e.message; rendre(); });
+          .catch(echec);
         return;
       }
       if ((id = b.getAttribute('data-jouer'))) { Voix.lire(id); return; }
@@ -1650,7 +1650,7 @@
       else { delete S.convs[id]; S.actif = null; S.mobileListe = true; choisirActif(); }
       if (fermer) S.modal = null;
       rendre();
-    }).catch(function (e) { if (S.modal) S.modal.err = e.message; else S.err = e.message; rendre(); });
+    }).catch(function (e) { if (S.modal) { S.modal.err = e.message; rendre(); } else echec(e); });
   }
 
   function monter(root, mode) {
@@ -1696,7 +1696,7 @@
       return md.getUserMedia(self.audioSeul ? { audio: { echoCancellation: true, noiseSuppression: true } } : { audio: { echoCancellation: true, noiseSuppression: true }, video: { width: { ideal: 1280 }, height: { ideal: 720 } } })
         .catch(function () { self.camera = false; return md.getUserMedia({ audio: true }); })
         .catch(function () { self.micro = false; self.camera = false; return new MediaStream(); })
-        .then(function (s) { self.local = s; self.micro = !!s.getAudioTracks().length; self.camera = !!s.getVideoTracks().length; });
+        .then(function (s) { self.local = s; self.micro = !!s.getAudioTracks().length; self.camera = !!s.getVideoTracks().length; if (!self.micro) self.sansMicro(); });
     },
     piste: function (kind) {
       if (kind === 'video' && this.ecran) return this.ecran.getVideoTracks()[0] || null;
@@ -1775,9 +1775,10 @@
       if (x.left && this.pcs[x.left]) { this.pcs[x.left].close(); delete this.pcs[x.left]; delete this.flux[x.left]; delete this.etats[x.left]; }
       this.dessiner();
     },
+    sansMicro: function () { carte({ titre: 'Micro indisponible', sous: 'Autorisez le micro dans votre navigateur, puis rejoignez à nouveau la visio.', icone: 'video', bouton: 'OK', action: function () {}, force: true }); },
     basculerMicro: function () {
       var t = this.piste('audio');
-      if (!t) { carte({ titre: 'Micro indisponible', sous: 'Autorisez le micro dans votre navigateur, puis rejoignez à nouveau la visio.', icone: 'video', bouton: 'OK', action: function () {}, force: true }); return; }
+      if (!t) { this.sansMicro(); return; }
       t.enabled = !t.enabled; this.micro = t.enabled; this.diffuserEtat(); this.dessiner();
     },
     basculerCamera: function () {
@@ -1835,7 +1836,7 @@
         self.el.setAttribute('aria-label', 'Visio');
         document.body.appendChild(self.el);
         self.el.addEventListener('click', function (ev) {
-          var b = ev.target.closest('[data-v]');
+          var b = ev.target.closest('button[data-v]');
           if (!b) return;
           var a = b.getAttribute('data-v');
           if (a === 'micro') self.basculerMicro();
@@ -1853,32 +1854,46 @@
       var autres = Object.keys(self.pcs);
       var tuiles = [{ uid: S.me, moi: true }].concat(autres.map(function (u) { return { uid: u }; }));
       self.el.style.setProperty('--n', tuiles.length);
-      var grid = '<div class="bsm-grid n' + Math.min(tuiles.length, 6) + '">' + tuiles.map(function (t) {
+      // Une partie n'est refaite que si elle change, et les images de la visio ne sont jamais recréées : sinon elles
+      // disparaîtraient un instant à chaque changement (micro coupé, arrivée d'un participant, page réduite…).
+      if (!self.el.firstChild) self.el.innerHTML = '<div data-p="haut"></div><div data-p="attente"></div><div class="bsm-grid"></div><div data-p="barre"></div><div data-p="seul"></div>';
+      var partie = function (nom, html) { var p = self.el.querySelector('[data-p="' + nom + '"]'); if (p.__html !== html) { p.__html = html; p.innerHTML = html; } };
+      var grille = self.el.querySelector('.bsm-grid');
+      grille.className = 'bsm-grid n' + Math.min(tuiles.length, 6);
+      grille.hidden = !!attente;
+      grille.querySelectorAll('.bsm-tile').forEach(function (x) { if (!tuiles.some(function (t) { return String(t.uid) === x.getAttribute('data-uid'); })) x.remove(); });
+      tuiles.forEach(function (t) {
         var st = t.moi ? (self.ecran || self.local) : self.flux[t.uid];
         var e = t.moi ? self.etat() : (self.etats[t.uid] || {});
         var video = st && st.getVideoTracks().some(function (x) { return x.readyState === 'live' && !x.muted; }) && e.camera !== false;
         var nom = t.moi ? 'Vous' : nomDe(t.uid);
-        return '<div class="bsm-tile' + (video ? '' : ' sans') + (t.moi && !self.ecran ? ' moi' : '') + '" data-uid="' + esc(t.uid) + '">' +
-          '<video autoplay playsinline' + (t.moi ? ' muted' : '') + '></video>' +
-          '<div class="bsm-tile-av">' + avatar(t.uid, t.moi ? nomDe(S.me) : nom, 'xl') + '</div>' +
+        var tile = [].filter.call(grille.children, function (x) { return x.getAttribute('data-uid') === String(t.uid); })[0];
+        if (!tile) {
+          tile = document.createElement('div');
+          tile.setAttribute('data-uid', t.uid);
+          tile.innerHTML = '<video autoplay playsinline' + (t.moi ? ' muted' : '') + '></video><div data-p="tuile"></div>';
+          if (t.moi) tile.firstChild.muted = true; // jamais son propre son
+          grille.appendChild(tile);
+        }
+        tile.className = 'bsm-tile' + (video ? '' : ' sans') + (t.moi && !self.ecran ? ' moi' : '');
+        var infos = '<div class="bsm-tile-av">' + avatar(t.uid, t.moi ? nomDe(S.me) : nom, 'xl') + '</div>' +
           '<span class="bsm-tile-n">' + (e.micro === false ? ic('micOff', 13) : '') + (e.ecran ? ic('monitor', 13) : '') + esc(nom) + '</span>' +
-          (e.echec ? '<span class="bsm-tile-err">Connexion impossible avec ce réseau</span>' : '') + '</div>';
-      }).join('') + '</div>';
-      var bouton = function (v, icone, label, on, cls) { return '<button type="button" class="bsm-cb ' + (cls || '') + (on === false ? ' off' : '') + '" data-v="' + v + '" title="' + label + '" aria-label="' + label + '">' + ic(icone, 19) + '</button>'; };
-      self.el.innerHTML = '<div class="bsm-call-top"><span class="bsm-rec"></span><b>' + esc(c ? titre(c) : 'Visio') + '</b><span class="bsm-chrono">' + duree(Date.now() - self.debut) + '</span>' +
-        '<span class="bsm-call-n">' + tuiles.length + ' participant' + (tuiles.length > 1 ? 's' : '') + '</span><span class="grow"></span>' +
-        (self.reduit ? bouton('agrandir', 'maximize', 'Agrandir') : bouton('fil', 'message-circle', 'Ouvrir la discussion') + bouton('reduire', 'minimize', 'Réduire et continuer dans le CRM')) + '</div>' +
-        (attente ? '<div class="bsm-call-wait" data-scheme="dark">' + BlackStartLoader.zone(attente) + '</div>' : grid) +
-        '<div class="bsm-call-bar">' + bouton('micro', self.micro ? 'mic' : 'micOff', self.micro ? 'Couper le micro' : 'Activer le micro', self.micro) +
-        bouton('camera', self.camera ? 'video' : 'videoOff', self.camera ? 'Couper la caméra' : 'Activer la caméra', self.camera) +
-        bouton('ecran', 'monitor', self.ecran ? 'Arrêter le partage' : 'Partager l’écran', null, self.ecran ? 'actif' : '') +
-        bouton('quitter', 'phoneOff', 'Quitter la visio', null, 'rouge') + '</div>' +
-        (autres.length || attente ? '' : '<p class="bsm-call-seul">Personne d’autre pour l’instant : les membres de « ' + esc(c ? titre(c) : '') + ' » sont prévenus et peuvent rejoindre.</p>');
-      self.el.querySelectorAll('.bsm-tile').forEach(function (tile) {
-        var uid = tile.getAttribute('data-uid'), v = tile.querySelector('video');
-        var st = uid === S.me ? (self.ecran || self.local) : self.flux[uid];
+          (e.echec ? '<span class="bsm-tile-err">Connexion impossible avec ce réseau</span>' : '');
+        if (tile.__html !== infos) { tile.__html = infos; tile.lastChild.innerHTML = infos; }
+        var v = tile.firstChild;
         if (st && v.srcObject !== st) { v.srcObject = st; v.play().catch(function () {}); }
       });
+      var bouton = function (v, icone, label, on, cls) { return '<button type="button" class="bsm-cb ' + (cls || '') + (on === false ? ' off' : '') + '" data-v="' + v + '" title="' + label + '" aria-label="' + label + '">' + ic(icone, 19) + '</button>'; };
+      partie('haut', '<div class="bsm-call-top"><span class="bsm-rec"></span><b>' + esc(c ? titre(c) : 'Visio') + '</b><span class="bsm-chrono"></span>' +
+        '<span class="bsm-call-n">' + tuiles.length + ' participant' + (tuiles.length > 1 ? 's' : '') + '</span><span class="grow"></span>' +
+        (self.reduit ? bouton('agrandir', 'maximize', 'Agrandir') : bouton('fil', 'message-circle', 'Ouvrir la discussion') + bouton('reduire', 'minimize', 'Réduire et continuer dans le CRM')) + '</div>');
+      self.el.querySelector('.bsm-chrono').textContent = duree(Date.now() - self.debut);
+      partie('attente', attente ? '<div class="bsm-call-wait" data-scheme="dark">' + BlackStartLoader.zone(attente) + '</div>' : '');
+      partie('barre', '<div class="bsm-call-bar">' + bouton('micro', self.micro ? 'mic' : 'micOff', self.micro ? 'Couper le micro' : 'Activer le micro', self.micro) +
+        bouton('camera', self.camera ? 'video' : 'videoOff', self.camera ? 'Couper la caméra' : 'Activer la caméra', self.camera) +
+        bouton('ecran', 'monitor', self.ecran ? 'Arrêter le partage' : 'Partager l’écran', null, self.ecran ? 'actif' : '') +
+        bouton('quitter', 'phoneOff', 'Quitter la visio', null, 'rouge') + '</div>');
+      partie('seul', autres.length || attente ? '' : '<p class="bsm-call-seul">Personne d’autre pour l’instant : les membres de « ' + esc(c ? titre(c) : '') + ' » sont prévenus et peuvent rejoindre.</p>');
     },
   };
   function duree(ms) { var s = Math.floor(ms / 1000), m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + ((s % 60) < 10 ? '0' : '') + (s % 60); }

@@ -75,20 +75,18 @@ test('Rapports : chiffres clés, graphiques, régularité, période, export et p
   assert.deepEqual(affiches, [r.total.contactes, r.total.rdv, r.total.taux, r.total.ca]);
   for (const c of ['performance', 'ca', 'sources', 'creneaux', 'mrr']) assert.ok(await page.locator(`.rap-${c} svg`).count(), 'graphique ' + c);
 
-  // Survols : le mois et ses détails, puis le chiffre d'affaires cumulé.
+  // Survols : le mois et ses détails, puis le chiffre d'affaires cumulé et signé ce mois-là.
   const viser = (sel, x, y) => async () => { const z = page.locator(sel); await z.scrollIntoViewIfNeeded(); const b = await z.boundingBox(); await page.mouse.move(b.x + b.width * x, b.y + b.height * y); };
-  assert.match(await bulle(page, viser('.rap-performance .chart', 0.9, 0.5), '.rap-performance .chart-tip'), /Taux de conversion[\s\S]*Appels passés/);
+  assert.match(await bulle(page, viser('.rap-performance .chart', 0.9, 0.5), '.rap-performance .chart-tip'), /Appels passés[\s\S]*Taux de conversion/);
   assert.match(await bulle(page, viser('.rap-ca .chart', 0.6, 0.5), '.rap-ca .chart-tip'), /Cumulé sur la période/);
-  await page.locator('.rap-ca .seg', { hasText: 'Par mois' }).click();
-  assert.match(await bulle(page, viser('.rap-ca .chart', 0.95, 0.5), '.rap-ca .chart-tip'), /€/);
 
-  // Régularité : une case par jour sur 26 semaines, avec sa bulle.
+  // Régularité : une case par jour sur 12 semaines, avec sa bulle.
   const cases = page.locator('.rap-grille .rap-jour'), nb = await cases.count();
-  assert.ok(nb > 175 && nb <= 182, 'cases ' + nb);
+  assert.ok(nb > 77 && nb <= 84, 'cases ' + nb);
   assert.match(await bulle(page, () => cases.nth(nb - 3).hover(), '.bulle'), /appel/);
 
   // Chaque issue compte les appels de la période, et le tableau redonne les mêmes totaux.
-  const issues = await page.locator('.rap-issues .rap-ligne b').allTextContents();
+  const issues = await page.locator('.rap-issues .ligne > b').allTextContents();
   assert.equal(issues.reduce((s, x) => s + nombre(x), 0), r.total.appels);
   assert.equal(await page.locator('.rap-detail tbody tr').count(), 6);
   assert.equal(nombre(await page.locator('.rap-detail tfoot .rap-somme').textContent()), r.total.ca);

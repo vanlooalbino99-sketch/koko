@@ -91,10 +91,12 @@ test('Analyse › Comptes SaaS : liste, recherche, suspension avec motif, réact
   await page.waitForSelector('.bsk-tr[data-row]');
   assert.equal(await page.textContent('.bsk-root .page-title'), 'Comptes SaaS');
   assert.equal(await page.locator('.bsk-tr[data-row]').count(), 6);
-  const kpis = await page.textContent('.bsk-kpis');
-  assert.match(kpis, /6\s*Comptes/);
-  assert.match(kpis, /5\s*Actifs/);
-  assert.match(kpis, /1\s*Suspendus/);
+  // Les nombres montent à l'ouverture : la bonne valeur est écrite, remise à zéro, puis remonte. Elle doit donc tenir 0,8 s.
+  await page.waitForFunction(() => {
+    const juste = /Comptes\s*6.*Actifs\s*5.*Suspendus\s*1/s.test(document.querySelector('.bsk-kpis').textContent);
+    window.__depuis = juste ? window.__depuis || performance.now() : 0;
+    return juste && performance.now() - window.__depuis > 800;
+  });
   // Compte suspendu : motif et date visibles ; compte de l'éditeur : pas de bouton.
   const lucas = page.locator('.bsk-tr', { hasText: 'Lucas Martin' });
   assert.match(await lucas.textContent(), /Suspendu.*Impayé/s);
@@ -118,8 +120,8 @@ test('Analyse › Comptes SaaS : liste, recherche, suspension avec motif, réact
   await page.waitForFunction(() => /Suspendu/.test(document.querySelector('.bsk-tr[data-row$="4e02"]').textContent));
   assert.deepEqual(actions.at(-1), { action: 'suspend', reason: 'Essai gratuit détourné', by: 'Vanloo Albino' });
   assert.match(await julien.textContent(), /Essai gratuit détourné/);
-  assert.match(await page.textContent('.bsk-kpis'), /2\s*Suspendus/);
-  assert.match(await page.textContent('.bsk-toast'), /Compte de Julien Moreau suspendu/);
+  await page.waitForFunction(() => /Suspendus\s*2/.test(document.querySelector('.bsk-kpis').textContent));
+  assert.match(await page.textContent('.toast'), /Compte de Julien Moreau suspendu/);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, '03-compte-suspendu.png') });
 
   // Filtre « Suspendus » puis réactivation de Lucas.
@@ -129,7 +131,7 @@ test('Analyse › Comptes SaaS : liste, recherche, suspension avec motif, réact
   await lucas.locator('[data-act=reactiver]').click();
   await page.waitForFunction(() => /Actif/.test(document.querySelector('.bsk-tr[data-row$="4e04"]').textContent));
   assert.deepEqual(actions.at(-1), { action: 'reactivate', by: 'Vanloo Albino' });
-  assert.match(await page.textContent('.bsk-kpis'), /1\s*Suspendus/);
+  await page.waitForFunction(() => /Suspendus\s*1/.test(document.querySelector('.bsk-kpis').textContent));
 
   // Recherche.
   await page.click('.bsk-filtre [data-f=all]');

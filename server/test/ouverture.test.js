@@ -19,6 +19,20 @@ const demander = (p, o = {}) => fetch(base + p, { redirect: 'manual', ...o });
 const compte = await demander('/api/auth/setup', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' }, body: JSON.stringify({ name: 'Alex', email: 'alex@exemple.fr', password: 'motdepasse1' }) });
 const cookie = compte.headers.get('set-cookie').split(';')[0];
 
+test('version classique : choisie par le cookie, ses scripts sont servis et gardés comme les autres', async () => {
+  const [actuelle, classique, inconnue] = await Promise.all(['', '; bs_version=classique', '; bs_version=../../data'].map(async (c) => (await demander('/', { headers: { cookie: cookie + c } })).text()));
+  assert.doesNotMatch(actuelle, /data-version="classique"/);
+  assert.match(classique, /<html [^>]*data-version="classique"/);
+  assert.equal(inconnue, actuelle);
+  const adresses = [...classique.matchAll(/<script(?: id="[^"]+")? src="([^"]+)" defer/g)].map((m) => m[1]);
+  assert.ok(adresses.some((a) => a.startsWith('/classique/')) && adresses.some((a) => a.startsWith('/app/')), 'ses fichiers, et ceux qui n’ont pas changé');
+  for (const a of adresses) {
+    const r = await demander(a);
+    assert.equal(r.status, 200, a);
+    assert.match(r.headers.get('cache-control'), /immutable/, a);
+  }
+});
+
 test('le CRM arrive en page légère : chargement d’abord, scripts séparés, versionnés et gardés par le navigateur', async () => {
   const html = await (await demander('/', { headers: { cookie } })).text();
   assert.ok(html.length < 400_000, `page de ${html.length} octets`);

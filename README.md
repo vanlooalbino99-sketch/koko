@@ -142,7 +142,6 @@ app/                      Le CRM (navigateur), découpé en fichiers
   index.html              Coquille : chaque <script src> / <link> marqué data-inline est intégré au build
   core/app.min.js         Interface principale (Preact, déjà compilée)
   core/pre-theme.js       Thème appliqué avant l'affichage (pas de flash)
-  core/pilote-4d.js       Relief et reflets au survol
   modules/bs-formation.js Formations en motion design : lecteur, chapitres, voix off, quiz, certificat
   modules/bs-globe.js     Globe 3D interactif (canevas) et annuaire hors ligne des villes
   modules/bs-carte.js     Rubrique « Carte clients » : clients et prospects sur la planète, activité en direct
@@ -158,7 +157,10 @@ app/                      Le CRM (navigateur), découpé en fichiers
   modules/bs-aujourdhui.js Page « Aujourd'hui » : chiffres du jour, Mes prospects (score IA), performance, activités
   modules/bs-assistants.js Équipe d'assistants IA (Claude) : assistant de l'équipe, CEO, VP Sales, Production…
   modules/bs-automatisations.js Rubrique Automatisations : règles automatiques (tâches, relances, check-lists) et historique
-  styles/*.css            Styles ; aurore.css (v5.9) : aurore, verre et dégradés tirés de la couleur d'accent
+  modules/bs-version.js   Réglages › Apparence : passer de la version actuelle à la version classique, et revenir
+  styles/*.css            Styles ; jetons.css : toutes les couleurs, en clair et en sombre
+classique/                Version classique : l'apparence d'avant la refonte de décembre 2026. Seulement ses propres fichiers,
+                          le reste vient de app/. Même serveur, mêmes données ; choisie par le cookie bs_version
 scripts/build.mjs         Assemble app/ en un seul fichier HTML
 server/src/               Serveur Express
   app.js                  Routes, page de connexion, CRM servi avec sa configuration

@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './store.js';
 import { localIdentity, supabaseIdentity } from './identity.js';
-import { attachUser, csrfGuard, requireUser, requireAdmin, loginLimiter } from './auth.js';
+import { attachUser, csrfGuard, parseCookies, requireUser, requireAdmin, loginLimiter } from './auth.js';
 import { authRoutes } from './routes/auth.js';
 import { usersRoutes } from './routes/users.js';
 import { dataRoutes } from './routes/data.js';
@@ -60,12 +60,14 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   // Scripts et polices du CRM, versionnés par leur contenu (scripts/build.mjs) : gardés un an par le navigateur, relus seulement
   // quand ils changent. Une adresse qui ne porte pas l'empreinte du fichier servi (mise en ligne en cours) n'est pas
   // gardée. Un script chargé hors de la page n'apprend rien : les données passent par /api.
-  const adresses = new Set(dev ? [] : [...scripts().map((s) => s.adresse), ...adressesPolices()]);
+  const adresses = new Set(dev ? [] : [...scripts(), ...scripts({ classique: true })].map((s) => s.adresse).concat(adressesPolices()));
   const versionnes = {
     fallthrough: false, index: false, cacheControl: false,
     setHeaders: (res) => res.set('Cache-Control', adresses.has(res.req.originalUrl) ? 'public, max-age=31536000, immutable' : 'no-cache'),
   };
   for (const d of ['modules', 'core', 'formation', 'polices']) app.use(`/app/${d}`, express.static(join(ROOT, 'app', d), versionnes));
+  // Version classique du CRM : ses propres fichiers seulement, le reste vient de /app.
+  for (const d of ['modules', 'core']) app.use(`/classique/${d}`, express.static(join(ROOT, 'classique', d), versionnes));
   // Outils PDF du navigateur (devis et factures joints aux mails), servis par le CRM plutôt que par un CDN.
   const VENDOR = { 'jspdf.umd.min.js': 'jspdf/dist/jspdf.umd.min.js', 'html2canvas.min.js': 'html2canvas/dist/html2canvas.min.js' };
   app.get('/vendor/:f', (req, res) => {
@@ -110,18 +112,20 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Adresse inconnue.' }));
   app.use('/ambiance', ambianceFiles({ store }));
 
-  // Pages
+  // Pages. Deux versions au choix (Réglages › Apparence, app/modules/bs-version.js) : l'actuelle, et la classique.
+  const classique = (req) => parseCookies(req.headers.cookie).bs_version === 'classique';
   app.get('/connexion', async (req, res) => {
     if (req.user) return res.redirect(safeReturn(req.query.retour));
     const needsSetup = (await db.get('SELECT COUNT(*) AS n FROM users')).n === 0;
-    res.set('Cache-Control', 'no-store').type('html').send(loginPage({ needsSetup, retour: safeReturn(req.query.retour) }));
+    res.set('Cache-Control', 'no-store').type('html').send(loginPage({ needsSetup, retour: safeReturn(req.query.retour), classique: classique(req) }));
   });
 
   // Le CRM : assemblé une fois au démarrage (à chaque requête en développement, pour voir ses modifications).
-  let html = dev ? null : assemble({ separe: true });
+  const fabriquer = (c) => assemble({ separe: true, classique: c });
+  const pages = dev ? null : { actuelle: fabriquer(false), classique: fabriquer(true) };
   app.get('/', (req, res) => {
     if (!req.user) return res.redirect('/connexion');
-    const page = html || assemble({ separe: true });
+    const page = pages ? pages[classique(req) ? 'classique' : 'actuelle'] : fabriquer(classique(req));
     const conf = JSON.stringify({ user: req.user, version: VERSION, ...(googleMapsKey && peut(req.user, 'carte') ? { carte: { google: googleMapsKey } } : {}) }).replace(/</g, '\\u003c');
     res.set('Cache-Control', 'no-store').type('html')
       .send(page.replace('<head>', `<head>\n<script id="bs-serveur-conf">window.BS_SERVER=${conf};</script>`));

@@ -513,6 +513,8 @@ html.bsv-ouverte { overflow: hidden; }
 @keyframes bsmAppel { from { opacity: 0; transform: translateY(12px); } }
 .bsm-call-top { display: flex; align-items: center; gap: 10px; padding: 14px 16px; font-size: 14px; }
 .bsm-call-top .grow { flex: 1; }
+.bsm-call [data-p] { display: contents; }
+.bsm-grid[hidden] { display: none; }
 .bsm-call-top > .bsm-rec { flex: none; width: 9px; height: 9px; padding: 0; border-radius: 50%; background: #F0455F; }
 .bsm-chrono { color: #C6D3E6; font-variant-numeric: tabular-nums; }
 .bsm-call-n { font-size: 13px; color: #A9BAD2; }

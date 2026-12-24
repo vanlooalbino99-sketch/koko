@@ -105,7 +105,11 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   await page.waitForSelector('.bsv-nowit');
   assert.equal(await page.textContent('.bsv-root .page-title'), 'Visiteurs en direct');
   // Chiffres du moment et de la période.
-  await page.waitForFunction(() => /42/.test(document.querySelector('.bsv-kpis').textContent));
+  await page.waitForFunction(() => { // compteurs arrivés : le texte ne bouge plus depuis 0,8 s
+    const t = document.querySelector('.bsv-kpis').textContent;
+    if (t !== window.__texte) { window.__texte = t; window.__depuis = performance.now(); }
+    return /42/.test(t) && performance.now() - window.__depuis > 800;
+  });
   const kpis = await page.textContent('.bsv-kpis');
   assert.match(kpis, /En ligne maintenant\s*3\s*dont 1 client identifié/);
   assert.match(kpis, /Pages vues\s*133/);
@@ -124,8 +128,8 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   assert.match(await page.textContent('.bsv-sources'), /Google/);
   assert.match(await page.textContent('.bsv-repartition'), /France/);
   // Pages de la période, avec les personnes qui s'y trouvent en ce moment.
-  const accueil = page.locator('.bsv-pages .hbar', { hasText: 'Accueil' });
-  await accueil.locator('.hbar-value', { hasText: /^61\s*vues$/ }).waitFor(); // le nombre monte à l'ouverture
+  const accueil = page.locator('.bsv-pages .ligne', { hasText: 'Accueil' });
+  await accueil.locator(':scope > b', { hasText: /^61\s*vues$/ }).waitFor(); // le nombre monte à l'ouverture
   assert.equal(await accueil.locator('.bsv-ici').textContent(), '1');
   // La clé du SaaS ne quitte jamais le serveur du CRM.
   assert.ok(!(await page.content()).includes(KEY));

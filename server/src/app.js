@@ -67,8 +67,9 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
     setHeaders: (res) => res.set('Cache-Control', adresses.has(res.req.originalUrl) ? 'public, max-age=31536000, immutable' : 'no-cache'),
   };
   for (const d of ['modules', 'core', 'formation', 'polices']) app.use(`/app/${d}`, express.static(join(ROOT, 'app', d), versionnes));
-  // Version classique du CRM : ses propres fichiers seulement, le reste vient de /app.
-  for (const d of ['modules', 'core']) app.use(`/classique/${d}`, express.static(join(ROOT, 'classique', d), versionnes));
+  // Version classique du CRM : ses propres fichiers seulement (dont ses captures de la Formation), le reste vient de /app.
+  app.use('/classique/formation/ecrans', express.static(join(ROOT, 'classique', 'formation', 'ecrans'), { maxAge: '7d', fallthrough: false, index: false }));
+  for (const d of ['modules', 'core', 'formation']) app.use(`/classique/${d}`, express.static(join(ROOT, 'classique', d), versionnes));
   // Outils PDF du navigateur (devis et factures joints aux mails), servis par le CRM plutôt que par un CDN.
   const VENDOR = { 'jspdf.umd.min.js': 'jspdf/dist/jspdf.umd.min.js', 'html2canvas.min.js': 'html2canvas/dist/html2canvas.min.js' };
   app.get('/vendor/:f', (req, res) => {

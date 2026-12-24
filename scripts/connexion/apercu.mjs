@@ -37,7 +37,7 @@ mkdirSync(SORTIE, { recursive: true });
 for (const langue of ['fr', 'en']) {
   await page.evaluate((l) => { localStorage.setItem('bs-langue', l); location.hash = '#/dashboard'; }, langue);
   await page.reload();
-  await page.locator('.tdb-etapes .flux').waitFor();
+  await page.locator('.tdb-etapes').waitFor();
   await page.locator('#main .page-head .seg').nth(2).click(); // 30 jours : toutes les étapes, jusqu'au client signé
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => !document.getElementById('splash') && document.getAnimations().every((a) => a.playState !== 'running'));

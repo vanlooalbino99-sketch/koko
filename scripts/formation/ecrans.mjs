@@ -143,8 +143,9 @@ const bloc = (t, mw = 160, mh = 60) => async (p) => p.evaluate(([t, mw, mh]) => 
   return [r.x, r.y, r.width, r.height];
 }, [t, mw, mh]);
 const bouton = (t) => bloc(t, 30, 20);
-// « Aujourd'hui » : la vue CEO occupe le haut de la page, la file d'appels est en dessous.
-const auFile = async (p) => { await p.evaluate(() => document.querySelector('.session-cta')?.scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -120)); await sleep(700); };
+// Amène un bloc sous la barre du haut (72 px).
+const hautDe = async (p, s, t = '') => { await p.evaluate(([s, t]) => { const e = [...document.querySelectorAll(s)].find((x) => x.textContent.includes(t)); if (e) scrollBy(0, e.getBoundingClientRect().top - 88); }, [s, t]); await sleep(700); };
+const vueCeo = async (p) => { await aller(p, 'today', 1500); await cliquer(p, '#main .seg:has-text("Vue CEO")', 1500); };
 const defiler = async (p, t, bloc = 'center') => { await p.evaluate(([t, b]) => { const e = [...document.querySelectorAll('h1,h2,h3,h4,button,span,div,p')].find((x) => x.childElementCount < 3 && (x.textContent || '').trim().startsWith(t)); e?.scrollIntoView({ block: b }); }, [t, bloc]); await sleep(700); };
 const entreprises = (n) => Array.from({ length: n }, (_, i) => {
   const noms = ['PLOMBERIE DES TERREAUX', 'SAS AQUA CONFORT', 'CHAUFFAGE ET SANITAIRE LYONNAIS', 'MARTIN PLOMBERIE', 'HYDRO SERVICES 69', 'ATELIER DU CUIVRE',
@@ -164,38 +165,39 @@ const entreprises = (n) => Array.from({ length: n }, (_, i) => {
 // act : prépare l'écran ; z : zones nommées (sélecteur ou fonction → [x, y, largeur, hauteur]).
 const ECRANS = [
   // Vue d'ensemble CEO (haut de « Aujourd'hui » pour les administrateurs)
-  { id: 'ceo', act: (p) => aller(p, 'today', 2500), z: {
-    hero: bloc('Bonjour Alex', 700, 300), kpi: bloc('Équipe active', 600, 100), assistant: bloc('Voir le rapport détaillé', 300, 250),
-    perf: bloc('Performance des équipes', 300, 250), formations: bloc('Répartition des formations', 300, 250), activite: bloc('Activité récente', 300, 250) } },
+  { id: 'ceo', act: vueCeo, z: {
+    hero: union(sel('#main .page-title'), sel('.auj-chiffres')), kpi: sel('.auj-chiffres'), perf: sel('.ceo-perf'), assistant: sel('.ceo-points') } },
+  { id: 'ceo-bas', act: async (p) => { await vueCeo(p); await hautDe(p, '.ceo-forme'); }, z: { formations: sel('.ceo-forme'), activite: sel('.ceo-activite'), equipe: sel('.ceo-equipe') } },
   // Simulations IA
   { id: 'simulations', act: (p) => aller(p, 'entrainement', 2000), z: {
-    scenarios: bloc('Scénarios', 240, 500), recommande: bloc('Recommandé', 220, 100), fiche: bloc('Objectif', 450, 300), objections: bloc('Objections à prévoir', 400, 150),
-    profil: bloc('Profil du prospect', 280, 220), analyse: bloc('Analyse de performance', 280, 110), filtres: bloc('Découverte', 240, 100) } },
+    scenarios: sel('#main section.card >> nth=0'), recommande: bloc('Recommandé', 220, 60), fiche: sel('#main section.card >> nth=1'), objections: bloc('Objections à prévoir', 400, 60), filtres: bloc('Découverte', 240, 60) } },
+  { id: 'simulations-bas', act: async (p) => { await aller(p, 'entrainement', 2000); await hautDe(p, '.bsent-onglets'); }, z: {
+    profil: texte('#main section.card', 'Profil du prospect'), analyse: texte('#main section.card', 'Analyse de performance'), conseils: texte('#main section.card', 'Recommandations') } },
   { id: 'simulation-appel', act: async (p) => { await aller(p, 'entrainement', 2000); await cliquer(p, 'button:has-text("Démarrer l’appel")', 2500);
     await p.evaluate(() => document.querySelector('[aria-label="Raccrocher"]')?.scrollIntoView({ block: 'center' })); await sleep(700); }, z: {
     appel: sel('.bsent-appel'), raccrocher: sel('[aria-label="Raccrocher"]'), notes: bloc('Notes', 560, 150) } },
   // Calendrier
   { id: 'calendrier', act: (p) => aller(p, 'agenda', 2000), z: {
-    vues: bloc('Semaine', 240, 40), semaine: bloc('Journée', 700, 400), mini: sel('.bscal-mini'), prochains: bloc('Prochains rendez-vous', 280, 200),
+    vues: texte('#main .segmented', 'Semaine'), semaine: bloc('Journée', 700, 400), mini: sel('.bscal-mini'), prochains: bloc('Prochains rendez-vous', 280, 200),
     stats: bloc('Statistiques rapides', 280, 180) } },
-  { id: 'calendrier-mois', act: async (p) => { await aller(p, 'agenda', 2000); await cliquer(p, 'button:has-text("Mois")', 1200); }, z: { mois: bloc('Lun', 700, 400), vues: bloc('Semaine', 240, 40) } },
+  { id: 'calendrier-mois', act: async (p) => { await aller(p, 'agenda', 2000); await cliquer(p, 'button:has-text("Mois")', 1200); }, z: { mois: bloc('Lun', 700, 400), vues: texte('#main .segmented', 'Semaine') } },
   // Téléphone et mail
   { id: 'telephone', act: (p) => aller(p, 'telephone', 1500), z: { ringover: bloc('Ringover dans le CRM', 700, 200), activer: bouton('Activer Ringover') } },
   { id: 'mail-boites', act: async (p) => { await aller(p, 'mail', 1500); await cliquer(p, 'button:has-text("Mes boîtes")', 1000); }, z: {
-    onglets: bloc('Nouveau mail', 250, 30), fournisseurs: bloc('Connecter une boîte mail', 700, 300), gmail: bloc('Gmail', 80, 60) } },
-  { id: 'mail-ecrire', act: async (p) => { await aller(p, 'mail', 1500); await cliquer(p, 'button:has-text("Nouveau mail")', 1000); }, z: { onglets: bloc('Nouveau mail', 250, 30) } },
+    onglets: union(sel('.bsmail-tab >> nth=0'), sel('.bsmail-tab >> nth=2')), fournisseurs: bloc('Connecter une boîte mail', 700, 300), gmail: bloc('Gmail', 80, 60) } },
+  { id: 'mail-ecrire', act: async (p) => { await aller(p, 'mail', 1500); await cliquer(p, 'button:has-text("Nouveau mail")', 1000); }, z: { onglets: union(sel('.bsmail-tab >> nth=0'), sel('.bsmail-tab >> nth=2')) } },
   // Marketing
   { id: 'campagnes', act: (p) => aller(p, 'campagnes', 1500), z: { jour: bloc('À envoyer aujourd', 700, 100), premiere: bloc('Votre première campagne', 700, 120), nouvelle: bouton('Nouvelle campagne') } },
   { id: 'campagne-edition', act: async (p) => { await aller(p, 'campagnes', 1500); await cliquer(p, 'button:has-text("Créer ma première campagne")', 1500); }, z: { editeur: bloc('Qui reçoit les mails', 800, 200), mails: bloc('Jusqu’à 4 mails', 800, 120) } },
-  { id: 'modeles-messages', act: (p) => aller(p, 'modeles', 1500), z: { canaux: bloc('WhatsApp (', 450, 30), modele: bloc('Premier mail de prospection', 700, 100), utiliser: bouton('Utiliser'), nouveau: bouton('Nouveau modèle') } },
+  { id: 'modeles-messages', act: (p) => aller(p, 'modeles', 1500), z: { canaux: bloc('Script d’appel', 450, 30), modele: bloc('Premier mail de prospection', 700, 100), utiliser: bouton('Utiliser'), nouveau: bouton('Nouveau modèle') } },
   { id: 'contenu', act: (p) => aller(p, 'contenu', 1500), z: { kpi: bloc('Prévues ce mois', 860, 80), calendrier: sel('.bsct-cal'), reseaux: sel('.bsct-nav'), nouvelle: bouton('Nouvelle publication'), idees: bouton('Banque d’idées') } },
   { id: 'sources', act: (p) => aller(p, 'sources', 1500), z: { kpi: bloc('Nouveaux prospects', 860, 80), meilleure: bloc('Meilleure source', 700, 30), table: bloc('Par source', 860, 300) } },
   // Automatisation
-  { id: 'assistants', act: (p) => aller(p, 'assistants', 1500), z: { alex: bloc('Coach au quotidien', 300, 300), ceo: bloc('Bras droit du dirigeant', 300, 250), panneau: bloc('Votre assistant intelligent', 400, 400), competences: bloc('Planifier ma journée', 200, 30) } },
+  { id: 'assistants', act: (p) => aller(p, 'assistants', 1500), z: { alex: sel('.bsasp-grille'), ceo: bloc('Bras droit du dirigeant', 240, 40), panneau: sel('.bsas-card.grand'), competences: bloc('Planifier ma journée', 200, 60) } },
   { id: 'automatisations', act: (p) => aller(p, 'automatisations', 1500), z: { kpi: bloc('règles actives', 860, 80), regle: bloc('Nouveau lead', 700, 100), historique: bloc('Historique', 300, 250), interrupteur: sel('input[type=checkbox] >> nth=0') } },
   // Analyse
   { id: 'rapports', act: (p) => aller(p, 'reports', 3500), z: {
-    kpi: bloc('Prospects contactés', 600, 100), perf: bloc('Performance commerciale', 450, 250), ca: bloc('Évolution du chiffre', 250, 250), presenter: bouton('Présenter'), exporter: bouton('Exporter le rapport'), periode: sel('.bsr-per') } },
+    kpi: bloc('Prospects contactés', 600, 100), perf: bloc('Performance commerciale', 450, 250), ca: bloc('Évolution du chiffre', 250, 250), presenter: bouton('Présenter'), exporter: bouton('Exporter le rapport'), periode: sel('#main .segmented') } },
   { id: 'rapports-presentation', act: async (p) => { await aller(p, 'reports', 3500); await cliquer(p, 'button:has-text("Présenter")', 3000); }, z: { diapo: bloc('Prospects contactés', 600, 300) } },
   { id: 'marche', act: (p) => aller(p, 'marche', 1500), z: { onglets: bloc('Nouvelles entreprises', 300, 30), zone: bloc('Votre marché', 700, 160), analyser: bouton('Analyser le marché') } },
   { id: 'linkedin', act: async (p) => { await aller(p, 'leads', 1500); await cliquer(p, 'button:has-text("LinkedIn")', 1500); }, z: { onglets: bloc('Entreprises (Sirene)', 200, 30) } },
@@ -206,24 +208,25 @@ const ECRANS = [
     // Le logo en verre s'éclate puis se recompose : la photo attend qu'il soit entier et de face.
     await p.waitForFunction(() => document.body.classList.contains('verre'), null, { timeout: 20000 }).catch(() => {}); await sleep(14800); }, z: { formulaire: sel('form'), email: sel('input[name=email]') } },
   { id: 'accueil', act: (p) => aller(p, 'today'), z: {
-    menu: sel('.sidebar'), prospection: texte('.nav-item', 'Aujourd'), recherche: sel('.topbar-search'), creer: texte('button.btn-primary', 'Créer'),
+    menu: sel('.sidebar'), prospection: texte('.nav-item', 'Aujourd'), recherche: sel('.topbar-search'), creer: texte('.topbar button', 'Créer'),
     theme: sel('button[aria-label^="Passer en mode"]'), moi: sel('.bs-moi'), notifs: sel('.topbar button[aria-label*=otification], .topbar .icon-btn-ghost >> nth=0'), replier: texte('.nav-item', 'Replier') } },
   { id: 'recherche', act: async (p) => { await aller(p, 'today'); await p.keyboard.press('Control+k'); await sleep(500); await p.keyboard.type('ost', { delay: 60 }); await sleep(700); },
     z: { palette: sel('.palette'), champ: sel('.palette-input'), resultat: sel('.palette-item') } },
-  { id: 'creer', act: async (p) => { await aller(p, 'today'); await cliquer(p, 'button.btn-primary:has-text("Créer")', 600); },
-    z: { creer: texte('button.btn-primary', 'Créer'), menu: union(sel('.menu-item >> nth=0'), sel('.menu-item >> nth=5')) } },
+  { id: 'creer', act: async (p) => { await aller(p, 'today'); await cliquer(p, '.topbar button:has-text("Créer")', 600); },
+    z: { creer: texte('.topbar button', 'Créer'), menu: union(sel('.menu-item >> nth=0'), sel('.menu-item >> nth=5')) } },
   { id: 'moi', act: async (p) => { await aller(p, 'today'); await cliquer(p, '.bs-moi', 700); }, z: { moi: sel('.bs-moi'), menu: sel('.bs-moi-menu') } },
-  { id: 'mobile', qui: 'sarah', mobile: true, act: (p) => aller(p, 'today'), z: { barre: sel('.bottom-nav'), session: sel('[data-act="session"]') } },
+  { id: 'mobile', qui: 'sarah', mobile: true, act: (p) => aller(p, 'today'), z: { barre: sel('.bottom-nav'), session: sel('.auj-session') } },
 
   // 2. Aujourd'hui et appels
   { id: 'aujourdhui', qui: 'sarah', act: (p) => aller(p, 'today', 2500), z: {
-    kpi: bloc('Nouveaux prospects', 600, 100), prospects: bloc('Mes prospects', 600, 300), session: sel('[data-act="session"]'), ajouter: bouton('Ajouter des prospects'),
-    onglets: bloc('À contacter', 400, 30), premier: bloc('Plomberie Martin & Fils', 600, 30), assistant: bloc('Votre assistant intelligent', 280, 300) } },
-  { id: 'appel', qui: 'sarah', act: async (p) => { await aller(p, 'today', 2500); await cliquer(p, '[data-act="session"]', 1500); }, z: {
+    kpi: sel('.auj-chiffres'), session: sel('.auj-session'), tache: sel('.auj-tache'), ajouter: bouton('Ajouter un prospect'), assistant: sel('.bsas-card') } },
+  { id: 'aujourdhui-prospects', qui: 'sarah', act: async (p) => { await aller(p, 'today', 2500); await hautDe(p, '.auj-prospects'); }, z: {
+    prospects: sel('.auj-prospects'), onglets: sel('.auj-onglets'), premier: sel('.auj-table tbody tr >> nth=0') } },
+  { id: 'appel', qui: 'sarah', act: async (p) => { await aller(p, 'today', 2500); await cliquer(p, '.auj-session', 1500); }, z: {
     composer: texte('a.btn', 'Composer'), script: union(sel('.script-head >> nth=0'), sel('.script-head >> nth=5')), notes: sel('textarea'),
     terminer: texte('button', 'Terminer l'), passer: texte('button', 'Passer') } },
-  { id: 'resultat', qui: 'sarah', act: async (p) => { await aller(p, 'today', 2500); await cliquer(p, '[data-act="session"]', 1500); await p.locator('textarea').first().fill('Intéressée par un audit, rappeler jeudi pour fixer le RDV.'); await cliquer(p, 'button:has-text("Terminer l")', 1100); },
-    z: { fenetre: sel('.modal, [role=dialog]'), choix: sel('.modal .outcome, .modal .grid, [role=dialog] .grid') } },
+  { id: 'resultat', qui: 'sarah', act: async (p) => { await aller(p, 'today', 2500); await cliquer(p, '.auj-session', 1500); await p.locator('textarea').first().fill('Intéressée par un audit, rappeler jeudi pour fixer le RDV.'); await cliquer(p, 'button:has-text("Terminer l")', 1100); },
+    z: { fenetre: sel('.call-pane > .stack'), choix: sel('.outcomes') } },
 
   // 3. Prospects
   { id: 'prospects', act: (p) => aller(p, 'prospects'), z: {
@@ -270,10 +273,10 @@ const ECRANS = [
 
   // 7. Clients, tableau de bord, rapports
   { id: 'clients', act: (p) => aller(p, 'clients'), z: { kpi: sel('.kpis'), mrr: texte('.card', 'MRR par secteur'), top: texte('.card', 'Top clients'), portefeuille: texte('.card', 'Portefeuille') } },
-  { id: 'tableau', act: (p) => aller(p, 'dashboard', 1800), z: { kpi: sel('.kpis'), objectifs: texte('.card', 'Objectifs'), entonnoir: texte('.card', 'Entonnoir'), appels: texte('.card', 'Appels par jour') } },
+  { id: 'tableau', act: (p) => aller(p, 'dashboard', 1800), z: { kpi: sel('.tdb-chiffres'), objectifs: sel('.tdb-passe'), entonnoir: sel('.tdb-etapes'), resultats: sel('.tdb-resultats') } },
 
   // 8. Carte clients
-  { id: 'carte', act: (p) => aller(p, 'carte', 3500), z: { carte: sel('.bsc-canvas'), vues: sel('.bsc-tools, .bsc-vues'), villes: texte('.card', 'Top villes'), kpi: sel('.bsc-kpi'), filtres: union(texte('button', 'Tous'), texte('button', 'Prospects')) } },
+  { id: 'carte', act: (p) => aller(p, 'carte', 3500), z: { carte: sel('.bsc-canvas'), vues: sel('.bsc-tools, .bsc-vues'), villes: texte('.card', 'Top villes'), kpi: sel('.bsc-kpi'), filtres: union(texte('#main button', 'Tous'), texte('#main button', 'Prospects')) } },
   { id: 'globe', act: async (p) => { await aller(p, 'carte', 2500); await cliquer(p, 'button:has-text("Globe 3D")', 2500); }, z: { carte: sel('.bsc-canvas'), vues: texte('button', 'Globe 3D') } },
 
   // 9. Messagerie
@@ -292,7 +295,9 @@ const ECRANS = [
   { id: 'organigramme', act: async (p) => { await aller(p, 'today'); await cliquer(p, '.bs-moi', 600); await cliquer(p, '.bs-moi-menu :text("Organigramme")', 1500); }, z: { organigramme: sel('.bsm-org, .organigramme, [role=dialog]') } },
   { id: 'compte', act: async (p) => { await aller(p, 'today'); await cliquer(p, '.bs-moi', 600); await cliquer(p, '.bs-moi-menu :text("Mon compte")', 1300); }, z: { fenetre: texte('section.card', 'Mon compte') } },
   { id: 'equipe', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text("Équipe & compte")', 1300); await p.evaluate(() => document.querySelector('.bse-table')?.closest('section')?.scrollIntoView({ block: 'start' })); await sleep(500); },
-    z: { membres: sel('.bse-table >> nth=0'), inviter: sel('form[data-form=add]'), equipe: texte('section.card', 'Les membres voient') } },
+    z: { membres: sel('.bse-table >> nth=0'), equipe: texte('section.card', 'Les membres voient') } },
+  { id: 'equipe-bas', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text("Équipe & compte")', 1300); await p.evaluate(() => document.querySelector('form[data-form=add]').scrollIntoView({ block: 'center' })); await sleep(500); },
+    z: { inviter: sel('form[data-form=add]') } },
   { id: 'acces', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text("Équipe & compte")', 1300); await cliquer(p, `[data-acces="${ids.sarah}"]`, 900);
     await p.evaluate(() => document.querySelector('.bse-table')?.scrollIntoView({ block: 'start' })); await sleep(500); },
     z: { bouton: sel(`[data-acces="${ids.sarah}"]`), panneau: sel('.bse-acces-p'), colonne: sel('.bse-table') } },
@@ -335,7 +340,7 @@ for (const e of ECRANS.filter((x) => !only.length || only.includes(x.id))) {
       if (scheme === 'dark') {
         const vp = p.viewportSize(), z = {};
         for (const [k, f] of Object.entries(e.z || {})) {
-          try { const b = await f(p); if (b && b[2] > 2 && b[3] > 2) z[k] = b.map((v) => Math.round(v)); else rates.push(`${e.id}.${k} (absente)`); } catch (er) { rates.push(`${e.id}.${k} (${er.message.split('\n')[0].slice(0, 80)})`); }
+          try { const b = await f(p); if (b && b[2] > 2 && b[3] > 2 && b[1] < vp.height) z[k] = [b[0], b[1], Math.min(b[2], vp.width - b[0]), Math.min(b[3], vp.height - b[1] - 6)].map((v) => Math.round(v)); else rates.push(`${e.id}.${k} (absente)`); } catch (er) { rates.push(`${e.id}.${k} (${er.message.split('\n')[0].slice(0, 80)})`); }
         }
         manifeste[e.id] = { w: vp.width, h: vp.height, z };
         ecrire();

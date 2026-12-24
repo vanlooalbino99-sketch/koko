@@ -146,6 +146,8 @@ test('fond animé : il reste derrière la page, titres et noms compris, dans les
       await p.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded && !document.getElementById('splash'));
       // Le fond est là, et entièrement apparu.
       await p.waitForFunction(() => { const f = document.getElementById('bs-orbite-fond'); return f && getComputedStyle(f).opacity === '1'; });
+      // L'ancienne version fait apparaître chaque page en fondu : on regarde le texte une fois la page posée.
+      await p.waitForFunction(() => !document.getElementById('main').getAnimations({ subtree: true }).some((x) => x.playState !== 'finished' && x.effect.getComputedTiming().endTime !== Infinity));
       assert.equal(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgba(0, 0, 0, 0)', `${version} : la page cache le fond animé`);
       for (const t of textes) assert.ok(await encre(p.locator('#main ' + t).first()) > 0.005, `${version}, ${id} : « ${t} » est caché par le fond animé`);
     }

@@ -966,6 +966,26 @@
     return tete() + '<div class="bsent-3"><div class="bsent-g">' + vueListe() + '</div><div class="bsent-c">' + vueCentre(rec) + '</div>' +
       '<div class="bsent-d">' + vueProfil() + vuePerf(rec) + vueReco(rec) + vueOutils() + '</div></div>' + cadre;
   }
+  // Une clé en cours de frappe n'est gardée nulle part ailleurs : la page peut se redessiner à tout moment
+  // (réponse du serveur), la clé, le champ actif et le curseur sont alors remis en place.
+  function clesTapees() {
+    return Array.prototype.map.call(racine.querySelectorAll('input[type=password]'), function (c) {
+      return { nom: c.name, valeur: c.value, actif: c === document.activeElement, debut: c.selectionStart, fin: c.selectionEnd };
+    });
+  }
+  function remettreCles(cles) {
+    cles.forEach(function (k) {
+      var c = racine.querySelector('input[name=' + k.nom + ']'); if (!c) return;
+      c.value = k.valeur;
+      if (k.actif) { c.focus({ preventScroll: true }); c.setSelectionRange(k.debut, k.fin); }
+    });
+  }
+  // Clé envoyée : le champ se vide, prêt pour une autre clé si celle-ci est refusée.
+  function cleEnvoyee(f, nom) {
+    var c = f.querySelector('input[name=' + nom + ']'), v = c ? c.value.trim() : '';
+    if (c) c.value = '';
+    return v;
+  }
   function rendre() {
     if (!racine || !racine.isConnected) return;
     if (S.appel) {
@@ -977,7 +997,9 @@
     var zone = racine.querySelector('textarea[name=fiche]');
     if (zone && S.modifiee) S.fiche = zone.value;
     var q = racine.querySelector('input[name=recherche]'), texte = q ? q.value : '';
+    var cles = clesTapees();
     racine.innerHTML = page();
+    remettreCles(cles);
     if (texte) { racine.querySelector('input[name=recherche]').value = texte; filtrer(texte); }
   }
   function tete() {
@@ -1028,8 +1050,8 @@
     el.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var f = ev.target;
-      if (f.getAttribute('data-form') === 'cle') { var v = (f.querySelector('input[name=cle]') || {}).value || ''; if (v.trim()) enregistrerCle(v.trim()); return; }
-      if (f.getAttribute('data-form') === 'vx-cle') { var w = (f.querySelector('input[name=vxcle]') || {}).value || ''; if (w.trim()) brancherEleven(w.trim()); return; }
+      if (f.getAttribute('data-form') === 'cle') { var v = cleEnvoyee(f, 'cle'); if (v) enregistrerCle(v); return; }
+      if (f.getAttribute('data-form') === 'vx-cle') { var w = cleEnvoyee(f, 'vxcle'); if (w) brancherEleven(w); return; }
       if (f.getAttribute('data-z') === 'clavier') { var c = f.querySelector('input[name=reponse]'); envoyer(c && c.value); }
     });
     el.addEventListener('click', function (ev) {

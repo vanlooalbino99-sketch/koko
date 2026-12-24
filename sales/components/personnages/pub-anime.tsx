@@ -129,7 +129,7 @@ export function PubAnime({ temps, product, className }: { temps: TempsPub[]; pro
         ))}
       </ol>
 
-      <div className="bs-pub-scene relative order-1 aspect-[1.22] lg:order-2 lg:aspect-auto lg:min-h-[520px]" aria-hidden="true">
+      <div className="bs-pub-scene relative order-1 aspect-[1.22] lg:order-2 lg:aspect-auto lg:min-h-[520px]" aria-hidden="true" data-sans-teinte="">
         {SCENES.map((nom, i) => (
           <svg
             key={nom}

@@ -62,3 +62,46 @@ export function AccountMenu({
     </div>
   );
 }
+
+// Version bleue, barre du haut à droite (modèle d'albino du 2026-12-24) : l'avatar ouvre une carte blanche vers le bas avec le nom,
+// le rôle, la langue et la déconnexion.
+export function AccountAvatar({
+  name,
+  detail,
+  locale,
+  labels,
+}: {
+  name: string;
+  detail: string;
+  locale: Locale;
+  labels: { menu: string; language: string; logout: string };
+}) {
+  return (
+    <details className="relative shrink-0">
+      <summary
+        className="grid size-9 cursor-pointer list-none place-items-center rounded-full bg-[#0b1c34] text-xs font-bold text-white ring-2 ring-white transition-shadow hover:ring-[#dbe3f0] [&::-webkit-details-marker]:hidden"
+        aria-label={labels.menu}
+      >
+        <span aria-hidden="true">{initials(name)}</span>
+      </summary>
+      <div className="absolute top-11 right-0 z-40 grid w-64 gap-1 rounded-[14px] border border-bs-line bg-white p-2 shadow-[0_12px_32px_-12px_rgb(23_23_43/0.22)]">
+        <div className="px-2 pt-1 pb-2 leading-tight">
+          <span className="block truncate text-[13.5px] font-semibold text-bs-ink">{name}</span>
+          <span className="mt-0.5 block truncate text-[12px] text-bs-ink-2">{detail}</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-bs-line px-2 pt-2 pb-1">
+          <span className="text-[12.5px] font-medium text-bs-ink-2">{labels.language}</span>
+          <LanguageSwitch locale={locale} label={labels.language} />
+        </div>
+        <form action={logOutAction}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13.5px] font-medium text-bs-ink transition-colors hover:bg-bs-soft"
+          >
+            <LogOut className="size-4 text-bs-ink-2" aria-hidden="true" /> {labels.logout}
+          </button>
+        </form>
+      </div>
+    </details>
+  );
+}

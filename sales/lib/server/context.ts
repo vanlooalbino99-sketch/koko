@@ -7,6 +7,7 @@ import { getDb as getMainDb } from '@/lib/db/client';
 import { DEMO_COOKIE, demoSpace, demoSpaceEnabled } from '@/lib/demo/space';
 import { echo, safeNext, type FormState } from '@/lib/forms';
 import { locateIp } from '@/lib/analytics/geo';
+import { APPARENCE_COOKIE, lireApparence, type Apparence } from '@/lib/apparence';
 import { getDictionary, LOCALE_COOKIE, localeByCountryEnabled, resolveLocale } from '@/lib/i18n';
 import { getProfile } from '@/lib/profile/service';
 import { getDb } from '@/lib/server/db';
@@ -104,6 +105,16 @@ export async function setSessionCookie(token: string) {
 
 export async function clearSessionCookie() {
   (await cookies()).delete(SESSION_COOKIE);
+}
+
+export async function getApparence(): Promise<Apparence> {
+  return lireApparence((await cookies()).get(APPARENCE_COOKIE)?.value);
+}
+
+export async function setApparenceCookie(apparence: Apparence) {
+  const jar = await cookies();
+  if (apparence === 'actuelle') jar.delete(APPARENCE_COOKIE);
+  else jar.set(APPARENCE_COOKIE, apparence, { secure, sameSite: 'lax', path: '/', maxAge: 365 * 24 * 60 * 60 });
 }
 
 export async function setLocaleCookie(locale: string) {

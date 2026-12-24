@@ -1,5 +1,6 @@
 'use client';
 
+import { teinteCanevas } from '@/lib/apparence';
 import { useEffect, useRef } from 'react';
 
 // Vague de particules de la carte « Minutes d'entraînement » : deux rubans de points violet → bleu → cyan qui se
@@ -63,7 +64,7 @@ export function ParticleWave({ values, label, tips }: { values: number[]; label:
     const gauss = () => (rand() + rand() + rand() - 1.5) / 1.5;
     const parts = Array.from({ length: COUNT }, () => {
       const u = rand();
-      const [r, g, b] = colorAt(u);
+      const [r, g, b] = teinteCanevas(colorAt(u));
       return { u, off: gauss(), strand: rand() < 0.5 ? 0 : 1, tw: rand() * Math.PI * 2, size: 1.1 + rand() * 0.9, color: `rgb(${r},${g},${b})` };
     });
 

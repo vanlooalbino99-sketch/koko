@@ -5,6 +5,7 @@ import type { Locale } from '@/lib/domain';
 import type { Dictionary } from '@/lib/i18n';
 import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import { DashboardPreview, type ChartPeriod } from './dashboard-preview';
+import { ImageVerre } from '@/components/apparence/image-verre';
 
 // Accueil, partie haute : composition centrée de la capture de référence (badge, titre en dégradé sur deux
 // lignes, deux boutons, trois garanties), objets de verre dans les marges, l'onde de voix en verre soufflé bord à
@@ -58,8 +59,7 @@ export function Hero({ t, locale, signedIn }: { t: Dictionary; locale: Locale; s
 
         {/* L'onde de voix, bord à bord : elle sort de l'écran des deux côtés, l'aperçu est posé devant sa lumière. */}
         <div aria-hidden="true" className="bs-onde bs-arrive-onde mt-2 sm:-mt-4 xl:-mt-[84px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/verre/v1/onde-1600.webp" srcSet="/verre/v1/onde-1600.webp 1600w, /verre/v1/onde-3200.webp 3200w" sizes="max(100vw, 1080px)" width={3200} height={1000} alt="" decoding="async" fetchPriority="high" />
+          <ImageVerre src="/verre/v1/onde-1600.webp" srcSet="/verre/v1/onde-1600.webp 1600w, /verre/v1/onde-3200.webp 3200w" sizes="max(100vw, 1080px)" width={3200} height={1000} alt="" decoding="async" fetchPriority="high" />
         </div>
 
         <div id="produit" className="bs-scene relative mx-auto -mt-[clamp(24px,4.6vw,86px)] max-w-[1120px] scroll-mt-28">

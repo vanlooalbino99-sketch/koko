@@ -644,9 +644,19 @@ export function rolling(values: number[], k: number) {
 }
 
 // Objet décoratif de la carte « À retenir » : un diamant en verre soufflé (image calculée en 3D). Fixe.
+// Version bleue (Réglages > Apparence) : la même gemme recolorée ; une seule des deux est montrée et téléchargée.
 export function GlassRing({ className }: { className?: string }) {
-  return (
+  return ['/verre/v1/i/gem-384.webp', '/verre/v1/bleu/gem-384.webp'].map((src, i) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/verre/v1/i/gem-384.webp" alt="" width={384} height={384} loading="lazy" decoding="async" className={cn('bs-objet', className ?? 'h-auto w-[132px]')} />
-  );
+    <img
+      key={src}
+      src={src}
+      alt=""
+      width={384}
+      height={384}
+      loading="lazy"
+      decoding="async"
+      className={cn('bs-objet', i ? 'bs-verre-bleu' : 'bs-verre-defaut', className ?? 'h-auto w-[132px]')}
+    />
+  ));
 }

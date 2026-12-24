@@ -29,15 +29,15 @@
     var x = N.Icone({ name: nom, size: taille || 18, class: classe || '' }).props;
     return '<svg class="' + x.class.trim() + '" width="' + x.width + '" height="' + x.height + '" viewBox="' + x.viewBox + '" fill="none" stroke="currentColor" stroke-width="' + x['stroke-width'] + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.dangerouslySetInnerHTML.__html + '</svg>';
   }
-  // Devant le titre : le personnage et le geste de la rubrique (bs-portraits.js). simple : l'icône du menu, là où la place manque.
-  function iconeDePage(simple) {
+  // Devant le titre : le personnage et le geste de la rubrique (bs-portraits.js), sinon l'icône du menu.
+  function iconeDePage() {
     var page = N.ecran.get().page, r = N.rubriques.concat(N.rubriquesBas).filter(function (x) { return x.id === page; })[0];
     if (!r) return null;
-    var perso = !simple && window.bsPortraits && window.bsPortraits.a(page);
+    var perso = window.bsPortraits && window.bsPortraits.a(page);
     return { perso: perso ? page : null, classe: 'page-icone' + (perso ? ' page-perso' : ''), dessin: perso ? window.bsPortraits.pose(page) : svg(N.icone(r), 36) };
   }
-  function pageIcone(simple) {
-    var i = iconeDePage(simple);
+  function pageIcone() {
+    var i = iconeDePage();
     return i ? '<span class="' + i.classe + '"' + (i.perso ? ' data-perso="' + i.perso + '"' : '') + '>' + i.dessin + '</span>' : '';
   }
   // La même, pour les pages écrites avec h (N.EnTete).

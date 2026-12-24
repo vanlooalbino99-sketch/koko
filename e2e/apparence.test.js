@@ -82,6 +82,35 @@ test('un personnage par rubrique : posé dès l’ouverture, il ne fait son gest
   await page.emulateMedia({ reducedMotion: null });
 });
 
+test('le personnage reste en place d’une page à l’autre, sans fondu ni glissement : seul son geste change', async () => {
+  const ids = await page.evaluate(() => [...document.querySelectorAll('.sidebar [data-nav]')].map((a) => a.getAttribute('data-nav')));
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Place, taille et opacité du personnage sur les premières images de chaque page.
+    const vus = await page.evaluate(async (ids) => {
+      const places = {}, dessins = new Set(), image = () => new Promise((r) => requestAnimationFrame(r));
+      for (const id of ids) {
+        location.hash = '#/' + id;
+        let perso, n = 0;
+        for (let i = 0; i < 90 && n < 8; i++) {
+          await image();
+          perso = document.querySelector(`.page-perso[data-perso="${id}"]`);
+          if (!perso) continue;
+          const r = perso.getBoundingClientRect();
+          let opacite = 1; for (let e = perso; e; e = e.parentElement) opacite *= getComputedStyle(e).opacity;
+          places[[r.x, r.y, r.width, r.height].map(Math.round) + ' opacité ' + opacite] = id;
+          n++;
+        }
+        if (perso) dessins.add(perso.innerHTML); else places.absent = id;
+      }
+      return { places, dessins: dessins.size };
+    }, ids);
+    assert.equal(Object.keys(vus.places).length, 1, JSON.stringify(vus.places));
+    assert.equal(vus.dessins, ids.length);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
 test('au repos, rien ne bouge en continu', async () => {
   const enBoucle = () => page.evaluate(() => document.getAnimations()
     .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity)

@@ -364,10 +364,11 @@ input[type="date"].input, input[type="time"].input { min-width: 0; }
 /* L'icône de la rubrique, comme dans le menu, devant le titre de la page. */
 .page-head-text:has(> .page-icone) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 15px; align-items: center; }
 .page-head-text:has(> .page-icone) > :not(.page-icone) { grid-column: 2; }
-.page-head-text > .page-icone { grid-column: 1; grid-row: 1 / 4; }
+.page-head-text > .page-icone { grid-column: 1; grid-row: 1 / 4; align-self: start; }
 .page-icone { display: inline-flex; color: var(--icone); }
 .page-icone > .ic { width: 38px; height: 38px; }
-/* Le personnage de la rubrique (bs-portraits.js) : il dépasse un peu vers la barre du haut, pour ne pas allonger la page. */
+/* Le personnage de la rubrique (bs-portraits.js) : il dépasse un peu vers la barre du haut, pour ne pas allonger la page.
+   Il reste exactement au même endroit d'une page à l'autre, sans fondu ni glissement : seul son geste change. */
 .page-perso { width: 104px; margin: -22px 0 -6px -4px; }
 .page-perso > svg { display: block; width: 100%; height: auto; }
 .eyebrow { font-size: var(--t-note); font-weight: 600; color: var(--accent-text); margin-bottom: 2px; }
@@ -764,9 +765,7 @@ audio { width: 100%; height: 36px; }
 .tool-card { display: flex; gap: 14px; align-items: flex-start; }
 .tool-logo { width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgb(var(--t) / .12); color: var(--tt); }
 
-/* ---------------- Apparition, mouvement réduit ---------------- */
-.fade-in { animation: fadeUp .28s var(--ease) backwards; }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } }
+/* ---------------- Mouvement réduit ---------------- */
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; } }
 

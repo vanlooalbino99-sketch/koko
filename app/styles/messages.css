@@ -27,10 +27,12 @@
 
 /* ---------------- Conversations ---------------- */
 .bsm-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.bsm-side-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 16px 12px; }
-.bsm-side-t { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.bsm-side-t .page-icone > .ic { width: 26px; height: 26px; }
-.bsm-side-t .page-title { font-size: 20px; }
+/* Le personnage est au même endroit et à la même taille que sur les autres pages (.page-perso) : il dépasse du coin de la carte. */
+.bsm-shell > .bsm-side { overflow: visible; }
+.bsm-side-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 15px; justify-items: start; padding: 8px 16px 12px; }
+.bsm-side-t { display: contents; }
+.bsm-side-t .page-perso { grid-row: 1 / 3; align-self: start; margin: -31px 0 -6px -21px; }
+@media (max-width: 767px) { .bsm-side-head { column-gap: 12px; } .bsm-side-t .page-perso { margin: -17px 0 -2px -21px; } }
 .bsm-vues { display: flex; align-items: center; gap: 6px; padding: 0 16px 10px; overflow-x: auto; scrollbar-width: none; }
 .bsm-vues::-webkit-scrollbar { display: none; }
 .bsm-vues .chip { flex: none; height: 28px; padding: 0 10px; }

@@ -2,13 +2,13 @@
  *
  * Devant le titre de chaque page, la personne au casque fait le geste de la rubrique : elle regarde à la loupe les
  * nouveaux leads, signe un devis, crie dans le mégaphone des campagnes… Coupée à la taille par son panneau bleu, elle
- * reste lisible à 80 pixels de haut. Le geste se joue une fois à l'ouverture de la page, puis tout reste immobile ; il
- * se rejoue quand on passe la souris dessus. Aucun mot, aucune image : du tracé, net à toutes les tailles.
+ * reste lisible à 80 pixels de haut. Le dessin est posé dès l'ouverture de la page et rien ne bouge ;
+ * le geste se joue quand on passe la souris dessus. Aucun mot, aucune image : du tracé, net à toutes les tailles.
  *
  * window.bsPortraits : { a(rubrique), dessine(rubrique, t), svg(rubrique, options), pose(rubrique), brancher(noyau, calme) }
  * - t en secondes depuis l'arrivée ; sans t : le dessin posé.
  * - pose() rend toujours le dessin posé, à placer devant le titre (bsCoquille.pageIcone) : une page qui se redessine garde le
- *   même texte, et c'est brancher() qui joue le geste à l'ouverture, sur le dessin présent dans la page à cet instant.
+ *   même texte, et c'est brancher() qui joue le geste au survol, sur le dessin présent dans la page à cet instant.
  */
 (function (racine) {
   'use strict';
@@ -191,16 +191,15 @@
   var poses = {};
   function posee(nom) { return (poses[nom] = poses[nom] || svg(nom)); }
 
-  /* ---------------- À l'ouverture d'une page, et au survol ---------------- */
+  /* ---------------- Au survol ---------------- */
   var jeu = { image: 0 };
-  function joue(nom, de) { // de : l'instant de départ (0 : l'arrivée ; REPRISE : le geste seul)
+  function joue(nom, de) { // de : l'instant de départ (REPRISE : le geste seul, sans l'arrivée du personnage)
     cancelAnimationFrame(jeu.image);
     if (!RUBRIQUES[nom]) return;
-    var t = de || 0, avant = 0, attente = 0;
+    var t = de || 0, avant = 0;
     function pas(x) {
-      var cibles = document.getElementById('splash') ? [] : document.querySelectorAll('.page-perso[data-perso="' + nom + '"] > svg');
-      // La page n'est pas encore là (chargement, données) : l'animation l'attend, dix secondes au plus.
-      if (!cibles.length) { if (++attente < 600) jeu.image = requestAnimationFrame(pas); return; }
+      var cibles = document.querySelectorAll('.page-perso[data-perso="' + nom + '"] > svg');
+      if (!cibles.length) return; // page quittée
       if (avant) t += Math.min(.06, (x - avant) / 1000);
       avant = x;
       var dessin = t < DUREE ? dessine(nom, t) : dessine(nom);
@@ -209,10 +208,8 @@
     }
     jeu.image = requestAnimationFrame(pas);
   }
+  // Rien ne bouge quand on change de page : le personnage est là tout de suite, posé. Son geste se joue au survol.
   function brancher(noyau, calme) {
-    var page = null;
-    function suis(e) { if (e.page === page) return; page = e.page; if (!calme()) joue(page); }
-    noyau.ecran.subscribe(suis); suis(noyau.ecran.get());
     document.addEventListener('mouseover', function (e) {
       var c = e.target.closest && e.target.closest('.page-perso'); if (!c || c.contains(e.relatedTarget) || calme()) return;
       joue(c.getAttribute('data-perso'), REPRISE);

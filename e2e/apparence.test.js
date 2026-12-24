@@ -63,15 +63,19 @@ test('boutons simples : couleur unie, ni verre, ni reflet, ni ombre', async () =
   }
 });
 
-test('un personnage par rubrique : il fait son geste à l’ouverture, puis reste immobile', async () => {
+test('un personnage par rubrique : posé dès l’ouverture, il ne fait son geste qu’au survol', async () => {
   const dessin = () => page.evaluate(() => document.querySelector('.page-head .page-perso > svg').innerHTML);
   await ouvrir('pipeline', '.page-perso[data-perso=pipeline] > svg');
   const pose = await page.evaluate(() => { const t = document.createElement('div'); t.innerHTML = window.bsPortraits.svg('pipeline'); return t.firstChild.innerHTML; });
+  // Posé tout de suite après un changement de page, et encore une seconde plus tard.
+  const vus = await page.evaluate(() => new Promise((fini) => { const s = document.querySelector('.page-head .page-perso > svg'), l = new Set(), t0 = performance.now(); (function f() { l.add(s.innerHTML); if (performance.now() - t0 < 1000) requestAnimationFrame(f); else fini([...l]); })(); }));
+  assert.deepEqual(vus, [pose]);
+  await page.hover('.page-head .page-perso');
   await page.waitForFunction((p) => document.querySelector('.page-head .page-perso > svg').innerHTML !== p, pose); // le geste joue
   await page.waitForFunction((p) => document.querySelector('.page-head .page-perso > svg').innerHTML === p, pose); // puis la pose finale
   await ouvrir('devis', '.page-perso[data-perso=devis] > svg');
   assert.notEqual(await dessin(), pose, 'un autre geste pour une autre rubrique');
-  // Moins d'animations demandées : la pose finale tout de suite.
+  // Moins d'animations demandées : rien ne bouge, même au survol.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await ouvrir('pipeline', '.page-perso[data-perso=pipeline] > svg');
   assert.equal(await dessin(), pose);

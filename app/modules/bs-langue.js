@@ -171,6 +171,10 @@
   motif(new RegExp('^Objectif ((?:' + SIGNES + ')?\\s?\\d[\\d\\s.,]*[kM]?\\s?(?:' + SURS + '|%)?)$'), function (_, x) { return 'Goal ' + x; });
   motif(/^(\S+) sur (\S+)$/, function (_, a, b) { return /\d/.test(a) && /\d/.test(b) ? a + ' of ' + b : null; });
   motif(/^(Module|Tuto) (\d+) sur (\d+)( ·)?$/, function (_, k, a, b, p) { return (k === 'Tuto' ? 'Tutorial ' : 'Module ') + a + ' of ' + b + (p || ''); });
+  // Messages posés par le serveur dans les conversations.
+  motif(/^(.+) a créé le groupe « (.+) »$/, function (_, a, g) { return a + ' created the group “' + g + '”'; });
+  motif(/^(.+) a lancé une visio$/, function (_, a) { return a + ' started a video call'; });
+  motif(/^Visio terminée \((\d+) min\)$/, function (_, n) { return 'Video call ended (' + n + ' min)'; });
   motif(/^depuis le (.+)$/, function (_, x) { return 'since ' + x; });
   motif(/^[Ii]l y a (\d+) (min|minutes?|h|heures?|j|jours?|semaines?|mois|ans?)$/, function (_, n, u) {
     var U = { min: 'min', minute: 'minute', minutes: 'minutes', h: 'h', heure: 'hour', heures: 'hours', j: 'd', jour: 'day', jours: 'days', semaine: 'week', semaines: 'weeks', mois: n > 1 ? 'months' : 'month', an: 'year', ans: 'years' };

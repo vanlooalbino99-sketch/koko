@@ -10,6 +10,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY app ./app
+COPY classique ./classique
 COPY scripts ./scripts
 COPY server/src ./server/src
 

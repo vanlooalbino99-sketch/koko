@@ -91,7 +91,7 @@ test('Analyse › Comptes SaaS : liste, recherche, suspension avec motif, réact
   await page.waitForSelector('.bsk-tr[data-row]');
   assert.equal(await page.textContent('.bsk-root .page-title'), 'Comptes SaaS');
   assert.equal(await page.locator('.bsk-tr[data-row]').count(), 6);
-  await page.waitForFunction(() => /Comptes\s*6/.test(document.querySelector('.bsk-kpis').textContent)); // les nombres montent à l'ouverture
+  await page.waitForFunction(() => /Comptes\s*6.*Actifs\s*5.*Suspendus\s*1/s.test(document.querySelector('.bsk-kpis').textContent)); // les nombres montent à l'ouverture
   const kpis = await page.textContent('.bsk-kpis');
   assert.match(kpis, /Comptes\s*6/);
   assert.match(kpis, /Actifs\s*5/);

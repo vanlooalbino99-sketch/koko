@@ -7,6 +7,8 @@ export function usersRoutes({ db, identity, hub }) {
   const r = Router();
   const admins = async () => (await db.get("SELECT COUNT(*) AS n FROM users WHERE role = 'admin'")).n;
   const byId = (id) => db.get('SELECT * FROM users WHERE id = ?', id);
+  // Organigramme et messagerie des autres membres à jour sans recharger la page (nouveau membre proposé dans les groupes…).
+  const prevenir = async () => { if (hub) hub.send((await db.all('SELECT id FROM users')).map((x) => x.id), 'equipe', {}); };
 
   r.get('/', async (_req, res) => {
     res.json({ users: (await db.all('SELECT * FROM users ORDER BY created_at')).map(publicUser) });
@@ -18,7 +20,9 @@ export function usersRoutes({ db, identity, hub }) {
     if (errors.length) return res.status(400).json({ error: errors.join(' ') });
     if (await db.get('SELECT 1 FROM users WHERE email = ?', String(email).trim().toLowerCase()))
       return res.status(409).json({ error: 'Un compte existe déjà avec cet e-mail.' });
-    res.status(201).json({ user: await createUser(db, { name, email, password, role }, identity) });
+    const user = await createUser(db, { name, email, password, role }, identity);
+    await prevenir();
+    res.status(201).json({ user });
   });
 
   r.patch('/:id', async (req, res) => {
@@ -51,8 +55,7 @@ export function usersRoutes({ db, identity, hub }) {
       // Nouveau mot de passe : ses autres sessions sont fermées.
       if (out.user.id !== req.user.id) await db.run('DELETE FROM sessions WHERE user_id = ?', out.user.id);
     }
-    // Organigramme et messagerie des autres membres à jour sans recharger.
-    if (hub) hub.send((await db.all('SELECT id FROM users')).map((x) => x.id), 'equipe', {});
+    await prevenir();
     const apres = await byId(out.user.id);
     // Ses écrans appliquent tout de suite ses nouveaux accès (menu, pages).
     if (hub && (choix || role !== undefined)) hub.send([apres.id], 'acces', { role: apres.role, acces: apres.role === 'admin' ? null : lireAcces(apres.acces) });
@@ -70,6 +73,7 @@ export function usersRoutes({ db, identity, hub }) {
     });
     if (out.error) return res.status(out.status).json({ error: out.error });
     await identity.remove(out.user);
+    await prevenir();
     res.status(204).end();
   });
 

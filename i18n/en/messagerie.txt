@@ -437,3 +437,6 @@ niveaux ⇒ levels
 Détails de la conversation ⇒ Conversation details
 Fichiers partagés ⇒ Shared files
 Aucun fichier dans cette conversation. ⇒ No file in this conversation.
+Invitez d’abord des membres dans Réglages › Équipe & compte. ⇒ Invite members first in Settings › Team & account.
+message en 7 jours ⇒ message in 7 days
+Action impossible ⇒ Action not possible

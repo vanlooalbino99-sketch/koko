@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr" data-version="classique">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Blackstart AI — CRM</title>
+<meta name="description" content="Blackstart AI — CRM de prospection : file d'appels, agenda, pipeline, devis, factures et statistiques." />
+<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" content="#0A1220" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23387CD5'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- Sans bloquer l'affichage : le chargement animé n'attend pas les polices. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+<script src="core/pre-theme.js" data-toujours></script>
+<link rel="stylesheet" id="bs-chargeur" href="styles/chargeur.css" data-inline>
+<link rel="stylesheet" id="bs-main" href="styles/main.css" data-inline>
+<link rel="stylesheet" id="fm-style" href="styles/formations.css" data-inline>
+<link rel="stylesheet" id="bs-version-style" href="styles/version.css" data-inline>
+<link rel="stylesheet" id="bs-textes-fonces" href="styles/textes-fonces.css" data-inline>
+<link rel="stylesheet" id="bs-fix-mode-clair" href="styles/fix-mode-clair.css" data-inline>
+<link rel="stylesheet" id="bs-logo" href="styles/logo.css" data-inline>
+<link rel="stylesheet" id="bs-aurore" href="styles/aurore.css" data-inline>
+<link rel="stylesheet" id="bs-neon" href="styles/neon.css" data-inline>
+<link rel="stylesheet" id="bs-verre" href="styles/verre.css" data-inline>
+</head>
+<body>
+<div id="splash"></div>
+<script src="core/chargeur.js" data-toujours></script>
+<script>/*bs:poids*/</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="aurBar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--aur-3, #22d3ee)"/>
+      <stop offset=".55" stop-color="var(--accent, #387CD5)"/>
+      <stop offset="1" stop-color="var(--aur-2, #8b5cf6)"/>
+    </linearGradient>
+    <linearGradient id="aurRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="var(--aur-3, #22d3ee)"/>
+      <stop offset=".5" stop-color="var(--accent, #387CD5)"/>
+      <stop offset="1" stop-color="var(--aur-2, #8b5cf6)"/>
+    </linearGradient>
+    <linearGradient id="vsAccent" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--vs-a, #2f7bff)"/><stop offset="1" stop-color="var(--vs-b, #7a4dff)"/></linearGradient>
+    <linearGradient id="vsChaud" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc24d"/><stop offset="1" stop-color="#f0603f"/></linearGradient>
+    <linearGradient id="vsVert" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4be3a4"/><stop offset="1" stop-color="#0a8a68"/></linearGradient>
+    <!-- Verre soufflé (styles/verre.css) : un trait ou une barre filtrée devient un tube de verre. -->
+    <filter id="bsVerre" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.3" result="bosse"/>
+      <feSpecularLighting in="bosse" surfaceScale="4.83" specularConstant="1.2" specularExponent="26" lighting-color="#fff" result="reflet"><feDistantLight azimuth="245" elevation="48"/></feSpecularLighting>
+      <feColorMatrix in="reflet" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1.24 -.21" result="reflet0"/>
+      <feComposite in="reflet0" in2="SourceAlpha" operator="in" result="reflet1"/>
+      <feSpecularLighting in="bosse" surfaceScale="3.91" specularConstant=".62" specularExponent="14" lighting-color="#fff" result="contre"><feDistantLight azimuth="70" elevation="40"/></feSpecularLighting>
+      <feColorMatrix in="contre" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1.3 -.17" result="contre0"/>
+      <feComposite in="contre0" in2="SourceAlpha" operator="in" result="contre1"/>
+      <feMorphology in="SourceAlpha" operator="erode" radius="1.3" result="coeur"/>
+      <feGaussianBlur in="coeur" stdDeviation="1.3" result="coeur1"/>
+      <feComposite in="SourceGraphic" in2="coeur1" operator="out" result="lisere"/>
+      <feColorMatrix in="lisere" type="matrix" values=".62 0 0 0 0  0 .55 0 0 0  0 0 .8 0 0  0 0 0 .7 0" result="lisere1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4.6" result="portee"/>
+      <feOffset in="portee" dy="6.44" result="portee1"/>
+      <feColorMatrix in="portee1" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .4 0" result="portee2"/>
+      <feMerge><feMergeNode in="portee2"/><feMergeNode in="SourceGraphic"/><feMergeNode in="lisere1"/><feMergeNode in="contre1"/><feMergeNode in="reflet1"/></feMerge>
+    </filter>
+    <filter id="bsVerreFin" x="-20%" y="-20%" width="140%" height="150%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="bosse"/>
+      <feSpecularLighting in="bosse" surfaceScale="2.31" specularConstant="1.2" specularExponent="26" lighting-color="#fff" result="reflet"><feDistantLight azimuth="245" elevation="48"/></feSpecularLighting>
+      <feColorMatrix in="reflet" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1.24 -.21" result="reflet0"/>
+      <feComposite in="reflet0" in2="SourceAlpha" operator="in" result="reflet1"/>
+      <feSpecularLighting in="bosse" surfaceScale="1.87" specularConstant=".62" specularExponent="14" lighting-color="#fff" result="contre"><feDistantLight azimuth="70" elevation="40"/></feSpecularLighting>
+      <feColorMatrix in="contre" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1.3 -.17" result="contre0"/>
+      <feComposite in="contre0" in2="SourceAlpha" operator="in" result="contre1"/>
+      <feMorphology in="SourceAlpha" operator="erode" radius="0.7" result="coeur"/>
+      <feGaussianBlur in="coeur" stdDeviation="0.7" result="coeur1"/>
+      <feComposite in="SourceGraphic" in2="coeur1" operator="out" result="lisere"/>
+      <feColorMatrix in="lisere" type="matrix" values=".62 0 0 0 0  0 .55 0 0 0  0 0 .8 0 0  0 0 0 .7 0" result="lisere1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="portee"/>
+      <feOffset in="portee" dy="3.36" result="portee1"/>
+      <feColorMatrix in="portee1" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .4 0" result="portee2"/>
+      <feMerge><feMergeNode in="portee2"/><feMergeNode in="SourceGraphic"/><feMergeNode in="lisere1"/><feMergeNode in="contre1"/><feMergeNode in="reflet1"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+<div id="root"></div>
+<noscript><p style="padding:24px;font-family:sans-serif">Activez JavaScript pour utiliser Blackstart CRM.</p></noscript>
+<script id="bs-langue" src="modules/bs-langue.js" data-inline></script>
+<script id="bs-langue-en" src="modules/bs-langue-en.js" data-inline></script>
+<script id="bs-acces" src="modules/bs-acces.js" data-inline></script>
+<script id="bs-enregistrements" src="modules/bs-enregistrements.js" data-inline></script>
+<script id="bs-mail" src="modules/bs-mail.js" data-inline></script>
+<script id="bs-telephone" src="modules/bs-telephone.js" data-inline></script>
+<script id="bs-entrainement" src="modules/bs-entrainement.js" data-inline></script>
+<script id="bs-marketing" src="modules/bs-marketing.js" data-inline></script>
+<script id="bs-campagnes" src="modules/bs-campagnes.js" data-inline></script>
+<script id="bs-modeles" src="modules/bs-modeles.js" data-inline></script>
+<script id="bs-contenu" src="modules/bs-contenu.js" data-inline></script>
+<script id="bs-sources" src="modules/bs-sources.js" data-inline></script>
+<script id="bs-serveur" src="modules/bs-serveur.js" data-inline></script>
+<script id="bs-version" src="modules/bs-version.js" data-inline></script>
+<script id="bs-motion" src="modules/bs-motion.js" data-inline></script>
+<script id="bs-voix" src="modules/bs-voix.js" data-inline></script>
+<script id="bs-ecrans" src="formation/ecrans.js" data-inline></script>
+<script id="bs-formation" src="modules/bs-formation.js" data-inline></script>
+<script id="bs-reglement" src="modules/bs-reglement.js" data-inline></script>
+<script id="bs-logo-doc" src="modules/bs-logo.js" data-inline></script>
+<script id="bs-saisie" src="modules/bs-saisie.js" data-inline></script>
+<script id="bs-encaissement" src="modules/bs-encaissement.js" data-inline></script>
+<script id="bs-galerie" src="modules/bs-galerie.js" data-inline></script>
+<script id="bs-globe" src="modules/bs-globe.js" data-inline></script>
+<script id="bs-carte-geo" src="modules/bs-carte-geo.js" data-inline></script>
+<script id="bs-carte-villes" src="modules/bs-carte-villes.js" data-inline></script>
+<script id="bs-carte-globe" src="modules/bs-carte-globe.js" data-inline></script>
+<script id="bs-carte-map" src="modules/bs-carte-map.js" data-inline></script>
+<script id="bs-carte" src="modules/bs-carte.js" data-inline></script>
+<script id="bs-visiteurs" src="modules/bs-visiteurs.js" data-inline></script>
+<script id="bs-comptes" src="modules/bs-comptes.js" data-inline></script>
+<script id="bs-marche" src="modules/bs-marche.js" data-inline></script>
+<script id="bs-leads" src="modules/bs-leads.js" data-inline></script>
+<script id="bs-linkedin" src="modules/bs-linkedin.js" data-inline></script>
+<script id="bs-niche" src="modules/bs-niche.js" data-inline></script>
+<script id="bs-messages" src="modules/bs-messages.js" data-inline></script>
+<script id="bs-assistants" src="modules/bs-assistants.js" data-inline></script>
+<script id="bs-ceo" src="modules/bs-ceo.js" data-inline></script>
+<script id="bs-calendrier" src="modules/bs-calendrier.js" data-inline></script>
+<script id="bs-rapports" src="modules/bs-rapports.js" data-inline></script>
+<script id="bs-aujourdhui" src="modules/bs-aujourdhui.js" data-inline></script>
+<script id="bs-automatisations" src="modules/bs-automatisations.js" data-inline></script>
+<script id="bs-ambiance" src="modules/bs-ambiance.js" data-inline></script>
+<script id="bs-orbite" src="modules/bs-orbite.js" data-inline></script>
+<script id="bs-anim" src="modules/bs-anim.js" data-inline></script>
+<script id="bs-tendance" src="modules/bs-tendance.js" data-inline></script>
+<script id="bs-graphiques" src="modules/bs-graphiques.js" data-inline></script>
+<script id="bs-icones-lib" src="modules/bs-icones-lib.js" data-inline></script>
+<script id="bs-icones-pleines" src="modules/bs-icones-pleines.js" data-inline></script>
+<script id="bs-icones-pleines-ui" src="modules/bs-icones-pleines-ui.js" data-inline></script>
+<script id="bs-icones" src="modules/bs-icones.js" data-inline></script>
+<script src="core/app.min.js" data-inline></script>
+<script src="core/pilote-4d.js" data-inline></script>
+</body>
+</html>

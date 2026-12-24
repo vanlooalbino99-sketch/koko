@@ -2,6 +2,7 @@ import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { VerreIcon, type VerreName } from '@/components/verre/icon';
 import type { Dictionary } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { ImageVerre } from '@/components/apparence/image-verre';
 
 // Fonctionnalités de l'accueil : chaque carte montre le produit au travail (données d'exemple) plutôt qu'une icône et
 // deux lignes. Grille de 12 colonnes aux largeurs inégales : 7/5, 5/7, puis 6/6. Rien ne bouge.
@@ -30,8 +31,7 @@ function Card({ title, text, icon, className, children }: { title: string; text:
 function VoiceScene({ s }: { s: Scenes }) {
   return (
     <div className="relative -mx-8 -mb-8 h-[236px] sm:h-[268px]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/verre/v1/souffle-1200.webp" srcSet="/verre/v1/souffle-1200.webp 1200w, /verre/v1/souffle-2400.webp 2400w" sizes="(min-width: 1024px) 760px, 100vw" width={2400} height={900} alt="" loading="lazy" decoding="async" className="absolute inset-x-0 bottom-0 h-full w-full max-w-none object-cover object-[60%_70%]" />
+      <ImageVerre src="/verre/v1/souffle-1200.webp" srcSet="/verre/v1/souffle-1200.webp 1200w, /verre/v1/souffle-2400.webp 2400w" sizes="(min-width: 1024px) 760px, 100vw" width={2400} height={900} alt="" loading="lazy" decoding="async" className="absolute inset-x-0 bottom-0 h-full w-full max-w-none object-cover object-[60%_70%]" />
       <span className="bs-plaque absolute top-0 left-8 flex items-center gap-3 py-2.5 pr-5 pl-2.5">
         <ProspectAvatar face={1036} size={52} />
         <span className="leading-tight">

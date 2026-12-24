@@ -622,6 +622,30 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.goto(`${BASE}/settings`);
   await assert.doesNotReject(page.getByRole('heading', { name: 'Profil d\'entraînement' }).waitFor());
   await shot(page, '07-reglages');
+
+  // Apparence : la version bleue (barre bleu nuit, icônes à plat, compte en haut à droite), puis retour au visuel actuel.
+  const apparence = page.getByRole('form', { name: 'Apparence' });
+  await apparence.getByRole('button', { name: /Version bleue/ }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.apparence === 'bleue');
+  await page.goto(`${BASE}/dashboard`);
+  await assert.doesNotReject(page.getByRole('heading', { name: 'Bonjour Albino' }).waitFor());
+  const nav = page.getByRole('navigation', { name: 'Navigation de l’application' }).first();
+  await assert.doesNotReject(nav.getByRole('link', { name: 'Centre d’aide' }).waitFor());
+  await assert.doesNotReject(nav.getByRole('link', { name: 'Abonnement et facturation' }).waitFor());
+  const icones = await page.evaluate(() => ({
+    plates: [...document.querySelectorAll('.bs-icone-plate')].filter((e) => getComputedStyle(e).display !== 'none').length,
+    verre: [...document.querySelectorAll('.bs-verre-icon')].filter((e) => getComputedStyle(e).display !== 'none').length,
+    bouton: getComputedStyle(document.querySelector('main .bs-btn-primary')!).backgroundColor,
+  }));
+  assert.ok(icones.plates > 0, 'icônes à plat visibles');
+  assert.equal(icones.verre, 0, 'aucune icône de verre visible');
+  assert.equal(icones.bouton, 'rgb(4, 104, 255)', 'bouton principal bleu uni');
+  await page.locator('header').getByLabel('Menu du compte').click();
+  await assert.doesNotReject(page.locator('header').getByRole('button', { name: 'Se déconnecter' }).waitFor());
+  await page.goto(`${BASE}/settings`);
+  await page.getByRole('form', { name: 'Apparence' }).getByRole('button', { name: /Nouveau visuel/ }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.apparence === undefined);
+  await assert.doesNotReject(page.locator('aside').getByLabel('Menu du compte').waitFor());
   await page.getByRole('navigation', { name: 'Sections des réglages' }).getByRole('link', { name: 'Compte' }).click();
   await page.waitForURL(`${BASE}/settings/account`);
   await page.getByRole('main').getByRole('button', { name: 'Se déconnecter' }).click();

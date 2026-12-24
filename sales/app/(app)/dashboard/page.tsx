@@ -53,6 +53,7 @@ import { BlackStartLevelUpModal } from '@/components/niveaux/level-up-modal';
 import { levelUpCopy } from '@/components/niveaux/copy';
 import { getCareer } from '@/lib/dashboard/career';
 import { CAREER_AVERAGE, RECENT_CALLS } from '@/lib/analysis/career';
+import { ImageVerre } from '@/components/apparence/image-verre';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -213,8 +214,7 @@ export default async function DashboardPage({ searchParams }: Props) {
     <div className="grid gap-5 lg:gap-6">
       {/* Accueil : bonjour et action principale ; l'onde de verre monte derrière, la voix qu'on vient entraîner. */}
       <div className="bs-accueil bs-enter">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <ImageVerre
           src="/verre/v1/souffle-1200.webp"
           srcSet="/verre/v1/souffle-1200.webp 1200w, /verre/v1/souffle-2400.webp 2400w"
           sizes="(min-width: 1024px) 1120px, 900px"

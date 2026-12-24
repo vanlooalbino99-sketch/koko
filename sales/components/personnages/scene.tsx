@@ -84,6 +84,7 @@ export function Scene({
       aria-hidden={label ? undefined : true}
       focusable="false"
       data-scene={nom ?? 'gestes'}
+      data-sans-teinte=""
       style={{ overflow: 'visible' }}
     />
   );

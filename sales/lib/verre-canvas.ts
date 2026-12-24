@@ -1,3 +1,4 @@
+import { teinteCanevas } from '@/lib/apparence';
 import { verreRgb } from '@/lib/verre';
 
 // Verre dessiné au pixel pour les canevas qui suivent la voix (anneau et piste de l'appel) : le filtre SVG des
@@ -81,5 +82,5 @@ export function drawCapsule(ctx: CanvasRenderingContext2D, capsule: Capsule, x: 
 
 // Dégradé aller-retour autour d'un anneau : il se referme sans couture, bleu en bas à gauche, pêche en haut à droite.
 export function ringRgb(t: number) {
-  return verreRgb(Math.abs(((t + 0.62) % 1) * 2 - 1));
+  return teinteCanevas(verreRgb(Math.abs(((t + 0.62) % 1) * 2 - 1)));
 }

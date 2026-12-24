@@ -4,6 +4,7 @@ import { BsWordmark } from '@/components/landing/mark';
 import { ProspectAvatar } from '@/components/avatars/prospect-avatar';
 import { VerreIcon } from '@/components/verre/icon';
 import { getI18n } from '@/lib/server/context';
+import { ImageVerre } from '@/components/apparence/image-verre';
 
 // Cadre des pages hors de l'application (connexion, inscription, invitation), au design clair Blackstart
 // (skill blackstart-premium-saas) : formulaire à gauche ; à droite, la promesse du produit au-dessus d'une voix de verre
@@ -25,8 +26,7 @@ export async function AuthFrame({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <aside className="relative hidden overflow-hidden bg-white lg:block">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <ImageVerre
           src="/verre/v1/orgue-1240.webp"
           srcSet="/verre/v1/orgue-620.webp 620w, /verre/v1/orgue-1240.webp 1240w"
           sizes="48vw"

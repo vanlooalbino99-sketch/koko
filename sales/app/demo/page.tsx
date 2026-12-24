@@ -10,6 +10,7 @@ import { demoSpaceEnabled } from '@/lib/demo/space';
 import { format } from '@/lib/i18n/format';
 import { getI18n } from '@/lib/server/context';
 import { DemoCallScreen } from './demo-call';
+import { ImageVerre } from '@/components/apparence/image-verre';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -129,8 +130,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
           <div className="bs-card relative mt-10 min-h-[300px] overflow-hidden p-6 sm:min-h-[210px] sm:p-8">
             <h3 className="font-display text-[24px] font-bold tracking-[-0.03em] text-bs-ink">{during.title}</h3>
             <p className="mt-2 max-w-[44ch] text-[15.5px] leading-relaxed text-bs-ink-2">{during.text}</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <ImageVerre
               src="/verre/v1/souffle-1200.webp"
               srcSet="/verre/v1/souffle-1200.webp 1200w, /verre/v1/souffle-2400.webp 2400w"
               sizes="(min-width: 640px) 760px, 480px"

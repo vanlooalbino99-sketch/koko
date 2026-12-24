@@ -48,7 +48,7 @@ export function PasseNiveau({ part, label, className }: { part: number; label: s
     };
   }, [part]);
 
-  return <svg ref={ref} viewBox="-30 -752 1460 790" role="img" aria-label={label} focusable="false" className={className} style={{ overflow: 'visible' }} />;
+  return <svg ref={ref} viewBox="-30 -752 1460 790" data-sans-teinte="" role="img" aria-label={label} focusable="false" className={className} style={{ overflow: 'visible' }} />;
 }
 
 // Le geste d'avant la passe, joué une fois : le ballon monte des mains au point de lancer (0,9 s), puis la scène reste

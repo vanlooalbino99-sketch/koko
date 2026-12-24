@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { FeatureGrid } from './features';
 import { LightLanguageSwitch } from './header';
 import { BsWordmark } from './mark';
+import { ImageVerre } from '@/components/apparence/image-verre';
 
 // Sections de l'accueil sous l'aperçu : public visé, pub animée, simulation (le prospect et sa voix en verre soufflé),
 // fonctionnalités (components/landing/features.tsx), étapes, FAQ, appel à l'action final et pied de page.
@@ -324,8 +325,7 @@ export function CtaBand({ t, signedIn }: { t: Dictionary; signedIn: boolean }) {
   return (
     <section aria-labelledby="cta-title" className="mx-auto max-w-[1360px] px-4 pb-24 sm:px-6">
       <div className="bs-defile relative overflow-hidden rounded-[36px] bg-white shadow-[inset_0_0_0_1px_#ececf3,0_60px_120px_-70px_rgb(70_40_200/0.55)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <ImageVerre
           src="/verre/v1/souffle-1200.webp"
           srcSet="/verre/v1/souffle-1200.webp 1200w, /verre/v1/souffle-2400.webp 2400w"
           sizes="(min-width: 1360px) 1310px, max(100vw, 900px)"

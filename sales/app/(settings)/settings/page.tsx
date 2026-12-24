@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ChoixApparence } from '@/components/apparence/choix-apparence';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { LanguageSwitch } from '@/components/shell/language-switch';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Experience, Persona, Skill } from '@/lib/domain';
-import { getI18n, requireOnboarded } from '@/lib/server/context';
+import { getApparence, getI18n, requireOnboarded } from '@/lib/server/context';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -16,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SettingsPage() {
   const { profile } = await requireOnboarded();
   const { t, locale } = await getI18n();
+  const apparence = await getApparence();
   const st = t.settings;
   return (
     <SettingsPanel
@@ -56,6 +58,18 @@ export default async function SettingsPage() {
           </div>
           <LanguageSwitch locale={locale} label={st.languageTitle} />
         </CardHeader>
+      </Card>
+      <Card className="bg-bs-soft p-4 sm:p-5">
+        <CardHeader className="mb-3">
+          <div>
+            <CardTitle className="text-sm">{st.appearanceTitle}</CardTitle>
+            <CardDescription className="mt-0.5 text-xs">{st.appearanceText}</CardDescription>
+          </div>
+        </CardHeader>
+        <ChoixApparence
+          apparence={apparence}
+          textes={{ title: st.appearanceTitle, current: st.appearanceCurrent, currentText: st.appearanceCurrentText, blue: st.appearanceBlue, blueText: st.appearanceBlueText }}
+        />
       </Card>
     </SettingsPanel>
   );

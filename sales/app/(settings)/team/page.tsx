@@ -114,7 +114,7 @@ export default async function TeamPage({ searchParams }: Props) {
         />
       </div>
 
-      <Card>
+      <Card id="performance" className="scroll-mt-24">
         <CardHeader>
           <div>
             <CardTitle>{tm.leaderboardTitle}</CardTitle>
@@ -193,7 +193,7 @@ export default async function TeamPage({ searchParams }: Props) {
         )}
       </Card>
 
-      <Card>
+      <Card id="membres" className="scroll-mt-24">
         <CardHeader>
           <div>
             <CardTitle>{tm.membersTitle}</CardTitle>

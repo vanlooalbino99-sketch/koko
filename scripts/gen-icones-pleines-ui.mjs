@@ -1,5 +1,5 @@
-// Génère classique/modules/bs-icones-pleines-ui.js : la version pleine deux tons (style « Bulk » d'Iconsax) des icônes
-// de l'interface (boutons, en-têtes de cartes, onglets…), comme celles du menu (bs-icones-pleines.js).
+// Génère app/icones/pleines-ui.js (icônes d'avant la refonte) : la version pleine deux tons (style « Bulk » d'Iconsax) des icônes
+// de l'interface (boutons, en-têtes de cartes, onglets…), comme celles du menu (pleines.js).
 //
 //   npm pack iconsax-react@0.0.8 && tar xzf iconsax-react-0.0.8.tgz
 //   node scripts/gen-icones-pleines-ui.mjs <dossier>/package
@@ -87,5 +87,5 @@ const tete = `/* Blackstart CRM : icônes pleines en deux tons de l'interface (b
  */
 `;
 const lignes = (o) => '{\n' + Object.entries(o).map(([k, v]) => '    ' + JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n  }';
-writeFileSync(new URL('../classique/modules/bs-icones-pleines-ui.js', import.meta.url), tete + 'window.bsIconesPleinesUi = {\n  noms: ' + lignes(NOMS) + ',\n  svg: ' + lignes(svg) + '\n};\n');
-console.log('✔ classique/modules/bs-icones-pleines-ui.js — ' + Object.keys(NOMS).length + ' noms, ' + Object.keys(svg).length + ' icônes');
+writeFileSync(new URL('../app/icones/pleines-ui.js', import.meta.url), tete + 'window.bsIconesPleinesUi = {\n  noms: ' + lignes(NOMS) + ',\n  svg: ' + lignes(svg) + '\n};\n');
+console.log('✔ app/icones/pleines-ui.js — ' + Object.keys(NOMS).length + ' noms, ' + Object.keys(svg).length + ' icônes');

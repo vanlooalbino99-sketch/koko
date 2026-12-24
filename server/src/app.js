@@ -66,7 +66,7 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
     fallthrough: false, index: false, cacheControl: false,
     setHeaders: (res) => res.set('Cache-Control', adresses.has(res.req.originalUrl) ? 'public, max-age=31536000, immutable' : 'no-cache'),
   };
-  for (const d of ['modules', 'core', 'formation', 'polices']) app.use(`/app/${d}`, express.static(join(ROOT, 'app', d), versionnes));
+  for (const d of ['modules', 'core', 'formation', 'icones', 'polices']) app.use(`/app/${d}`, express.static(join(ROOT, 'app', d), versionnes));
   // Version classique du CRM : ses propres fichiers seulement (dont ses captures de la Formation), le reste vient de /app.
   app.use('/classique/formation/ecrans', express.static(join(ROOT, 'classique', 'formation', 'ecrans'), { maxAge: '7d', fallthrough: false, index: false }));
   for (const d of ['modules', 'core', 'formation']) app.use(`/classique/${d}`, express.static(join(ROOT, 'classique', d), versionnes));

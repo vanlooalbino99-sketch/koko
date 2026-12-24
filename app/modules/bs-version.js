@@ -5,6 +5,8 @@
  * par les deux. Le choix tient dans le cookie « bs_version », que le serveur lit pour savoir quelle page envoyer
  * (server/src/app.js) : il vaut donc pour cet appareil.
  *
+ * La version actuelle peut aussi garder les icônes d'avant : ce second choix est juste en dessous (bs-icones.js).
+ *
  * window.bsVersion : { monter(el), choisir('actuelle' | 'classique') }
  */
 (function () {
@@ -35,6 +37,10 @@
       var b = e.target.closest('button[data-version]');
       if (b) choisir(b.getAttribute('data-version'));
     });
+    if (ICI === 'actuelle' && window.bsIcones) {
+      el.className = 'stack';
+      window.bsIcones.monterJeux(el.appendChild(document.createElement('div')));
+    }
   }
   window.bsVersion = { monter: monter, choisir: choisir };
 })();

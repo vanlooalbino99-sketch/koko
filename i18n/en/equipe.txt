@@ -205,7 +205,7 @@ Rechercher : formation, argent, équipe, fusée… ⇒ Search: training, money, 
 Rechercher une icône ⇒ Search an icon
 Cliquez sur une icône : le menu change tout de suite. ⇒ Click an icon: the menu changes right away.
 Tout remettre d'origine ( ⇒ Restore everything (
-Seul un administrateur peut changer les icônes du menu de l'équipe. ⇒ Only an administrator can change the team's menu icons.
+Seul un administrateur peut changer les icônes de l'équipe. ⇒ Only an administrator can change the team's icons.
 Donnez à chaque rubrique l'icône qui lui parle, parmi ⇒ Give each section the icon that suits it, from
 icônes classées par thème. ⇒ icons sorted by theme.
 Packs d'icônes ⇒ Icon packs

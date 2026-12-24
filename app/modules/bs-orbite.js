@@ -26,7 +26,8 @@
   var NIVEAUX = [{ pixelRatio: 1.25, fps: 60 }, { pixelRatio: 0.85, fps: 60 }, { pixelRatio: 0.7, fps: 30 }];
 
   var CSS = [
-    '#bs-orbite-fond{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.6s ease;background:#000;contain:strict}',
+    // z-index négatif : au-dessus du fond de la page, sous tout son contenu, même ce qui n'a pas de position.
+    '#bs-orbite-fond{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.6s ease;background:#000;contain:strict}',
     '#bs-orbite-fond canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
     // Voile : les textes restent lisibles à gauche et en haut, la forme brille à droite.
     '#bs-orbite-fond::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(0 0 0/.3),rgb(0 0 0/.1) 42%,rgb(0 0 0/0) 68%),linear-gradient(180deg,rgb(0 0 0/.25),rgb(0 0 0/0) 22%)}',
@@ -42,7 +43,7 @@
     'html.bs-vague:not([data-scheme="light"]){--aur-glass:color-mix(in srgb,var(--surface) 50%,transparent);--aur-glass-2:color-mix(in srgb,var(--surface) 64%,transparent);--aur-blur:blur(2px) saturate(1.25)}',
     'html.bs-vague:not([data-scheme="light"]) .topbar{background:linear-gradient(180deg,rgb(var(--bg-rgb)/.45),rgb(var(--bg-rgb)/.2))}',
     'html.bs-orbite #bs-orbite-fond{opacity:1}',
-    'html.bs-orbite body{background:transparent}',
+    'html.bs-orbite body{background:transparent!important}',
     'html.bs-orbite #bs-amb{display:none!important}',
     'html.bs-orbite body::before,html.bs-orbite #root::after{display:none}',
     'html.bs-orbite #root::before{opacity:.35}',

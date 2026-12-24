@@ -94,6 +94,37 @@ test('au repos, rien ne bouge en continu', async () => {
   }
 });
 
+// Le fond animé est coupé dans un navigateur piloté, sauf « force » : sans ce test, personne ne le voit avec les pages.
+test('fond animé : il reste derrière la page, titres et noms compris, dans les deux versions', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, storageState: await page.context().storageState(), serviceWorkers: 'block' });
+  await ctx.addInitScript(() => localStorage.setItem('bs-orbite', 'force'));
+  const oeil = await browser.newPage(); // décode les captures, sans les règles de sécurité du CRM
+  // Part de l'image d'un texte qui a la couleur de ce texte : zéro quand quelque chose le recouvre.
+  const encre = async (cible) => oeil.evaluate(async ([b64, teinte]) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+    const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - teinte[0]) + Math.abs(d[k + 1] - teinte[1]) + Math.abs(d[k + 2] - teinte[2]) < 60) n++;
+    return n / (d.length / 4);
+  }, [(await cible.screenshot()).toString('base64'), await cible.evaluate((e) => getComputedStyle(e).color.match(/\d+/g).map(Number))]);
+  for (const version of ['nouvelle', 'classique']) {
+    await ctx.addCookies([{ name: 'bs_version', value: version, url: base }]);
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    for (const [id, textes] of [['visio', ['.page-title', '.bsm-room-t b']], ['prospects', ['.page-title', '.table td b, .table td strong, .table .cell-main']], ['settings', ['.page-title', '.card-title']]]) {
+      await p.goto(base + '/#/' + id);
+      await p.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded && !document.getElementById('splash'));
+      // Le fond est là, et entièrement apparu.
+      await p.waitForFunction(() => { const f = document.getElementById('bs-orbite-fond'); return f && getComputedStyle(f).opacity === '1'; });
+      assert.equal(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgba(0, 0, 0, 0)', `${version} : la page cache le fond animé`);
+      for (const t of textes) assert.ok(await encre(p.locator('#main ' + t).first()) > 0.005, `${version}, ${id} : « ${t} » est caché par le fond animé`);
+    }
+    await p.close();
+  }
+  await oeil.close(); await ctx.close();
+});
+
 test('Rapports sur 12 mois : les mois sans appel n’arrêtent pas la page', async () => {
   await ouvrir('reports', '.rap-chiffres .kpi');
   await page.locator('.page-actions .seg', { hasText: '12 mois' }).click();

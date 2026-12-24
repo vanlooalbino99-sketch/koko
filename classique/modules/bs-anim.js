@@ -530,10 +530,10 @@
     close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
   };
 
-  function moneyLike(samples) { return samples.some(function (s) { return /€/.test(s || ''); }); }
+  function moneyLike(samples) { return samples.some(function (s) { return String(s || '').indexOf(window.bsDevise.symbole()) >= 0; }); }
   function fmtNum(v, money) {
     try {
-      return money ? new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v)
+      return money ? window.bsDevise.texte(v)
         : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(v);
     } catch (e) { return String(Math.round(v)); }
   }

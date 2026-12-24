@@ -28,7 +28,7 @@
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jour(d) { return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
   function nb(n) { return Math.round(Number(n) || 0).toLocaleString(EN ? 'en-GB' : 'fr-FR').replace(/ /g, ' '); }
-  function euros(n) { return EN ? '€' + nb(n) : nb(n) + ' €'; }
+  function euros(n) { return window.bsDevise.texte(n); }
   function pc(n, d) { return Math.round((Number(n) || 0) * Math.pow(10, d || 0)) / Math.pow(10, d || 0); }
   function virgule(x) { return EN ? String(x) : String(x).replace('.', ','); }
   function signeE(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + euros(Math.abs(v)); }
@@ -536,7 +536,7 @@
     if (animer && !reduit()) animerGraph(g, 0);
   }
   function exporter() {
-    var m = mensuel(), l = [['Mois', 'Prospects contactés', 'Appels', 'Rendez-vous obtenus', 'Taux de conversion (%)', 'Clients signés', 'CA nouveau (€)', 'CA cumulé (€)', 'MRR (€)']];
+    var m = mensuel(), l = [['Mois', 'Prospects contactés', 'Appels', 'Rendez-vous obtenus', 'Taux de conversion (%)', 'Clients signés', window.bsDevise.libelle('CA nouveau (€)'), window.bsDevise.libelle('CA cumulé (€)'), window.bsDevise.libelle('MRR (€)')]];
     m.forEach(function (x) { l.push([x.long, x.contactes, x.appels, x.rdv, x.taux, x.clients, x.ca, x.cum, x.mrr]); });
     var csv = '﻿' + l.map(function (r) { return r.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'rapport-' + jour(new Date()) + '.csv';

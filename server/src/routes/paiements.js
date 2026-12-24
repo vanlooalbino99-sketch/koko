@@ -18,6 +18,7 @@ const CLE_FORMAT = /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,}$/;
 const PAYPAL = { live: 'https://api-m.paypal.com', sandbox: 'https://api-m.sandbox.paypal.com' };
 const PAYPAL_ID = /^[A-Za-z0-9_-]{20,128}$/;
 const PAYPAL_PAYEE = new Set(['PAID', 'MARKED_AS_PAID', 'PAID_EXTERNAL']);
+const PAYPAL_DEVISES = new Set('AUD BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF ILS JPY MXN MYR NOK NZD PHP PLN SEK SGD THB TWD USD'.split(' '));
 const MERCURY = 'https://api.mercury.com/api/v1';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const texte = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
@@ -94,29 +95,36 @@ export function paiementsRoutes({ db, dataDir, fetch: web = globalThis.fetch }) 
     res.json({ stripe: { connecte: false } });
   });
 
-  // Lien de paiement d'une facture, au montant restant dû (en centimes). Un lien existant au même montant est réutilisé ;
+  // Le CRM compte en centièmes de la devise de la facture ; Stripe, dans la plus petite unité de chaque devise.
+  const facteur = (devise) => (devise === 'XOF' || devise === 'XAF' ? 0.01 : devise === 'TND' ? 10 : 1);
+  const demande = (b) => ({
+    id: texte(b.factureId, 80), numero: texte(b.numero, 60), client: texte(b.client, 120), montant: Math.round(Number(b.montant)),
+    devise: /^[A-Z]{3}$/.test(b.devise) ? b.devise : 'EUR', en: b.langue === 'en',
+  });
+  const memeLien = (l, d) => !!l && !l.payee && l.montant === d.montant && (l.devise || 'EUR') === d.devise;
+  const nomFacture = (d) => (d.en ? 'Invoice ' : 'Facture ') + (d.numero || d.id) + (d.client ? ' · ' + d.client : '');
+
+  // Lien de paiement d'une facture, au montant restant dû. Un lien existant au même montant est réutilisé ;
   // sinon l'ancien est désactivé et un nouveau est créé.
   r.post('/stripe/lien', express.json({ limit: '10kb' }), async (req, res) => {
-    const b = req.body || {};
-    const id = texte(b.factureId, 80), numero = texte(b.numero, 60), client = texte(b.client, 120);
-    const montant = Math.round(Number(b.montant));
+    const d = demande(req.body || {}), { id, numero, montant, devise } = d, unites = Math.round(montant * facteur(devise));
     if (!id) return res.status(400).json({ error: 'Facture inconnue.' });
-    if (!(montant >= 50 && montant <= 99999999)) return res.status(400).json({ error: 'Le montant à payer doit être d’au moins 0,50 €.' });
+    if (!(montant >= 50 && unites >= 1 && unites <= 99999999)) return res.status(400).json({ error: 'Le montant à payer est trop petit ou trop grand pour un paiement en ligne.' });
     const c = await conf();
     if (!c) return res.status(409).json({ error: 'Stripe n’est pas connecté : un administrateur doit coller la clé Stripe dans Paiements.', code: 'SANS_STRIPE' });
     const tous = await liens(), ancien = tous[id];
-    if (ancien && ancien.montant === montant && !ancien.payee) return res.json(ancien);
+    if (memeLien(ancien, d)) return res.json(ancien);
     try {
       if (ancien && ancien.id && !ancien.payee) await stripe(c.cle, 'POST', `/payment_links/${encodeURIComponent(ancien.id)}`, { active: false }).catch(() => {});
-      const nom = 'Facture ' + (numero || id) + (client ? ' · ' + client : '');
-      const prix = await stripe(c.cle, 'POST', '/prices', { currency: 'eur', unit_amount: montant, product_data: { name: nom.slice(0, 250) } });
+      const nom = nomFacture(d);
+      const prix = await stripe(c.cle, 'POST', '/prices', { currency: devise.toLowerCase(), unit_amount: unites, product_data: { name: nom.slice(0, 250) } });
       const lien = await stripe(c.cle, 'POST', '/payment_links', {
         line_items: [{ price: prix.id, quantity: 1 }],
         metadata: { facture_id: id, numero },
         payment_intent_data: { description: nom.slice(0, 250), metadata: { facture_id: id, numero } },
-        after_completion: { type: 'hosted_confirmation', hosted_confirmation: { custom_message: ('Merci ! Le paiement de la ' + nom.toLowerCase().replace(/^facture/, 'facture') + ' est bien reçu.').slice(0, 500) } },
+        after_completion: { type: 'hosted_confirmation', hosted_confirmation: { custom_message: (d.en ? `Thank you! Your payment for ${nom.replace(/^I/, 'i')} has been received.` : `Merci ! Le paiement de la ${nom.replace(/^F/, 'f')} est bien reçu.`).slice(0, 500) } },
       });
-      const l = { id: lien.id, url: lien.url, montant, numero, cree: new Date().toISOString() };
+      const l = { id: lien.id, url: lien.url, montant, devise, numero, cree: new Date().toISOString() };
       await setSetting(db, 'stripe_liens', { ...(await liens()), [id]: l });
       res.json(l);
     } catch (e) { echec(res, e); }
@@ -138,7 +146,7 @@ export function paiementsRoutes({ db, dataDir, fetch: web = globalThis.fetch }) 
               const s = await stripe(c.cle, 'GET', `/checkout/sessions?payment_link=${encodeURIComponent(l.id)}&limit=10`);
               const paye = (s.data || []).find((x) => x.payment_status === 'paid');
               if (paye) {
-                tous[fid] = { ...l, payee: true, montantPaye: paye.amount_total, datePaiement: new Date((paye.created || Date.now() / 1000) * 1000).toISOString().slice(0, 10) };
+                tous[fid] = { ...l, payee: true, montantPaye: Math.round(paye.amount_total / facteur(l.devise)), datePaiement: new Date((paye.created || Date.now() / 1000) * 1000).toISOString().slice(0, 10) };
                 change = true;
                 await stripe(c.cle, 'POST', `/payment_links/${encodeURIComponent(l.id)}`, { active: false }).catch(() => {});
               }
@@ -227,24 +235,23 @@ export function paiementsRoutes({ db, dataDir, fetch: web = globalThis.fetch }) 
   // Facture PayPal d'une facture du CRM, au montant restant dû (en centimes). Elle est « envoyée » sans mail de PayPal :
   // c'est le CRM qui transmet le lien (facture, QR code, mail). Montant changé : l'ancienne est annulée, une nouvelle est créée.
   r.post('/paypal/facture', express.json({ limit: '10kb' }), async (req, res) => {
-    const b = req.body || {};
-    const id = texte(b.factureId, 80), numero = texte(b.numero, 60), client = texte(b.client, 120), email = texte(b.email, 200);
-    const montant = Math.round(Number(b.montant));
+    const d = demande(req.body || {}), { id, numero, client, montant, devise } = d, email = texte((req.body || {}).email, 200);
     if (!id) return res.status(400).json({ error: 'Facture inconnue.' });
-    if (!(montant >= 100 && montant <= 99999999)) return res.status(400).json({ error: 'Le montant à payer doit être d’au moins 1 €.' });
+    if (!(montant >= 100 && montant <= 99999999)) return res.status(400).json({ error: 'Le montant à payer est trop petit ou trop grand pour un paiement en ligne.' });
+    if (!PAYPAL_DEVISES.has(devise)) return res.status(400).json({ error: `PayPal n’accepte pas les factures en ${devise}.` });
     const c = await confPaypal();
     if (!c) return res.status(409).json({ error: 'PayPal n’est pas connecté : un administrateur doit coller les identifiants PayPal dans Paiements.', code: 'SANS_PAYPAL' });
     const tous = await facturesPaypal(), ancien = tous[id];
-    if (ancien && ancien.montant === montant && !ancien.payee) return res.json(ancien);
+    if (memeLien(ancien, d)) return res.json(ancien);
     try {
       if (ancien && ancien.id && !ancien.payee) {
         await paypal(c, 'POST', `/v2/invoicing/invoices/${encodeURIComponent(ancien.id)}/cancel`, { send_to_invoicer: false, send_to_recipient: false }).catch(() => {});
       }
       const essai = ancien ? (ancien.essai || 1) + 1 : 1;
-      const nom = 'Facture ' + (numero || id) + (client ? ' · ' + client : '');
+      const nom = nomFacture(d);
       const corps = {
-        detail: { currency_code: 'EUR', invoice_number: ((numero || id) + (essai > 1 ? '-' + essai : '')).slice(0, 127), note: ('Règlement de la ' + nom.charAt(0).toLowerCase() + nom.slice(1)).slice(0, 4000) },
-        items: [{ name: nom.slice(0, 200), quantity: '1', unit_amount: { currency_code: 'EUR', value: (montant / 100).toFixed(2) } }],
+        detail: { currency_code: devise, invoice_number: ((numero || id) + (essai > 1 ? '-' + essai : '')).slice(0, 127), note: (d.en ? 'Payment for ' + nom.replace(/^I/, 'i') : 'Règlement de la ' + nom.replace(/^F/, 'f')).slice(0, 4000) },
+        items: [{ name: nom.slice(0, 200), quantity: '1', unit_amount: { currency_code: devise, value: (montant / 100).toFixed(2) } }],
       };
       if (EMAIL.test(email)) corps.primary_recipients = [{ billing_info: { email_address: email, ...(client ? { business_name: client.slice(0, 100) } : {}) } }];
       const cree = await paypal(c, 'POST', '/v2/invoicing/invoices', corps);
@@ -253,11 +260,11 @@ export function paiementsRoutes({ db, dataDir, fetch: web = globalThis.fetch }) 
       const envoi = await paypal(c, 'POST', `/v2/invoicing/invoices/${encodeURIComponent(pid)}/send`, { send_to_invoicer: false, send_to_recipient: false });
       let url = envoi.href && envoi.rel === 'payer-view' ? envoi.href : '';
       if (!url) {
-        const d = await paypal(c, 'GET', `/v2/invoicing/invoices/${encodeURIComponent(pid)}`);
-        url = (d.detail && d.detail.metadata && d.detail.metadata.recipient_view_url) || '';
+        const lue = await paypal(c, 'GET', `/v2/invoicing/invoices/${encodeURIComponent(pid)}`);
+        url = (lue.detail && lue.detail.metadata && lue.detail.metadata.recipient_view_url) || '';
       }
       if (!/^https:\/\//.test(url)) throw Object.assign(new Error('PayPal n’a pas renvoyé de lien de paiement.'), { status: 502 });
-      const f = { id: pid, url, montant, numero, essai, cree: new Date().toISOString() };
+      const f = { id: pid, url, montant, devise, numero, essai, cree: new Date().toISOString() };
       await setSetting(db, 'paypal_factures', { ...(await facturesPaypal()), [id]: f });
       res.json(f);
     } catch (e) { echec(res, e); }

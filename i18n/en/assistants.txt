@@ -16,7 +16,7 @@ Cahier des charges ⇒ Requirements
 Calendrier LinkedIn ⇒ LinkedIn calendar
 Campagnes et contenu ⇒ Campaigns and content
 Ce qui a marché, ce qui a bloqué et la phrase à changer. ⇒ What worked, what got stuck and the line to change.
-Ce qui va signer : sûr, probable, possible, en euros. ⇒ What will sign: certain, likely, possible, in euros.
+Ce qui va signer : sûr, probable, possible, avec les montants. ⇒ What will sign: certain, likely, possible, with the amounts.
 Changements et retards ⇒ Changes and delays
 Charges du mois, point mort et ce qui reste à signer. ⇒ Monthly costs, break-even and what's left to sign.
 Chasseur de leads ⇒ Lead hunter

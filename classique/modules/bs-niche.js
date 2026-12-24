@@ -26,7 +26,7 @@
   }
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
   function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
-  function euro(v) { return Math.round(v || 0).toLocaleString('fr-FR') + ' €'; }
+  function euro(v) { return window.bsDevise.texte(v); }
   function plural(n, one, many) { return n + ' ' + (n > 1 ? (many || one + 's') : one); }
   function secteurs() { return (window.bsLeads && window.bsLeads.SECTEURS) || []; }
   function metierById(id) {

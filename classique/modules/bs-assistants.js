@@ -20,7 +20,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jour(d) { d = d || new Date(); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
-  function euros(n) { return (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
+  function euros(n) { return window.bsDevise.texte(n, false, null, 'fr'); }
   var EXTRA = {
     'ia-send': '<path d="M3.7 3.2 21 12 3.7 20.8a.5.5 0 0 1-.7-.6L5.6 12 3 3.8a.5.5 0 0 1 .7-.6Z"/><path d="M5.6 12H12"/>',
     'chev-down': '<path d="m6 9 6 6 6-6"/>',
@@ -67,6 +67,7 @@
     var st = s.settings || {};
     lignes.push('Date : ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     if (s.companyInfo && s.companyInfo.nom) lignes.push('Entreprise : ' + s.companyInfo.nom);
+    lignes.push('Devise des montants : ' + window.bsDevise.noms(null, 'fr') + ' (' + window.bsDevise.code() + ')');
     lignes.push('Prospects : ' + ps.length + ' (' + Object.keys(parStatut).map(function (k) { return (STATUTS[k] || k) + ' ' + parStatut[k]; }).join(', ') + ')');
     lignes.push('Appels prévus aujourd’hui : ' + aAppeler.length + ', dont ' + retard.length + ' en retard');
     lignes.push('Appels aujourd’hui : ' + a1.n + ' (' + a1.joints + ' joints, ' + a1.rdv + ' RDV) ; 7 derniers jours : ' + a7.n + ' (' + a7.joints + ' joints, ' + a7.rdv + ' RDV) ; 30 jours : ' + a30.n + ' (' + a30.joints + ' joints, ' + a30.rdv + ' RDV)');

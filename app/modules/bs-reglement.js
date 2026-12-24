@@ -2331,7 +2331,6 @@ var qrcode = function() {
 // Blackstart : règlement
 // ---------------------------------------------------------------------
 var r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
-var eur = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n); };
 var cleanIban = function (s) { return String(s || '').replace(/\s+/g, '').toUpperCase(); };
 
 // Charge utile du QR code de virement SEPA (norme EPC069-12) : l'application bancaire du client
@@ -2353,67 +2352,19 @@ function qrDataUrl(text) { return 'data:image/svg+xml;charset=utf-8,' + encodeUR
 var SEPA = 'AD AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MT NL NO PL PT RO SE SI SK SM VA'.split(' ');
 function isSepa(iban) { var c = cleanIban(iban); return c.length >= 15 && SEPA.indexOf(c.slice(0, 2)) >= 0; }
 
-function paypalMe(url, montant) {
+// Devises que PayPal.me accepte dans l'adresse ; pour une autre, le client choisit le montant sur la page.
+var PAYPAL = 'AUD BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF ILS JPY MXN MYR NOK NZD PHP PLN SEK SGD THB TWD USD'.split(' ');
+function paypalMe(url, montant, devise) {
+  devise = devise || 'EUR';
   if (!/paypal\.me\//i.test(url || '') || !(montant > 0)) return url;
   var base = String(url).replace(/\/+$/, '').replace(/\/\d+([.,]\d+)?[A-Z]{3}$/i, '');
-  return base + '/' + r2(montant).toFixed(2) + 'EUR';
-}
-
-// Bloc « Règlement » de l'aperçu et du PDF des devis et factures.
-// e : fonction de rendu de l'interface ; o = { facture, d (document), a (entreprise), liens, total }.
-function reglement(e, o) {
-  var d = o.d || {}, a = o.a || {}, links = a.paymentLinks || {}, facture = !!o.facture;
-  var total = r2(o.total);
-  var regle = r2((d.paiements || []).reduce(function (s, p) { return s + (Number(p.montant) || 0); }, 0));
-  var payee = facture && d.statut === 'payee';
-  var reste = payee ? 0 : r2(Math.max(0, total - regle));
-  var online = facture && window.BS_PAY_LINKS && window.BS_PAY_LINKS[d.id];
-  // Facture PayPal créée depuis le compte PayPal connecté (page Paiements) : prioritaire sur le lien PayPal.me.
-  var facturePaypal = facture && !payee && window.BS_PAYPAL_LINKS && window.BS_PAYPAL_LINKS[d.id];
-  var others = [
-    ['Carte bancaire (Stripe)', links.stripe],
-    ['PayPal', facturePaypal ? (facturePaypal === online ? '' : facturePaypal) : facture ? paypalMe(links.paypal, reste) : links.paypal],
-    ['Payoneer', links.payoneer],
-  ].filter(function (x) { return x[1]; });
-  if (!a.iban && !others.length && !online) return null;
-  var lines = [];
-  var row = function (label, value, strong) {
-    return e('div', { style: { display: 'flex', gap: 8, margin: '2px 0' }, children: [
-      e('span', { style: { minWidth: 150, opacity: 0.75 }, children: label }),
-      e(strong ? 'strong' : 'span', { style: { wordBreak: 'break-all' }, children: value })] });
-  };
-  if (facture && regle > 0 && !payee) {
-    lines.push(row('Déjà réglé', eur(regle)));
-    lines.push(row('Reste à payer', eur(reste), true));
-  }
-  if (facture && !payee && d.numero) lines.push(row('Référence', d.numero, true));
-  if (a.iban) {
-    lines.push(row('Virement', a.nom || '', false));
-    lines.push(row('IBAN', a.iban, true));
-    if (a.bic) lines.push(row('BIC', a.bic));
-  }
-  if (online && !payee) lines.push(row('Payer en ligne', online, true));
-  others.forEach(function (x) { lines.push(row(x[0], x[1])); });
-  if (!facture) lines.unshift(e('div', { style: { opacity: 0.75, marginBottom: 4 }, children: 'Modes de règlement acceptés à la commande :' }));
-
-  var qrs = [];
-  if (facture && !payee && reste > 0) {
-    if (a.iban && isSepa(a.iban)) qrs.push(['Virement : scannez avec votre appli bancaire',
-      qrDataUrl(epcPayload({ nom: a.nom, iban: a.iban, bic: a.bic, montant: reste, reference: d.numero }))]);
-    if (online) qrs.push(['Paiement en ligne (carte, PayPal)', qrDataUrl(online)]);
-  }
-  return e('div', { class: 'pp-pay', style: { display: 'flex', gap: 18, alignItems: 'flex-start', justifyContent: 'space-between', breakInside: 'avoid' }, children: [
-    e('div', { style: { flex: 1, minWidth: 0 }, children: [e('div', { class: 'pp-box-label', children: 'Règlement' })].concat(lines) }),
-    qrs.length ? e('div', { style: { display: 'flex', gap: 12 }, children: qrs.map(function (q) {
-      return e('div', { style: { width: 104, textAlign: 'center', fontSize: 9.5, lineHeight: 1.25, opacity: 0.85 }, children: [
-        e('img', { src: q[1], alt: q[0], width: 104, height: 104, style: { display: 'block', width: 104, height: 104, background: '#fff' } }), q[0]] });
-    }) }) : null,
-  ] });
+  return PAYPAL.indexOf(devise) < 0 ? base : base + '/' + r2(montant).toFixed(2) + devise;
 }
 
 window.bsEpcPayload = epcPayload;
 window.bsQrSvg = qrSvg;
 window.bsPaypalMe = paypalMe;
-window.bsReglement = reglement;
+// Mise en page : bs-document.js. Le QR code de virement (norme EPC) n'existe qu'en euros, vers un IBAN de la zone SEPA.
+window.bsReglement = { paypalMe: paypalMe, sepa: isSepa, virement: epcPayload, qr: qrDataUrl };
 })();
 

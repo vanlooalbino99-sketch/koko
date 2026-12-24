@@ -299,7 +299,7 @@
     });
     if (N.autorise('devis')) {
       d.factures.forEach(function (f) {
-        if (N.enRetard(f)) ajouter('f' + f.id + f.dateEcheance, 'En retard', 'amber', 'receipt', f.numero + ' : ' + (f.clientNom || ''), parties('Facture impayée', N.argentExact(N.total(f.lignes, f.remise).totalTTC), N.relatif(f.dateEcheance)), function () { N.ouvrir('facture', { id: f.id }); });
+        if (N.enRetard(f)) ajouter('f' + f.id + f.dateEcheance, 'En retard', 'amber', 'receipt', f.numero + ' : ' + (f.clientNom || ''), parties('Facture impayée', N.argentExact(N.total(f.lignes, f.remise).totalTTC, f), N.relatif(f.dateEcheance)), function () { N.ouvrir('facture', { id: f.id }); });
       });
       d.devisList.forEach(function (q) {
         if (q.statut === 'envoye' && q.dateValidite && q.dateValidite < jour) ajouter('q' + q.id + q.dateValidite, 'En retard', 'slate', 'fileText', q.numero + ' : ' + (q.clientNom || ''), parties('Devis expiré', N.relatif(q.dateValidite)), function () { N.ouvrir('devis', { id: q.id }); });
@@ -444,7 +444,7 @@
       ['rdv rendez-vous meetings semaine', 'RDV cette semaine', sem.rdv + ' / ' + d.settings.targetRdvWeek, 'agenda', 'calendar'],
       ['pipeline valeur value affaires', 'Valeur du pipeline', N.argent(N.valeurPipeline(d.prospects)), 'pipeline', 'kanban'],
       ['retard relances overdue late follow-up', 'Relances en retard', String(N.retards(d.prospects)), 'agenda', 'alarm-clock'],
-      ['impaye factures retard overdue unpaid invoices', 'Factures en retard', impayees.length + ' · ' + N.argent(N.somme(impayees, function (f) { return N.total(f.lignes, f.remise).totalTTC; })), 'payments', 'receipt']
+      ['impaye factures retard overdue unpaid invoices', 'Factures en retard', impayees.length + ' · ' + N.argent(N.somme(impayees, function (f) { return window.bsDevise.total(f); })), 'payments', 'receipt']
     ].filter(function (r) { return N.autorise(r[3]) && note(r[0] + ' ' + r[1], liste) > 1; }).slice(0, 3).map(function (r) {
       return { titre: r[1], valeur: r[2], icone: r[4], faire: function () { N.aller(r[3]); } };
     });
@@ -460,7 +460,7 @@
       return { titre: p.entreprise, sous: [p.contact, N.telephone(p.telephone), p.ville].filter(Boolean).join(' · '), avatar: p.entreprise, statut: p.statut, appel: p.telephone ? p.id : null, brut: true, faire: function () { retenir('prospect', p.id); N.ouvrir('prospect', { id: p.id }); } };
     }
     function piece(type) {
-      return function (x) { return { titre: x.numero + ' — ' + (x.clientNom || 'Sans client'), sous: N.argent(N.total(x.lignes, x.remise).totalTTC) + ' TTC', icone: type === 'devis' ? 'fileText' : 'receipt', faire: function () { retenir(type, x.id); N.ouvrir(type, { id: x.id }); } }; };
+      return function (x) { return { titre: x.numero + ' — ' + (x.clientNom || 'Sans client'), sous: N.argentExact(N.total(x.lignes, x.remise).totalTTC, x) + window.bsDevise.libelle(' TTC'), icone: type === 'devis' ? 'fileText' : 'receipt', faire: function () { retenir(type, x.id); N.ouvrir(type, { id: x.id }); } }; };
     }
     function tache(t) { return { titre: t.title, sous: N.relatif(t.due), icone: t.done ? 'check2' : 'checkSquare', faire: function () { N.ouvrir('taskForm', { id: t.id }); } }; }
     var actions = creations().filter(function (a) { return a !== '-'; }).map(function (a) { return { titre: a.label, icone: a.icon, hint: a.hint, faire: a.onClick, cles: 'creer ajouter new create add' }; });

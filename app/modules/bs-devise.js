@@ -31,7 +31,7 @@
     AED: { fr: 'AED', en: 'AED', nom: 'Dirham des Émirats', name: 'UAE dirham', noms: 'dirhams des Émirats', names: 'UAE dirhams', taux: 3.9231, taxes: [0, 5], taxe: 5 },
     INR: { fr: '₹', en: '₹', nom: 'Roupie indienne', name: 'Indian rupee', noms: 'roupies indiennes', names: 'Indian rupees', taux: 99.145, taxes: [0, 5, 18, 40], taxe: 18 }
   };
-  var CODES = Object.keys(DEVISES);
+  var CODES = Object.keys(DEVISES), HORS_BCE = { MAD: 1, DZD: 1, TND: 1, KES: 1, NGN: 1, AED: 1 }; // sans cours de la Banque centrale européenne
 
   function langue() { return window.bsLangue ? window.bsLangue.langue : 'fr'; }
   function societe() { var R = window.__bsStore; return (R && R.get().companyInfo) || {}; }
@@ -68,8 +68,8 @@
   var duJour = { valeurs: {}, date: '2026-12-23' }, chargement = null;
   function taux(c) { return duJour.valeurs[c] || fiche(c).taux; }
   function convertir(n, de, vers) { n = Number(n) || 0; return de === vers ? n : n / taux(de) * taux(vers); }
-  // Total TTC d'un devis ou d'une facture, dans la devise du CRM (ou dans « vers »).
-  function total(doc, vers) { return convertir(window.__bsNoyau.total(doc.lignes, doc.remise).totalTTC, du(doc), vers || code()); }
+  // Total TTC d'un devis ou d'une facture, dans la devise du CRM (ou dans « vers »). __bsTotal : le calcul de la version classique.
+  function total(doc, vers) { return convertir((window.__bsTotal || window.__bsNoyau.total)(doc.lignes, doc.remise).totalTTC, du(doc), vers || code()); }
   function charger() {
     if (!window.BS_SERVER) return Promise.resolve(duJour);
     return chargement = chargement || fetch('/api/devises/taux', { credentials: 'same-origin' })
@@ -155,7 +155,7 @@
     function valider() {
       var annuler = changer(vers, { facteur: k, brouillons: docs[0].brouillons, envoyes: docs[0].envoyes });
       p.onClose();
-      N.avis(phrase('Le CRM est maintenant en {0}', noms(vers)), { action: annuler, actionLabel: 'Annuler', duration: 9000 });
+      N.avis(phrase('Le CRM est maintenant en {0}', noms(vers)), { action: annuler, actionLabel: 'Rétablir', duration: 9000 });
     }
     function devient(f) { return texte(exemple, false, avant) + ' → ' + texte(Math.round(exemple * f), false, vers); }
     function doc(cle, titre, liste) {
@@ -176,17 +176,21 @@
         mode[0] === 'convertir' ? el('label', { class: 'dev-taux' }, el('span', { translate: 'no' }, texte(1, false, avant) + ' ='),
           el('input', { class: 'input', name: 'taux', inputMode: 'decimal', value: tape[0] || String(chiffre).replace('.', langue() === 'en' ? '.' : ','), onInput: function (e) { tape[1](e.target.value); }, 'aria-label': 'Taux de conversion' }),
           el('span', { translate: 'no' }, symbole(vers)),
-          el('small', {}, phrase('Banque centrale européenne, {0}', new Date(jour[0].date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })))) : null,
+          el('small', {}, phrase(HORS_BCE[vers] || HORS_BCE[avant] ? 'Taux du marché, {0}' : 'Banque centrale européenne, {0}', new Date(jour[0].date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })))) : null,
         quoi.brouillons.length || quoi.envoyes.length ? el('h3', {}, 'Vos devis et factures en cours') : null,
-        doc('brouillons', quoi.brouillons.length > 1 ? '{0} devis en brouillon' : '{0} devis en brouillon', quoi.brouillons),
+        doc('brouillons', '{0} devis en brouillon', quoi.brouillons),
         doc('envoyes', '{0} devis envoyés ou factures à encaisser', quoi.envoyes),
         el('p', { class: 'dev-note' }, 'Les devis acceptés et les factures payées ne changent jamais.')) : null);
   }
+
+  // Les taux du jour arrivent après l'ouverture : les totaux qui mêlent plusieurs devises s'en servent ensuite.
+  if (window.BS_SERVER) setTimeout(charger, 2500);
 
   var tous = {}; // chaque signe et ce qu'on écrit avant le nombre en anglais : { '€': '€', 'DH': 'MAD ' }
   function devant(s) { return s + (/[A-Za-z]{2}$/.test(s) ? '\u00a0' : ''); }
   CODES.forEach(function (c) { tous[DEVISES[c].fr] = tous[DEVISES[c].en] = devant(DEVISES[c].en); });
   window.bsDevise = {
+    rond: rond, ecrire: function (n, dec, c) { return ecrire(n, 0, dec, c || code(), langue(), ''); }, // rond : chiffre rond ; ecrire : jusqu'à « dec » décimales
     codes: CODES, code: code, du: du, decimales: decimales, texte: texte, court: court, symbole: symbole, nom: nom, noms: noms, libelle: libelle, icone: icone,
     taux: taux, convertir: convertir, total: total, charger: charger, changer: changer, ouvrir: ouvrir, peutChanger: peutChanger, Fenetre: Fenetre,
     taxes: function (c) { return fiche(c).taxes || null; }, taxe: function (c) { return fiche(c).taxe; },

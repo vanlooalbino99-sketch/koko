@@ -25,7 +25,7 @@
   function plusJours(iso, n) { var d = new Date(String(iso).slice(0, 10) + 'T12:00:00'); d.setDate(d.getDate() + (Number(n) || 0)); return jour(d); }
   function ecart(a, b) { return Math.round((new Date(String(b).slice(0, 10) + 'T12:00:00') - new Date(String(a).slice(0, 10) + 'T12:00:00')) / 86400000); }
   function dateFr(iso, o) { try { return new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString('fr-FR', o || { day: 'numeric', month: 'short' }); } catch (e) { return iso || ''; } }
-  function euros(n) { return (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
+  function euros(n) { return window.bsDevise.texte(n); } // montant rond, dans la devise du CRM
 
   // ---------------------------------------------------------------- magasin du CRM
   function R() { return window.__bsStore || null; }

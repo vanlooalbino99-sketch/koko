@@ -52,7 +52,7 @@
   }
   function tuile(nom) { return window.bsIcones && window.bsIcones.tuile ? window.bsIcones.tuile(nom) : ''; }
   var nf = function (n) { return new Intl.NumberFormat('fr-FR').format(Math.round(n)); };
-  var euro = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n); };
+  var euro = function (n) { return window.bsDevise.texte(n); };
   function pct(n) { return (Math.round(n * 10) / 10).toString().replace('.', ',') + ' %'; }
   function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
   function digits(s) { return String(s || '').replace(/\D/g, ''); }
@@ -254,7 +254,7 @@
       (L.length > VISIBLES ? '<button type="button" class="btn btn-ghost btn-sm bsmar-plus" data-act="tout">' + (ui.tout ? 'Voir les ' + VISIBLES + ' premiers' : 'Voir les ' + L.length + ' métiers') + '</button>' : '') +
       '<form class="bsmar-hyp" data-form="hypotheses">' +
       (hy.tauxSource === 'crm' ? '<span>Taux de signature : <b>' + pct(hy.taux) + '</b> (vos chiffres)</span>' : '<label>Taux de signature (hypothèse) <input class="input" name="taux" inputmode="decimal" value="' + esc(ui.taux || String(TAUX_DEFAUT)) + '"> %</label>') +
-      (hy.valeurSource === 'crm' ? '<span>Valeur d’un client sur 12 mois : <b>' + euro(hy.valeur) + '</b> (moyenne de vos ' + c.nbValeurs + ' clients)</span>' : '<label>Valeur d’un client sur 12 mois <input class="input" name="valeur" inputmode="decimal" placeholder="ex. 1500" value="' + esc(ui.valeur) + '"> €</label>') +
+      (hy.valeurSource === 'crm' ? '<span>Valeur d’un client sur 12 mois : <b>' + euro(hy.valeur) + '</b> (moyenne de vos ' + c.nbValeurs + ' clients)</span>' : '<label>Valeur d’un client sur 12 mois <input class="input" name="valeur" inputmode="decimal" placeholder="ex. 1500" value="' + esc(ui.valeur) + '"> <span translate="no">' + window.bsDevise.symbole() + '</span></label>') +
       (hy.tauxSource === 'crm' && hy.valeurSource === 'crm' ? '' : '<button type="submit" class="btn btn-ghost btn-sm">Recalculer</button>') + '</form>' +
       '<p class="bsmar-note">Chiffres Sirene du ' + new Date(res.at).toLocaleDateString('fr-FR') + ' (gardés une journée). « Prospecter » ouvre Nouveaux leads sur ce métier et cette zone.</p></section>';
     return h;

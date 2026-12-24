@@ -166,7 +166,7 @@
   }
   function Argent(p) {
     var d = p.donnees, b = N.bilan(d.prospects), dues = d.factures.filter(function (f) { return f.statut === 'a_payer'; }), tard = dues.filter(function (f) { return N.enRetard(f); }), devis = d.devisList.filter(function (q) { return q.statut === 'envoye'; });
-    function total(l) { return N.argent(N.somme(l, function (f) { return N.total(f.lignes, f.remise).totalTTC; })); }
+    function total(l) { return N.argent(N.somme(l, function (f) { return window.bsDevise.total(f); })); }
     var l = [
       { ton: tard.length ? 'orange' : 'emerald', icone: 'receipt', nom: 'Factures à encaisser', valeur: total(dues), sous: !dues.length ? 'Tout est payé' : tard.length ? texte('{0}, dont {1} en retard', N.pluriel(dues.length, K.mot('facture'), K.mot('factures')), tard.length) : N.pluriel(dues.length, 'facture'), page: 'payments' },
       { ton: 'sky', icone: 'fileText', nom: 'Devis en attente', valeur: total(devis), sous: devis.length ? N.pluriel(devis.length, 'réponse attendue', 'réponses attendues') : 'Aucun devis envoyé', page: 'devis' },

@@ -287,6 +287,7 @@
 .bs-moi-sep { height: 1px; margin: 6px 4px; background: var(--border); }
 .bs-moi-menu button { display: flex; align-items: center; gap: 11px; width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; font-size: var(--t-petit); font-weight: 500; text-align: left; transition: background-color var(--vite); }
 .bs-moi-menu button .ic { flex: none; color: var(--text-3); }
+.bs-moi-menu button em { margin-left: auto; color: var(--text-2); font-style: normal; font-weight: 600; }
 .bs-moi-menu button:hover, .bs-moi-menu button:focus-visible { background: rgb(var(--text-rgb) / 0.055); outline: none; }
 .bs-moi-menu button.sortie, .bs-moi-menu button.sortie .ic { color: var(--bad); }
 .bs-moi-menu button.sortie:hover { background: rgb(var(--bad-rgb) / 0.09); }

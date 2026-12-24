@@ -114,8 +114,8 @@
 
     // Argent en attente.
     var dus = d.factures.filter(function (f) { return N.enRetard(f); }), devis = d.devisList.filter(function (q) { return q.statut === 'envoye' && q.date && q.date <= N.ajouter(j, -7); });
-    if (dus.length && N.autorise('payments')) point(2, 'orange', 'receipt', 'Factures impayées', T(dus.length > 1 ? '{0} à encaisser sur {1} factures échues.' : '{0} à encaisser sur {1} facture échue.', N.argent(N.somme(dus, function (f) { return N.total(f.lignes, f.remise).totalTTC; })), dus.length), 'Voir les paiements', function () { N.aller('payments'); });
-    if (devis.length && N.autorise('devis')) point(5, 'plum', 'fileText', 'Devis sans réponse', T(devis.length > 1 ? '{0} devis envoyés depuis plus de 7 jours, pour {1}.' : '{0} devis envoyé depuis plus de 7 jours, pour {1}.', devis.length, N.argent(N.somme(devis, function (q) { return N.total(q.lignes, q.remise).totalTTC; }))), 'Voir les devis', function () { N.aller('devis'); });
+    if (dus.length && N.autorise('payments')) point(2, 'orange', 'receipt', 'Factures impayées', T(dus.length > 1 ? '{0} à encaisser sur {1} factures échues.' : '{0} à encaisser sur {1} facture échue.', N.argent(N.somme(dus, function (f) { return window.bsDevise.total(f); })), dus.length), 'Voir les paiements', function () { N.aller('payments'); });
+    if (devis.length && N.autorise('devis')) point(5, 'plum', 'fileText', 'Devis sans réponse', T(devis.length > 1 ? '{0} devis envoyés depuis plus de 7 jours, pour {1}.' : '{0} devis envoyé depuis plus de 7 jours, pour {1}.', devis.length, N.argent(N.somme(devis, function (q) { return window.bsDevise.total(q); }))), 'Voir les devis', function () { N.aller('devis'); });
 
     // Meilleur créneau des 90 derniers jours : 5 appels au moins, et nettement mieux que la moyenne.
     var h = {}, tous = 0, joints = 0;
@@ -287,7 +287,7 @@
       { nom: 'CA signé ce mois', valeur: N.argent(b.caMonth), sous: s.targetCaMonth ? texte('Objectif {0}', N.argent(s.targetCaMonth)) : '', jauge: s.targetCaMonth > 0 ? [b.caMonth, s.targetCaMonth] : null },
       { nom: 'Valeur du pipeline', valeur: N.argent(N.valeurPipeline(d.prospects)), sous: 'projets + 12 mois d’abonnement', page: 'pipeline' },
       { nom: 'Panier moyen', valeur: N.argent(panier) + '/m', sous: 'MRR par client' },
-      { nom: 'À encaisser', valeur: N.argent(N.somme(aPayer, function (f) { return N.total(f.lignes, f.remise).totalTTC; })), sous: N.pluriel(aPayer.length, 'facture'), page: 'payments' },
+      { nom: 'À encaisser', valeur: N.argent(N.somme(aPayer, function (f) { return window.bsDevise.total(f); })), sous: N.pluriel(aPayer.length, 'facture'), page: 'payments' },
       { nom: 'ROI par appel', valeur: N.argent(mois.appels ? Math.round(b.caMonth / mois.appels) : 0), sous: 'CA signé du mois / appels' },
       { nom: 'Appels par client', valeur: mois.clients ? dec(mois.appels / mois.clients) : '—', sous: 'Coût d’acquisition (mois)' },
       { nom: 'Taux de résiliation', valeur: dec(b.churnRate) + ' %', sous: N.pluriel(b.churned, 'résiliation') },

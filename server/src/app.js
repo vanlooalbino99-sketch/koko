@@ -30,6 +30,7 @@ import { loginPage, safeReturn } from './pages.js';
 import { ouvertureRoutes } from './ouverture.js';
 import { adressesPolices, assemble, scripts } from '../../scripts/build.mjs';
 import { osmRoutes } from './osm.js';
+import { devisesRoutes } from './routes/devises.js';
 import { contactsRoutes } from './contacts.js';
 import { requireAcces, peut } from './acces.js';
 
@@ -38,7 +39,7 @@ const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).ver
 
 // Base : PostgreSQL (Supabase) si databaseUrl est donné, sinon SQLite dans dataDir.
 // Mots de passe : Supabase Auth si supabase = { url, serviceKey } est donné, sinon vérifiés par le serveur.
-export async function createApp({ dataDir, databaseUrl = null, supabase = null, dev = false, secureCookies = false, trustProxy = false, siteApiKey = null, siteTimeZone, googleMapsKey = null, contacts = {}, mail = {}, integrations = {}, ia = {}, paiements = {}, voix = {}, visiteurs = {} } = {}) {
+export async function createApp({ dataDir, databaseUrl = null, supabase = null, dev = false, secureCookies = false, trustProxy = false, siteApiKey = null, siteTimeZone, googleMapsKey = null, contacts = {}, devises = {}, mail = {}, integrations = {}, ia = {}, paiements = {}, voix = {}, visiteurs = {} } = {}) {
   const db = await openStore({ dataDir, databaseUrl });
   const identity = supabase ? supabaseIdentity(supabase) : localIdentity();
   const app = express();
@@ -93,6 +94,7 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use('/api/users', requireAdmin, express.json({ limit: '100kb' }), usersRoutes({ db, identity, hub }));
   app.use('/api/data', requireUser, express.json({ limit: '25mb' }), dataRoutes({ db }));
   app.use('/api/ambiance', requireUser, express.json({ limit: '40mb' }), ambianceApi({ db, store }));
+  app.use('/api/devises', requireUser, devisesRoutes(devises));
   app.use('/api/osm', requireAcces('leads'), express.json({ limit: '40kb' }), osmRoutes());
   app.use('/api/contacts', requireAcces('leads'), express.json({ limit: '40kb' }), contactsRoutes(contacts));
   app.use('/api/formation/voix', requireAcces('formations'), voixRoutes({ db, dataDir, ...voix }));

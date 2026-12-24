@@ -105,7 +105,7 @@ Tu raisonnes en entonnoir et en chiffres, et tu donnes toujours la prochaine act
         consigne: 'Fais la revue du pipeline : ce qui peut signer ce mois-ci, ce qui est à risque, et une note sur la fiche de chaque affaire à risque avec la prochaine étape.',
       },
       {
-        id: 'prevision', titre: 'Prévision du mois', resume: 'Ce qui va signer : sûr, probable, possible, en euros.',
+        id: 'prevision', titre: 'Prévision du mois', resume: 'Ce qui va signer : sûr, probable, possible, avec les montants.',
         methode: `Classe les affaires en 3 colonnes : sûr (accord donné, signature prévue ce mois), probable (proposition envoyée, décideur engagé), possible (rendez-vous ou audit fait). Pondération par défaut, à ajuster avec l'historique : RDV pris 20 %, audit réalisé 40 %, proposition envoyée 60 %. Donne le montant pondéré, le meilleur et le pire cas, et les 3 affaires qui font basculer le mois.`,
         consigne: 'Fais la prévision de signatures du mois (sûr, probable, possible) avec les montants pondérés, et crée une tâche pour la prochaine étape des 3 affaires qui font basculer le mois.',
       },

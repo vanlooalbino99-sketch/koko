@@ -14,6 +14,7 @@
   .doc-line input[type=number] { appearance: textfield; -moz-appearance: textfield; }
   .doc-line input[type=number]::-webkit-inner-spin-button { display: none; }
   .doc-editeur .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .doc-editeur .span-2 { grid-column: auto; }
   .doc-editeur .grid-2 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .totals-box { margin-left: auto; width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 0.965em; }

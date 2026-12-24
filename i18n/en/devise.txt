@@ -8,6 +8,7 @@ Convertir au taux du jour ⇒ Convert at today’s rate
 Garder les mêmes nombres ⇒ Keep the same numbers
 Taux de conversion ⇒ Conversion rate
 Banque centrale européenne, {0} ⇒ European Central Bank, {0}
+Taux du marché, {0} ⇒ Market rate, {0}
 Vos devis et factures en cours ⇒ Your open quotes and invoices
 {0} devis en brouillon ⇒ Draft quotes: {0}
 {0} devis envoyés ou factures à encaisser ⇒ Sent quotes and unpaid invoices: {0}

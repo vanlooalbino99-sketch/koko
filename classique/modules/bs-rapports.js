@@ -28,7 +28,7 @@
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jour(d) { return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
   function nb(n) { return Math.round(Number(n) || 0).toLocaleString(EN ? 'en-GB' : 'fr-FR').replace(/ /g, ' '); }
-  function euros(n) { return EN ? '€' + nb(n) : nb(n) + ' €'; }
+  function euros(n) { return window.bsDevise.texte(n); }
   function pc(n, d) { return Math.round((Number(n) || 0) * Math.pow(10, d || 0)) / Math.pow(10, d || 0); }
   function virgule(x) { return EN ? String(x) : String(x).replace('.', ','); }
   function signeE(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + euros(Math.abs(v)); }

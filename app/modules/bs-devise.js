@@ -31,7 +31,7 @@
     AED: { fr: 'AED', en: 'AED', nom: 'Dirham des Émirats', name: 'UAE dirham', noms: 'dirhams des Émirats', names: 'UAE dirhams', taux: 3.9231, taxes: [0, 5], taxe: 5 },
     INR: { fr: '₹', en: '₹', nom: 'Roupie indienne', name: 'Indian rupee', noms: 'roupies indiennes', names: 'Indian rupees', taux: 99.145, taxes: [0, 5, 18, 40], taxe: 18 }
   };
-  var CODES = Object.keys(DEVISES);
+  var CODES = Object.keys(DEVISES), HORS_BCE = { MAD: 1, DZD: 1, TND: 1, KES: 1, NGN: 1, AED: 1 }; // sans cours de la Banque centrale européenne
 
   function langue() { return window.bsLangue ? window.bsLangue.langue : 'fr'; }
   function societe() { var R = window.__bsStore; return (R && R.get().companyInfo) || {}; }
@@ -176,7 +176,7 @@
         mode[0] === 'convertir' ? el('label', { class: 'dev-taux' }, el('span', { translate: 'no' }, texte(1, false, avant) + ' ='),
           el('input', { class: 'input', name: 'taux', inputMode: 'decimal', value: tape[0] || String(chiffre).replace('.', langue() === 'en' ? '.' : ','), onInput: function (e) { tape[1](e.target.value); }, 'aria-label': 'Taux de conversion' }),
           el('span', { translate: 'no' }, symbole(vers)),
-          el('small', {}, phrase('Banque centrale européenne, {0}', new Date(jour[0].date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })))) : null,
+          el('small', {}, phrase(HORS_BCE[vers] || HORS_BCE[avant] ? 'Taux du marché, {0}' : 'Banque centrale européenne, {0}', new Date(jour[0].date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })))) : null,
         quoi.brouillons.length || quoi.envoyes.length ? el('h3', {}, 'Vos devis et factures en cours') : null,
         doc('brouillons', '{0} devis en brouillon', quoi.brouillons),
         doc('envoyes', '{0} devis envoyés ou factures à encaisser', quoi.envoyes),

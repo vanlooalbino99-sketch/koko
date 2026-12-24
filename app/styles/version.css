@@ -1,6 +1,6 @@
 /* Réglages › Apparence : choix entre la version actuelle et la version classique (modules/bs-version.js, chargé par les deux). */
 .ver-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 720px; }
-.ver-choix { display: grid; gap: 4px; padding: 8px 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ver-choix { display: grid; align-content: start; gap: 4px; padding: 8px 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .ver-choix:hover { border-color: var(--border-2); }
 .ver-choix:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ver-choix[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); cursor: default; }

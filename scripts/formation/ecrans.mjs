@@ -178,14 +178,14 @@ const ECRANS = [
     appel: sel('.bsent-appel'), raccrocher: sel('[aria-label="Raccrocher"]'), notes: bloc('Notes', 560, 150) } },
   // Calendrier
   { id: 'calendrier', act: (p) => aller(p, 'agenda', 2000), z: {
-    vues: bloc('Semaine', 240, 40), semaine: bloc('Journée', 700, 400), mini: sel('.bscal-mini'), prochains: bloc('Prochains rendez-vous', 280, 200),
+    vues: texte('#main .segmented', 'Semaine'), semaine: bloc('Journée', 700, 400), mini: sel('.bscal-mini'), prochains: bloc('Prochains rendez-vous', 280, 200),
     stats: bloc('Statistiques rapides', 280, 180) } },
-  { id: 'calendrier-mois', act: async (p) => { await aller(p, 'agenda', 2000); await cliquer(p, 'button:has-text("Mois")', 1200); }, z: { mois: bloc('Lun', 700, 400), vues: bloc('Semaine', 240, 40) } },
+  { id: 'calendrier-mois', act: async (p) => { await aller(p, 'agenda', 2000); await cliquer(p, 'button:has-text("Mois")', 1200); }, z: { mois: bloc('Lun', 700, 400), vues: texte('#main .segmented', 'Semaine') } },
   // Téléphone et mail
   { id: 'telephone', act: (p) => aller(p, 'telephone', 1500), z: { ringover: bloc('Ringover dans le CRM', 700, 200), activer: bouton('Activer Ringover') } },
   { id: 'mail-boites', act: async (p) => { await aller(p, 'mail', 1500); await cliquer(p, 'button:has-text("Mes boîtes")', 1000); }, z: {
-    onglets: bloc('Nouveau mail', 250, 30), fournisseurs: bloc('Connecter une boîte mail', 700, 300), gmail: bloc('Gmail', 80, 60) } },
-  { id: 'mail-ecrire', act: async (p) => { await aller(p, 'mail', 1500); await cliquer(p, 'button:has-text("Nouveau mail")', 1000); }, z: { onglets: bloc('Nouveau mail', 250, 30) } },
+    onglets: union(sel('.bsmail-tab >> nth=0'), sel('.bsmail-tab >> nth=2')), fournisseurs: bloc('Connecter une boîte mail', 700, 300), gmail: bloc('Gmail', 80, 60) } },
+  { id: 'mail-ecrire', act: async (p) => { await aller(p, 'mail', 1500); await cliquer(p, 'button:has-text("Nouveau mail")', 1000); }, z: { onglets: union(sel('.bsmail-tab >> nth=0'), sel('.bsmail-tab >> nth=2')) } },
   // Marketing
   { id: 'campagnes', act: (p) => aller(p, 'campagnes', 1500), z: { jour: bloc('À envoyer aujourd', 700, 100), premiere: bloc('Votre première campagne', 700, 120), nouvelle: bouton('Nouvelle campagne') } },
   { id: 'campagne-edition', act: async (p) => { await aller(p, 'campagnes', 1500); await cliquer(p, 'button:has-text("Créer ma première campagne")', 1500); }, z: { editeur: bloc('Qui reçoit les mails', 800, 200), mails: bloc('Jusqu’à 4 mails', 800, 120) } },
@@ -226,7 +226,7 @@ const ECRANS = [
     composer: texte('a.btn', 'Composer'), script: union(sel('.script-head >> nth=0'), sel('.script-head >> nth=5')), notes: sel('textarea'),
     terminer: texte('button', 'Terminer l'), passer: texte('button', 'Passer') } },
   { id: 'resultat', qui: 'sarah', act: async (p) => { await aller(p, 'today', 2500); await cliquer(p, '.auj-session', 1500); await p.locator('textarea').first().fill('Intéressée par un audit, rappeler jeudi pour fixer le RDV.'); await cliquer(p, 'button:has-text("Terminer l")', 1100); },
-    z: { fenetre: sel('.modal, [role=dialog]'), choix: sel('.modal .outcome, .modal .grid, [role=dialog] .grid') } },
+    z: { fenetre: sel('.call-pane > .stack'), choix: sel('.outcomes') } },
 
   // 3. Prospects
   { id: 'prospects', act: (p) => aller(p, 'prospects'), z: {
@@ -276,7 +276,7 @@ const ECRANS = [
   { id: 'tableau', act: (p) => aller(p, 'dashboard', 1800), z: { kpi: sel('.tdb-chiffres'), objectifs: sel('.tdb-passe'), entonnoir: sel('.tdb-etapes'), resultats: sel('.tdb-resultats') } },
 
   // 8. Carte clients
-  { id: 'carte', act: (p) => aller(p, 'carte', 3500), z: { carte: sel('.bsc-canvas'), vues: sel('.bsc-tools, .bsc-vues'), villes: texte('.card', 'Top villes'), kpi: sel('.bsc-kpi'), filtres: union(texte('button', 'Tous'), texte('button', 'Prospects')) } },
+  { id: 'carte', act: (p) => aller(p, 'carte', 3500), z: { carte: sel('.bsc-canvas'), vues: sel('.bsc-tools, .bsc-vues'), villes: texte('.card', 'Top villes'), kpi: sel('.bsc-kpi'), filtres: union(texte('#main button', 'Tous'), texte('#main button', 'Prospects')) } },
   { id: 'globe', act: async (p) => { await aller(p, 'carte', 2500); await cliquer(p, 'button:has-text("Globe 3D")', 2500); }, z: { carte: sel('.bsc-canvas'), vues: texte('button', 'Globe 3D') } },
 
   // 9. Messagerie
@@ -295,7 +295,9 @@ const ECRANS = [
   { id: 'organigramme', act: async (p) => { await aller(p, 'today'); await cliquer(p, '.bs-moi', 600); await cliquer(p, '.bs-moi-menu :text("Organigramme")', 1500); }, z: { organigramme: sel('.bsm-org, .organigramme, [role=dialog]') } },
   { id: 'compte', act: async (p) => { await aller(p, 'today'); await cliquer(p, '.bs-moi', 600); await cliquer(p, '.bs-moi-menu :text("Mon compte")', 1300); }, z: { fenetre: texte('section.card', 'Mon compte') } },
   { id: 'equipe', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text("Équipe & compte")', 1300); await p.evaluate(() => document.querySelector('.bse-table')?.closest('section')?.scrollIntoView({ block: 'start' })); await sleep(500); },
-    z: { membres: sel('.bse-table >> nth=0'), inviter: sel('form[data-form=add]'), equipe: texte('section.card', 'Les membres voient') } },
+    z: { membres: sel('.bse-table >> nth=0'), equipe: texte('section.card', 'Les membres voient') } },
+  { id: 'equipe-bas', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text("Équipe & compte")', 1300); await p.evaluate(() => document.querySelector('form[data-form=add]').scrollIntoView({ block: 'center' })); await sleep(500); },
+    z: { inviter: sel('form[data-form=add]') } },
   { id: 'acces', act: async (p) => { await aller(p, 'settings'); await cliquer(p, ':text("Équipe & compte")', 1300); await cliquer(p, `[data-acces="${ids.sarah}"]`, 900);
     await p.evaluate(() => document.querySelector('.bse-table')?.scrollIntoView({ block: 'start' })); await sleep(500); },
     z: { bouton: sel(`[data-acces="${ids.sarah}"]`), panneau: sel('.bse-acces-p'), colonne: sel('.bse-table') } },

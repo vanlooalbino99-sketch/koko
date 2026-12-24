@@ -39,7 +39,7 @@ export function loginPage({ needsSetup, retour = '/', classique = false }) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>${esc(titre)} — Blackstart AI CRM</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236C4EF1'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B1C34'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
 ${adressesPolices().map((a) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${a}">`).join('\n')}
 ${scripts({ classique }).map((s) => `<link rel="prefetch" as="script" href="${s.adresse}">`).join('\n')}
 <script>${animation.theme}</script>
@@ -50,14 +50,14 @@ ${animation.style}</style>
 <body>
 <div class="cx">
   <section class="cx-vitrine">
-    ${marque('b1', ['#8E8BFF', '#B79BFF', '#F0A5E4'])}
+    ${marque('b1', ['#FFFFFF', '#8FC0FF', '#04CFFD'])}
     <h2>Toute votre prospection, au même endroit.</h2>
     <p>Appels, rendez-vous, devis et relances, partagés en direct avec votre équipe.</p>
     <div class="cx-apercu" data-fr="${apercu('fr')}" data-en="${apercu('en')}"><span class="cx-exemple">Aperçu du CRM avec des données d’exemple</span></div>
   </section>
   <div class="cx-cote">
     <div class="cx-haut">
-      ${marque('b2', ['#4A4CFF', '#8B50F2', '#CF5BC4'])}
+      ${marque('b2', ['#0B1C34', '#0468FF', '#04CFFD'])}
       <div class="cx-langues" role="group" aria-label="Langue" translate="no"><button type="button" lang="fr" title="Français">FR</button><button type="button" lang="en" title="English">EN</button></div>
       <button type="button" class="cx-rond cx-mode" title="Mode clair ou sombre" aria-label="Mode clair ou sombre">${icone('soleil', 'cx-soleil')}${icone('lune', 'cx-lune')}</button>
     </div>

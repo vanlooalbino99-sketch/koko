@@ -91,10 +91,16 @@ test('facture en dollars et en anglais : aperçu, numéro, e-mail ; les totaux d
 
 test('ancienne version du CRM : la même facture reste en dollars', async () => {
   await ctx.addCookies([{ name: 'bs_version', value: 'classique', url: base }]);
-  await page.waitForFunction(() => window.bsServeur?.etat ? !window.bsServeur.etat().enAttente : true);
-  await page.goto(base + '/?v=classique#/devis');
+  // Une modification faite juste avant de quitter la page n'est pas perdue : elle part à la fermeture.
+  await page.evaluate((adresse) => {
+    const d = window.__bsStore;
+    d.set({ factures: d.get().factures.map((f) => (f.devise === 'USD' ? { ...f, notes: 'Thank you' } : f)) });
+    location.assign(adresse);
+  }, base + '/?v=classique#/devis');
+  await page.waitForURL(/v=classique/);
   await pret();
   assert.equal(await etat(() => document.documentElement.dataset.version), 'classique');
+  assert.equal(await etat(() => window.__bsStore.get().factures.find((f) => f.devise === 'USD')?.notes), 'Thank you');
   await page.locator('.tab, .tabs button, [role=tab]', { hasText: 'Factures' }).first().click();
   const ligne = page.locator('tr, .li', { hasText: 'INV-' }).first();
   assert.match((await ligne.innerText()).replace(/[\u00a0\u202f]/g, ' '), /1 \d{3},\d\d \$/);

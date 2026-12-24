@@ -1,8 +1,10 @@
 
 /* Blackstart CRM : icônes de l'interface et icônes du menu (Réglages › Icônes du menu).
  *
- * - Toute l'interface utilise une seule famille d'icônes au trait (bs-icones-ui.js). Deux styles : « Contour » (par
- *   défaut) et « Deux tons », qui montre en plus la forme de fond de chaque icône.
+ * - Deux jeux d'icônes au choix, chacun avec ses propres réglages : les « nouvelles icônes » et les « icônes d'avant ».
+ *   Nouvelles : une seule famille au trait (bs-icones-ui.js), en deux styles, « Contour » (par défaut) et « Deux tons »,
+ *   qui montre en plus la forme de fond de chaque icône. D'avant : verre 3D, pleines ou traits (bs-icones-avant.js) ; la
+ *   version classique du CRM ne montre que celles-ci et partage leurs réglages.
  * - Chaque rubrique du menu (Aujourd'hui, Agenda, Formations…) peut recevoir une autre icône, choisie parmi
  *   près de 1 000 icônes classées par thème (bibliothèque bs-icones-lib.js), avec une recherche en français
  *   et des idées adaptées à chaque rubrique.
@@ -24,7 +26,7 @@
   var LIB = window.bsIconesLib || { d: {}, t: {}, g: [], s: '', i: {} };
   var UI = window.bsIconesUi || { menu: {}, noms: {}, traces: {} };
   var SERVER = !!window.BS_SERVER;
-  var CACHE_KEY = 'bs-icones';
+  var CACHE = { icones: 'bs-icones', iconesStyle: 'bs-icones-style', iconesAncien: 'bs-icones-avant', iconesJeu: 'bs-icones-jeu' };
   var NAV = [
     { group: 'Prospection' },
     { id: 'today', label: 'Aujourd’hui', def: 'phone' },
@@ -132,17 +134,14 @@
     puzzle: 'puzzle', cle2: 'key', medaille: 'medal award', trophee: 'trophy', etoiles: 'sparkles star',
   };
 
-  // Icônes choisies avant la famille unique (réglages d'avant la version 3) : le menu reprend celles du CRM, et les
-  // anciennes restent à un clic, dans les packs (« Vos icônes d'avant »).
-  var avant = {};
-  function reprendre(icones, st, gardees) {
-    var m = clean(icones);
-    if (st && st.v === 3) { avant = clean(gardees); return m; }
-    avant = m; return {};
-  }
-  var map = readCache();     // id de rubrique -> nom d'icône de la bibliothèque
-  var style = readStyle();   // { forme: trait | duo, trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
-  var STYLE_KEY = 'bs-icones-style';
+  // Icônes d'avant : seulement avec le serveur, qui fournit leurs images et leurs tracés.
+  var AVANT = SERVER ? window.bsIconesAvant : null;
+  // Un jeu = { icones : id de rubrique -> nom d'icône de la bibliothèque, style : { forme, trait: fin | normal | gras,
+  // couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } } }. « forme » vaut trait | duo pour les
+  // nouvelles icônes, verre | pleine | trait pour celles d'avant.
+  var jeux = lireCache();             // { jeu : celui qui est affiché, nouveau, avant }
+  var map, style;                     // ceux du jeu affiché
+  montrer();
   // Nuancier proposé pour les icônes (le sélecteur de couleur permet n'importe quelle autre teinte).
   var NUANCIER = ['#ffffff', '#cbd5e1', '#94a3b8', '#60a5fa', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9'];
   // Couleur propre à chaque rubrique en style « Multicolore ».
@@ -195,7 +194,9 @@
   function garderDeux() {
     if (!DEUX) return;
     var c = {};
-    Object.keys(map).forEach(function (k) { var n = map[k]; if (estDeux(n) && DEUX.d[n]) c[n] = DEUX.d[n]; });
+    [jeux.nouveau, jeux.avant].forEach(function (j) {
+      Object.keys(j.icones).forEach(function (k) { var n = j.icones[k]; if (estDeux(n) && DEUX.d[n]) c[n] = DEUX.d[n]; });
+    });
     deuxCache = c;
     try { localStorage.setItem(DEUX_CACHE, JSON.stringify(c)); } catch (e) {}
   }
@@ -274,22 +275,45 @@
     document.head.insertBefore(st, document.getElementById('bs-main'));
   }
 
-  function readStyle() { try { return cleanStyle(JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return cleanStyle({}); } }
   function isHex(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c); }
-  function cleanStyle(st) {
+  function cleanStyle(st, jeu) {
     st = st && typeof st === 'object' ? st : {};
-    var teintes = {};
+    var teintes = {}, ancien = jeu === 'avant', formes = ancien ? ['verre', 'pleine', 'trait'] : ['trait', 'duo'];
     if (st.teintes && typeof st.teintes === 'object') NAV.forEach(function (n) { if (n.id && isHex(st.teintes[n.id])) teintes[n.id] = st.teintes[n.id].toLowerCase(); });
-    // Les styles d'avant la famille unique (« Verre 3D », « Pleines », « Traits ») passent au contour, trait normal.
-    var actuel = st.v === 3;
+    // Les nouvelles icônes portent « v: 3 » : d'un style enregistré plus tôt, elles ne reprennent que la couleur. Sans « v »,
+    // « Pleines » était le seul choix par défaut : il est devenu « Verre 3D ».
+    var lisible = ancien ? st.v === 2 || st.forme !== 'pleine' : st.v === 3;
     return {
-      v: 3,
-      forme: actuel && st.forme === 'duo' ? 'duo' : 'trait',
-      trait: actuel && ['fin', 'normal', 'gras'].indexOf(st.trait) >= 0 ? st.trait : 'normal',
+      v: ancien ? 2 : 3,
+      forme: lisible && formes.indexOf(st.forme) >= 0 ? st.forme : formes[0],
+      trait: (ancien || lisible) && ['fin', 'normal', 'gras'].indexOf(st.trait) >= 0 ? st.trait : 'normal',
       couleur: ['neutre', 'accent', 'multi', 'perso'].indexOf(st.couleur) >= 0 ? st.couleur : 'neutre',
       perso: isHex(st.perso) ? st.perso.toLowerCase() : '#60a5fa',
       teintes: teintes,
     };
+  }
+  // Réglages enregistrés → les deux jeux. Avant le choix entre les deux, il n'y avait qu'un jeu : celui d'avant la refonte
+  // (style sans « v: 3 »), puis le nouveau, avec les anciennes icônes gardées dans « iconesAvant ».
+  function lire(c) {
+    var v3 = !!c.iconesStyle && c.iconesStyle.v === 3;
+    var a = c.iconesAncien || (v3 ? { icones: c.iconesAvant } : { icones: c.icones, style: c.iconesStyle });
+    return {
+      jeu: AVANT && c.iconesJeu === 'avant' ? 'avant' : 'nouveau',
+      nouveau: { icones: v3 ? clean(c.icones) : {}, style: cleanStyle(c.iconesStyle, 'nouveau') },
+      avant: { icones: clean(a.icones), style: cleanStyle(a.style, 'avant') },
+    };
+  }
+  function reglages() { return { icones: jeux.nouveau.icones, iconesStyle: jeux.nouveau.style, iconesAncien: jeux.avant, iconesJeu: jeux.jeu }; }
+  function montrer() { map = jeux[jeux.jeu].icones; style = jeux[jeux.jeu].style; }
+  // Dans ce navigateur : les derniers réglages connus, pour dessiner le menu sans attendre le serveur.
+  function lireCache() {
+    var c = {};
+    Object.keys(CACHE).forEach(function (k) { try { c[k] = JSON.parse(localStorage.getItem(CACHE[k])); } catch (e) {} });
+    return lire(c);
+  }
+  function ecrireCache() {
+    var c = reglages();
+    try { Object.keys(CACHE).forEach(function (k) { localStorage.setItem(CACHE[k], JSON.stringify(c[k])); }); } catch (e) {}
   }
   // Couleur effective d'une rubrique ('' = couleur par défaut du thème).
   function teinte(id) {
@@ -297,7 +321,7 @@
   }
   function applyStyle() {
     var h = document.documentElement;
-    h.setAttribute('data-bsi-forme', style.forme); h.setAttribute('data-bsi-trait', style.trait); h.setAttribute('data-bsi-couleur', style.couleur);
+    h.setAttribute('data-bsi-jeu', jeux.jeu); h.setAttribute('data-bsi-forme', style.forme); h.setAttribute('data-bsi-trait', style.trait); h.setAttribute('data-bsi-couleur', style.couleur);
     h.style.setProperty('--bsi-perso', style.perso);
     // Couleur choisie pour une rubrique : elle prime sur le style du menu, même sur la rubrique active.
     var el = document.getElementById('bs-icones-teintes');
@@ -305,9 +329,14 @@
     el.textContent = Object.keys(style.teintes).map(function (id) {
       return '[data-nav="' + id + '"]:not(.active) .ic{color:' + style.teintes[id] + '!important}';
     }).join('\n');
+    if (jeux.jeu !== 'avant') return;
+    // Icônes d'avant : leurs tracés et leur feuille de style ne viennent que si elles servent.
+    AVANT.charger(refresh);
+    if (!document.getElementById('bs-icones-avant-css')) {
+      var f = document.createElement('style'); f.id = 'bs-icones-avant-css'; f.textContent = AVANT.css(); document.head.appendChild(f);
+    }
+    if (style.forme === 'verre') el.textContent += '\n' + AVANT.cssMenu(map, function (id) { return teinte(id) || (style.couleur === 'accent' ? 'var(--accent)' : ''); });
   }
-  function readCache() { try { return reprendre(JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'), JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return {}; } }
-  function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {} }
   function clean(m) {
     var out = {};
     if (!m || typeof m !== 'object') return out;
@@ -327,31 +356,46 @@
     if (!t) return '';
     return svgCache[nom] || (svgCache[nom] = '<g class="ph" transform="scale(.09375)" fill="currentColor">' + (t[1] ? '<path class="ph-ton" d="' + t[1] + '"/>' : '') + '<path d="' + t[0] + '"/></g>');
   }
-  // Icônes choisies dans la bibliothèque et celles, plus rares, que la famille n'a pas.
-  function svg(name) {
-    var ph = plein(name);
-    if (ph) return ph;
-    if (estDeux(name)) return svgDeux(name).replace(/^<g ([^>]*) stroke="none">/, '<g class="ph" $1>').replace(' opacity=".35"', ' class="ph-ton"');
+  // Icône de la bibliothèque au trait (« Complément »).
+  function traits(name) {
     var trace = LIB.d[name];
     return trace ? svgCache['lib-' + name] || (svgCache['lib-' + name] = trace.split('|').map(function (d) { return '<path d="' + d + '"/>'; }).join('')) : '';
   }
-  // Une icône quelconque : la famille, sinon la bibliothèque, sinon le tracé d'origine de l'interface.
-  function inner(name) {
+  // Icône d'avant la refonte, '' si ce jeu ne la connaît pas.
+  function ancienne(name) {
     var hs = window.__bsHs ? window.__bsHs() : null;
-    return svg(name) || (hs && (hs[name] || hs.circle)) || '';
+    return AVANT.dessin(name, jeux.avant.style.forme, estDeux(name) ? svgDeux(name) : (hs && hs[name]) || traits(name));
   }
-  function icon(name, size) {
-    return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner(name) + '</svg>';
+  // Icône pour un nom du CRM (« phoneCall », « file-text »…) ou un nom de la bibliothèque (« ph-… »), dans le jeu demandé
+  // (celui qui est affiché par défaut) ; sinon '' et l'appelant se rabat sur svg(nom).
+  function plein(name, jeu) {
+    if (typeof name !== 'string') return '';
+    return ((jeu || jeux.jeu) === 'avant' && ancienne(name)) || famille(name.indexOf('ph-') === 0 ? name.slice(3) : UI.noms[name]);
+  }
+  // La même, avec les icônes choisies dans la bibliothèque et celles, plus rares, que la famille n'a pas.
+  function svg(name, jeu) {
+    var ph = plein(name, jeu);
+    if (ph) return ph;
+    if (estDeux(name)) return svgDeux(name).replace(/^<g ([^>]*) stroke="none">/, '<g class="ph" $1>').replace(' opacity=".35"', ' class="ph-ton"');
+    return traits(name);
+  }
+  // Une icône quelconque : la famille, sinon la bibliothèque, sinon le tracé d'origine de l'interface.
+  function inner(name, jeu) {
+    var hs = window.__bsHs ? window.__bsHs() : null;
+    return svg(name, jeu) || (hs && (hs[name] || hs.circle)) || '';
+  }
+  function icon(name, size, jeu) {
+    return '<svg class="ic" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner(name, jeu) + '</svg>';
   }
   // Icône d'un titre de carte, pour les modules qui écrivent leur HTML : même balisage que l'interface.
   function tuile(name) { return '<span class="card-icon">' + icon(name, 16) + '</span>'; }
-  // Icône d'une rubrique : celle choisie dans les réglages, sinon celle du CRM.
-  function nav(id, def) { return map[id] || (UI.menu[id] ? 'ph-' + UI.menu[id] : def); }
-  // Icône de la famille pour un nom du CRM (« phoneCall », « file-text »…) ou un nom de la bibliothèque (« ph-… »),
-  // sinon '' et l'appelant se rabat sur svg(nom).
-  function plein(name) {
-    if (typeof name !== 'string') return '';
-    return famille(name.indexOf('ph-') === 0 ? name.slice(3) : UI.noms[name]);
+  // Icône d'origine d'une rubrique, avant tout choix.
+  function defaut(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; return n && n.def; }
+  // Icône d'une rubrique : celle choisie dans les réglages (icones, celles du jeu affiché par défaut), sinon celle du CRM.
+  function nav(id, def, icones, jeu) {
+    var choisie = (icones || map)[id];
+    if ((jeu || jeux.jeu) === 'avant') return AVANT.nav(id, def, choisie, jeux.avant.style.forme);
+    return choisie || (UI.menu[id] ? 'ph-' + UI.menu[id] : def);
   }
   function refresh() {
     rev++;
@@ -363,26 +407,25 @@
   // ---------------------------------------------------------------- enregistrement
   function amb() { return window.bsAmbiance && window.bsAmbiance.etat ? window.bsAmbiance : null; }
   function canEdit() { var a = amb(); return !a || a.etat().modifiable !== false; }
-  function reglages() { return { icones: map, iconesStyle: style, iconesAvant: avant }; }
-  function save(next) {
-    map = clean(next); writeCache(); applyStyle(); refresh();
+  function enregistrer() {
+    jeux[jeux.jeu] = { icones: map, style: style };
+    ecrireCache(); applyStyle(); refresh();
     var a = amb();
-    if (a) return Promise.resolve(a.reglages(reglages()));
-    return Promise.resolve();
+    return Promise.resolve(a ? a.reglages(reglages()) : undefined);
   }
-  function saveStyle(patch) {
-    style = cleanStyle(Object.assign({}, style, patch));
-    writeCache(); applyStyle(); refresh();
-    var a = amb();
-    if (a) return Promise.resolve(a.reglages(reglages()));
-    return Promise.resolve();
+  function save(next) { map = clean(next); return enregistrer(); }
+  function saveStyle(patch) { style = cleanStyle(Object.assign({}, style, patch), jeux.jeu); return enregistrer(); }
+  // Passer aux icônes d'avant ou revenir aux nouvelles : chaque jeu retrouve ses réglages.
+  function changerJeu(j) {
+    if (!AVANT || !jeux[j] || j === jeux.jeu) return Promise.resolve();
+    jeux.jeu = j; montrer();
+    return enregistrer();
   }
   function syncFromAmbiance() {
     var a = amb(); if (!a) return;
-    var c = a.etat().config || {};
-    if (!a.etat().pret) return;
-    var next = reprendre(c.icones || {}, c.iconesStyle, c.iconesAvant), st = cleanStyle(c.iconesStyle);
-    if (JSON.stringify([next, st]) !== JSON.stringify([map, style])) { map = next; style = st; writeCache(); applyStyle(); refresh(); }
+    var etat = a.etat(); if (!etat.pret) return;
+    var lus = lire(etat.config || {});
+    if (JSON.stringify(lus) !== JSON.stringify(jeux)) { jeux = lus; montrer(); ecrireCache(); applyStyle(); refresh(); }
   }
   function hook() {
     var a = amb();
@@ -475,6 +518,7 @@
       // Épaisseur du trait : la famille est dessinée à 16/256, on ajoute un contour plus ou moins épais.
       '.ph{stroke:currentColor;stroke-width:4;stroke-linejoin:round}.ph-ton{stroke:none;opacity:.2;display:none}',
       'html[data-bsi-trait="fin"] .ph{stroke-width:0}html[data-bsi-trait="gras"] .ph{stroke-width:11}',
+      'html[data-bsi-trait="fin"] [data-nav] .ic{stroke-width:1.5}html[data-bsi-trait="gras"] [data-nav] .ic{stroke-width:2.6}',
       'html[data-bsi-forme="duo"] .ph-ton{display:inline}',
       // Couleur des icônes du menu : neutre (thème du menu), accent, personnalisée ou une par rubrique. La page ouverte
       // garde son icône blanche sur sa pastille violette.
@@ -489,7 +533,7 @@
     if (cssDone) return; cssDone = true;
     var st = document.createElement('style'); st.id = 'bs-icones-css';
     st.textContent = [
-      '.bsi-layout{display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:18px;margin-top:14px;align-items:start}',
+      '.bsi-layout{display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:18px;align-items:start}',
       '@media (max-width:900px){.bsi-layout{grid-template-columns:1fr}}',
       '.bsi-nav{display:flex;flex-direction:column;gap:3px;position:sticky;top:12px}',
       '.bsi-gl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:10px 10px 4px}',
@@ -526,7 +570,7 @@
       '.bsi-foot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px}',
       '.bsi-lock{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:rgb(var(--text-rgb)/.05);color:var(--text-2);font-size:13px;margin-top:12px}',
       '.bsi-hint{font-size:12.5px;color:var(--text-3)}',
-      '.bsi-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-top:14px}',
+      '.bsi-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}',
       '.bsi-pack{position:relative;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:12px 13px 11px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s,background .15s}',
       '.bsi-pack:hover{border-color:rgb(var(--accent-rgb)/.45)}',
       '.bsi-pack.on{border-color:var(--accent);background:var(--accent-soft)}',
@@ -553,11 +597,56 @@
       '.bsi-pick-c{position:relative;width:30px;height:30px;border-radius:9px;overflow:hidden;border:1px solid var(--border);background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;flex:none}',
       '.bsi-pick-c input{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:0;cursor:pointer;border:0;padding:0}',
       '.bsi-auto{font-size:12.5px}',
+      // Choix entre les deux jeux : les cartes de version.css, avec un extrait du menu à la place de l'image.
+      '.bsi-layout,.bsi-packs{margin-top:16px}',
+      '.bsi-jeu{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 8px;height:64px;margin-bottom:8px;padding:16px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface-2);color:var(--icone)}',
+      // Chaque aperçu garde le style de son jeu, quel que soit celui du CRM.
+      '.bsi-jeu .ph-ton{display:inline!important}.bsi-jeu[data-forme="trait"] .ph-ton{display:none!important}',
+      '.bsi-jeu .ic{margin:3px}.ver-choix .bsi-jeu img{width:30px;height:30px;margin:0;border:0;border-radius:0}',
+      '.ver-liste+.bsi-lock{margin-top:16px}',
       '.bsi-anim-h{flex-basis:100%;margin:0}',
       'html[data-bsi-trait="fin"] .bsi-cur .ic{stroke-width:1.5}',
       'html[data-bsi-trait="gras"] .bsi-cur .ic{stroke-width:2.6}',
     ].join('\n');
     document.head.appendChild(st);
+  }
+
+  // ---------------------------------------------------------------- Réglages : nouvelles icônes ou icônes d'avant
+  var JEUX = [
+    ['nouveau', 'Nouvelles icônes', 'Au trait, bleues et nettes : une seule famille dans tout le CRM.'],
+    ['avant', 'Icônes d’avant', 'En verre 3D et en couleur, comme avant le 24 décembre.'],
+  ];
+  var APERCU = ['today', 'agenda', 'pipeline', 'mail', 'payments', 'messages', 'visio', 'settings'];
+  // Une icône du menu telle que ce jeu la montre, qu'il soit affiché ou non.
+  function apercu(jeu, id) {
+    var j = jeux[jeu], img = jeu === 'avant' && j.style.forme === 'verre' && AVANT.image(id, j.icones[id]);
+    return img ? '<img src="' + img + '" alt="" width="30" height="30">' : icon(nav(id, defaut(id), j.icones, jeu), 24, jeu);
+  }
+  function choixDuJeu(ro) {
+    return '<div class="ver-liste" role="group" aria-label="Icônes du CRM">' + JEUX.map(function (j) {
+      var ici = j[0] === jeux.jeu;
+      return '<button type="button" class="ver-choix" data-jeu="' + j[0] + '" aria-pressed="' + ici + '"' + (ro ? ' disabled' : '') + '>' +
+        '<span class="bsi-jeu" data-forme="' + jeux[j[0]].style.forme + '">' + APERCU.map(function (id) { return apercu(j[0], id); }).join('') + '</span>' +
+        '<span class="ver-nom">' + j[1] + (ici ? '<em>Affichées</em>' : '') + '</span><span class="ver-mot">' + j[2] + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function verrou(ro) { return ro ? '<div class="bsi-lock">' + icon('lock', 15) + 'Seul un administrateur peut changer les icônes de l’équipe.</div>' : ''; }
+  // Garde un bloc des Réglages à jour tant qu'il est dans la page.
+  function suivre(el, dessiner) {
+    var l = function () { if (!el.isConnected) { listeners.splice(listeners.indexOf(l), 1); return; } dessiner(); };
+    listeners.push(l);
+    dessiner();
+  }
+  // Réglages › Apparence, sous le choix de la version (bs-version.js).
+  function monterJeux(el) {
+    if (!AVANT) return;
+    ensureCss();
+    suivre(el, function () {
+      var ro = !canEdit();
+      el.innerHTML = '<section class="card"><header class="card-head"><div class="card-title-wrap"><div><h3 class="card-title">Icônes du CRM</h3>' +
+        '<p class="card-sub">Dans le menu et sur toutes les pages. Le choix est partagé avec l’équipe ; le détail se règle dans « Icônes du menu ».</p></div></div></header>' + choixDuJeu(ro) + verrou(ro) + '</section>';
+    });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-jeu]'); if (b && canEdit()) changerJeu(b.getAttribute('data-jeu')); });
   }
 
   // ---------------------------------------------------------------- Réglages › Icônes du menu
@@ -567,7 +656,7 @@
     ensureCss();
     // src : « deux » (Phosphor et Iconsax, par défaut) ou « trait » (Lucide).
     var ui = { sel: 'formations', q: '', cat: 'idees', src: SERVER ? 'deux' : 'trait' };
-    function current(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; return nav(id, n && n.def); }
+    function current(id) { return nav(id, defaut(id)); }
     function list() {
       if (ui.src === 'deux' && !DEUX) return [];
       if (ui.q.trim()) return search(ui.q, ui.src);
@@ -617,11 +706,10 @@
         '<div class="bsi-grid" data-grid>' + gridHtml(ro) + '</div>' +
         '<div class="bsi-foot"><span class="bsi-hint">' + (ro ? '' : 'Cliquez sur une icône : le menu change tout de suite.') + '</span>' +
         (mods && !ro ? '<button type="button" class="btn btn-ghost btn-md" data-act="resetall">Tout remettre d’origine (' + mods + ')</button>' : '') + '</div></div>';
-      var lock = ro ? '<div class="bsi-lock">' + icon('lock', 15) + 'Seul un administrateur peut changer les icônes du menu de l’équipe.</div>' : '';
       var focusQ = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute('data-q') && el.contains(document.activeElement);
       el.innerHTML = '<section class="card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + icon('shapes', 16) + '</span><div><h3 class="card-title">Icônes du menu</h3>' +
         '<p class="card-sub">Donnez à chaque rubrique l’icône qui lui parle, parmi ' + (2405 + nTrait).toLocaleString('fr-FR') + ' icônes classées par thème. ' + where + '</p></div></div></header>' +
-        lock + packsHtml(ro) + styleRow(ro) + '<div class="bsi-layout">' + left + right + '</div></section>';
+        verrou(ro) + (AVANT ? choixDuJeu(ro) : '') + packsHtml(ro) + styleRow(ro) + '<div class="bsi-layout">' + left + right + '</div></section>';
       if (focusQ) { var qi = el.querySelector('[data-q]'); qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
     }
     function seg(key, opts, ro) {
@@ -630,13 +718,11 @@
         return '<button type="button" role="tab" aria-selected="' + on + '" class="seg' + (on ? ' active' : '') + '" data-st="' + key + ':' + o[0] + '"' + (ro ? ' disabled' : '') + '><span>' + o[1] + '</span></button>';
       }).join('') + '</div>';
     }
-    function packs() { return Object.keys(avant).length ? PACKS.concat({ id: 'avant', nom: 'Vos icônes d’avant', desc: 'Celles que vous aviez choisies avant le nouveau style', map: avant }) : PACKS; }
     function packsHtml(ro) {
-      return '<div class="bsi-packs" role="list" aria-label="Packs d’icônes">' + packs().map(function (pk) {
+      return '<div class="bsi-packs" role="list" aria-label="Packs d’icônes">' + PACKS.map(function (pk) {
         var on = samePack(pk);
         var strip = ORDRE.map(function (id) {
-          var n = pk.map[id] || NAV.filter(function (x) { return x.id === id; })[0].def;
-          return '<i' + (teinte(id) ? ' style="color:' + teinte(id) + '"' : '') + '>' + icon(n, 15) + '</i>';
+          return '<i' + (teinte(id) ? ' style="color:' + teinte(id) + '"' : '') + '>' + icon(nav(id, defaut(id), pk.map), 15) + '</i>';
         }).join('');
         return '<button type="button" role="listitem" class="bsi-pack' + (on ? ' on' : '') + '" data-pack="' + pk.id + '"' + (ro ? ' disabled' : '') + ' aria-pressed="' + on + '">' +
           '<span class="bsi-pk-h"><b>' + esc(pk.nom) + '</b>' + (on ? '<span class="bsi-pk-ok">' + icon('check', 12) + 'Actif</span>' : '') + '</span>' +
@@ -650,9 +736,11 @@
         '<label class="bsi-pick-c" title="Autre couleur…"><input type="color" value="' + (cur || '#60a5fa') + '" data-colin="' + kind + '" aria-label="Choisir une autre couleur"' + (ro ? ' disabled' : '') + '></label></div>';
     }
     function styleRow(ro) {
-      var nT = Object.keys(style.teintes).length;
-      return '<div class="bsi-style"><div class="bsi-st"><span class="bsi-st-l">Style</span>' + seg('forme', [['trait', 'Contour'], ['duo', 'Deux tons']], ro) + '</div><div class="bsi-st"><span class="bsi-st-l">Trait</span>' + seg('trait', [['fin', 'Fin'], ['normal', 'Normal'], ['gras', 'Gras']], ro) + '</div>' +
-        '<div class="bsi-st"><span class="bsi-st-l">Couleur</span>' + seg('couleur', [['neutre', 'Neutre'], ['accent', 'Accent'], ['multi', 'Multicolore'], ['perso', 'Personnalisée']], ro) + '</div>' +
+      var nT = Object.keys(style.teintes).length, ancien = jeux.jeu === 'avant';
+      return '<div class="bsi-style"><div class="bsi-st"><span class="bsi-st-l">Style</span>' + seg('forme', ancien ? [['verre', 'Verre 3D'], ['pleine', 'Pleines (deux tons)'], ['trait', 'Traits']] : [['trait', 'Contour'], ['duo', 'Deux tons']], ro) + '</div>' +
+        // L'épaisseur ne change que les icônes au trait.
+        (ancien && style.forme !== 'trait' ? '' : '<div class="bsi-st"><span class="bsi-st-l">Trait</span>' + seg('trait', [['fin', 'Fin'], ['normal', 'Normal'], ['gras', 'Gras']], ro) + '</div>') +
+        '<div class="bsi-st"><span class="bsi-st-l">Couleur</span>' + seg('couleur', [['neutre', style.forme === 'verre' ? 'D’origine' : 'Neutre'], ['accent', 'Accent'], ['multi', 'Multicolore'], ['perso', 'Personnalisée']], ro) + '</div>' +
         (style.couleur === 'perso' ? '<div class="bsi-st"><span class="bsi-st-l">Teinte du menu</span>' + swatches(style.perso, 'perso', ro) + '</div>' : '') +
         (nT && !ro ? '<button type="button" class="btn btn-ghost btn-sm" data-act="resetcol">Effacer les couleurs par rubrique (' + nT + ')</button>' : '') +
         '<div class="bsi-st"><span class="bsi-st-l">Animation</span><div role="tablist" class="segmented" aria-label="Animation des icônes">' + ANIMS.map(function (a) {
@@ -689,17 +777,20 @@
       }
     }
     el.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-navsel],[data-cat],[data-ic],[data-act],[data-st],[data-pack],[data-col],[data-anim],[data-src]'); if (!t || t.disabled) return;
+      var t = e.target.closest('[data-navsel],[data-cat],[data-ic],[data-act],[data-st],[data-pack],[data-col],[data-anim],[data-src],[data-jeu]'); if (!t || t.disabled) return;
+      if (t.hasAttribute('data-jeu')) { if (canEdit()) changerJeu(t.getAttribute('data-jeu')); return; }
       if (t.hasAttribute('data-src')) { ui.src = t.getAttribute('data-src'); ui.cat = 'idees'; render(); return; }
       if (t.hasAttribute('data-anim')) { saveAnim(t.getAttribute('data-anim')); return; }
       if (t.hasAttribute('data-col')) { if (!canEdit()) return; var kc = t.getAttribute('data-col').split(':'); saveStyle(colorPatch(kc[0], kc[1])); return; }
-      if (t.hasAttribute('data-pack')) { if (!canEdit()) return; var pk = packs().filter(function (x) { return x.id === t.getAttribute('data-pack'); })[0]; if (pk) save(Object.assign({}, pk.map)); return; }
+      if (t.hasAttribute('data-pack')) { if (!canEdit()) return; var pk = PACKS.filter(function (x) { return x.id === t.getAttribute('data-pack'); })[0]; if (pk) save(Object.assign({}, pk.map)); return; }
       if (t.hasAttribute('data-st')) { if (!canEdit()) return; var kv = t.getAttribute('data-st').split(':'), p = {}; p[kv[0]] = kv[1]; saveStyle(p); return; }
       if (t.hasAttribute('data-navsel')) { ui.sel = t.getAttribute('data-navsel'); if (ui.cat === 'idees' || !ui.q) ui.cat = 'idees'; render(); return; }
       if (t.hasAttribute('data-cat')) { ui.cat = t.getAttribute('data-cat'); ui.q = ''; var qi = el.querySelector('[data-q]'); if (qi) qi.value = ''; renderGrid(); return; }
       if (!canEdit()) return;
       if (t.hasAttribute('data-ic')) {
-        var next = Object.assign({}, map); next[ui.sel] = t.getAttribute('data-ic');
+        var choisie = t.getAttribute('data-ic'), next = Object.assign({}, map); next[ui.sel] = choisie;
+        // Icônes d'avant : une icône au trait que le style en cours ne sait pas dessiner passe le menu au style « Traits ».
+        if (jeux.jeu === 'avant' && nav(ui.sel, '', next) !== choisie) style = cleanStyle(Object.assign({}, style, { forme: 'trait' }), 'avant');
         save(next); garderDeux(); return;
       }
       var act = t.getAttribute('data-act');
@@ -713,7 +804,7 @@
       if (e.target.hasAttribute && e.target.hasAttribute('data-colin')) {
         // Aperçu en direct pendant qu'on glisse dans le nuancier (sans enregistrer à chaque pas).
         var p = colorPatch(e.target.getAttribute('data-colin'), e.target.value.toLowerCase());
-        style = cleanStyle(Object.assign({}, style, p)); applyStyle();
+        style = cleanStyle(Object.assign({}, style, p), jeux.jeu); applyStyle();
         return;
       }
       if (!e.target.hasAttribute || !e.target.hasAttribute('data-q')) return;
@@ -723,12 +814,10 @@
       if (!e.target.hasAttribute || !e.target.hasAttribute('data-colin') || !canEdit()) return;
       saveStyle(colorPatch(e.target.getAttribute('data-colin'), e.target.value.toLowerCase()));
     });
-    var l = function () { if (!el.isConnected) { listeners.splice(listeners.indexOf(l), 1); return; } render(); };
-    listeners.push(l);
-    render();
+    suivre(el, render);
   }
 
-  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, monterReglages: monterReglages, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
+  window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, monterReglages: monterReglages, monterJeux: monterJeux, jeu: function (j) { if (j === undefined) return jeux.jeu; return changerJeu(j); }, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
   applyStyle(); applyAnim();
   if (document.head) { globalCss(); animCss(); } else document.addEventListener('DOMContentLoaded', function () { globalCss(); animCss(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();

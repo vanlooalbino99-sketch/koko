@@ -26,7 +26,7 @@
   function ic(nom, taille, classe) { return el(N.Icone, { name: nom, size: taille || 18, class: classe || '' }); }
   // Les mêmes, pour les modules qui écrivent leur page en HTML : une icône, et celle de la page devant son titre (comme N.EnTete).
   function svg(nom, taille, classe) {
-    var x = N.Icone({ name: nom, size: taille || 18, class: classe || '' }).props;
+    var x = N.dessinIcone({ name: nom, size: taille || 18, class: classe || '' }).props;
     return '<svg class="' + x.class.trim() + '" width="' + x.width + '" height="' + x.height + '" viewBox="' + x.viewBox + '" fill="none" stroke="currentColor" stroke-width="' + x['stroke-width'] + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x.dangerouslySetInnerHTML.__html + '</svg>';
   }
   // Devant le titre : le personnage et le geste de la rubrique (bs-portraits.js), sinon l'icône du menu.

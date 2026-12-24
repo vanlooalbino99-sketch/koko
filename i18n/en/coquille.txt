@@ -69,3 +69,14 @@ Version classique ⇒ Classic version
 Affichée ⇒ In use
 Menu clair, graphiques à plat, un personnage par rubrique. ⇒ Light menu, flat charts, a character for each section.
 Graphiques en verre, icônes 3D, comme avant le 24 décembre. ⇒ Glass charts, 3D icons, as before December 24.
+# Réglages › Apparence et Icônes du menu : nouvelles icônes ou icônes d'avant (modules/bs-icones.js)
+Icônes du CRM ⇒ CRM icons
+Dans le menu et sur toutes les pages. Le choix est partagé avec l’équipe ; le détail se règle dans « Icônes du menu ». ⇒ In the menu and on every page. The choice is shared with the team; fine-tune it in "Menu icons".
+Nouvelles icônes ⇒ New icons
+Icônes d’avant ⇒ Previous icons
+Affichées ⇒ In use
+Au trait, bleues et nettes : une seule famille dans tout le CRM. ⇒ Crisp blue outlines: one family across the whole CRM.
+En verre 3D et en couleur, comme avant le 24 décembre. ⇒ 3D glass, in colour, as before December 24.
+Contour ⇒ Outline
+Pleines (deux tons) ⇒ Filled (two-tone)
+D’origine ⇒ Original

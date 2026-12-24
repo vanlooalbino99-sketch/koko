@@ -254,13 +254,11 @@ Des vagues de particules bleu-violet qui ondulent lentement derrière toutes les
 Style du fond animé ⇒ Animated background style
 Vagues de particules, ou une forme en verre 3D qui tourne. ⇒ Particle waves, or a spinning 3D glass shape.
 Vagues de particules (sans 3D) ⇒ Particle waves (no 3D)
-Vos icônes d’avant ⇒ Your previous icons
-Celles que vous aviez choisies avant le nouveau style ⇒ The ones you had chosen before the new look
 Enregistrées sur le serveur et partagées avec toute l'équipe. Elles s'affichent en fond, sur la bannière d'« Aujourd'hui » et à l'ouverture du CRM. ⇒ Saved on the server and shared with the whole team. They appear in the background, on the "Today" banner and when the CRM opens.
 14 créations originales, dessinées dans votre navigateur en haute définition : intelligence artificielle, espace, paysages, abstrait. L'aperçu montre l'image exacte qui sera ajoutée ; « Autre version » en propose une nouvelle. ⇒ 14 original creations, drawn in your browser in high definition: artificial intelligence, space, landscapes, abstract. The preview shows the exact image that will be added; "Another version" offers a new one.
 Image plein écran derrière toutes les pages, blocs en verre dépoli (quand le fond animé est désactivé). ⇒ Full-screen image behind every page, frosted blocks (when the animated background is off).
 L'image apparaît dans le bandeau d'accueil, avec un bouton « Immersion » (quand le fond animé est désactivé). ⇒ The image appears in the welcome banner, with an "Immersion" button (when the animated background is off).
-Donnez à chaque rubrique l'icône qui lui parle, parmi {0} {1} icônes classées par thème. Le choix est partagé avec toute l'équipe. ⇒ Give each section the icon that suits it, from {0},{1} icons sorted by theme. The choice is shared with the whole team.
+Donnez à chaque rubrique l'icône qui lui parle, parmi {0} icônes classées par thème. Le choix est partagé avec toute l'équipe. ⇒ Give each section the icon that suits it, from {0} icons sorted by theme. The choice is shared with the whole team.
 Principale ⇒ Main
 Complément ⇒ Extra
 {0} icônes ⇒ {0} icons

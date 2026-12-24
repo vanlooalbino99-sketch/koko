@@ -23,7 +23,7 @@
   var PLEINES = window.bsIconesPleines || {};
   var PLEINES_UI = window.bsIconesPleinesUi || { noms: {}, svg: {} };
   var SERVER = !!window.BS_SERVER;
-  var CACHE_KEY = 'bs-icones';
+  var CACHE_KEY = 'bs-icones-avant';   // { icones, style }
   var NAV = [
     { group: 'Prospection' },
     { id: 'today', label: 'Aujourd’hui', def: 'phone' },
@@ -179,9 +179,10 @@
   // Sommaire des Réglages et onglets : petites images de 64 px, en couleur au repos et en verre blanc sur la pastille active.
   var VERRE_PETITES = 'building target palette sparkles shapes users bell database keyboard mic folder-open book-open mail file-text globe receipt'.split(' ');
 
-  var map = readCache();     // id de rubrique -> nom d'icône de la bibliothèque
-  var style = readStyle();   // { forme: verre | pleine | trait, trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
-  var STYLE_KEY = 'bs-icones-style';
+  // Les icônes d'avant ont leurs réglages à elles (« iconesAncien »), partagés avec la version actuelle quand elle les affiche.
+  var lu = readCache();
+  var map = lu.icones;     // id de rubrique -> nom d'icône de la bibliothèque
+  var style = lu.style;    // { forme: verre | pleine | trait, trait: fin | normal | gras, couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } }
   // Nuancier proposé pour les icônes (le sélecteur de couleur permet n'importe quelle autre teinte).
   var NUANCIER = ['#ffffff', '#cbd5e1', '#94a3b8', '#60a5fa', '#3b82f6', '#6366f1', '#8b5cf6', '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9'];
   // Couleur propre à chaque rubrique en style « Multicolore ».
@@ -313,7 +314,6 @@
     document.head.insertBefore(st, document.getElementById('bs-main'));
   }
 
-  function readStyle() { try { return cleanStyle(JSON.parse(localStorage.getItem('bs-icones-style') || '{}')); } catch (e) { return cleanStyle({}); } }
   function isHex(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c); }
   function cleanStyle(st) {
     st = st && typeof st === 'object' ? st : {};
@@ -349,14 +349,15 @@
     }).concat(style.forme === 'verre' ? reglesVerre() : []).join('\n');
   }
   // Menu et en-têtes de page en verre. Une couleur choisie (accent, multicolore, personnalisée ou par rubrique) teinte le
-  // verre neutre ; la page active est en verre blanc sur sa pastille. Une rubrique à l'icône personnalisée garde cette icône
-  // dans le menu ; le titre de sa page garde l'image en verre, sinon sa place resterait vide.
+  // verre neutre ; la page active est en verre blanc sur sa pastille. Une icône choisie dans la bibliothèque prend son image
+  // en verre ; seule une icône deux tons sans image reste un tracé, et le titre de la page garde alors l'image de la rubrique.
   function reglesVerre() {
     var css = [], menu = 'html[data-bsi-forme="verre"] :is(.sidebar,.bottom-nav) ';
     Object.keys(VERRE_NAV).forEach(function (id) {
-      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + VERRE_NAV[id] + '-192.webp)}');
-      if (map[id]) return;
-      var img = VERRE_NAV[id], z = menu + '[data-nav="' + id + '"]', c = teinte(id) || (style.couleur === 'accent' ? 'var(--accent)' : '');
+      var img = window.bsIconesAvant.imageMenu(id, map[id]);
+      css.push('html[data-bsi-forme="verre"][data-bs-page="' + id + '"]{--bs-page:url(' + VERRE_URL + 'i/' + (img || VERRE_NAV[id]) + '-192.webp)}');
+      if (!img) return;
+      var z = menu + '[data-nav="' + id + '"]', c = teinte(id) || (style.couleur === 'accent' ? 'var(--accent)' : '');
       css.push(z + ' .ic{--u:url(' + VERRE_URL + (c ? 'n/' : 'i/') + img + '-64.webp)}');
       css.push(z + ' .ic,' + z + ' .ic:hover{background:var(--u) center/contain no-repeat}' + z + ' .ic>*{display:none}');
       if (c) css.push(z + ' .ic{--c:' + c + ';background:var(--u) center/contain no-repeat,linear-gradient(45deg,color-mix(in srgb,var(--c) 82%,#1b1464),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#fff));background-blend-mode:hard-light;-webkit-mask:var(--u) center/contain no-repeat;mask:var(--u) center/contain no-repeat}');
@@ -386,8 +387,15 @@
       if (b) b.scrollIntoView({ block: 'nearest' });
     }, 80);
   }
-  function readCache() { try { return clean(JSON.parse(localStorage.getItem(CACHE_KEY) || '{}')); } catch (e) { return {}; } }
-  function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(map)); } catch (e) {} }
+  // Réglages enregistrés → { icones, style }. Avant le choix entre les deux jeux d'icônes, tout tenait dans « icones » et
+  // « iconesStyle » ; le nouveau jeu (« v: 3 ») a ensuite pris leur place, avec les anciennes icônes dans « iconesAvant ».
+  function lire(c) {
+    var a = c.iconesAncien || (c.iconesStyle && c.iconesStyle.v === 3 ? { icones: c.iconesAvant } : { icones: c.icones, style: c.iconesStyle });
+    return { icones: clean(a.icones), style: cleanStyle(a.style) };
+  }
+  function lireCle(k) { try { return JSON.parse(localStorage.getItem(k)) || undefined; } catch (e) { return undefined; } }
+  function readCache() { return lire({ iconesAncien: lireCle(CACHE_KEY), icones: lireCle('bs-icones'), iconesStyle: lireCle('bs-icones-style') }); }
+  function writeCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ icones: map, style: style })); } catch (e) {} }
   function clean(m) {
     var out = {};
     if (!m || typeof m !== 'object') return out;
@@ -444,28 +452,18 @@
   // ---------------------------------------------------------------- enregistrement
   function amb() { return window.bsAmbiance && window.bsAmbiance.etat ? window.bsAmbiance : null; }
   function canEdit() { var a = amb(); return !a || a.etat().modifiable !== false; }
-  function save(next) {
-    map = clean(next); writeCache(); applyStyle(); refresh();
+  function enregistrer() {
+    writeCache(); applyStyle(); refresh();
     var a = amb();
-    if (a) return Promise.resolve(a.reglages({ icones: map }));
-    return Promise.resolve();
+    return Promise.resolve(a ? a.reglages({ iconesAncien: { icones: map, style: style } }) : undefined);
   }
-  function saveStyle(patch) {
-    style = cleanStyle(Object.assign({}, style, patch));
-    try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {}
-    applyStyle(); refresh();
-    var a = amb();
-    if (a) return Promise.resolve(a.reglages({ iconesStyle: style }));
-    return Promise.resolve();
-  }
+  function save(next) { map = clean(next); return enregistrer(); }
+  function saveStyle(patch) { style = cleanStyle(Object.assign({}, style, patch)); return enregistrer(); }
   function syncFromAmbiance() {
     var a = amb(); if (!a) return;
-    var c = a.etat().config || {};
     if (!a.etat().pret) return;
-    var next = clean(c.icones || {});
-    if (JSON.stringify(next) !== JSON.stringify(map)) { map = next; writeCache(); applyStyle(); refresh(); }
-    var st = cleanStyle(c.iconesStyle);
-    if (JSON.stringify(st) !== JSON.stringify(style)) { style = st; try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)); } catch (e) {} applyStyle(); refresh(); }
+    var n = lire(a.etat().config || {});
+    if (JSON.stringify(n) !== JSON.stringify({ icones: map, style: style })) { map = n.icones; style = n.style; writeCache(); applyStyle(); refresh(); }
   }
   function hook() {
     var a = amb();

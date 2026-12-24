@@ -67,6 +67,9 @@ test('voix réalistes : clé collée dans Simulations IA, voix de femme pour Jul
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // Cette réponse redessine la page : elle arrive quand on le décide, pendant la frappe d'une clé.
+  let cadre; const cadreDemande = new Promise((r) => { cadre = r; });
+  await page.route('**/api/integrations/cadre/pitchbase', (r) => cadre(r));
   await page.goto(base + '/');
   await page.fill('input[name=name]', 'Albino Vanloo');
   await page.fill('input[name=email]', 'albino@exemple.fr');
@@ -90,6 +93,12 @@ test('voix réalistes : clé collée dans Simulations IA, voix de femme pour Jul
   await vx.locator('button[type=submit]').click();
   await vx.locator('.bsent-msg.warn', { hasText: 'Clé ElevenLabs refusée' }).waitFor();
   await vx.locator('input[name=vxcle]').fill(CLE);
+  // La page se redessine : la clé tapée reste, le curseur aussi.
+  await vx.locator('input[name=vxcle]').evaluate((c) => { window.avantRedessin = c; });
+  await (await cadreDemande).fulfill({ json: { integrable: false } });
+  await page.waitForFunction(() => !window.avantRedessin.isConnected);
+  assert.equal(await vx.locator('input[name=vxcle]').inputValue(), CLE, 'la clé tapée est effacée par le redessin');
+  assert.ok(await vx.locator('input[name=vxcle]').evaluate((c) => c === document.activeElement));
   await vx.locator('button[type=submit]').click();
   await vx.locator('.bsent-msg.ok', { hasText: 'ElevenLabs est branché' }).waitFor();
   await vx.locator('[role=switch][aria-checked=true]').waitFor();

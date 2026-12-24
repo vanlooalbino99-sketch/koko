@@ -150,7 +150,8 @@ app/                      Le CRM (navigateur), découpé en fichiers
   modules/bs-galerie.js   Galerie d'ambiances dessinées dans le navigateur
   modules/bs-anim.js      Apparition animée des graphiques, mode présentation
   modules/bs-tendance.js  Courbes de tendance des graphiques en barres
-  modules/bs-icones*.js   Icônes du menu (≈ 1 000 icônes, styles, couleurs)
+  modules/bs-icones*.js   Icônes du menu (≈ 1 000 icônes, styles, couleurs) ; bs-icones-avant.js : celles d'avant la refonte,
+                          au choix dans Réglages › Apparence (tracés dans icones/pleines*.js, images dans verre/v1)
   modules/bs-reglement.js Règlement des devis et factures, QR codes
   modules/bs-saisie.js    Redessine une page sans effacer ce qu'on est en train de taper
   modules/bs-messages.js  Messagerie d'équipe (v5.10) : Messages, Groupes et Visio (WebRTC, signalisation par le serveur)

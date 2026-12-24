@@ -1,7 +1,8 @@
-// Réglages › Apparence › Version du CRM : passer à la version classique et revenir, avec les mêmes données.
+// Réglages › Apparence : passer à la version classique et revenir, avec les mêmes données ; et, dans la version actuelle,
+// reprendre les icônes d'avant.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -74,4 +75,55 @@ test('le choix reste après une nouvelle visite, chaque version a ses couleurs, 
   assert.deepEqual(await etat(), { ...avant, mode: 'light' });
   await choisir('actuelle');
   assert.deepEqual(erreurs, []);
+});
+
+test('icônes d’avant : un clic pour les reprendre, un clic pour revenir, et chaque jeu garde ses réglages', async () => {
+  const config = () => page.evaluate(() => fetch('/api/ambiance').then((r) => r.json()).then((r) => r.config || r));
+  const etat = () => page.evaluate(() => ({
+    jeu: window.bsIcones.jeu(), choix: window.bsIcones.choix(),
+    // Icônes du menu qui ne sont pas une image en verre.
+    traces: [...document.querySelectorAll('.sidebar [data-nav] .ic')].filter((i) => getComputedStyle(i).backgroundImage === 'none').length,
+  }));
+  const passer = async (jeu) => {
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.locator('#main button', { hasText: 'Apparence' }).first().click();
+    await Promise.all([page.waitForResponse((r) => r.url().includes('/api/ambiance') && r.request().method() !== 'GET' && r.ok()), page.click(`.ver-choix[data-jeu=${jeu}]`)]);
+    await page.waitForSelector(`.ver-choix[data-jeu=${jeu}][aria-pressed=true]`);
+  };
+  await page.evaluate(() => window.bsIcones.choisir('today', 'ph-headset'));
+  const neuf = await etat();
+  assert.deepEqual([neuf.jeu, neuf.choix], ['nouveau', { today: 'ph-headset' }]);
+  assert.ok(neuf.traces >= 25);
+
+  // Tout le menu passe au verre, avec l'icône choisie quand elle existe en image, et le choix survit à une nouvelle visite.
+  await passer('avant');
+  await page.evaluate(() => window.bsIcones.choisir('clients', 'handshake'));
+  await page.reload();
+  await pret();
+  assert.deepEqual(await etat(), { jeu: 'avant', choix: { clients: 'handshake' }, traces: 0 });
+  assert.match(await page.locator('.sidebar [data-nav=clients] .ic').evaluate((i) => getComputedStyle(i).backgroundImage), /\/i\/handshake-64\.webp/);
+  // Les icônes des boutons suivent aussi, sans recharger la page.
+  await page.waitForFunction(() => window.bsIconesPleinesUi);
+  assert.match(await page.evaluate(() => window.bsIcones.plein('trash')), /opacity/);
+
+  // La version classique montre les mêmes et n'écrit que dans les réglages des icônes d'avant.
+  await choisir('classique');
+  const classique = await page.evaluate(() => ({ choix: window.bsIcones.choix(), traces: [...document.querySelectorAll('.sidebar [data-nav] .ic')].filter((i) => getComputedStyle(i).backgroundImage === 'none').length }));
+  assert.deepEqual(classique, { choix: { clients: 'handshake' }, traces: 0 });
+  await page.evaluate(() => window.bsIcones.choisir('mail', 'send'));
+  await choisir('actuelle');
+  await page.waitForFunction(() => window.bsIcones.choix().mail === 'send');
+
+  await passer('nouveau');
+  assert.deepEqual(await etat(), neuf);
+  const c = await config();
+  assert.deepEqual([c.icones, c.iconesStyle.v, c.iconesAncien.icones, c.iconesJeu], [{ today: 'ph-headset' }, 3, { clients: 'handshake', mail: 'send' }, 'nouveau']);
+  assert.deepEqual(erreurs, []);
+});
+
+test('chaque icône en verre existe en 64 px, en couleur et en neutre, pour le menu', () => {
+  const dossier = (d) => readdirSync(new URL(`../app/verre/v1/${d}/`, import.meta.url));
+  const noms = (d) => dossier(d).filter((f) => f.endsWith('-64.webp')).sort(), grandes = dossier('i').filter((f) => f.endsWith('-192.webp')).map((f) => f.replace('-192', '-64')).sort();
+  assert.ok(grandes.length > 150);
+  for (const d of ['i', 'n']) assert.deepEqual(grandes.filter((f) => !noms(d).includes(f)), []);
 });

@@ -387,7 +387,7 @@
   }
   function ouvrirMenuMoi(b) {
     if (ancreMenu) { var meme = ancreMenu === b; fermerMenuMoi(); if (meme) return; }
-    var r = b.getBoundingClientRect(), m = document.createElement('div'), L = window.bsLangue;
+    var r = b.getBoundingClientRect(), m = document.createElement('div'), L = window.bsLangue, D = window.bsDevise;
     var outils = window.bsCoquille && window.bsCoquille.outils ? window.bsCoquille.outils() : [];
     function ligne(act, icone, texte, plus) { return '<button type="button" role="menuitem" data-moi="' + act + '"' + (plus || '') + '>' + menuIc(icone) + '<span>' + texte + '</span></button>'; }
     m.className = 'bs-moi-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Mon compte');
@@ -397,6 +397,7 @@
         (!window.bsAcces || window.bsAcces.peut('messages') ? ligne('organi', 'organi', 'Organigramme') : '') : '') +
       ligne('reglages', 'settings', 'Réglages') +
       (L ? ligne('langue', 'globe', L.langue === 'en' ? 'Passer en français' : 'Switch to English', ' translate="no" lang="' + (L.langue === 'en' ? 'fr' : 'en') + '"') : '') +
+      (D && D.peutChanger() ? ligne('devise', 'coins', 'Devise du CRM', '').replace('</button>', '<em translate="no">' + esc(D.symbole()) + '</em></button>') : '') +
       (outils.length ? '<div class="bs-moi-sep"></div>' + outils.map(function (o, i) { return ligne('outil-' + i, o.icon, o.label); }).join('') : '') +
       (USER ? '<div class="bs-moi-sep"></div>' + ligne('sortie', 'logout', 'Se déconnecter', ' class="sortie"') : '');
     m.addEventListener('click', function (e) {
@@ -408,6 +409,7 @@
       else if (a === 'organi') { if (window.bsMessages) window.bsMessages.organigramme(); else ouvrirEquipe(); }
       else if (a === 'reglages') location.hash = '#/settings';
       else if (a === 'sortie') deconnexion();
+      else if (a === 'devise') D.ouvrir();
       else if (a === 'langue') L.choisir(L.langue === 'en' ? 'fr' : 'en');
       else if (/^outil-/.test(a)) outils[+a.slice(6)].onClick();
     });

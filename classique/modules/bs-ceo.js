@@ -300,7 +300,7 @@
     var pr = pct(rdv, o.rdv);
     var items = [
       ['Appels de la semaine', pct(sem.length, o.appels), nb(sem.length) + ' / ' + nb(o.appels)],
-      ['Chiffre d’affaires du mois', pct(ca, o.ca), nb(ca) + ' € / ' + nb(o.ca) + ' €'],
+      ['Chiffre d’affaires du mois', pct(ca, o.ca), window.bsDevise.texte(ca) + ' / ' + window.bsDevise.texte(o.ca)],
     ];
     if (formes !== null) items.push(['Former 100 % de l’équipe', formes, formes + ' % formés']);
     return '<div class="bsceo-tete">' + ic('target', 18) + '<h2>Objectifs &amp; progression</h2><a class="bsceo-voir" href="#/settings">Modifier' + ic('ceo-fleche', 13) + '</a></div>' +

@@ -18,7 +18,11 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tuile(nom) { return window.bsIcones && window.bsIcones.tuile ? window.bsIcones.tuile(nom) : ''; }
-  var eur = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n); };
+  // Chaque facture garde sa devise : le montant dû s'écrit et s'encaisse dans celle-là.
+  var devise = function (f) { return (window.bsDevise ? window.bsDevise.du(f) : f.devise) || 'EUR'; };
+  var somme = function (n, f) { return window.bsDevise ? window.bsDevise.texte(n, true, devise(f)) : new Intl.NumberFormat('fr-FR', { style: 'currency', currency: devise(f) }).format(n); };
+  // Un lien ne vaut que pour le même montant dans la même devise (les anciens liens sont en euros).
+  var valable = function (l, f) { return l.montant === reste(f) && (l.devise || 'EUR') === devise(f); };
   var usd = function (n) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }).format(n); };
   var jour = function (d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; };
 
@@ -65,7 +69,7 @@
       [['Stripe', S.liens[f.id]], ['PayPal', S.pp[f.id]]].forEach(function (x) {
         var l = x[1]; if (!l) return;
         if (l.payee) { if (f.statut === 'a_payer' && !payees.some(function (p) { return p[0].id === f.id; })) payees.push([f, l, x[0]]); return; }
-        if (f.statut === 'a_payer' && l.montant === reste(f)) { if (x[0] === 'Stripe') map[f.id] = l.url; else pp[f.id] = l.url; }
+        if (f.statut === 'a_payer' && valable(l, f)) { if (x[0] === 'Stripe') map[f.id] = l.url; else pp[f.id] = l.url; }
       });
       if (!map[f.id] && pp[f.id]) map[f.id] = pp[f.id];
     });
@@ -117,8 +121,8 @@
     var cle = ou + ':' + f.id;
     S.encours[cle] = true; rendre();
     var req = ou === 'paypal'
-      ? api('POST', '/api/paiements/paypal/facture', { factureId: f.id, numero: f.numero, client: f.clientNom, email: emailClient(f), montant: reste(f) })
-      : api('POST', '/api/paiements/stripe/lien', { factureId: f.id, numero: f.numero, client: f.clientNom, montant: reste(f) });
+      ? api('POST', '/api/paiements/paypal/facture', { factureId: f.id, numero: f.numero, client: f.clientNom, email: emailClient(f), montant: reste(f), devise: devise(f), langue: f.langue })
+      : api('POST', '/api/paiements/stripe/lien', { factureId: f.id, numero: f.numero, client: f.clientNom, montant: reste(f), devise: devise(f), langue: f.langue });
     return req
       .then(function (l) { if (ou === 'paypal') S.pp[f.id] = l; else S.liens[f.id] = l; appliquer(); return l; })
       .catch(function (e) { S.msg = { k: 'warn', t: e.message }; return null; })
@@ -126,7 +130,7 @@
   }
   function creerTous(ou) {
     var min = ou === 'paypal' ? 100 : 50, deja = ou === 'paypal' ? (window.BS_PAYPAL_LINKS || {}) : S.liens;
-    var fs = aPayer().filter(function (f) { var l = deja[f.id]; return reste(f) >= min && !(ou === 'paypal' ? l : l && !l.payee && l.montant === reste(f)); });
+    var fs = aPayer().filter(function (f) { var l = deja[f.id]; return reste(f) >= min && !(ou === 'paypal' ? l : l && !l.payee && valable(l, f)); });
     return fs.reduce(function (p, f) { return p.then(function () { return creer(f, ou); }); }, Promise.resolve()).then(function () {
       if (!S.msg || S.msg.k !== 'warn') S.msg = { k: 'ok', t: ou === 'paypal' ? fs.length + ' facture' + (fs.length > 1 ? 's' : '') + ' PayPal prête' + (fs.length > 1 ? 's' : '') + ' : le lien apparaît sur les factures.' : fs.length + ' lien' + (fs.length > 1 ? 's' : '') + ' de paiement prêt' + (fs.length > 1 ? 's' : '') + ' : ils apparaissent sur les factures et dans les mails d’envoi.' };
       rendre();
@@ -145,7 +149,7 @@
       var s = 0, pourquoi = [], num = norm(f.numero), cli = norm(f.clientNom);
       if (num.length >= 4 && t.indexOf(num) >= 0) { s += 3; pourquoi.push('numéro de facture trouvé'); }
       if (cli.length >= 4 && t.indexOf(cli) >= 0) { s += 2; pourquoi.push('nom du client'); }
-      if (c === reste(f)) { s += 1; pourquoi.push('même montant'); }
+      if (devise(f) === 'USD' && c === reste(f)) { s += 1; pourquoi.push('même montant'); }
       return { f: f, s: s, pourquoi: pourquoi };
     }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; });
   }
@@ -190,7 +194,7 @@
     if (!fs.length) return '<p>Aucune facture à encaisser.</p>';
     return fs.slice(0, 12).map(function (f) {
       var l = liens[f.id], r = reste(f), cle = ou + ':' + f.id;
-      return '<div class="bsenc-fact"><span>' + esc((f.numero || 'Facture') + ' · ' + (f.clientNom || 'Sans client')) + '</span><b>' + eur(r / 100) + '</b>' +
+      return '<div class="bsenc-fact"><span>' + esc((f.numero || 'Facture') + ' · ' + (f.clientNom || 'Sans client')) + '</span><b>' + esc(somme(r / 100, f)) + '</b>' +
         (r < min ? '' : l ? '<a class="btn btn-ghost btn-sm" href="' + esc(l) + '" target="_blank" rel="noopener">Ouvrir</a><button type="button" class="btn btn-ghost btn-sm" data-copier="' + esc(cle) + '">' + (S.copie === cle ? 'Copié' : 'Copier le lien') + '</button>'
           : '<button type="button" class="btn btn-secondary btn-sm" data-creer="' + esc(cle) + '"' + (S.encours[cle] ? ' disabled' : '') + '>' + (S.encours[cle] ? BlackStartLoader.mini('Création…') : creerLib) + '</button>') + '</div>';
     }).join('');
@@ -207,7 +211,7 @@
           : '<p>Demandez à un administrateur de connecter Stripe.</p>') + '</div></div>';
     }
     var stripeSeul = {};
-    Object.keys(S.liens).forEach(function (id) { var l = S.liens[id], f = aPayer().filter(function (x) { return x.id === id; })[0]; if (f && !l.payee && l.montant === reste(f)) stripeSeul[id] = l.url; });
+    Object.keys(S.liens).forEach(function (id) { var l = S.liens[id], f = aPayer().filter(function (x) { return x.id === id; })[0]; if (f && !l.payee && valable(l, f)) stripeSeul[id] = l.url; });
     var sans = aPayer().filter(function (f) { return reste(f) >= 50 && !stripeSeul[f.id]; }).length;
     return '<div class="bsenc-bloc">' + logo('stripe', 36) + '<div><b>Stripe</b> <span class="bsenc-ok">✓ connecté</span>' + (st.test ? '<span class="bsenc-test">mode test</span>' : '') +
       '<p>' + esc(st.compte ? 'Compte : ' + st.compte + '. ' : '') + 'Les factures payées en ligne passent en « payée » toutes seules.</p>' +
@@ -269,7 +273,7 @@
         var c = correspondances(o), best = c[0];
         return '<div class="bsenc-fact" data-op="' + esc(o.id) + '"><span>' + esc(jour(o.date) + ' · ' + (o.libelle || 'Virement') + (o.detail ? ' · ' + o.detail : '')) + '</span><b>' + usd(o.montant) + '</b>' +
           (fs.length ? '<select class="input" name="virement-' + esc(o.id) + '" aria-label="Facture réglée par ce virement"><option value="">Choisir la facture…</option>' + fs.map(function (f) {
-            return '<option value="' + esc(f.id) + '"' + (best && best.f.id === f.id ? ' selected' : '') + '>' + esc((f.numero || 'Facture') + ' · ' + (f.clientNom || 'Sans client') + ' · ' + eur(reste(f) / 100)) + '</option>';
+            return '<option value="' + esc(f.id) + '"' + (best && best.f.id === f.id ? ' selected' : '') + '>' + esc((f.numero || 'Facture') + ' · ' + (f.clientNom || 'Sans client') + ' · ' + somme(reste(f) / 100, f)) + '</option>';
           }).join('') + '</select><button type="button" class="btn btn-secondary btn-sm" data-rapprocher="' + esc(o.id) + '">Marquer payée</button>' : '') +
           (best ? '<span class="bsenc-why">Correspond à ' + esc(best.f.numero || 'la facture') + ' : ' + esc(best.pourquoi.join(', ')) + '</span>' : '') + '</div>';
       }).join('') : '<p>Aucun nouveau virement reçu.</p>') +

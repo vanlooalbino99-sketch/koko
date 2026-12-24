@@ -1,0 +1,53 @@
+# Devise du CRM, langue et devise des devis, factures et e-mails (bs-devise.js, bs-document.js).
+Devise du CRM ⇒ CRM currency
+Fiches, objectifs, budgets, tableaux de bord et nouveaux devis ⇒ Records, goals, budgets, dashboards and new quotes
+Devise actuelle ⇒ Current currency
+Passer en {0} ⇒ Switch to {0}
+Vos montants actuels ⇒ Your current amounts
+Convertir au taux du jour ⇒ Convert at today’s rate
+Garder les mêmes nombres ⇒ Keep the same numbers
+Taux de conversion ⇒ Conversion rate
+Banque centrale européenne, {0} ⇒ European Central Bank, {0}
+Vos devis et factures en cours ⇒ Your open quotes and invoices
+{0} devis en brouillon ⇒ Draft quotes: {0}
+{0} devis envoyés ou factures à encaisser ⇒ Sent quotes and unpaid invoices: {0}
+Pas encore envoyés : ils suivent la devise du CRM. ⇒ Not sent yet: they follow the CRM currency.
+Déjà chez vos clients : sans cocher, ils gardent leur devise. ⇒ Already with your clients: unticked, they keep their currency.
+Les devis acceptés et les factures payées ne changent jamais. ⇒ Accepted quotes and paid invoices never change.
+Le CRM est maintenant en {0} ⇒ The CRM is now in {0}
+Rétablir ⇒ Undo
+TTC ⇒ incl. tax
+Modifier {0} ⇒ Edit {0}
+Devise du document ⇒ Document currency
+Langue du document ⇒ Document language
+Taux de taxe ⇒ Tax rate
+Autre… ⇒ Other…
+Les prix ont gardé les mêmes nombres. ⇒ The prices kept the same numbers.
+Les convertir au taux du jour ({0} = {1}) ⇒ Convert them at today’s rate ({0} = {1})
+Vos mentions légales n’ont pas encore de version anglaise : elles restent en français sur cette facture. ⇒ Your legal notice has no English version yet: it stays in French on this invoice.
+Les traduire dans Réglages › Entreprise ⇒ Translate it in Settings › Company
+Langue du message ⇒ Message language
+Langue du modèle ⇒ Template language
+Ce modèle n’a pas encore de version anglaise : écrivez-la dans Outils › Modèles d’e-mail, elle servira à chaque fois. ⇒ This template has no English version yet: write it in Tools › Email templates and it will be used every time.
+Ce modèle est encore en français : écrivez ici sa version anglaise. ⇒ This template is still in French: write its English version here.
+La référence du devis {0} est ajoutée en fin de message, et le PDF suit la langue du message. ⇒ The reference of quote {0} is added at the end of the message, and the PDF follows the message language.
+La référence de la facture {0} est ajoutée en fin de message, et le PDF suit la langue du message. ⇒ The reference of invoice {0} is added at the end of the message, and the PDF follows the message language.
+Supprimer le modèle « {0} » ? ⇒ Delete the template “{0}”?
+Variables, remplies toutes seules : ⇒ Variables, filled in automatically:
+Devise et langue des documents ⇒ Currency and document language
+Pour les montants du CRM, les devis, les factures et les e-mails ⇒ For CRM amounts, quotes, invoices and emails
+Vous choisissez de convertir vos montants ou de garder les mêmes nombres. ⇒ You choose whether to convert your amounts or keep the same numbers.
+Changer de devise ⇒ Change currency
+Langue des devis, factures et e-mails ⇒ Language of quotes, invoices and emails
+Langue des documents ⇒ Document language
+Chaque document peut aussi avoir la sienne, dans sa fenêtre. ⇒ Each document can also have its own, in its window.
+Comme le CRM ⇒ Same as the CRM
+Mentions légales en anglais (bas de facture) ⇒ Legal notice in English (invoice footer)
+Vide : la version anglaise des mentions standard, ou votre texte français s’il est à vous. ⇒ Empty: the English version of the standard notice, or your own French text.
+Compte bancaire américain ⇒ US bank account
+Affiché sur vos factures en dollars, à la place de l’IBAN ⇒ Shown on your dollar invoices instead of the IBAN
+Banque ⇒ Bank
+Numéro de compte ⇒ Account number
+Type de compte ⇒ Account type
+Le montant à payer est trop petit ou trop grand pour un paiement en ligne. ⇒ The amount to pay is too small or too large for an online payment.
+Prix unitaire ⇒ Unit price

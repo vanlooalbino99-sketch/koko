@@ -54,7 +54,7 @@
     (M.etat().factures || []).forEach(function (f) {
       if (f.statut !== 'payee' || !f.prospectId || !source[f.prospectId]) return;
       var d = String(f.datePaiement || f.dateEmission || '').slice(0, 10);
-      if (d && d >= debut && d <= fin) source[f.prospectId].ca += htFacture(f);
+      if (d && d >= debut && d <= fin) source[f.prospectId].ca += window.bsDevise.convertir(htFacture(f), window.bsDevise.du(f), window.bsDevise.code());
     });
     var lignes = ordre.map(function (k) { var l = par[k]; l.depense = l.budget * mois; return l; })
       .filter(function (l) { return l.leads || l.ca || l.budget || l.mrr || SOURCES_CRM.indexOf(l.nom) >= 0; })
@@ -105,7 +105,7 @@
     h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('chart-spline') + '<div><h3 class="card-title">Prospects des 6 derniers mois</h3><p class="card-sub">Créés chaque mois, et ceux qui ont signé</p></div></div><div class="legend">' + SERIES.map(function (s) { return '<span class="legend-item"><i class="legend-swatch" style="background:' + s.color + '"></i>' + s.label + '</span>'; }).join('') + '</div></header><div class="bssr-tend"></div></section>';
     h += '<section class="card bsmk-card"><header class="card-head"><div class="card-title-wrap">' + M.tuile('wallet') + '<div><h3 class="card-title">Budget mensuel par source</h3><p class="card-sub">Ce que vous dépensez chaque mois (publicité, abonnement, fichier, temps passé si vous le chiffrez). Enregistré pour toute l’équipe.</p></div></div></header>' +
       '<div class="bssr-bud">' + r.lignes.map(function (l) {
-        return '<label>' + esc(l.nom) + '<input class="input" type="number" min="0" step="10" inputmode="decimal" data-budget="' + esc(l.nom) + '" value="' + (bud[l.nom.toLowerCase()] || '') + '" placeholder="0 €"></label>';
+        return '<label>' + esc(l.nom) + '<input class="input" type="number" min="0" step="10" inputmode="decimal" data-budget="' + esc(l.nom) + '" value="' + (bud[l.nom.toLowerCase()] || '') + '" placeholder="' + M.euros(0) + '"></label>';
       }).join('') + '</div><p class="bsmk-vide" style="margin-top:10px">Astuce : renseignez la source sur chaque fiche prospect (champ « Source ») pour des chiffres justes.</p></section>';
     var avant = el.querySelector('.bssr-tend'); if (avant) window.__bsNoyau.rendre(null, avant);
     el.innerHTML = h;

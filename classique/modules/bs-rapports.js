@@ -536,7 +536,7 @@
     if (animer && !reduit()) animerGraph(g, 0);
   }
   function exporter() {
-    var m = mensuel(), l = [['Mois', 'Prospects contactés', 'Appels', 'Rendez-vous obtenus', 'Taux de conversion (%)', 'Clients signés', 'CA nouveau (€)', 'CA cumulé (€)', 'MRR (€)']];
+    var m = mensuel(), l = [['Mois', 'Prospects contactés', 'Appels', 'Rendez-vous obtenus', 'Taux de conversion (%)', 'Clients signés', window.bsDevise.libelle('CA nouveau (€)'), window.bsDevise.libelle('CA cumulé (€)'), window.bsDevise.libelle('MRR (€)')]];
     m.forEach(function (x) { l.push([x.long, x.contactes, x.appels, x.rdv, x.taux, x.clients, x.ca, x.cum, x.mrr]); });
     var csv = '﻿' + l.map(function (r) { return r.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'rapport-' + jour(new Date()) + '.csv';

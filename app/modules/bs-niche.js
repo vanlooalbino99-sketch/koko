@@ -29,7 +29,7 @@
   function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
   function part(a, b) { return pct(a, b) + ' %'; }
   function tx() { return window.bsKit.texte.apply(null, arguments); } // phrase traduite avec ses valeurs
-  function euro(v) { return Math.round(v || 0).toLocaleString('fr-FR') + ' €'; }
+  function euro(v) { return window.bsDevise.texte(v); }
   function secteurs() { return (window.bsLeads && window.bsLeads.SECTEURS) || []; }
   function metierById(id) {
     var out = null;

@@ -626,49 +626,6 @@ input[type="date"].input, input[type="time"].input { min-width: 0; }
 .outcome.on { border-color: rgb(var(--t)); background: rgb(var(--t) / .1); box-shadow: 0 0 0 3px rgb(var(--t) / .14); }
 .outcome .badge-dot { width: 9px; height: 9px; }
 
-/* ---------------- Devis et factures (document) ---------------- */
-.doc-lines { display: flex; flex-direction: column; gap: 8px; }
-.doc-line { display: grid; grid-template-columns: minmax(0, 1fr) 70px 110px 86px 34px; gap: 8px; align-items: center; }
-.doc-line-head { font-size: var(--t-note); font-weight: 600; color: var(--text-3); }
-@media (max-width: 719px) {
-  .doc-line { grid-template-columns: 1fr 1fr 1fr 34px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
-  .doc-line .dl-desc { grid-column: 1 / -1; }
-  .doc-line-head { display: none; }
-}
-.totals-box { margin-left: auto; width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 6px; font-size: 0.965em; }
-.totals-box .t-row { display: flex; justify-content: space-between; gap: 12px; }
-.totals-box .t-total { font-weight: 700; font-size: 1.15em; padding-top: 8px; border-top: 1px solid var(--border); }
-.paper-wrap { background: var(--surface-3); border-radius: var(--radius); padding: 12px; overflow-x: auto; }
-.paper { background: #fff; color: #0f172a; width: 794px; min-height: 1000px; margin: 0 auto; padding: 56px 60px; box-shadow: 0 10px 30px -10px rgb(16 27 54 / .3); border-radius: 4px; font-size: 13px; line-height: 1.5; font-family: var(--font); color-scheme: light; }
-.paper-scale { transform-origin: top left; }
-.pp-head { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
-.pp-logo { display: flex; align-items: center; gap: 10px; }
-.pp-logo-mark { width: 42px; height: 42px; border-radius: 11px; background: var(--doc-accent, #387CD5); color: #fff; font-weight: 900; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
-.pp-company { font-weight: 800; font-size: 18px; letter-spacing: -0.01em; }
-.pp-muted { color: #64748b; }
-.pp-type { text-align: right; }
-.pp-type h1 { font-size: 26px; font-weight: 800; letter-spacing: 0.04em; color: var(--doc-accent, #387CD5); }
-.pp-meta { display: grid; grid-template-columns: auto auto; gap: 2px 14px; justify-content: end; margin-top: 6px; font-size: 12px; }
-.pp-meta span:nth-child(odd) { color: #64748b; text-align: right; }
-.pp-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; }
-.pp-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
-.pp-box-label { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
-.pp-table { width: 100%; border-collapse: collapse; margin-top: 28px; }
-.pp-table th { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #64748b; text-align: left; padding: 9px 10px; background: #f1f5f9; }
-.pp-table th:first-child { border-radius: 8px 0 0 8px; }
-.pp-table th:last-child { border-radius: 0 8px 8px 0; }
-.pp-table td { padding: 11px 10px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
-.pp-table .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pp-totals { width: 300px; margin-left: auto; margin-top: 18px; }
-.pp-totals div { display: flex; justify-content: space-between; padding: 5px 0; font-variant-numeric: tabular-nums; }
-.pp-totals .grand { margin-top: 6px; padding: 11px 14px; border-radius: 10px; background: var(--doc-accent, #387CD5); color: #fff; font-weight: 800; font-size: 15px; }
-.pp-notes { margin-top: 28px; font-size: 12px; }
-.pp-foot { margin-top: 36px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 10.5px; color: #64748b; text-align: center; }
-.pp-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 30px; }
-.pp-sign .pp-box { min-height: 96px; }
-.pp-pay { margin-top: 22px; display: grid; gap: 4px; font-size: 12px; }
-.pp-stamp { display: inline-block; margin-top: 10px; padding: 4px 12px; border: 2px solid #16a34a; color: #16a34a; border-radius: 6px; font-weight: 800; letter-spacing: .1em; transform: rotate(-4deg); }
-
 /* ---------------- Graphiques (tracés : modules/bs-graphiques.js) ---------------- */
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; overflow: visible; }

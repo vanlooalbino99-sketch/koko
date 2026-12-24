@@ -51,7 +51,7 @@
       return l;
     }
     var montre = function (x) { // même écriture que le graphique : 1 234 €, 1 234
-      return /€/.test(ecrit(haut)) ? window.__bsNoyau.argent(x) : x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+      return ecrit(haut).indexOf(window.bsDevise.symbole()) >= 0 ? window.__bsNoyau.argent(x) : x.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
     };
     if (/%/.test(ecrit(haut))) { // des taux ne s'additionnent pas
       var vrais = v.filter(function (x) { return x > 0; }), bas = v.indexOf(Math.min.apply(null, vrais));

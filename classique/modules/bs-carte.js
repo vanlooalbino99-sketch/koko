@@ -109,7 +109,7 @@
 
     // ---------------------------------------------------------------- affichage
     var STAT_COL = { a_appeler: '#60a5fa', injoignable: '#94a3b8', rdv_pris: '#a78bfa', audit_realise: '#22d3ee', proposition_envoyee: '#fbbf24', client_signe: '#34d399', resilie: '#fb7185', perdu: '#fb7185' };
-    function euro(v) { return Math.round(v || 0).toLocaleString('fr-FR') + ' €'; }
+    function euro(v) { return window.bsDevise.texte(v); }
     function initials(s) { return String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
     function hue(s) { var h = 0; String(s || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; }
     function mrr(list) { return list.reduce(function (s, p) { return s + (isClient(p) ? +p.mrrValue || 0 : 0); }, 0); }

@@ -22,7 +22,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function jour(d) { d = d || new Date(); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); }
-  function euros(n) { return (Number(n) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
+  function euros(n) { return window.bsDevise.texte(n, false, null, 'fr'); } // le dossier de l'IA est en français, dans la devise du CRM
   function ic(nom, taille, classe) { return window.bsCoquille.svg(nom, taille || 16, classe); }
   function api(method, path, body) {
     return fetch(API + path, { method: method, credentials: 'same-origin', headers: Object.assign({ 'X-Requested-With': 'blackstart' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined })
@@ -60,6 +60,7 @@
     var st = s.settings || {};
     lignes.push('Date : ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
     if (s.companyInfo && s.companyInfo.nom) lignes.push('Entreprise : ' + s.companyInfo.nom);
+    lignes.push('Devise des montants : ' + window.bsDevise.noms(null, 'fr') + ' (' + window.bsDevise.code() + ')');
     lignes.push('Prospects : ' + ps.length + ' (' + Object.keys(parStatut).map(function (k) { return (STATUTS[k] || k) + ' ' + parStatut[k]; }).join(', ') + ')');
     lignes.push('Appels prévus aujourd’hui : ' + aAppeler.length + ', dont ' + retard.length + ' en retard');
     lignes.push('Appels aujourd’hui : ' + a1.n + ' (' + a1.joints + ' joints, ' + a1.rdv + ' RDV) ; 7 derniers jours : ' + a7.n + ' (' + a7.joints + ' joints, ' + a7.rdv + ' RDV) ; 30 jours : ' + a30.n + ' (' + a30.joints + ' joints, ' + a30.rdv + ' RDV)');

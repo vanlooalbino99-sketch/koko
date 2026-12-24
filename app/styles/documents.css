@@ -1,0 +1,96 @@
+/* Blackstart CRM : devis, factures et choix de la devise (modules/bs-document.js, modules/bs-devise.js).
+   La page A4 garde ses propres couleurs, claires dans les deux modes : c'est celle qui s'imprime et part en PDF. Dans
+   « .paper », uniquement des couleurs simples : l'outil PDF ne lit ni color-mix() ni oklch(). */
+
+/* ---------------- Fenêtre du document ---------------- */
+.doc-lines { display: flex; flex-direction: column; gap: 8px; }
+.doc-line { display: grid; grid-template-columns: minmax(0, 1fr) 70px 132px 104px 34px; gap: 8px; align-items: center; }
+.doc-line-head { font-size: var(--t-note); font-weight: 600; color: var(--text-2); }
+.doc-line .input-suffix[data-long] .input { padding-right: 52px; }
+@media (max-width: 719px) {
+  .doc-line { grid-template-columns: 58px minmax(0, 1fr) 88px 34px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+  .doc-line .dl-desc { grid-column: 1 / -1; }
+  .doc-line-head { display: none; }
+  .doc-line input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+  .doc-line input[type=number]::-webkit-inner-spin-button { display: none; }
+  .doc-editeur .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .doc-editeur .grid-2 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.totals-box { margin-left: auto; width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 0.965em; }
+.totals-box .t-row { display: flex; justify-content: space-between; gap: 12px; }
+.totals-box .t-total { font-weight: 700; font-size: 1.15em; padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* ---------------- Choix de la devise ---------------- */
+.dev-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+.dev-carte { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.dev-carte:hover { border-color: var(--border-2); }
+.dev-carte:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dev-carte.actif { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.dev-carte i { flex: none; display: grid; place-items: center; width: 40px; height: 32px; border-radius: 8px; background: var(--surface-2); color: var(--icone); font-style: normal; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+.dev-carte.actif i { background: var(--accent-soft); color: var(--accent-text); }
+.dev-carte b { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.dev-carte small { color: var(--text-2); font-size: 12px; }
+.dev-suite { display: grid; gap: 10px; margin-top: 20px; }
+.dev-suite h3 { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--titre); }
+.dev-choix-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.dev-choix { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.dev-choix.actif { border-color: var(--accent); background: var(--accent-soft); }
+.dev-choix input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }
+.dev-choix b { display: block; font-size: 13.5px; font-weight: 600; }
+.dev-choix small { display: block; margin-top: 2px; color: var(--text-2); font-size: 12.5px; }
+.dev-taux { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; }
+.dev-taux .input { width: 110px; }
+.dev-taux small { color: var(--text-2); font-size: 12.5px; }
+.dev-note { margin: 0; color: var(--text-2); font-size: 12.5px; }
+
+/* ---------------- Page A4 ---------------- */
+.paper-wrap { background: var(--surface-3); border-radius: var(--radius); padding: 12px; overflow-x: auto; }
+.paper-scale { transform-origin: top left; }
+.paper { width: 794px; min-height: 1123px; margin: 0 auto; padding: 52px 56px; display: flex; flex-direction: column; background: #fff; color: #14233C; border-radius: 4px; box-shadow: 0 10px 30px -10px rgba(16, 27, 54, .3); font-family: var(--font); font-size: 13px; line-height: 1.5; }
+.pp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.pp-logo { display: flex; align-items: center; gap: 10px; }
+.pp-logo-mark { width: 42px; height: 42px; border-radius: 11px; background: var(--doc-plein, #0B1C34); color: #fff; font-weight: 800; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; }
+.pp-company { font-weight: 700; font-size: 18px; color: #0B1C34; }
+.pp-muted { color: #56637C; }
+.pp-adresse { margin-top: 10px; white-space: pre-line; font-size: 12px; }
+.pp-type { text-align: right; }
+.pp-type h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; color: #0B1C34; }
+.pp-numero { margin-top: 4px; font-weight: 600; color: var(--doc-accent, #0468FF); }
+.pp-stamp { display: inline-block; margin-top: 10px; padding: 3px 12px; border: 2px solid #0E8A5F; border-radius: 6px; color: #0E8A5F; font-weight: 700; }
+.pp-cases { display: grid; grid-template-columns: 1fr 1fr 1.25fr; margin-top: 30px; border: 1px solid #DFE5EE; border-radius: 10px; overflow: hidden; }
+.pp-cases > div { padding: 12px 16px; border-left: 1px solid #DFE5EE; }
+.pp-cases > div:first-child { border-left: 0; }
+.pp-cases .pp-box-label { display: block; margin-bottom: 2px; }
+.pp-cases strong { font-size: 14px; font-weight: 600; }
+.pp-cases .fort { background: var(--doc-plein, #0B1C34); color: #fff; }
+.pp-cases .fort .pp-box-label { color: #C9D6EA; }
+.pp-cases .fort strong { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pp-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.pp-parties .pp-muted { font-size: 12px; }
+.pp-box-label { margin-bottom: 4px; font-size: 11px; font-weight: 600; color: #56637C; }
+.pp-table { width: 100%; margin-top: 28px; border-collapse: collapse; }
+.pp-table th { padding: 8px 10px; border-bottom: 2px solid #0B1C34; font-size: 11px; font-weight: 600; color: #56637C; text-align: left; }
+.pp-table td { padding: 11px 10px; border-bottom: 1px solid #E8EDF4; vertical-align: top; }
+.pp-table th:first-child, .pp-table td:first-child { padding-left: 0; }
+.pp-table th:last-child, .pp-table td:last-child { padding-right: 0; }
+.pp-table .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-table tr { break-inside: avoid; }
+.pp-totals { width: 310px; margin: 16px 0 0 auto; break-inside: avoid; }
+.pp-totals > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-variant-numeric: tabular-nums; }
+.pp-totals .grand { margin-top: 6px; padding: 10px 0 0; border-top: 2px solid #0B1C34; color: #0B1C34; font-weight: 700; font-size: 17px; }
+.pp-devise { margin: 6px 0 0; color: #56637C; font-size: 11px; text-align: right; }
+.pp-notes { margin-top: 26px; font-size: 12px; }
+.pp-pay { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-top: 24px; padding: 14px 16px; border-radius: 10px; background: #F6F8FC; font-size: 12px; break-inside: avoid; }
+.pp-pay-texte { flex: 1; min-width: 0; }
+.pp-pay p { margin: 0 0 4px; }
+.pp-ligne { display: flex; gap: 8px; margin: 3px 0; }
+.pp-ligne > :first-child { flex: none; width: 150px; color: #56637C; }
+.pp-ligne > :last-child { min-width: 0; overflow-wrap: anywhere; }
+.pp-qrs { display: flex; gap: 12px; }
+.pp-qr { width: 104px; color: #56637C; font-size: 9.5px; line-height: 1.25; text-align: center; }
+.pp-qr img { display: block; width: 104px; height: 104px; margin-bottom: 4px; border-radius: 6px; background: #fff; }
+.pp-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; break-inside: avoid; }
+.pp-sign .pp-box { min-height: 92px; padding: 12px 14px; border: 1px solid #DFE5EE; border-radius: 10px; }
+.pp-foot { margin-top: auto; padding-top: 26px; color: #56637C; font-size: 10.5px; text-align: center; }
+.pp-foot::before { content: ""; display: block; margin-bottom: 12px; border-top: 1px solid #DFE5EE; }
+.pp-mentions { margin-bottom: 4px; }

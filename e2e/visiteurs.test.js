@@ -105,7 +105,11 @@ test('Analyse › Visiteurs en direct : qui est là, où, chiffres, parcours et 
   await page.waitForSelector('.bsv-nowit');
   assert.equal(await page.textContent('.bsv-root .page-title'), 'Visiteurs en direct');
   // Chiffres du moment et de la période.
-  await page.waitForFunction(() => /42/.test(document.querySelector('.bsv-kpis').textContent));
+  await page.waitForFunction(() => { // compteurs arrivés : le texte ne bouge plus depuis 0,8 s
+    const t = document.querySelector('.bsv-kpis').textContent;
+    if (t !== window.__texte) { window.__texte = t; window.__depuis = performance.now(); }
+    return /42/.test(t) && performance.now() - window.__depuis > 800;
+  });
   const kpis = await page.textContent('.bsv-kpis');
   assert.match(kpis, /En ligne maintenant\s*3\s*dont 1 client identifié/);
   assert.match(kpis, /Pages vues\s*133/);

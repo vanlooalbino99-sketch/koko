@@ -91,11 +91,12 @@ test('Analyse › Comptes SaaS : liste, recherche, suspension avec motif, réact
   await page.waitForSelector('.bsk-tr[data-row]');
   assert.equal(await page.textContent('.bsk-root .page-title'), 'Comptes SaaS');
   assert.equal(await page.locator('.bsk-tr[data-row]').count(), 6);
-  await page.waitForFunction(() => /Comptes\s*6.*Actifs\s*5.*Suspendus\s*1/s.test(document.querySelector('.bsk-kpis').textContent)); // les nombres montent à l'ouverture
-  const kpis = await page.textContent('.bsk-kpis');
-  assert.match(kpis, /Comptes\s*6/);
-  assert.match(kpis, /Actifs\s*5/);
-  assert.match(kpis, /Suspendus\s*1/);
+  // Les nombres montent à l'ouverture : la bonne valeur est écrite, remise à zéro, puis remonte. Elle doit donc tenir 0,8 s.
+  await page.waitForFunction(() => {
+    const juste = /Comptes\s*6.*Actifs\s*5.*Suspendus\s*1/s.test(document.querySelector('.bsk-kpis').textContent);
+    window.__depuis = juste ? window.__depuis || performance.now() : 0;
+    return juste && performance.now() - window.__depuis > 800;
+  });
   // Compte suspendu : motif et date visibles ; compte de l'éditeur : pas de bouton.
   const lucas = page.locator('.bsk-tr', { hasText: 'Lucas Martin' });
   assert.match(await lucas.textContent(), /Suspendu.*Impayé/s);

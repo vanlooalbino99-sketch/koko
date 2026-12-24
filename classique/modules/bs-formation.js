@@ -282,7 +282,7 @@
   function ecranOk(id) { return !!(SERVER && ECRANS && ECRANS[id]); }
   function ecranUrl(id) {
     var light = document.documentElement.getAttribute('data-scheme') === 'light';
-    return 'formation/ecrans/' + id + '-' + (light ? 'clair' : 'sombre') + '.webp' + (ECRANS && ECRANS._v ? '?v=' + ECRANS._v : '');
+    return 'classique/formation/ecrans/' + id + '-' + (light ? 'clair' : 'sombre') + '.webp' + (ECRANS && ECRANS._v ? '?v=' + ECRANS._v : '');
   }
   // o : { t: titre du tuto, ecran: id, captions, steps: [{ b: n° de phrase, d: décalage ms, ecran, zoom, s, curseur, clic, spot, bulle }] }
   //  zoom : nom de zone (ou null pour revenir au plan large) ; curseur : zone visée ; spot : zone surlignée (false = retire).

@@ -82,7 +82,9 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use('/verre', express.static(join(ROOT, 'app', 'verre'), { maxAge: '7d', fallthrough: false, index: false }));
   // Bibliothèque d'icônes deux tons de Réglages › Icônes du menu (chargée à la demande, versionnée par ?v=).
   app.use('/icones', express.static(join(ROOT, 'app', 'icones'), { maxAge: '30d', fallthrough: false, index: false }));
-  // Captures de la vraie interface pour les tutos de la formation (régénérées par scripts/formation/ecrans.mjs).
+  // Captures de la vraie interface pour les tutos de la formation (régénérées par scripts/formation/ecrans.mjs) ; la
+  // version classique garde les siennes.
+  app.use('/classique/formation', express.static(join(ROOT, 'classique', 'formation'), { maxAge: '7d', fallthrough: false, index: false }));
   app.use('/formation', express.static(join(ROOT, 'app', 'formation'), { maxAge: '7d', fallthrough: false, index: false }));
   app.use(attachUser(db));
 

@@ -6,6 +6,7 @@
 @import './bs-arrivee.css';
 @import './bs-defilement.css';
 @import './bs-apparence.css';
+@import './bs-menu.css';
 
 /* Jetons de base, clairs Blackstart (skill blackstart-premium-saas) : toute l'application est claire. Les écrans
    placent aussi leur racine dans .bs-light .bs-app-light (app/bs-light.css), qui reprend ces valeurs. Contrastes AA

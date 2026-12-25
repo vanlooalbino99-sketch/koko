@@ -26,14 +26,14 @@ export function AccountMenu({
   labels: { menu: string; language: string; logout: string };
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-bs-line bg-white px-2.5 py-2.5">
+    <div className="bs-compte flex items-center gap-3 rounded-2xl border border-bs-line bg-white px-2.5 py-2.5">
       <span
         aria-hidden="true"
         className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#3457f5,#7138e8_55%,#d64dbb)] text-xs font-bold text-white"
       >
         {initials(name)}
       </span>
-      <span className="min-w-0 flex-1 leading-tight">
+      <span className="bs-compte-nom min-w-0 flex-1 leading-tight">
         <span className="block truncate text-[13.5px] font-semibold text-bs-ink">{name}</span>
         <span className="mt-0.5 block truncate text-[12px] text-bs-ink-2">{detail}</span>
       </span>
@@ -44,7 +44,7 @@ export function AccountMenu({
         >
           <EllipsisVertical className="size-4" aria-hidden="true" />
         </summary>
-        <div className="absolute right-0 bottom-10 z-30 grid w-52 gap-1 rounded-[14px] border border-bs-line bg-white p-2 shadow-[0_12px_32px_-12px_rgb(23_23_43/0.22)]">
+        <div className="bs-compte-menu absolute right-0 bottom-10 z-30 grid w-52 gap-1 rounded-[14px] border border-bs-line bg-white p-2 shadow-[0_12px_32px_-12px_rgb(23_23_43/0.22)]">
           <div className="flex items-center justify-between gap-2 px-2 py-1">
             <span className="text-[12.5px] font-medium text-bs-ink-2">{labels.language}</span>
             <LanguageSwitch locale={locale} label={labels.language} />

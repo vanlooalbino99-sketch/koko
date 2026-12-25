@@ -8,6 +8,7 @@ import { DEMO_COOKIE, demoSpace, demoSpaceEnabled } from '@/lib/demo/space';
 import { echo, safeNext, type FormState } from '@/lib/forms';
 import { locateIp } from '@/lib/analytics/geo';
 import { APPARENCE_COOKIE, lireApparence, type Apparence } from '@/lib/apparence';
+import { lireMenuReplie, MENU_COOKIE } from '@/lib/menu';
 import { getDictionary, LOCALE_COOKIE, localeByCountryEnabled, resolveLocale } from '@/lib/i18n';
 import { getProfile } from '@/lib/profile/service';
 import { getDb } from '@/lib/server/db';
@@ -109,6 +110,11 @@ export async function clearSessionCookie() {
 
 export async function getApparence(): Promise<Apparence> {
   return lireApparence((await cookies()).get(APPARENCE_COOKIE)?.value);
+}
+
+// Menu de gauche replié (lib/menu.ts) : posé par le bouton de la barre du haut, côté navigateur.
+export async function getMenuReplie(): Promise<boolean> {
+  return lireMenuReplie((await cookies()).get(MENU_COOKIE)?.value);
 }
 
 export async function setApparenceCookie(apparence: Apparence) {

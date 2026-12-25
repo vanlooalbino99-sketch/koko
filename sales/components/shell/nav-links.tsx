@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CircleHelp, CreditCard, Gauge, History, LayoutGrid, Library, PlusCircle, Settings, Sparkles, TrendingUp, Users } from 'lucide-react';
+import { useMenuReplie } from '@/components/shell/menu-repliable';
 import { cn } from '@/lib/utils';
 
 const ICONS = {
@@ -27,6 +28,8 @@ export type NavGroup = { title: string | null; items: NavItem[] };
 // Un lien avec ancre (#) n'est jamais marqué actif : il mène à une partie d'une page.
 export function NavLinks({ groups, label }: { groups: NavGroup[]; label?: string }) {
   const pathname = usePathname();
+  // Menu replié : seules les icônes restent ; le nom reste lu par les lecteurs d'écran et s'affiche en bulle.
+  const replie = useMenuReplie();
   // Le lien le plus précis gagne : /scenarios/new ne doit pas aussi activer /scenarios.
   const all = groups.flatMap((g) => g.items).filter((i) => !i.href.includes('#'));
   const active = all
@@ -45,13 +48,14 @@ export function NavLinks({ groups, label }: { groups: NavGroup[]; label?: string
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
+                title={replie ? item.label : undefined}
                 className={cn(
                   'bs-nav-lien flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition-colors',
                   isActive ? 'bg-[#f1ecfe] font-semibold text-bs-violet' : 'font-medium text-bs-ink-2 hover:bg-bs-soft hover:text-bs-ink',
                 )}
               >
                 <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-                {item.label}
+                <span className="bs-nav-texte">{item.label}</span>
               </Link>
             );
           })}

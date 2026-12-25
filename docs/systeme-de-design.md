@@ -38,3 +38,5 @@ générée par `scripts/icones/phosphor.mjs`).
   sombre, la police et la densité valent pour les trois.
 - Aucun effet au survol dans la version violette : `violette/modules/bs-sans-survol.js` retire les règles `:hover` et
   `:active` de toutes les feuilles, y compris celles ajoutées plus tard.
+- Une image d'ambiance (Réglages › Ambiance) ne rend pas le menu violet translucide : ses textes sont clairs, son fond
+  reste sombre. En mode clair, le voile posé sur l'image y vaut au moins 95 %. Vérifier chaque version avec une image.

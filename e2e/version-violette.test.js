@@ -140,6 +140,59 @@ test('toutes les pages de la version violette s’ouvrent', async () => {
   assert.deepEqual(erreurs, []);
 });
 
+// Une image d'ambiance rend le menu translucide et clair dans les autres versions : ici, ses textes blancs disparaissaient.
+test('avec une image d’ambiance, le menu reste sombre et les textes se lisent, en clair comme en sombre', async () => {
+  await aller('tasks');
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+    const x = c.getContext('2d'); x.fillStyle = '#05070c'; x.fillRect(0, 0, 320, 180); // le pire cas en clair : une image presque noire
+    const image = c.toDataURL('image/jpeg'), entetes = { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' };
+    const r = await fetch('/api/ambiance/images', { method: 'POST', headers: entetes, body: JSON.stringify({ nom: 'Nuit', largeur: 320, hauteur: 180, image, mini: image }) });
+    if (!r.ok) throw new Error('image refusée : ' + r.status);
+    await fetch('/api/ambiance/config', { method: 'PUT', headers: entetes, body: JSON.stringify({ fond: true, banniere: true, voile: 58 }) });
+  });
+  await page.reload(); await pret(); await aller('tasks');
+  // Contraste de chaque texte avec ce qui est peint derrière lui : une photo de la page sans ses textes.
+  const lire = async (scheme) => {
+    await page.evaluate((v) => document.documentElement.setAttribute('data-scheme', v), scheme);
+    await page.waitForFunction(() => document.querySelector('html.bs-amb-fond #bs-amb .bs-amb-slide.on'));
+    const textes = await page.evaluate(() => {
+      document.getAnimations().forEach((a) => { try { a.finish(); } catch { /* sans fin */ } });
+      return [...document.querySelectorAll('.sidebar :is(.brand-name, .brand-sub, .nav-group-label > span:first-child, .nav-label, .nav-count, .nm b, .nm small), .page-head :is(h1, .page-sub), .tabs .tab')].map((e) => {
+        const r = e.getBoundingClientRect(), x = r.left + 1, y = r.top + r.height / 2, dessus = document.elementFromPoint(x, y);
+        // Hors de la vue, ou sous le bas du menu : rien à lire.
+        return r.width && dessus && (e.contains(dessus) || dessus.contains(e)) && { mot: e.textContent.trim(), encre: getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number), x: Math.round(x), y: Math.round(y) };
+      }).filter(Boolean);
+    });
+    const cache = await page.addStyleTag({ content: '*{color:transparent!important;text-shadow:none!important;transition:none!important}#bs-amb .bs-amb-slide.on{opacity:1!important}.bs-vie{display:none}' });
+    const photo = (await page.screenshot()).toString('base64');
+    await cache.evaluate((e) => e.remove());
+    return page.evaluate(async ([b64, l]) => {
+      const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
+      const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0);
+      const lum = (v) => { const [r, g, b] = v.map((n) => (n / 255 <= 0.03928 ? n / 255 / 12.92 : ((n / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      return l.map((t) => {
+        const encre = lum(t.encre), fond = lum([...x.getImageData(t.x, t.y, 1, 1).data].slice(0, 3));
+        return { mot: t.mot, contraste: Math.round((Math.max(encre, fond) + 0.05) / (Math.min(encre, fond) + 0.05) * 100) / 100 };
+      });
+    }, [photo, textes]);
+  };
+  for (const scheme of ['light', 'dark']) {
+    const lus = await lire(scheme);
+    assert.ok(lus.length > 15, `${lus.length} textes lus`);
+    assert.deepEqual(lus.filter((t) => t.contraste < 4.5), [], scheme);
+  }
+  await page.evaluate(async () => {
+    document.documentElement.setAttribute('data-scheme', 'light');
+    const etat = window.bsAmbiance.etat(), entetes = { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' };
+    await fetch('/api/ambiance/images/' + etat.images[0].id, { method: 'DELETE', headers: entetes });
+  });
+  await page.reload(); await pret();
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('bs-amb-fond')), false);
+  assert.deepEqual(erreurs, []);
+});
+
 test('un bouton, un lien ou une rubrique garde son apparence sous la souris, survolé comme pressé', async () => {
   const ecarts = [];
   let essais = 0;

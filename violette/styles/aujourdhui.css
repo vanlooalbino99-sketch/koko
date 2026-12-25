@@ -97,7 +97,7 @@
 .auj-ev-t { min-width: 0; }
 .auj-ev-t b { display: block; font-size: var(--t-petit); font-weight: 600; color: var(--titre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .auj-ev-t small { display: block; font-size: var(--t-note); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.auj-ev.passe .auj-ev-corps, .auj-ev.passe time { opacity: .62; }
+.auj-ev.passe .auj-ev-corps, .auj-ev.passe time { opacity: .82; }
 .auj-ici { display: flex; align-items: center; gap: 10px; height: 14px; }
 .auj-ici time { width: 58px; font-size: var(--t-note); font-weight: 700; color: var(--accent-text); font-variant-numeric: tabular-nums; }
 .auj-ici::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), rgb(var(--accent-rgb) / .08)); }

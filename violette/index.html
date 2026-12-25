@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr" data-version="violette">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Blackstart AI — CRM</title>
+<meta name="description" content="Blackstart AI — CRM de prospection : file d'appels, agenda, pipeline, devis, factures et statistiques." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#F5F7FB" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236C4EF1'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" />
+<script src="core/pre-theme.js" data-toujours></script>
+<link rel="stylesheet" id="bs-chargeur" href="styles/chargeur.css" data-inline>
+<!--bs:police-->
+<link rel="stylesheet" id="bs-jetons" href="styles/jetons.css" data-inline>
+<link rel="stylesheet" id="bs-main" href="styles/main.css" data-inline>
+<link rel="stylesheet" id="bs-violette-css" href="styles/violette.css" data-inline>
+<link rel="stylesheet" id="bs-coquille-css" href="styles/coquille.css" data-inline>
+<link rel="stylesheet" id="bs-tableau-css" href="styles/tableau.css" data-inline>
+<link rel="stylesheet" id="bs-visiteurs-css" href="styles/visiteurs.css" data-inline>
+<link rel="stylesheet" id="bs-rapports-css" href="styles/rapports.css" data-inline>
+<link rel="stylesheet" id="bs-aujourdhui-css" href="styles/aujourdhui.css" data-inline>
+<link rel="stylesheet" id="bs-calendrier-css" href="styles/calendrier.css" data-inline>
+<link rel="stylesheet" id="bs-carte-css" href="styles/carte.css" data-inline>
+<link rel="stylesheet" id="bs-messages-css" href="styles/messages.css" data-inline>
+<link rel="stylesheet" id="bs-simulations-css" href="styles/simulations.css" data-inline>
+<link rel="stylesheet" id="bs-assistants-css" href="styles/assistants.css" data-inline>
+<link rel="stylesheet" id="bs-presentation-css" href="styles/presentation.css" data-inline>
+<link rel="stylesheet" id="fm-style" href="styles/formations.css" data-inline>
+<link rel="stylesheet" id="bs-documents-css" href="styles/documents.css" data-inline>
+<link rel="stylesheet" id="bs-version-style" href="styles/version.css" data-inline>
+<link rel="stylesheet" id="bs-violette-pages-css" href="styles/violette-pages.css" data-inline>
+</head>
+<body>
+<div id="splash"></div>
+<script src="core/chargeur.js" data-toujours></script>
+<script>/*bs:poids*/</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Lueur colorée sous l'anneau et l'entonnoir (modules/bs-graphiques.js). -->
+    <filter id="bsLueur" x="-25%" y="-25%" width="150%" height="170%" color-interpolation-filters="sRGB"><feOffset dy="6"/><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+</svg>
+<div id="root"></div>
+<noscript><p style="padding:24px;font-family:sans-serif">Activez JavaScript pour utiliser Blackstart CRM.</p></noscript>
+<script id="bs-sans-survol" src="modules/bs-sans-survol.js" data-inline></script>
+<script id="bs-devise" src="modules/bs-devise.js" data-inline></script>
+<script id="bs-langue" src="modules/bs-langue.js" data-inline></script>
+<script id="bs-langue-en" src="modules/bs-langue-en.js" data-inline></script>
+<script id="bs-acces" src="modules/bs-acces.js" data-inline></script>
+<script id="bs-enregistrements" src="modules/bs-enregistrements.js" data-inline></script>
+<script id="bs-mail" src="modules/bs-mail.js" data-inline></script>
+<script id="bs-telephone" src="modules/bs-telephone.js" data-inline></script>
+<script id="bs-entrainement" src="modules/bs-entrainement.js" data-inline></script>
+<script id="bs-marketing" src="modules/bs-marketing.js" data-inline></script>
+<script id="bs-campagnes" src="modules/bs-campagnes.js" data-inline></script>
+<script id="bs-modeles" src="modules/bs-modeles.js" data-inline></script>
+<script id="bs-contenu" src="modules/bs-contenu.js" data-inline></script>
+<script id="bs-sources" src="modules/bs-sources.js" data-inline></script>
+<script id="bs-serveur" src="modules/bs-serveur.js" data-inline></script>
+<script id="bs-version" src="modules/bs-version.js" data-inline></script>
+<script id="bs-motion" src="modules/bs-motion.js" data-inline></script>
+<script id="bs-voix" src="modules/bs-voix.js" data-inline></script>
+<script id="bs-ecrans" src="formation/ecrans.js" data-inline></script>
+<script id="bs-formation" src="modules/bs-formation.js" data-inline></script>
+<script id="bs-reglement" src="modules/bs-reglement.js" data-inline></script>
+<script id="bs-document" src="modules/bs-document.js" data-inline></script>
+<script id="bs-logo-doc" src="modules/bs-logo.js" data-inline></script>
+<script id="bs-saisie" src="modules/bs-saisie.js" data-inline></script>
+<script id="bs-encaissement" src="modules/bs-encaissement.js" data-inline></script>
+<script id="bs-galerie" src="modules/bs-galerie.js" data-inline></script>
+<script id="bs-globe" src="modules/bs-globe.js" data-inline></script>
+<script id="bs-carte-geo" src="modules/bs-carte-geo.js" data-inline></script>
+<script id="bs-carte-villes" src="modules/bs-carte-villes.js" data-inline></script>
+<script id="bs-carte-globe" src="modules/bs-carte-globe.js" data-inline></script>
+<script id="bs-carte-map" src="modules/bs-carte-map.js" data-inline></script>
+<script id="bs-carte" src="modules/bs-carte.js" data-inline></script>
+<script id="bs-comptes" src="modules/bs-comptes.js" data-inline></script>
+<script id="bs-marche" src="modules/bs-marche.js" data-inline></script>
+<script id="bs-leads" src="modules/bs-leads.js" data-inline></script>
+<script id="bs-linkedin" src="modules/bs-linkedin.js" data-inline></script>
+<script id="bs-niche" src="modules/bs-niche.js" data-inline></script>
+<script id="bs-messages" src="modules/bs-messages.js" data-inline></script>
+<script id="bs-assistants" src="modules/bs-assistants.js" data-inline></script>
+<script id="bs-ceo" src="modules/bs-ceo.js" data-inline></script>
+<script id="bs-calendrier" src="modules/bs-calendrier.js" data-inline></script>
+<script id="bs-rapports" src="modules/bs-rapports.js" data-inline></script>
+<script id="bs-aujourdhui" src="modules/bs-aujourdhui.js" data-inline></script>
+<script id="bs-automatisations" src="modules/bs-automatisations.js" data-inline></script>
+<script id="bs-ambiance" src="modules/bs-ambiance.js" data-inline></script>
+<script id="bs-anim" src="modules/bs-anim.js" data-inline></script>
+<script id="bs-presentation" src="modules/bs-presentation.js" data-inline></script>
+<script id="bs-tendance" src="modules/bs-tendance.js" data-inline></script>
+<script id="bs-graphiques" src="modules/bs-graphiques.js" data-inline></script>
+<script id="bs-icones-lib" src="modules/bs-icones-lib.js" data-inline></script>
+<script id="bs-icones-ui" src="modules/bs-icones-ui.js" data-inline></script>
+<script id="bs-icones" src="modules/bs-icones.js" data-inline></script>
+<script id="bs-coquille" src="modules/bs-coquille.js" data-inline></script>
+<script id="bs-kit" src="modules/bs-kit.js" data-inline></script>
+<script id="bs-personnages" src="modules/bs-personnages.js" data-inline></script>
+<script id="bs-scenes" src="modules/bs-scenes.js" data-inline></script>
+<script id="bs-tableau" src="modules/bs-tableau.js" data-inline></script>
+<script id="bs-visiteurs" src="modules/bs-visiteurs.js" data-inline></script>
+<script id="bs-coeur" src="core/app.min.js" data-inline></script>
+</body>
+</html>

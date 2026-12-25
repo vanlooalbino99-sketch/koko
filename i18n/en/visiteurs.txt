@@ -217,3 +217,5 @@ Clé copiée : collez la même aux deux endroits ⇒ Key copied: paste the same 
 Copie refusée par le navigateur ⇒ The browser refused to copy
 Disponible dans la version équipe ⇒ Available in the team version
 Le direct a besoin du serveur Blackstart, qui lit les visites de votre SaaS. Ce fichier seul ne peut pas le joindre. ⇒ The live view needs the Blackstart server, which reads the visits to your SaaS. This file cannot reach it on its own.
+Le SaaS ne répond pas (il se réveille peut-être) : nouvel essai automatique. ⇒ The SaaS isn't responding (it may be waking up): retrying automatically.
+SaaS injoignable : nouvel essai automatique. ⇒ SaaS unreachable: retrying automatically.

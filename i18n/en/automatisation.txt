@@ -242,6 +242,12 @@ période ⇒ period
 Tendance ⇒ Trend
 Tendances ⇒ Trends
 Zone teintée : marge d'incertitude de la tendance (± une erreur type). ⇒ Shaded area: the trend's margin of uncertainty (± one standard error).
+Tendance : +{0} par jour (droite des moindres carrés sur {1} jours, R² = {2}) ⇒ Trend: +{0} per day (least-squares line over {1} days, R² = {2})
+Tendance : +{0} par jour (droite des moindres carrés sur {1} jours, R² = {2}) Zone teintée : marge d'incertitude de la tendance (± une erreur type). ⇒ Trend: +{0} per day (least-squares line over {1} days, R² = {2}). Shaded area: the trend's margin of uncertainty (± one standard error).
+Tendance : −{0} par jour (droite des moindres carrés sur {1} jours, R² = {2}) ⇒ Trend: −{0} per day (least-squares line over {1} days, R² = {2})
+Tendance : −{0} par jour (droite des moindres carrés sur {1} jours, R² = {2}) Zone teintée : marge d'incertitude de la tendance (± une erreur type). ⇒ Trend: −{0} per day (least-squares line over {1} days, R² = {2}). Shaded area: the trend's margin of uncertainty (± one standard error).
+Tendance : stable (droite des moindres carrés sur {0} jours, R² = {1}) ⇒ Trend: steady (least-squares line over {0} days, R² = {1})
+Tendance : stable (droite des moindres carrés sur {0} jours, R² = {1}) Zone teintée : marge d'incertitude de la tendance (± une erreur type). ⇒ Trend: steady (least-squares line over {0} days, R² = {1}). Shaded area: the trend's margin of uncertainty (± one standard error).
 → stable ⇒ → steady
 Règles actives ⇒ Active rules
 {0} en pause ⇒ {0} paused

@@ -56,3 +56,5 @@ dans la recherche ⇒ in this search
 Comptes du SaaS ⇒ SaaS accounts
 {0} terminées ⇒ {0} completed
 Impayé ⇒ Unpaid
+Le SaaS ne répond pas (il se réveille peut-être) : réessayez dans un instant. ⇒ The SaaS isn't responding (it may be waking up): try again in a moment.
+SaaS injoignable : réessayez dans un instant. ⇒ SaaS unreachable: try again in a moment.

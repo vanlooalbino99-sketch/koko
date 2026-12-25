@@ -151,17 +151,21 @@ app/                      Le CRM (navigateur), découpé en fichiers
   modules/bs-anim.js      Apparition animée des graphiques, mode présentation
   modules/bs-tendance.js  Courbes de tendance des graphiques en barres
   modules/bs-icones*.js   Icônes du menu (≈ 1 000 icônes, styles, couleurs) ; bs-icones-avant.js : celles d'avant la refonte,
-                          au choix dans Réglages › Apparence (tracés dans icones/pleines*.js, images dans verre/v1)
+                          au choix dans Réglages › Apparence (tracés dans icones/pleines*.js, images dans verre/v1).
+                          La version violette a les siennes, fixes
   modules/bs-reglement.js Règlement des devis et factures, QR codes
   modules/bs-saisie.js    Redessine une page sans effacer ce qu'on est en train de taper
   modules/bs-messages.js  Messagerie d'équipe (v5.10) : Messages, Groupes et Visio (WebRTC, signalisation par le serveur)
   modules/bs-aujourdhui.js Page « Aujourd'hui » : chiffres du jour, Mes prospects (score IA), performance, activités
   modules/bs-assistants.js Équipe d'assistants IA (Claude) : assistant de l'équipe, CEO, VP Sales, Production…
   modules/bs-automatisations.js Rubrique Automatisations : règles automatiques (tâches, relances, check-lists) et historique
-  modules/bs-version.js   Réglages › Apparence : passer de la version actuelle à la version classique, et revenir
+  modules/bs-version.js   Réglages › Apparence : passer d'une version à l'autre (actuelle, classique, violette)
   styles/*.css            Styles ; jetons.css : toutes les couleurs, en clair et en sombre
 classique/                Version classique : l'apparence d'avant la refonte de décembre 2026. Seulement ses propres fichiers,
                           le reste vient de app/. Même serveur, mêmes données ; choisie par le cookie bs_version
+violette/                 Version violette : menu sombre, boutons violets, entonnoir en ruban, et rien qui change au survol. Rangée
+                          comme classique/ : seulement ses propres fichiers, le reste vient de app/
+docs/                     Système de design : variables, versions, icônes (systeme-de-design.md)
 scripts/build.mjs         Assemble app/ en un seul fichier HTML
 server/src/               Serveur Express
   app.js                  Routes, page de connexion, CRM servi avec sa configuration

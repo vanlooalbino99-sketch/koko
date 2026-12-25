@@ -28,7 +28,7 @@ import { visiteursRoutes } from './routes/visiteurs.js';
 import { comptesRoutes } from './routes/comptes.js';
 import { loginPage, safeReturn } from './pages.js';
 import { ouvertureRoutes } from './ouverture.js';
-import { adressesPolices, assemble, scripts } from '../../scripts/build.mjs';
+import { VERSIONS, adressesPolices, assemble, scripts } from '../../scripts/build.mjs';
 import { osmRoutes } from './osm.js';
 import { devisesRoutes } from './routes/devises.js';
 import { contactsRoutes } from './contacts.js';
@@ -61,15 +61,16 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   // Scripts et polices du CRM, versionnés par leur contenu (scripts/build.mjs) : gardés un an par le navigateur, relus seulement
   // quand ils changent. Une adresse qui ne porte pas l'empreinte du fichier servi (mise en ligne en cours) n'est pas
   // gardée. Un script chargé hors de la page n'apprend rien : les données passent par /api.
-  const adresses = new Set(dev ? [] : [...scripts(), ...scripts({ classique: true })].map((s) => s.adresse).concat(adressesPolices()));
+  const adresses = new Set(dev ? [] : ['', ...VERSIONS].flatMap((version) => scripts({ version })).map((s) => s.adresse).concat(adressesPolices()));
   const versionnes = {
     fallthrough: false, index: false, cacheControl: false,
     setHeaders: (res) => res.set('Cache-Control', adresses.has(res.req.originalUrl) ? 'public, max-age=31536000, immutable' : 'no-cache'),
   };
   for (const d of ['modules', 'core', 'formation', 'icones', 'polices']) app.use(`/app/${d}`, express.static(join(ROOT, 'app', d), versionnes));
-  // Version classique du CRM : ses propres fichiers seulement (dont ses captures de la Formation), le reste vient de /app.
+  // Autres versions du CRM : leurs propres fichiers seulement (dont les captures de la Formation, version classique), le
+  // reste vient de /app.
   app.use('/classique/formation/ecrans', express.static(join(ROOT, 'classique', 'formation', 'ecrans'), { maxAge: '7d', fallthrough: false, index: false }));
-  for (const d of ['modules', 'core', 'formation']) app.use(`/classique/${d}`, express.static(join(ROOT, 'classique', d), versionnes));
+  for (const v of VERSIONS) for (const d of ['modules', 'core', 'formation']) app.use(`/${v}/${d}`, express.static(join(ROOT, v, d), versionnes));
   // Outils PDF du navigateur (devis et factures joints aux mails), servis par le CRM plutôt que par un CDN.
   const VENDOR = { 'jspdf.umd.min.js': 'jspdf/dist/jspdf.umd.min.js', 'html2canvas.min.js': 'html2canvas/dist/html2canvas.min.js' };
   app.get('/vendor/:f', (req, res) => {
@@ -115,20 +116,20 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Adresse inconnue.' }));
   app.use('/ambiance', ambianceFiles({ store }));
 
-  // Pages. Deux versions au choix (Réglages › Apparence, app/modules/bs-version.js) : l'actuelle, et la classique.
-  const classique = (req) => parseCookies(req.headers.cookie).bs_version === 'classique';
+  // Pages. Trois versions au choix (Réglages › Apparence, app/modules/bs-version.js) : l'actuelle, la violette, la classique.
+  const versionDe = (req) => VERSIONS.find((v) => v === parseCookies(req.headers.cookie).bs_version) || '';
   app.get('/connexion', async (req, res) => {
     if (req.user) return res.redirect(safeReturn(req.query.retour));
     const needsSetup = (await db.get('SELECT COUNT(*) AS n FROM users')).n === 0;
-    res.set('Cache-Control', 'no-store').type('html').send(loginPage({ needsSetup, retour: safeReturn(req.query.retour), classique: classique(req) }));
+    res.set('Cache-Control', 'no-store').type('html').send(loginPage({ needsSetup, retour: safeReturn(req.query.retour), version: versionDe(req) }));
   });
 
   // Le CRM : assemblé une fois au démarrage (à chaque requête en développement, pour voir ses modifications).
-  const fabriquer = (c) => assemble({ separe: true, classique: c });
-  const pages = dev ? null : { actuelle: fabriquer(false), classique: fabriquer(true) };
+  const fabriquer = (version) => assemble({ separe: true, version });
+  const pages = dev ? null : new Map(['', ...VERSIONS].map((v) => [v, fabriquer(v)]));
   app.get('/', (req, res) => {
     if (!req.user) return res.redirect('/connexion');
-    const page = pages ? pages[classique(req) ? 'classique' : 'actuelle'] : fabriquer(classique(req));
+    const page = pages ? pages.get(versionDe(req)) : fabriquer(versionDe(req));
     const conf = JSON.stringify({ user: req.user, version: VERSION, ...(googleMapsKey && peut(req.user, 'carte') ? { carte: { google: googleMapsKey } } : {}) }).replace(/</g, '\\u003c');
     res.set('Cache-Control', 'no-store').type('html')
       .send(page.replace('<head>', `<head>\n<script id="bs-serveur-conf">window.BS_SERVER=${conf};</script>`));

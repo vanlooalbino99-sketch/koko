@@ -4,7 +4,8 @@
  * - Deux jeux d'icônes au choix, chacun avec ses propres réglages : les « nouvelles icônes » et les « icônes d'avant ».
  *   Nouvelles : une seule famille au trait (bs-icones-ui.js), en deux styles, « Contour » (par défaut) et « Deux tons »,
  *   qui montre en plus la forme de fond de chaque icône. D'avant : verre 3D, pleines ou traits (bs-icones-avant.js) ; la
- *   version classique du CRM ne montre que celles-ci et partage leurs réglages.
+ *   version classique du CRM ne montre que celles-ci et partage leurs réglages. La version violette a ses propres
+ *   icônes, fixes (FIXES) : aucun de ces réglages ne s'y applique.
  * - Chaque rubrique du menu (Aujourd'hui, Agenda, Formations…) peut recevoir une autre icône, choisie parmi
  *   près de 1 000 icônes classées par thème (bibliothèque bs-icones-lib.js), avec une recherche en français
  *   et des idées adaptées à chaque rubrique.
@@ -26,6 +27,26 @@
   var LIB = window.bsIconesLib || { d: {}, t: {}, g: [], s: '', i: {} };
   var UI = window.bsIconesUi || { menu: {}, noms: {}, traces: {} };
   var SERVER = !!window.BS_SERVER;
+  // Version violette : le menu garde toujours les icônes au trait de sa maquette, dans la couleur du thème. Les choix faits
+  // dans les réglages valent pour les deux autres versions : ici, ils ne sont ni montrés, ni appliqués, ni modifiés.
+  var FIXES = document.documentElement.getAttribute('data-version') !== 'violette' ? null : {
+    today: 'ph-headset', agenda: 'ph-calendar', prospects: 'ph-user-plus', leads: 'ph-user-focus', pipeline: 'ph-kanban',
+    tasks: 'ph-list-checks', telephone: 'ph-phone', mail: 'ph-envelope', devis: 'ph-receipt', clients: 'ph-handshake',
+    payments: 'ph-paypal-logo', campagnes: 'ph-megaphone', modeles: 'ph-stack', contenu: 'ph-film-slate',
+    sources: 'ph-chart-pie-slice', assistants: 'ph-head-circuit', automatisations: 'ph-webhooks-logo',
+    messages: 'ph-chat-circle-dots', groupes: 'ph-users-three', visio: 'ph-video-camera', entrainement: 'ph-robot',
+    dashboard: 'ph-squares-four', reports: 'ph-chart-bar', carte: 'ph-globe-hemisphere-west', visiteurs: 'ph-broadcast',
+    comptes: 'ph-identification-badge', marche: 'ph-chart-line-up', formations: 'ph-graduation-cap', tools: 'ph-toolbox',
+    settings: 'ph-gear',
+  };
+  // Les cinq que la famille n'a pas, au même trait.
+  if (FIXES) UI.traces = Object.assign({
+    calendar: ['M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-96-88v64a8,8,0,0,1-16,0V132.94l-4.42,2.22a8,8,0,0,1-7.16-14.32l16-8A8,8,0,0,1,112,120Zm59.16,30.45L152,176h16a8,8,0,0,1,0,16H136a8,8,0,0,1-6.4-12.8l28.78-38.37A8,8,0,1,0,145.07,132a8,8,0,1,1-13.85-8A24,24,0,0,1,176,136,23.76,23.76,0,0,1,171.16,150.45Z'],
+    envelope: ['M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48Zm-96,85.15L52.57,64H203.43ZM98.71,128,40,181.81V74.19Zm11.84,10.85,12,11.05a8,8,0,0,0,10.82,0l12-11.05,58,53.15H52.57ZM157.29,128,216,74.18V181.82Z'],
+    megaphone: ['M248,120a48.05,48.05,0,0,0-48-48H160.2c-2.91-.17-53.62-3.74-101.91-44.24A16,16,0,0,0,32,40V200a16,16,0,0,0,26.29,12.25c37.77-31.68,77-40.76,93.71-43.3v31.72A16,16,0,0,0,159.12,214l11,7.33A16,16,0,0,0,194.5,212l11.77-44.36A48.07,48.07,0,0,0,248,120ZM48,199.93V40h0c42.81,35.91,86.63,45,104,47.24v65.48C134.65,155,90.84,164.07,48,199.93Zm131,8,0,.11-11-7.33V168h21.6ZM200,152H168V88h32a32,32,0,1,1,0,64Z'],
+    gear: ['M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.6,107.6,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.29,107.29,0,0,0-26.25-10.86,8,8,0,0,0-7.06,1.48L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8.06,8.06,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8.06,8.06,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z'],
+    'identification-badge': ['M75.19,198.4a8,8,0,0,0,11.21-1.6,52,52,0,0,1,83.2,0,8,8,0,1,0,12.8-9.6A67.88,67.88,0,0,0,155,165.51a40,40,0,1,0-53.94,0A67.88,67.88,0,0,0,73.6,187.2,8,8,0,0,0,75.19,198.4ZM128,112a24,24,0,1,1-24,24A24,24,0,0,1,128,112Zm72-88H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V40A16,16,0,0,0,200,24Zm0,192H56V40H200ZM88,64a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H96A8,8,0,0,1,88,64Z'],
+  }, UI.traces);
   var CACHE = { icones: 'bs-icones', iconesStyle: 'bs-icones-style', iconesAncien: 'bs-icones-avant', iconesJeu: 'bs-icones-jeu' };
   var NAV = [
     { group: 'Prospection' },
@@ -135,11 +156,11 @@
   };
 
   // Icônes d'avant : seulement avec le serveur, qui fournit leurs images et leurs tracés.
-  var AVANT = SERVER ? window.bsIconesAvant : null;
+  var AVANT = SERVER && !FIXES ? window.bsIconesAvant : null;
   // Un jeu = { icones : id de rubrique -> nom d'icône de la bibliothèque, style : { forme, trait: fin | normal | gras,
   // couleur: neutre | accent | multi | perso, perso: #hex, teintes: { rubrique: #hex } } }. « forme » vaut trait | duo pour les
   // nouvelles icônes, verre | pleine | trait pour celles d'avant.
-  var jeux = lireCache();             // { jeu : celui qui est affiché, nouveau, avant }
+  var jeux = FIXES ? { jeu: 'nouveau', nouveau: { icones: FIXES, style: cleanStyle({ v: 3 }) }, avant: { icones: {}, style: {} } } : lireCache(); // { jeu : celui qui est affiché, nouveau, avant }
   var map, style;                     // ceux du jeu affiché
   montrer();
   // Nuancier proposé pour les icônes (le sélecteur de couleur permet n'importe quelle autre teinte).
@@ -192,7 +213,7 @@
     (document.head || document.documentElement).appendChild(sc);
   }
   function garderDeux() {
-    if (!DEUX) return;
+    if (!DEUX || FIXES) return;
     var c = {};
     [jeux.nouveau, jeux.avant].forEach(function (j) {
       Object.keys(j.icones).forEach(function (k) { var n = j.icones[k]; if (estDeux(n) && DEUX.d[n]) c[n] = DEUX.d[n]; });
@@ -234,10 +255,11 @@
     dashboard: 'pop', reports: 'pousse', carte: 'tourne', visiteurs: 'pop', comptes: 'penche', marche: 'pousse', formations: 'bat', tools: 'penche', settings: 'tourne',
   };
   var ANIMS = [['non', 'Désactivée'], ['survol', 'Au survol'], ['fun', 'Fun']];
-  var anim = readAnim();
+  var anim = FIXES ? 'non' : readAnim();
   function readAnim() { var v = ''; try { v = localStorage.getItem(ANIM_KEY) || ''; } catch (e) {} return ANIMS.some(function (a) { return a[0] === v; }) ? v : 'non'; }
   function applyAnim() { document.documentElement.setAttribute('data-bsi-anim', anim); }
   function saveAnim(v) {
+    if (FIXES) return;
     anim = ANIMS.some(function (a) { return a[0] === v; }) ? v : 'non';
     try { localStorage.setItem(ANIM_KEY, anim); } catch (e) {}
     applyAnim(); listeners.forEach(function (l) { l(); });
@@ -408,6 +430,7 @@
   function amb() { return window.bsAmbiance && window.bsAmbiance.etat ? window.bsAmbiance : null; }
   function canEdit() { var a = amb(); return !a || a.etat().modifiable !== false; }
   function enregistrer() {
+    if (FIXES) { montrer(); return Promise.resolve(); }
     jeux[jeux.jeu] = { icones: map, style: style };
     ecrireCache(); applyStyle(); refresh();
     var a = amb();
@@ -653,6 +676,11 @@
   function monterReglages(el) {
     if (!el || el.getAttribute('data-bsi')) return;
     el.setAttribute('data-bsi', '1');
+    if (FIXES) {
+      el.innerHTML = '<section class="card"><header class="card-head"><div class="card-title-wrap"><span class="card-icon">' + icon('shapes', 16) + '</span><div><h3 class="card-title">Icônes du menu</h3>' +
+        '<p class="card-sub">Cette version a ses propres icônes. Vos choix restent enregistrés et s’affichent dans les deux autres versions.</p></div></div></header></section>';
+      return;
+    }
     ensureCss();
     // src : « deux » (Phosphor et Iconsax, par défaut) ou « trait » (Lucide).
     var ui = { sel: 'formations', q: '', cat: 'idees', src: SERVER ? 'deux' : 'trait' };
@@ -819,7 +847,9 @@
 
   window.bsIcones = { svg: svg, nav: nav, plein: plein, icon: icon, tuile: tuile, monterReglages: monterReglages, monterJeux: monterJeux, jeu: function (j) { if (j === undefined) return jeux.jeu; return changerJeu(j); }, animation: function (v) { if (v === undefined) return anim; saveAnim(v); }, choix: function () { return Object.assign({}, map); }, choisir: function (id, nom) { var n = Object.assign({}, map); if (nom) n[id] = nom; else delete n[id]; return save(n); }, chercher: search };
   applyStyle(); applyAnim();
-  if (document.head) { globalCss(); animCss(); } else document.addEventListener('DOMContentLoaded', function () { globalCss(); animCss(); });
+  function feuilles() { globalCss(); if (!FIXES) animCss(); }
+  if (document.head) feuilles(); else document.addEventListener('DOMContentLoaded', feuilles);
+  if (FIXES) return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();
 })();
 

@@ -28,7 +28,7 @@ const icone = (nom, classe = '') => `<svg viewBox="0 0 256 256" width="19" heigh
 const marque = (id, couleurs) => `<span class="cx-marque" translate="no"><svg viewBox="0 -36 32 37" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${couleurs.map((c, i) => `<stop offset="${[0.08, 0.6, 1][i]}" stop-color="${c}"/>`).join('')}</linearGradient></defs><path fill="url(#${id})" d="M2.25 0H17.84C25.59 0 29.98 -4.08 29.98 -9.87C29.98 -14.81 26.62 -18 22.27 -18.28V-18.33C26.2 -19.2 28.76 -22.03 28.76 -26.06C28.76 -31.29 24.54 -34.92 16.78 -34.92H2.25ZM10.48 -6.47V-14.6H16.5C19.52 -14.6 21.38 -13.01 21.38 -10.48C21.38 -7.97 19.5 -6.47 16.45 -6.47ZM10.48 -20.74V-28.45H15.98C18.68 -28.45 20.34 -26.95 20.34 -24.61C20.34 -22.24 18.68 -20.74 15.98 -20.74Z"/></svg><span><b>BlackStart</b><small>AI CRM</small></span></span>`;
 const champ = (nom, libelle, attributs, apres = '') => `<div class="cx-champ"><label for="${nom}">${libelle}</label><div class="cx-saisie"><input id="${nom}" name="${nom}" ${attributs}>${apres}</div></div>`;
 
-export function loginPage({ needsSetup, retour = '/', classique = false }) {
+export function loginPage({ needsSetup, retour = '/', version = '' }) {
   const animation = chargeur();
   const titre = needsSetup ? 'Créez le compte administrateur' : 'Connexion';
   const visible = `<button type="button" class="cx-rond cx-oeil" aria-pressed="false" title="Afficher le mot de passe" aria-label="Afficher le mot de passe">${icone('oeil')}${icone('masque')}</button>`;
@@ -41,7 +41,7 @@ export function loginPage({ needsSetup, retour = '/', classique = false }) {
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B1C34'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='34' font-weight='900' fill='white' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E">
 ${adressesPolices().map((a) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${a}">`).join('\n')}
-${scripts({ classique }).map((s) => `<link rel="prefetch" as="script" href="${s.adresse}">`).join('\n')}
+${scripts({ version }).map((s) => `<link rel="prefetch" as="script" href="${s.adresse}">`).join('\n')}
 <script>${animation.theme}</script>
 <style>${feuille('styles/jetons.css')}
 ${lire('styles/connexion.css')}

@@ -1,0 +1,95 @@
+/* Version violette : réglages propres à une page, quand violette.css ne suffit pas. */
+
+/* ---------------- Mode sombre ---------------- */
+/* Les petits chiffres et libellés posés sur le violet : un ton plus profond, pour rester lisibles. */
+[data-scheme="dark"] .auj-jour.active:not(.tard) .auj-jour-n, [data-scheme="dark"] .bscal-jt.auj b, [data-scheme="dark"] .bscal-mini-g button.auj, [data-scheme="dark"] .bsm-nl,
+[data-scheme="dark"] .bsc-globe-card.map:not(.sat) :is(.bsc-mode button, .bsc-tour)[aria-pressed="true"] { background: #6C4EF1; }
+
+/* ---------------- Calendrier ---------------- */
+/* La période se lit en entier, année comprise, à côté du fuseau et du choix jour, semaine, mois. */
+.bscal-barre { gap: 8px; }
+.bscal-fuseau { flex-basis: 150px; }
+
+/* ---------------- Carte clients, visiteurs en direct ---------------- */
+/* L'image garde ses couleurs. Les commandes posées dessus sont celles du menu : fond sombre, choix en violet. */
+.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne),
+.bsc-globe-card:is(.sat, :not(.map)) :is(.bsc-live, .bsc-mode, .bsc-tour, .bsc-tools, .bsc-legend, .bsc-spot-in) { background: rgb(19 23 48 / .9); border-color: rgb(255 255 255 / .14); color: #EDF0FA; }
+.bsv-choix button[aria-pressed="true"], .bsv-mapcard.sat .bsv-choix button[aria-pressed="true"],
+.bsc-globe-card:is(.sat, :not(.map)) :is(.bsc-mode button, .bsc-tour)[aria-pressed="true"] { background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); border-color: transparent; color: var(--on-accent); }
+.bsc-legend { max-width: calc(100% - 28px); }
+/* Les prospects sont bleus sur la carte : la liste des villes et la légende disent la même chose. */
+.bsc-pbar .p { background: #0468FF; }
+.bsc-lg-heat b { background: linear-gradient(90deg, rgb(4 104 255 / .12), rgb(4 104 255 / .6)); }
+[data-scheme="dark"] .bsc-pbar .p { background: #3D8BFF; }
+[data-scheme="dark"] .bsc-lg-heat b { background: linear-gradient(90deg, rgb(56 189 248 / .12), rgb(56 189 248 / .6)); }
+
+/* Visiteurs : classements et anneau de cette version. Sept sources possibles, une ligne chacune. */
+.bsv-root .page-head-text { flex: 1 1 320px; }
+.kpi.bsv-enligne { display: grid; column-gap: 22px; }
+.bsv-repartition .hbars { gap: 15px; }
+.bsv-pages .hbars { flex: 1; justify-content: space-between; max-height: 392px; }
+.bsv-pages .hbar-label, .bsv-repartition .hbar-label { color: var(--text); font-weight: 500; }
+.bsv-repartition .hbar-label .ic { color: var(--text-3); }
+.bsv-sources .anneau { width: 168px; }
+.bsv-sources .anneau-legende { grid-template-columns: minmax(0, 1fr); gap: 7px 40px; }
+.bsv-sources .anneau-legende li { grid-template-columns: minmax(0, 1fr) auto 58px; }
+.bsv-sources .al-nom { grid-column: auto; }
+.bsv-sources .anneau-legende b { text-align: right; }
+@container bsv (max-width: 1060px) {
+  .bsv-trois > .bsv-sources { flex-flow: row wrap; align-items: center; gap: 0 40px; }
+  .bsv-sources .card-head { width: 100%; }
+  .bsv-sources .anneau { margin: 0; }
+  .bsv-sources .anneau-legende { flex: 1; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+}
+@container bsv (max-width: 640px) {
+  .kpi.bsv-enligne { column-gap: 16px; }
+  .bsv-sources .anneau { margin: 0 auto 18px; }
+  .bsv-sources .anneau-legende { flex: none; width: 100%; }
+}
+
+/* ---------------- Devis et factures ---------------- */
+/* Un document part chez le client : son violet est celui du mode clair, même quand le CRM est en mode sombre. */
+:root { --doc-accent: var(--accent); --doc-plein: var(--accent); }
+.paper[style*="#7A5EF7"] { --doc-accent: #6C4EF1 !important; --doc-plein: #6C4EF1 !important; }
+.pp-cases .fort .pp-box-label { color: #F1EEFF; }
+.pp-stamp { border-color: #0B7A54; color: #0B7A54; }
+
+/* ---------------- Messages : appel vidéo, pièces jointes, organigramme ---------------- */
+.bsm-call, .bsm-call.reduit { border-color: #2B3050; }
+.bsm-call { background: #0E1122; }
+.bsm-tile { border-color: #2B3050; background: #161A2E; }
+.bsm-tile-n { background: #0E1122; }
+.bsm-cb { border-color: #383E63; background: #232846; }
+.bsm-cb.off { border-color: #fff; background: #fff; color: #101B36; }
+.bsm-cb.actif { border-color: transparent; background: var(--plein); }
+.bsm-cb.rouge { border-color: transparent; background: #D42A4A; }
+.bsv { background: #0E1122; }
+.bsv-btn, .bsv-nav { background: #232846; }
+.bsv-carte { background: #161A2E; }
+.bso { --bso-ligne: #B7ABF3; }
+[data-scheme="dark"] .bso { --bso-ligne: #51488A; }
+
+/* ---------------- Mode présentation ---------------- */
+/* L'entonnoir et les classements de cette version, agrandis pour l'écran entier. */
+.pres-viz .flux { width: 100%; height: auto; max-height: 60vh; }
+.pres-viz .funnel { width: min(100%, var(--r) * 34vh); margin: 0 auto; }
+.pres-viz .funnel.debout { width: 100%; }
+.pres-viz .funnel-dessin { height: auto !important; }
+.pres-viz .funnel-label { font-size: 1em; }
+.pres-viz .funnel-value { font-size: 2em; }
+.pres-viz .funnel-rate { font-size: .95em; }
+.pres-viz :is(.rap-lignes, .rap-membres) { flex: none; gap: 1.5vh; }
+.pres-viz :is(.rap-ligne, .rap-membre) { font-size: 1.12em; }
+.pres-viz .rap-ligne { grid-template-columns: minmax(0, 1fr) auto 6.2em; }
+.pres-viz .rap-voie { height: 1vh; min-height: 7px; border-radius: 99px; }
+.pres-viz .rap-voie > i { border-radius: 99px; }
+.pres-viz .hbars { gap: 2.7vh; max-height: none; }
+.pres-viz .hbar-top { font-size: 1.12em; margin-bottom: .6em; }
+.pres-viz .hbar-track { height: 1.1vh; min-height: 8px; border-radius: 99px; }
+.pres-viz .hbar-fill { border-radius: 99px; }
+/* L'anneau de la Vue CEO prend la taille des autres ; le revenu, toute la largeur, ses chiffres dessous. */
+.pres-viz .ceo-anneau { display: block; }
+@media (min-width: 900px) {
+  .pres-viz .tdb-rev { grid-template-columns: minmax(0, 1fr); gap: 2.6vh; }
+  .pres-viz .tdb-cases { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -11,6 +11,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY app ./app
 COPY classique ./classique
+COPY violette ./violette
 COPY scripts ./scripts
 COPY server/src ./server/src
 

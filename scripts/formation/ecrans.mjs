@@ -209,7 +209,7 @@ const ECRANS = [
     await p.waitForFunction(() => document.body.classList.contains('verre'), null, { timeout: 20000 }).catch(() => {}); await sleep(14800); }, z: { formulaire: sel('form'), email: sel('input[name=email]') } },
   { id: 'accueil', act: (p) => aller(p, 'today'), z: {
     menu: sel('.sidebar'), prospection: texte('.nav-item', 'Aujourd'), recherche: sel('.topbar-search'), creer: texte('.topbar button', 'Créer'),
-    theme: sel('button[aria-label^="Passer en mode"]'), moi: sel('.bs-moi'), notifs: sel('.topbar button[aria-label*=otification], .topbar .icon-btn-ghost >> nth=0'), replier: texte('.nav-item', 'Replier') } },
+    theme: sel('button[aria-label^="Passer en mode"]'), moi: sel('.bs-moi'), notifs: sel('.tb-cloche'), replier: sel('.tb-replier') } },
   { id: 'recherche', act: async (p) => { await aller(p, 'today'); await p.keyboard.press('Control+k'); await sleep(500); await p.keyboard.type('ost', { delay: 60 }); await sleep(700); },
     z: { palette: sel('.palette'), champ: sel('.palette-input'), resultat: sel('.palette-item') } },
   { id: 'creer', act: async (p) => { await aller(p, 'today'); await cliquer(p, '.topbar button:has-text("Créer")', 600); },

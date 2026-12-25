@@ -114,7 +114,7 @@
   var ZONES = [
     ['.card-icon:not(.tuile)', 40, -6], ['.avec-icone:not(.chiffre) > .kpi-icon', 42, -7], ['.chiffre.avec-icone > .kpi-icon', 48, -7],
     ['.card-icon.tuile', 40, -2], ['.modal-icon', 42, -3], ['.empty-icon', 56, -4], ['.bsau-ic', 34, -4], ['.bsm-av-grp', 0, 0], ['.bsi-cur', 26, 0], ['.bsi-big', 52, 0], ['.bsi-pk-s i', 16, 0],
-    ['.sb-replier', 28, -4], ['.bsas-tete', 36, -4], ['.bsas-intro', 60, 0], ['.bsasp-carte', 34, -5], ['.bsent-tuile', 32, -5], ['.bscal-stats li', 32, -2], ['.rec-orb', 52, 0],
+    ['.bsas-tete', 36, -4], ['.bsas-intro', 60, 0], ['.bsasp-carte', 34, -5], ['.bsent-tuile', 32, -5], ['.bscal-stats li', 32, -2], ['.rec-orb', 52, 0],
   ];
   var TOUTES = ':is(' + ZONES.map(function (z) { return z[0]; }).join(',') + ')';
   function css() {

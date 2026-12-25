@@ -1,0 +1,126 @@
+/* Blackstart CRM : pièces communes des pages.
+ *
+ * Cartes, chiffres clés, anneau et sa légende, nombres qui changent, panneau latéral, drapeaux : une page se compose avec
+ * ces pièces au lieu de refaire les siennes. Le cœur prête ses outils par brancher(), avant d'afficher les pages.
+ * Styles : styles/main.css (« Pièces communes »).
+ */
+(function () {
+  'use strict';
+  if (window.bsKit) return;
+  var N = null, el = null;
+
+  function ic(nom, taille, classe) { return window.bsCoquille.icone(nom, taille, classe); }
+
+  /* ---------------- Textes ---------------- */
+  function mot(s) { return window.bsLangue ? window.bsLangue.t(s) : s; } // hors de la page : canevas, fichiers exportés
+  function valeur(v) { return window.bsLangue ? window.bsLangue.nombres(v) : v; } // « 34,8 % » dans l'écriture de la langue
+  function phrase(modele) { // phrase traduite avec ses valeurs en gras : phrase('Il reste {0} appels', 12)
+    var v = Array.prototype.slice.call(arguments, 1);
+    return mot(modele).split(/(\{\d\})/).map(function (m) { var k = /^\{(\d)\}$/.exec(m); return k ? el('strong', { translate: 'no' }, valeur(v[k[1]])) : m; });
+  }
+  function texte(modele) { // la même phrase, sans mise en forme (infobulles)
+    var v = Array.prototype.slice.call(arguments, 1);
+    return mot(modele).replace(/\{(\d)\}/g, function (_, k) { return valeur(v[k]); });
+  }
+  function heure(h) { return window.bsLangue && window.bsLangue.langue === 'en' ? h + ':00' : h + ' h'; }
+  function part(a, b) { return N.part(a, b).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %'; }
+
+  /* ---------------- Pays ---------------- */
+  var noms = null, couleurs = null;
+  function pays(code) {
+    if (!code) return '';
+    try { noms = noms || new Intl.DisplayNames([window.bsLangue ? window.bsLangue.langue : 'fr'], { type: 'region' }); return noms.of(code) || code; } catch (e) { return code; }
+  }
+  // Windows n'a pas de drapeaux : il écrit deux lettres à la place. On regarde une fois si le dessin a des couleurs.
+  function drapeauxDessines() {
+    if (couleurs != null) return couleurs;
+    couleurs = false;
+    try {
+      var c = document.createElement('canvas'), x, d; c.width = c.height = 24;
+      x = c.getContext('2d', { willReadFrequently: true });
+      x.font = '20px sans-serif'; x.textBaseline = 'top'; x.fillText('\ud83c\uddeb\ud83c\uddf7', 0, 0);
+      d = x.getImageData(0, 0, 24, 24).data;
+      for (var i = 0; i < d.length && !couleurs; i += 4) couleurs = d[i + 3] > 40 && Math.abs(d[i] - d[i + 2]) > 60;
+    } catch (e) { /* canevas refusé : le code du pays suffit */ }
+    return couleurs;
+  }
+  function Drapeau(p) {
+    if (!/^[A-Z]{2}$/.test(p.code || '')) return null;
+    var dessine = drapeauxDessines();
+    return el('span', { class: N.classes('drapeau', !dessine && 'code'), 'aria-hidden': 'true', translate: 'no' },
+      dessine ? String.fromCodePoint(0x1f1e6 + p.code.charCodeAt(0) - 65, 0x1f1e6 + p.code.charCodeAt(1) - 65) : p.code);
+  }
+
+  /* ---------------- Cartes ---------------- */
+  function Carte(p) {
+    return el('section', { class: N.classes('card', p.class), 'aria-label': p.titre },
+      el('header', { class: 'card-head' },
+        el('div', { class: 'card-title-wrap' }, p.icone ? el('span', { class: 'card-icon' }, ic(p.icone, 17)) : null,
+          el('div', { class: 'min-w-0' }, el('div', { class: 'card-titre' }, el('h2', { class: 'card-title' }, p.titre), p.puce ? el('span', { class: 'puce' }, p.puce) : null), p.sous ? el('p', { class: 'card-sub' }, p.sous) : null)),
+        p.actions ? el('div', { class: 'card-actions' }, p.actions) : null),
+      p.children);
+  }
+  function Lien(p) { return el('button', { type: 'button', class: 'lien', onClick: p.onClick }, el('span', {}, p.children), ic('arrowRight', 14)); }
+
+  // Nombre qui change pendant qu'on le regarde : le nouveau arrive d'en bas. Aucun mouvement à l'ouverture de la page.
+  function Nombre(p) {
+    var r = N.useRef({ valeur: p.value, fois: 0 });
+    if (r.current.valeur !== p.value) r.current = { valeur: p.value, fois: r.current.fois + 1 };
+    return el('span', { class: 'nombre' }, el('span', { key: r.current.fois, class: r.current.fois ? 'nombre-neuf' : undefined }, p.children == null ? p.value : p.children));
+  }
+  function Evolution(p) {
+    var e = p.avant ? N.evolution(p.valeur, p.avant) : null;
+    if (e == null) return null;
+    var bien = e > 0, nul = e === 0;
+    return el('span', { class: N.classes('delta', nul ? 'delta-nul' : bien ? 'delta-good' : 'delta-bad') }, nul ? null : ic(bien ? 'arrow-up-right' : 'arrow-down-right', 13),
+      e >= 1000 ? '× ' + (p.valeur / p.avant).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : (e > 0 ? '+' : '') + e + ' %'); // de 2 à 29 appels : « × 14,5 » se lit mieux que « +1350 % »
+  }
+  function Chiffre(p) {
+    return el('div', { class: N.classes('kpi', 'chiffre', p.courbe && 'avec-courbe', p.class), title: p.bulle },
+      el('div', { class: 'kpi-label' }, p.label),
+      el('div', { class: 'kpi-value' }, el(Nombre, { value: p.value })),
+      el('div', { class: 'kpi-foot' }, p.evolution, el('span', { class: 'kpi-sub' }, p.sub)),
+      p.courbe ? el('svg', { class: 'chiffre-courbe', viewBox: '0 0 72 30', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: window.bsGraphiques.mini(p.courbe, 72, 30) } }) : null,
+      p.children);
+  }
+
+  /* ---------------- Anneau et sa légende ---------------- */
+  // parts : { id, nom, couleur, n }. Chaque valeur est écrite dans la légende : rien ne change sous la souris.
+  function Anneau(p) {
+    var parts = p.parts.filter(function (x) { return x.n > 0; }), ecrit = p.ecrire || N.nombre, total = N.somme(parts, function (x) { return x.n; });
+    var dessin = N.useMemo(function () { return window.bsGraphiques.anneau(parts.map(function (x) { return { n: x.n, c: x.couleur }; })); }, [JSON.stringify(parts)]);
+    var tete = parts.slice().sort(function (a, b) { return b.n - a.n; });
+    var lecture = [{ k: 'En tête', v: total ? tete[0].nom : '', big: true }, { k: 'Part', v: total ? part(tete[0].n, total) : '' }].concat(tete[1] ? [{ k: 'En 2e position', v: tete[1].nom + ' · ' + ecrit(tete[1].n) }] : []);
+    return [
+      el('div', { key: 'a', class: N.classes('anneau', !total && 'vide'), 'data-pres-anim': total ? '' : undefined, 'data-pres-ins': total ? JSON.stringify(lecture) : undefined },
+        el('svg', { viewBox: '0 0 160 160', role: 'img', 'aria-label': p.label, dangerouslySetInnerHTML: { __html: dessin } }),
+        el('div', { class: 'anneau-centre' }, el('strong', {}, ecrit(total)), el('span', {}, total > 1 || !p.unite1 ? p.unite : p.unite1))),
+      total ? el('ul', { key: 'l', class: 'anneau-legende' }, parts.map(function (x) {
+        return el('li', { key: x.id, style: { '--c': x.couleur } },
+          el('span', { class: 'al-nom' }, x.nom), el('span', { class: 'al-valeur' }, ecrit(x.n)), el('b', {}, part(x.n, total)));
+      })) : null];
+  }
+
+  /* ---------------- Panneau latéral ---------------- */
+  // Le tiroir du cœur, posé au-dessus de la page entière : Échap et un clic à côté le ferment, le focus revient ensuite.
+  function Tiroir(p) {
+    var boite = N.useRef(null), fermer = N.useRef(p.onClose);
+    fermer.current = p.onClose;
+    N.useEffect(function () {
+      var avant = document.activeElement, t = boite.current && boite.current.closest('.drawer');
+      if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); if (p.label) t.setAttribute('aria-label', mot(p.label)); }
+      function clavier(e) { if (e.key === 'Escape') { e.stopPropagation(); fermer.current(); } }
+      document.addEventListener('keydown', clavier, true);
+      return function () { document.removeEventListener('keydown', clavier, true); if (avant && avant.isConnected && avant.focus) avant.focus({ preventScroll: true }); };
+    }, []);
+    return N.portail(el(N.Tiroir, { onClose: p.onClose, width: p.width, class: p.class }, el('div', { class: 'tiroir', ref: boite },
+      el('div', { class: 'drawer-head' }, el('div', { class: 'grow min-w-0' }, p.tete), el(N.BoutonIcone, { icon: 'x', size: 18, label: 'Fermer', onClick: p.onClose })),
+      el('div', { class: 'drawer-body' }, p.children))), document.body);
+  }
+
+  window.bsKit = {
+    brancher: function (noyau) { N = noyau; el = window.bsCoquille.el; },
+    mot: mot, phrase: phrase, texte: texte, heure: heure, part: part, pays: pays,
+    Drapeau: Drapeau, Carte: Carte, Lien: Lien, Nombre: Nombre, Evolution: Evolution, Chiffre: Chiffre, Anneau: Anneau, Tiroir: Tiroir
+  };
+})();

@@ -45,7 +45,7 @@
 
 /* Rubriques */
 .sb-scroll {
-  flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 22px 18px 9px;
+  flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 22px calc(24px + env(safe-area-inset-bottom)) 9px;
   scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color var(--moyen);
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 10px calc(100% - 22px), transparent);
   mask-image: linear-gradient(180deg, transparent, #000 10px calc(100% - 22px), transparent);
@@ -93,9 +93,6 @@
 .nav-dot { display: none; position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--menu-1); }
 .nav-dot.calme { background: var(--text-3); }
 
-/* Pied : replier le menu */
-.sb-pied { flex: none; padding: 6px 12px 10px 9px; }
-
 /* Compte (barre du haut) : photo, nom, fonction */
 .bs-moi { flex: none; display: flex; align-items: center; gap: 12px; height: 46px; margin-left: 6px; padding: 2px 6px 2px 4px; border-radius: 12px; text-align: left; transition: background-color var(--vite); }
 .bs-moi:hover, .bs-moi[aria-expanded="true"] { background: rgb(var(--text-rgb) / 0.05); }
@@ -115,7 +112,7 @@
 .sidebar.collapsed .sb-nouveau { padding-left: 11px; }
 .sidebar.collapsed .sb-nouveau .btn { width: 40px; padding: 0; }
 .sidebar.collapsed .sb-nouveau .btn span { display: none; }
-.sidebar.collapsed :is(.sb-scroll, .sb-pied) { padding-left: 11px; }
+.sidebar.collapsed .sb-scroll { padding-left: 11px; }
 .sidebar.collapsed .nav-item { width: 40px; padding: 0 10px; }
 .sidebar.collapsed .nav-count { display: none; }
 .sidebar.collapsed .nav-dot { display: block; top: 5px; right: 5px; }
@@ -139,6 +136,11 @@
   background: var(--barre); border-bottom: 1px solid var(--border);
 }
 .tb-ligne { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 22px 0 24px; }
+/* Replier le menu : contre le bord du menu, au même pixel dans toutes les versions du CRM (menu déplié, 246 + 12 ; replié,
+   68 + 14). Le bouton n'a pas de fond et rien ne change au survol. */
+.tb-ligne:has(> .tb-replier) { padding-left: 14px; }
+.sidebar:not(.collapsed, .par-dessus) + .main-col .tb-ligne:has(> .tb-replier) { padding-left: 12px; }
+.topbar .icon-btn.tb-replier { background: none; color: var(--text-2); }
 .topbar-search {
   display: flex; align-items: center; gap: 11px; flex: 0 1 442px; min-width: 0; height: 38px; padding: 0 9px 0 13px; border-radius: 10px;
   text-align: left; color: var(--text-3); background: var(--surface); border: 1px solid var(--border-2);
@@ -158,7 +160,7 @@
 .tb-etat.offline i { background: rgb(var(--warn-rgb)); }
 .tb-etat.error, .tb-etat.expired { color: var(--bad); background: rgb(var(--bad-rgb) / 0.1); }
 .tb-etat.error i, .tb-etat.expired i { background: rgb(var(--bad-rgb)); }
-.tb-droite { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; }
+.tb-droite { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .tb-contexte { display: flex; align-items: center; gap: 8px; }
 .tb-contexte:empty { display: none; }
 .icon-btn.tb-cloche { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); }
@@ -315,7 +317,7 @@
 @media (max-width: 767px) {
   [data-nav="vertical"] .sidebar { width: 56px; }
   [data-nav="vertical"] .sidebar .sb-brand { height: 56px; padding: 0 11px; }
-  [data-nav="vertical"] .sidebar :is(.sb-nouveau, .sb-scroll, .sb-pied) { padding-left: 8px; padding-right: 7px; }
+  [data-nav="vertical"] .sidebar :is(.sb-nouveau, .sb-scroll) { padding-left: 8px; padding-right: 7px; }
   [data-nav="vertical"] .page { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
   [data-nav="vertical"] .toasts { bottom: calc(20px + env(safe-area-inset-bottom)); }
   [data-nav="vertical"] .bulk-bar { bottom: calc(16px + env(safe-area-inset-bottom)); }

@@ -1,0 +1,101 @@
+/* Version violette (Réglages › Apparence) : menu sombre, accent violet, entonnoir en ruban.
+   Cette feuille passe juste après app/styles/main.css et ne contient que ce qui s'en écarte : boutons, cartes, chiffres
+   clés, graphiques. Les couleurs sont dans jetons.css ; les pages qui demandent un réglage de plus, dans violette-pages.css.
+   Rien ne change au survol (modules/bs-sans-survol.js). */
+
+/* ---------------- Boutons ---------------- */
+.btn { transition: none; }
+.btn-lg { --h: 44px; padding: 0 18px; font-size: 1em; border-radius: var(--radius); }
+.btn-primary { background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); box-shadow: 0 1px 2px rgb(var(--accent-rgb) / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.16); }
+.btn-secondary, .icon-btn-secondary, .p-action { box-shadow: var(--shadow-xs); }
+.btn-danger { box-shadow: 0 1px 2px rgb(212 42 74 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.14); }
+.btn-success { box-shadow: 0 1px 2px rgb(11 127 78 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.14); }
+.seg.active { box-shadow: 0 1px 2px rgb(var(--ombre-rgb) / 0.1), 0 0 0 1px rgb(var(--ombre-rgb) / 0.04); }
+.p-action.primary { background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); }
+.session-cta { padding: 14px; background: linear-gradient(120deg, var(--accent-1), var(--accent-2)); box-shadow: 0 10px 24px -14px rgb(var(--accent-rgb) / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.16); }
+.session-cta-icon { width: 42px; height: 42px; border-radius: 12px; }
+
+/* ---------------- Cartes ---------------- */
+.card { padding: calc(var(--pad) + 4px); }
+.card-flush { padding: 0; }
+.card-flush > .card-head { padding: calc(var(--pad) + 2px) calc(var(--pad) + 4px) 12px; }
+.card-head { margin-bottom: 16px; }
+.card-title-wrap { gap: 9px; }
+/* L'icône d'un titre est une simple ligne, à la hauteur du titre. */
+.card-icon { height: 1.45em; }
+.card-icon > :is(svg, .ic) { width: 17px; height: 17px; }
+.card-icon + div { align-self: auto; }
+.card-title { font-weight: 650; }
+.card-sub { font-size: var(--t-note); line-height: inherit; letter-spacing: normal; margin-top: 2px; }
+
+/* ---------------- Chiffres clés ---------------- */
+/* L'icône au bout de la ligne du libellé ; le nombre, la précision et la jauge prennent toute la largeur. */
+.kpi.avec-icone:not(.chiffre) { flex-direction: column; }
+.kpi-icon { position: absolute; top: 16px; right: 18px; height: 1.4em; color: var(--text-3); }
+.avec-icone > .kpi-icon > :is(svg, .ic) { width: 15px; height: 15px; }
+.avec-icone > .kpi-corps > .kpi-label { padding-right: 23px; }
+.kpi .delta { height: auto; padding: 0; border-radius: 0; background: none; }
+.meter-accent span { background: linear-gradient(90deg, var(--accent-2), var(--accent-1)); }
+.chiffre { display: flex; min-height: 106px; padding: 15px 18px; gap: 3px; align-items: stretch; }
+.chiffre > .kpi-foot { align-self: stretch; margin-top: auto; row-gap: 7px; }
+.chiffre-courbe { position: absolute; right: 16px; top: 34px; }
+.chiffre.avec-courbe .kpi-value { padding-right: 78px; }
+@media (max-width: 719px) { .chiffre { min-height: 98px; padding: 13px 15px; } }
+
+/* ---------------- Page, fenêtres, messages ---------------- */
+.page-head { align-items: flex-end; }
+.overlay { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.toast, .bulle { background: #171A31; }
+[data-scheme="dark"] :is(.toast, .bulle) { background: #2A3152; }
+.toast-action { color: #C2B5FF; }
+.bulle { animation: none; }
+
+/* ---------------- Graphiques (tracés : violette/modules/bs-graphiques.js) ---------------- */
+.g-trait { stroke-width: 2.2; }
+.g-point { stroke: var(--surface); stroke-width: 2.4; }
+.g-lueur { opacity: .34; }
+[data-scheme="dark"] .g-lueur { opacity: .42; }
+.chart-tip { min-width: 0; border-radius: 10px; padding: 9px 12px; font-size: var(--t-note); }
+.chart-tip-title { color: var(--text-2); font-weight: 600; }
+.chart-tip-row { gap: 7px; line-height: 1.65; }
+.chart-tip-row strong { margin-left: 0; padding-left: 0; }
+.chart-tip-key { width: 8px; height: 8px; border-radius: 3px; }
+.chart-tip-label { color: var(--text-2); }
+.legend { gap: 6px 16px; font-size: var(--t-note); color: var(--text-2); }
+.legend-item { gap: 7px; }
+.legend-swatch { width: 9px; height: 9px; border-radius: 3px; }
+.legend-line { width: 14px; height: 3px; border-radius: 2px; }
+.card-head + .legend { margin: 0; }
+
+.hbars { display: flex; flex-direction: column; gap: 14px; }
+.hbar { display: block; width: 100%; text-align: left; }
+.hbar-top { display: flex; justify-content: space-between; gap: 10px; font-size: var(--t-petit); margin-bottom: 6px; }
+.hbar-label { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-2); }
+.hbar-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-value { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--titre); }
+.hbar-sub { color: var(--text-3); font-weight: 500; }
+.hbar-track { display: block; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.hbar-fill { display: block; height: 100%; border-radius: 4px; background: var(--c, linear-gradient(90deg, var(--accent-2), var(--accent-1))); transition: width .5s var(--ease); }
+.hbar-click { cursor: pointer; border-radius: 6px; }
+/* Entonnoir : des colonnes au-dessus du flux ; debout sur téléphone, le flux descend le long des étapes. */
+.funnel { position: relative; width: 100%; }
+.funnel-etapes { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.funnel-row { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 6px 10px; text-align: center; position: relative; }
+.funnel-row + .funnel-row::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 14px; width: 1px; background: var(--border); }
+.funnel-label { font-size: var(--t-note); line-height: 1.3; color: var(--text-2); min-height: 1.3em; text-wrap: balance; }
+.funnel-label i { font-style: normal; }
+.funnel-value { font-size: 1.43em; font-weight: 700; letter-spacing: -0.022em; line-height: 1.25; color: var(--titre); font-variant-numeric: tabular-nums; margin-top: auto; }
+.funnel-rate { font-size: 0.82em; font-weight: 600; line-height: 1; padding: 5px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.funnel-dessin { position: relative; margin-top: 10px; }
+.flux { display: block; overflow: visible; }
+.flux-guide { stroke: var(--border-2); stroke-width: 1; stroke-dasharray: 3 4; }
+.flux-bord { fill: none; stroke: #0A0836; stroke-opacity: .3; stroke-width: 3; }
+.flux-fin { fill: var(--flux-5); stroke: var(--surface); stroke-width: 2; }
+.funnel.debout { display: grid; grid-template-columns: var(--e) minmax(0, 1fr); gap: 18px; }
+.funnel.debout .funnel-dessin { grid-column: 1; grid-row: 1; margin: 0; }
+.funnel.debout .funnel-etapes { grid-column: 2; grid-template-columns: none; grid-template-rows: repeat(var(--n), var(--l)); }
+.funnel.debout .funnel-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 62px; align-items: center; gap: 10px; padding: 0; text-align: left; }
+.funnel.debout .funnel-row + .funnel-row::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 1px; }
+.funnel.debout .funnel-label { font-size: var(--t-petit); min-height: 0; }
+.funnel.debout .funnel-value { margin: 0; }
+.funnel.debout .funnel-rate { justify-self: end; }

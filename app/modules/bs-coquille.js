@@ -169,16 +169,19 @@
       return function () { clearTimeout(t); };
     }, [page, absent, haut, parDessus]);
 
+    // Ouvert par-dessus la page (tablette), le menu se referme en touchant la page ou avec Échap.
+    N.useEffect(function () {
+      if (!parDessus) return;
+      function clavier(e) { if (e.key === 'Escape') N.ecran.set({ menuOuvert: false }); }
+      document.addEventListener('keydown', clavier);
+      return function () { document.removeEventListener('keydown', clavier); };
+    }, [parDessus]);
+
     if (absent) return null;
     function basculer(nom, ouvert) { var s = {}; for (var k in memoire) s[k] = memoire[k]; s[nom] = !ouvert; poserMemoire(s); garder(CLE_GROUPES, s); }
     function ouvrirPage(id) { return function () { N.ecran.set({ menuOuvert: false }); N.aller(id); }; }
     function rubrique(r) { return el(Rubrique, { key: r.id, rubrique: r, active: r.id === page, compte: compte[r.id] || 0, replie: replie, onClick: ouvrirPage(r.id) }); }
-    // Le même bouton replie le menu sur ordinateur et l'ouvre par-dessus la page sur tablette.
-    function basculerMenu() {
-      if (format === 'ordinateur') N.regler({ sidebar: replie ? 'expanded' : 'collapsed' });
-      else N.ecran.set({ menuOuvert: !dessus });
-    }
-    var bas = pagesBas(), libelle = replie ? 'Déplier le menu' : 'Replier le menu';
+    var bas = pagesBas();
     var menu = el('aside', { key: 'menu', class: N.classes('sidebar', replie && 'collapsed', parDessus && 'par-dessus') },
       el('div', { class: 'sb-brand' }, el(Marque, {})),
       N.autorise('prospects') ? el('div', { class: 'sb-nouveau' }, el('button', { type: 'button', class: 'btn btn-primary', title: replie ? 'Nouveau prospect' : undefined, 'data-cote': replie ? 'droite' : undefined, onClick: function () { N.ecran.set({ menuOuvert: false }); N.ouvrir('prospectForm'); } }, ic('plus', 18), el('span', {}, 'Nouveau prospect'))) : null,
@@ -191,9 +194,7 @@
           el('button', { type: 'button', class: 'nav-group-label', 'aria-expanded': String(!!ouvert), tabIndex: replie ? -1 : undefined, onClick: function () { basculer(g.nom, ouvert); } },
             el('span', {}, g.nom), !ouvert && attente > 0 ? el('span', { class: N.classes('nav-count', urgent && 'hot') }, attente) : null, ic('chevronDown', 12, 'nav-chevron')),
           el('div', { class: N.classes('sb-liste', !ouvert && 'ferme') }, el('div', {}, g.pages.map(rubrique))));
-      }), bas.length ? el('div', { class: 'sb-fin', key: 'fin' }, bas.map(rubrique)) : null),
-      haut ? null : el('div', { class: 'sb-pied' },
-        el('button', { type: 'button', class: 'nav-item sb-replier', 'aria-expanded': String(!replie), title: replie ? libelle : undefined, 'data-cote': replie ? 'droite' : undefined, onClick: basculerMenu }, ic('panelLeft', 20), el('span', { class: 'nav-label' }, libelle))));
+      }), bas.length ? el('div', { class: 'sb-fin', key: 'fin' }, bas.map(rubrique)) : null));
     if (!parDessus) return menu;
     return [el('div', { key: 'place', class: 'sb-place' }), el('div', { key: 'voile', class: 'sb-voile', onClick: function () { N.ecran.set({ menuOuvert: false }); } }), menu];
   }
@@ -256,7 +257,19 @@
     ];
   }
 
-  // La recherche à gauche ; à droite, les alertes, le mode sombre, « Créer » et le profil.
+  // Replie le menu en colonne d'icônes, ou le déplie ; sur tablette, l'ouvre par-dessus la page. Le téléphone et le menu
+  // horizontal n'ont rien à replier.
+  function BoutonMenu() {
+    var reglages = N.useStore(N.apparence), dessus = N.useStore(N.ecran, function (r) { return !!r.menuOuvert; }), format = useFormat(), ordinateur = format === 'ordinateur';
+    if (format === 'telephone' || (ordinateur && reglages.nav === 'horizontal')) return null;
+    var ouvert = ordinateur ? reglages.sidebar !== 'collapsed' : dessus;
+    return el(N.BoutonIcone, {
+      class: 'tb-replier', icon: 'panelLeft', size: 18, label: ouvert ? 'Replier le menu' : 'Déplier le menu', 'aria-expanded': String(ouvert),
+      onClick: function () { if (ordinateur) N.regler({ sidebar: ouvert ? 'collapsed' : 'expanded' }); else N.ecran.set({ menuOuvert: !dessus }); }
+    });
+  }
+
+  // À gauche, le bouton du menu et la recherche ; à droite, les alertes, le mode sombre, « Créer » et le profil.
   function Entete() {
     var page = N.useStore(N.ecran, function (r) { return r.page; }), notifs = N.useStore(N.ecran, function (r) { return r.notifs; });
     var format = useFormat(), etat = useEtat(), moi = useProfil();
@@ -264,6 +277,7 @@
     var liste = useNotifications(), nouveaux = liste.filter(function (n) { return !n.lue; }).length, sombre = N.sombre();
     function chercher() { N.ecran.set({ palette: true }); }
     return el('header', { class: 'topbar' }, el('div', { class: 'tb-ligne' },
+      el(BoutonMenu, {}),
       format === 'telephone' ? el('span', { class: 'tb-titre' }, N.libelles[page]) : null,
       el('button', { type: 'button', class: 'topbar-search', onClick: chercher, 'aria-label': 'Rechercher' }, ic('search', 18), el('span', {}, 'Rechercher un prospect, un devis, une action…'), el(N.Touche, {}, touche('K'))),
       el('span', { class: N.classes('tb-etat', etat.cle), title: etat.detail, role: 'status' }, el('i', {}), el('span', {}, etat.texte)),

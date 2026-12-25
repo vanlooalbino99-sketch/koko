@@ -10,6 +10,10 @@
 .bscal-barre { gap: 8px; }
 .bscal-fuseau { flex-basis: 150px; }
 
+/* ---------------- Contenu ---------------- */
+/* Les jours des mois voisins restent en retrait, mais leur date se lit. */
+.page .bsct-j.hors { opacity: .75; }
+
 /* ---------------- Carte clients, visiteurs en direct ---------------- */
 /* L'image garde ses couleurs. Les commandes posées dessus sont celles du menu : fond sombre, choix en violet. */
 .bsv-mapcard.sat :is(.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne),

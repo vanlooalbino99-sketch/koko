@@ -25,6 +25,13 @@
   color: var(--menu-texte); background: linear-gradient(180deg, var(--menu-1), var(--menu-2));
   transition: width var(--moyen) var(--ease);
 }
+/* Avec une image d'ambiance, bs-ambiance.js donne au menu un fond clair et translucide. Les textes de ce menu sont
+   clairs : il garde donc son fond sombre et opaque. */
+html.bs-amb-fond[data-version="violette"] .sidebar {
+  background: linear-gradient(180deg, var(--menu-1), var(--menu-2)) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* En clair, l'image reste une trame très légère derrière la page : les titres, onglets et notes posés dessus sont à l'encre. */
+html.bs-amb-fond[data-version="violette"]:not([data-scheme="dark"]) .bs-amb-veil { background: rgb(var(--bg-rgb) / max(.95, var(--bs-amb-voile))); }
 .sidebar :focus-visible { outline: 2px solid var(--menu-accent); outline-offset: -2px; }
 
 /* Marque */
@@ -78,7 +85,7 @@
   font-size: 0.85em; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--menu-texte); background: rgb(255 255 255 / 0.1);
 }
 .nav-count.hot { color: #FFC2CE; background: rgb(244 84 112 / 0.24); }
-.nav-item.active .nav-count { color: #fff; background: rgb(255 255 255 / 0.24); }
+.nav-item.active .nav-count { color: #fff; background: rgb(18 12 62 / 0.34); }
 .nav-dot { display: none; position: absolute; top: 6px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #FF6B8A; box-shadow: 0 0 0 2px var(--menu-1); }
 .nav-dot.calme { background: var(--menu-accent); }
 

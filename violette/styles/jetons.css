@@ -95,8 +95,8 @@
   --titre: #101B36;
   --text: #172033;
   --text-rgb: 23 32 51;
-  --text-2: #46526A;
-  --text-3: #5E6A81;
+  --text-2: #3F4D66;
+  --text-3: #56637C;
 
   --accent: #6C4EF1;
   --accent-rgb: 108 78 241;
@@ -115,7 +115,7 @@
   --plein-survol: var(--accent);
   --sur-plein: var(--on-accent);
   --icone: var(--accent-text);
-  --fleche-liste: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235E6A81' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --fleche-liste: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2356637C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --good: #0B7A4B;  --good-rgb: 16 163 98;
   --warn: #9A5B00;  --warn-rgb: 240 160 32;

@@ -42,6 +42,8 @@ export const fr = {
     admin: 'Cockpit',
     search: 'Rechercher un scénario…',
     openMenu: 'Ouvrir le menu',
+    collapseMenu: 'Replier le menu',
+    expandMenu: 'Déplier le menu',
     closeMenu: 'Fermer le menu',
     home: 'Accueil',
     create: 'Créer',

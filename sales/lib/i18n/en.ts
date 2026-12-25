@@ -43,6 +43,8 @@ export const en: Dictionary = {
     admin: 'Cockpit',
     search: 'Search scenarios…',
     openMenu: 'Open menu',
+    collapseMenu: 'Collapse menu',
+    expandMenu: 'Expand menu',
     closeMenu: 'Close menu',
     home: 'Home',
     create: 'Create',

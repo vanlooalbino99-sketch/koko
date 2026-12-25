@@ -13,7 +13,7 @@ export function Wordmark({ product, className }: { product: string; className?: 
       <span className="bs-logo-tuile grid shrink-0 place-items-center">
         <BsMark className="size-8" />
       </span>
-      <span className="leading-none">
+      <span className="bs-logo-texte leading-none">
         <span className="bs-logo-nom block font-display text-[19px] font-bold tracking-[-0.02em] text-bs-ink">BlackStart</span>
         <span className="bs-logo-produit mt-1 flex items-center gap-[0.35em] text-[10.5px] font-bold tracking-[0.12em] whitespace-nowrap text-bs-violet uppercase">
           {mots.join(' ')}

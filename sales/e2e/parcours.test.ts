@@ -646,6 +646,17 @@ test('parcours complet d\'un nouvel utilisateur', async () => {
   await page.getByRole('form', { name: 'Apparence' }).getByRole('button', { name: /Nouveau visuel/ }).click();
   await page.waitForFunction(() => document.documentElement.dataset.apparence === undefined);
   await assert.doesNotReject(page.locator('aside').getByLabel('Menu du compte').waitFor());
+
+  // Bouton tout à gauche de la barre du haut : replie le menu en colonne d'icônes de 68 px, gardé au rechargement.
+  const largeurMenu = () => page.evaluate(() => document.getElementById('menu-principal')!.getBoundingClientRect().width);
+  await page.getByRole('button', { name: 'Replier le menu' }).click();
+  await page.waitForFunction(() => document.getElementById('menu-principal')!.getBoundingClientRect().width < 80);
+  await page.reload();
+  await assert.doesNotReject(page.getByRole('button', { name: 'Déplier le menu' }).waitFor());
+  assert.equal(await largeurMenu(), 68, 'menu replié gardé au rechargement');
+  assert.equal(await page.locator('aside').getByRole('link', { name: 'Réglages' }).getAttribute('title'), 'Réglages', 'nom du lien en bulle');
+  await page.getByRole('button', { name: 'Déplier le menu' }).click();
+  await page.waitForFunction(() => document.getElementById('menu-principal')!.getBoundingClientRect().width > 200);
   await page.getByRole('navigation', { name: 'Sections des réglages' }).getByRole('link', { name: 'Compte' }).click();
   await page.waitForURL(`${BASE}/settings/account`);
   await page.getByRole('main').getByRole('button', { name: 'Se déconnecter' }).click();

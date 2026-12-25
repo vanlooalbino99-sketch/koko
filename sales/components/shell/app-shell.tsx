@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CircleHelp, Crown, Menu } from 'lucide-react';
 import { AccountAvatar, AccountMenu } from '@/components/shell/account-menu';
+import { BoutonMenu, CoqueRepliable } from '@/components/shell/menu-repliable';
 import { NavLinks, type NavGroup } from '@/components/shell/nav-links';
 import { SearchBox } from '@/components/shell/search-box';
 import { TopActions } from '@/components/shell/top-actions';
@@ -11,7 +12,7 @@ import type { AuthContext } from '@/lib/auth/service';
 import { can, type Locale } from '@/lib/domain';
 import { cn } from '@/lib/utils';
 import { format, type Dictionary } from '@/lib/i18n';
-import { getApparence } from '@/lib/server/context';
+import { getApparence, getMenuReplie } from '@/lib/server/context';
 
 type Plan = keyof Dictionary['enums']['plan'];
 
@@ -76,7 +77,7 @@ export function appNavGroups(auth: AuthContext, t: Dictionary, bleue = false): N
 function PlanCard({ auth, t }: { auth: AuthContext; t: Dictionary }) {
   const plan = t.enums.plan[auth.organization.plan as Plan] ?? auth.organization.plan;
   return (
-    <div className="rounded-2xl bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)] p-4 ring-1 ring-[#e7e3fb]">
+    <div className="bs-coque-forfait rounded-2xl bg-[linear-gradient(150deg,#eef1ff,#f6eeff_60%,#fdf0f8)] p-4 ring-1 ring-[#e7e3fb]">
       <span className="flex items-center gap-3">
         <VerreIcon name="crown" size={38} />
         <span className="min-w-0 leading-tight">
@@ -96,7 +97,7 @@ function ForfaitBleu({ auth, t }: { auth: AuthContext; t: Dictionary }) {
   const plan = t.enums.plan[auth.organization.plan as Plan] ?? auth.organization.plan;
   const monter = auth.organization.plan === 'free' || auth.organization.plan === 'standard';
   return (
-    <div className="rounded-xl bg-[#1a263d] p-3.5 ring-1 ring-[#2a364b]">
+    <div className="bs-coque-forfait rounded-xl bg-[#1a263d] p-3.5 ring-1 ring-[#2a364b]">
       <span className="flex items-center gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#2a3548] text-[#d7deeb]">
           <Crown className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
@@ -138,6 +139,7 @@ export async function AppShell({
   children: React.ReactNode;
 }) {
   const bleue = (await getApparence()) === 'bleue';
+  const replie = await getMenuReplie();
   const groups = appNavGroups(auth, t, bleue);
   const compte = {
     name: auth.user.name,
@@ -149,11 +151,15 @@ export async function AppShell({
   const forfait = bleue ? <ForfaitBleu auth={auth} t={t} /> : <PlanCard auth={auth} t={t} />;
   const tag = locale === 'fr' ? 'fr-FR' : 'en-GB';
   return (
-    <div className="bs-light bs-app-light min-h-dvh bg-bs-soft lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-      {/* Colonne blanche sur toute la hauteur (bleu nuit dans la version bleue) ; la barre reste collée en haut. */}
-      <div className={cn('bs-arrive-gauche hidden lg:block', bleue ? 'bs-barre bg-[#111729]' : 'border-r border-bs-line bg-white')}>
+    <CoqueRepliable initial={replie} className="bs-light bs-app-light min-h-dvh bg-bs-soft lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
+      {/* Colonne blanche sur toute la hauteur (bleu nuit dans la version bleue) ; la barre reste collée en haut. Repliée
+          par le bouton de la barre du haut : colonne d'icônes (app/bs-menu.css). */}
+      <div
+        id="menu-principal"
+        className={cn('bs-coque-barre bs-arrive-gauche hidden lg:block', bleue ? 'bs-barre bg-[#111729]' : 'border-r border-bs-line bg-white')}
+      >
         <aside className={cn('sticky top-0 flex h-dvh flex-col pb-4', bleue ? 'gap-4 px-3 pt-0' : 'gap-6 px-4 pt-6')}>
-          <Link href="/dashboard" className={cn('rounded-lg', bleue ? '-mx-3 flex h-16 items-center border-b border-[#1f2a3f] px-5' : 'px-2')}>
+          <Link href="/dashboard" className={cn('bs-coque-logo rounded-lg', bleue ? '-mx-3 flex h-16 items-center border-b border-[#1f2a3f] px-5' : 'px-2')}>
             <Wordmark product={t.common.appName} />
           </Link>
           <div className="-mx-1 flex-1 overflow-y-auto px-1">
@@ -166,7 +172,8 @@ export async function AppShell({
         </aside>
       </div>
       <div className="min-w-0">
-        <header className="bs-arrive-haut sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-bs-line bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="bs-arrive-haut sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-bs-line bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:pr-8 lg:pl-5">
+          <BoutonMenu labels={{ collapse: t.nav.collapseMenu, expand: t.nav.expandMenu }} controle="menu-principal" />
           <details className="group lg:hidden">
             <summary
               className="grid size-10 cursor-pointer list-none place-items-center rounded-xl border border-bs-line bg-white text-bs-ink [&::-webkit-details-marker]:hidden"
@@ -223,6 +230,6 @@ export async function AppShell({
           {children}
         </main>
       </div>
-    </div>
+    </CoqueRepliable>
   );
 }

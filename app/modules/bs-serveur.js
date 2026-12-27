@@ -101,6 +101,9 @@
   }
   function sameData(a, b) { return a === b || (a != null && b != null && deepEqual(parse(a), parse(b))); }
 
+  // Une modification faite à l'instant attend encore 250 ms dans le cœur : elle part avant que des données reçues ne la
+  // remplacent, et le serveur fusionne les deux.
+  function flush() { var r = window.__bsStore; if (r && r.flush) r.flush(); }
   // Remplace les données affichées par celles du serveur (fusion ou mise à jour d'un collègue).
   function applyRemote(key, value) {
     if (key !== DATA_KEY || !window.__bsStore) return;
@@ -124,6 +127,7 @@
     s.suite = parti(suite, value);
     api('PUT', '/api/data/' + encodeURIComponent(key), { value: value, baseVersion: s.base, suite: suite }).then(function (b) {
       s.pushing = false; s.retry = 0; s.suite = []; s.version = b.version; s.at = new Date().toISOString();
+      if (b.merged) flush();
       var more = s.pending !== value;
       if (!more) { s.pending = null; writePending(key, null); }
       if (b.merged && typeof b.value === 'string') {
@@ -152,6 +156,7 @@
       var s = st(key);
       if (s.pending != null || s.pushing || !s.loaded) return;
       api('GET', '/api/data/' + encodeURIComponent(key) + '?since=' + s.version).then(function (b) {
+        if (b.changed) flush();
         if (!b.changed || s.pending != null || s.pushing) return;
         s.version = b.version; s.base = b.version; s.at = new Date().toISOString();
         if (b.value != null && !sameData(b.value, s.server)) {

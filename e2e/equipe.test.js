@@ -29,10 +29,23 @@ async function session() {
   return page;
 }
 const prospects = (p) => p.evaluate(() => window.__bsStore.get().prospects.map((x) => x.entreprise));
-const version = (p) => p.evaluate(() => window.bsEquipe.etat().version);
-// Enregistré : l'app a envoyé ses changements (elle les regroupe 250 ms) et le serveur a une version plus récente.
-const saved = (p, v0) => p.waitForFunction((v) => { const s = window.bsEquipe.etat(); return s.version > v && !s.enAttente; }, v0, { timeout: 15000 });
-const pull = (p) => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+// Enregistré : le serveur a ces fiches. La version de la page ne le dit pas : elle avance aussi quand la réponse d'un envoi
+// précédent (celui des automatisations, par exemple) arrive avant le départ de l'ajout, que l'app regroupe 250 ms.
+async function enregistre(...noms) {
+  for (const fin = Date.now() + 15000; ;) {
+    const kv = await db.get('SELECT value FROM kv WHERE key = ?', 'blackstart-data-v1');
+    const manque = noms.filter((n) => !kv?.value.includes(JSON.stringify(n)));
+    if (!manque.length) return;
+    assert.ok(Date.now() < fin, 'pas enregistré : ' + manque.join(', '));
+    await new Promise((r) => { setTimeout(r, 100); });
+  }
+}
+// La page vérifie le serveur, comme au retour sur l'onglet, jusqu'à montrer ces fiches (elle attend la fin d'un envoi en cours).
+const voit = (p, ...noms) => p.waitForFunction((n) => {
+  document.dispatchEvent(new Event('visibilitychange'));
+  const vus = window.__bsStore.get().prospects.map((x) => x.entreprise);
+  return n.every((x) => vus.includes(x));
+}, noms, { timeout: 15000, polling: 300 });
 function addProspect(p, nom) {
   return p.evaluate((n) => window.__bsStore.set((s) => ({ prospects: [{ id: 'e2e-' + n, entreprise: n, statut: 'a_appeler', events: [], tags: [] }, ...s.prospects] })), nom);
 }
@@ -50,11 +63,10 @@ test('premier compte, données partagées et fusion entre deux sessions', async 
   assert.equal(await a.evaluate(() => !!window.BS_SERVER && window.bsEquipe.serveur), true);
 
   // Démo chargée dans la session A : enregistrée sur le serveur.
-  let va = await version(a);
   await a.getByText('Charger la démo').first().click();
-  await saved(a, va);
+  await a.waitForFunction(() => window.__bsStore.get().prospects.length > 5);
   const demo = await prospects(a);
-  assert.ok(demo.length > 5);
+  await enregistre(...demo);
 
   // Session B (autre navigateur) : retrouve les mêmes données.
   const b = await session();
@@ -67,23 +79,16 @@ test('premier compte, données partagées et fusion entre deux sessions', async 
   assert.deepEqual(await prospects(b), demo);
 
   // Ajout dans A : B le voit à la vérification suivante.
-  va = await version(a);
   await addProspect(a, 'Société A1');
-  await saved(a, va);
-  await pull(b);
-  await b.waitForFunction(() => window.__bsStore.get().prospects.some((x) => x.entreprise === 'Société A1'), null, { timeout: 10000 });
+  await enregistre('Société A1');
+  await voit(b, 'Société A1');
 
   // Ajouts simultanés (B ne connaît pas encore le second ajout de A) : le serveur fusionne, rien n'est perdu.
-  va = await version(a);
-  const vb = await version(b);
   await addProspect(a, 'Société A2');
   await addProspect(b, 'Société B1');
-  await saved(a, va);
-  await saved(b, vb);
-  await pull(a);
-  await a.waitForFunction(() => ['Société A2', 'Société B1'].every((n) => window.__bsStore.get().prospects.some((x) => x.entreprise === n)), null, { timeout: 10000 });
-  await pull(b);
-  await b.waitForFunction(() => ['Société A1', 'Société A2'].every((n) => window.__bsStore.get().prospects.some((x) => x.entreprise === n)), null, { timeout: 10000 });
+  await enregistre('Société A2', 'Société B1');
+  await voit(a, 'Société A2', 'Société B1');
+  await voit(b, 'Société A1', 'Société A2', 'Société B1');
   assert.equal((await prospects(a)).length, demo.length + 3);
   assert.deepEqual((await prospects(a)).slice().sort(), (await prospects(b)).slice().sort());
 
@@ -149,7 +154,7 @@ test('premier compte, données partagées et fusion entre deux sessions', async 
   assert.deepEqual(b.errors, []);
 });
 
-test('modifié avant la réponse du serveur, puis page quittée : rien ne se perd, rien ne revient', async () => {
+test('modifié juste avant de quitter la page, ou à l’arrivée d’une autre modification : rien ne se perd, rien ne revient', async () => {
   const p = await session();
   await p.goto(base + '/connexion');
   await p.fill('input[name=email]', 'albino@exemple.fr');
@@ -161,13 +166,13 @@ test('modifié avant la réponse du serveur, puis page quittée : rien ne se per
     await p.goto(base + '/');
     await p.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded);
     // Deux fiches créées : le serveur les enregistre, mais sa réponse n'arrive pas avant le départ.
-    let retenu = false, enregistre;
-    const recu = new Promise((r) => { enregistre = r; });
+    let retenu = false, ecrit;
+    const recu = new Promise((r) => { ecrit = r; });
     await p.route('**/api/data/**', async (route) => {
       if (retenu || route.request().method() !== 'PUT') return route.continue();
       retenu = true;
       const reponse = await route.fetch();
-      enregistre();
+      ecrit();
       await new Promise((r) => { setTimeout(r, 1200); });
       await route.fulfill({ response: reponse }).catch(() => {}); // la page est déjà partie
     });
@@ -190,6 +195,25 @@ test('modifié avant la réponse du serveur, puis page quittée : rien ne se per
       assert.ok(!liste.some((x) => x.id === 'erreur-' + v), 'la fiche retirée ne revient pas');
     }
     await p.unroute('**/api/data/**');
+
+    // Un collègue enregistre une fiche ; elle arrive juste après une autre ajoutée ici, pas encore partie : les deux restent.
+    await p.evaluate(async (n) => {
+      const url = '/api/data/blackstart-data-v1', b = await (await fetch(url)).json(), d = JSON.parse(b.value);
+      d.prospects.unshift({ id: 'collegue-' + n, entreprise: 'Collègue ' + n, statut: 'a_appeler', events: [], tags: [] });
+      await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'blackstart' }, body: JSON.stringify({ value: JSON.stringify(d), baseVersion: b.version }) });
+    }, v);
+    let demande, lacher;
+    const verification = new Promise((r) => { demande = r; }), ajoutee = new Promise((r) => { lacher = r; });
+    await p.route('**/api/data/**since=**', async (route) => { const reponse = await route.fetch(); demande(); await ajoutee; await route.fulfill({ response: reponse }); }, { times: 1 });
+    const verifier = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))).catch(() => {});
+    await verifier();
+    const encore = setInterval(verifier, 1000); // la page ne vérifie pas pendant un envoi
+    await verification;
+    clearInterval(encore);
+    await addProspect(p, 'Ici ' + v);
+    lacher();
+    await enregistre('Ici ' + v, 'Collègue ' + v);
+    await voit(p, 'Ici ' + v, 'Collègue ' + v);
   }
   assert.deepEqual(p.errors, []);
 });

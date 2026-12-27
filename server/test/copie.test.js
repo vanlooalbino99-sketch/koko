@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { createApp } from '../src/app.js';
 import { testApp } from './helpers.js';
 import { copySqliteToPg, countRows } from '../src/copie.js';
@@ -43,6 +44,7 @@ test('copie complète de SQLite vers PostgreSQL, puis reprise du CRM sur Postgre
   const fichier = Buffer.from('%PDF-1.4 devis');
   const f = (await admin('POST', '/api/chat/conversations/equipe/fichiers?nom=devis.pdf&type=application/pdf', fichier, true)).body.message.file;
   await admin('PUT', '/api/photos/moi', { image: PNG });
+  const fond = (await admin('POST', '/api/ambiance/images', { nom: 'Lac', image: PNG, mini: PNG })).body.id;
   await admin('PUT', '/api/formation/01-accueil', { vu: true, quiz: 8 });
   const sqliteCounts = await countRows(lite.db);
   s1.close();
@@ -74,10 +76,16 @@ test('copie complète de SQLite vers PostgreSQL, puis reprise du CRM sur Postgre
     assert.equal(msgs[0].body, 'Bonjour l’équipe');
     const dl = await again('GET', `/api/chat/fichiers/${f.id}`);
     assert.deepEqual(dl.buf, fichier);
+    assert.deepEqual((await again('GET', `/ambiance/images/${fond}`)).buf, Buffer.from(PNG.split(',')[1], 'base64'));
     // Les nouveaux messages suivent les anciens.
     const next = (await again('POST', '/api/chat/conversations/equipe/messages', { body: 'Me voilà sur Supabase' })).body.message;
     assert.ok(next.id > msgs[msgs.length - 1].id);
     s2.close();
+
+    // 4. Fichier d'une version d'avant, sans la table des images d'ambiance : tout le reste est copié.
+    const vieux = new DatabaseSync(join(dir, 'blackstart.db'));
+    vieux.exec('DROP TABLE ambiance_fichiers'); vieux.close();
+    assert.deepEqual(await copySqliteToPg(join(dir, 'blackstart.db'), pgApp.db, { replace: true }), { ...sqliteCounts, ambiance_fichiers: 0 });
   } finally {
     await pgApp.cleanup();
     rmSync(dir, { recursive: true, force: true });

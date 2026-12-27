@@ -90,7 +90,7 @@ Variables d'environnement (voir [`.env.example`](.env.example)) :
 | Variable | Rôle | Par défaut |
 |---|---|---|
 | `PORT` | Port HTTP | `3000` |
-| `DATA_DIR` | Base SQLite et images d'ambiance | `./data` (`/data` dans Docker) |
+| `DATA_DIR` | Base SQLite (données, fichiers et images) | `./data` (`/data` dans Docker) |
 | `TRUST_PROXY` | Nombre de proxys HTTPS devant le serveur (Nginx, Caddy, hébergeur) | désactivé |
 | `COOKIE_SECURE` | `1` : cookies de session réservés au HTTPS | `0` |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Crée le premier administrateur au démarrage (déploiement sans écran) | — |
@@ -120,7 +120,8 @@ démarrage de l'image rend le disque au compte `node`, sous lequel tourne le ser
 Le serveur reste sur Railway ; avec `SUPABASE_DB_URL`, toutes les données passent dans PostgreSQL chez Supabase
 (mêmes tables que SQLite, sécurité au niveau des lignes activée sans règle : seul le serveur y accède).
 Avec `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, chaque membre a un compte Supabase Auth : les anciens comptes
-y sont recopiés à leur première connexion, sans changer de mot de passe. Les images d'ambiance restent dans `DATA_DIR`.
+y sont recopiés à leur première connexion, sans changer de mot de passe. Les images d'ambiance sont dans la base elles aussi :
+un hébergement sans disque ne les efface plus à chaque redémarrage.
 
 - Copier une base existante : `COPIER_SQLITE=1` au premier démarrage, ou
   `SUPABASE_DB_URL=… node scripts/copie-vers-supabase.mjs data/blackstart.db` (le fichier SQLite n'est pas modifié).
@@ -130,7 +131,8 @@ y sont recopiés à leur première connexion, sans changer de mot de passe. Les 
 
 - Dans l'application : **Réglages › Équipe & compte › Sauvegardes** (administrateurs) liste les 100 dernières
   versions des données et les restaure.
-- Sur le serveur : tout est dans `DATA_DIR` (`blackstart.db` et le dossier `ambiance/`). Pour une copie à chaud :
+- Sur le serveur : tout est dans `DATA_DIR` (`blackstart.db`, et la clé de chiffrement `mail.key` si `MAIL_SECRET` n'est
+  pas défini). Pour une copie à chaud :
   `sqlite3 data/blackstart.db ".backup sauvegarde.db"`, ou arrêter le conteneur et copier le volume.
 
 ---

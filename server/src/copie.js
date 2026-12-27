@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync } from 'node:fs';
 
 // Ordre d'insertion (les tables référencées d'abord).
-export const TABLES = ['users', 'sessions', 'kv', 'kv_history', 'ambiance_images', 'settings', 'formation', 'site_requests',
+export const TABLES = ['users', 'sessions', 'kv', 'kv_history', 'ambiance_images', 'ambiance_fichiers', 'settings', 'formation', 'site_requests',
   'chat_conversations', 'chat_members', 'chat_files', 'chat_messages', 'chat_reads', 'user_photos', 'user_sons', 'recordings', 'mail_accounts', 'mail_sent'];
 
 /** Compte les lignes de chaque table (pour comparer avant et après la copie). */
@@ -28,6 +28,7 @@ export async function copySqliteToPg(sqlitePath, pg, { replace = false, log = ()
       await pg.run("DELETE FROM chat_conversations WHERE id = 'equipe'"); // recréée telle qu'elle est dans SQLite
       for (const t of TABLES) {
         const names = new Set(src.prepare(`PRAGMA table_info(${t})`).all().map((x) => x.name));
+        if (!names.size) { before[t] = 0; continue; } // fichier d'une version d'avant cette table
         const common = (await cols(t)).filter((c) => names.has(c));
         const rows = src.prepare(`SELECT ${common.join(', ')} FROM ${t}`).all();
         before[t] = rows.length;

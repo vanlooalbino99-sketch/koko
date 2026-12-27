@@ -131,6 +131,12 @@
       });
     },
     remove: function (id) { return api('/api/ambiance/images/' + encodeURIComponent(id), { method: 'DELETE' }).then(function () { delete urls[id]; }); },
+    // Image dont le fichier a disparu du serveur (voir « images disparues »).
+    rendre: function (id, img) {
+      return Promise.all([blobToDataUrl(img.blob), blobToDataUrl(img.thumb)]).then(function (d) {
+        return api('/api/ambiance/images/' + encodeURIComponent(id) + '/fichier', { method: 'PUT', body: { image: d[0], mini: d[1] } });
+      });
+    },
     saveConfig: function (cfg) { return api('/api/ambiance/config', { method: 'PUT', body: cfg }).then(function (b) { return b && b.config; }); },
   };
   var backend = SERVER ? remote : local;
@@ -190,7 +196,7 @@
       state.images = b.images || [];
       state.canEdit = b.canEdit !== false;
       state.ready = true; state.error = '';
-      reorder(); apply(true); emit();
+      reorder(); apply(true); emit(); recuperer();
     }).catch(function (e) {
       state.ready = true; state.error = e.message; emit();
     });
@@ -239,10 +245,11 @@
 
   // ---------------------------------------------------------------- choix de l'image
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function reorder() { order = shuffle(state.images.map(function (i) { return i.id; })); }
+  function presentes() { return state.images.filter(function (i) { return !i.absente; }); }
+  function reorder() { order = shuffle(presentes().map(function (i) { return i.id; })); }
   function dayIndex(n) { var d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5) % n; }
   function pick() {
-    var ids = state.images.map(function (i) { return i.id; });
+    var ids = presentes().map(function (i) { return i.id; });
     if (!ids.length) return '';
     var c = state.config;
     if (c.mode === 'fixe') return ids.indexOf(c.vedette) >= 0 ? c.vedette : ids[0];
@@ -255,7 +262,44 @@
     var i = order.indexOf(current);
     show(order[(i + (dir || 1) + order.length) % order.length]);
   }
-  function active() { return state.images.length > 0 && !perso.off; }
+  function active() { return presentes().length > 0 && !perso.off; }
+
+  // ---------------------------------------------------------------- images disparues
+  // Les hébergements sans disque effaçaient les images à chaque redémarrage (elles sont maintenant dans la base). Le navigateur d'un
+  // administrateur les rend au serveur, sans rien demander : l'image d'origine s'il l'a encore en mémoire, sinon la même
+  // ambiance redessinée par la galerie. Une photo introuvable est signalée dans Réglages › Ambiance.
+  var perdues = {}, recuperation = false;
+  function auCalme() {
+    return new Promise(function (res) {
+      setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(res, { timeout: 4000 }); else res(); }, 1200);
+    });
+  }
+  function retrouver(i) {
+    return fetch(urls[i.id].full, { cache: 'only-if-cached', mode: 'same-origin', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.blob() : null; }, function () { return null; })
+      .then(function (blob) {
+        if (blob && /^image\/(jpeg|png|webp)$/.test(blob.type)) return decode(blob).then(function (src) {
+          return canvasBlob(resized(src, src.naturalWidth || src.width, src.naturalHeight || src.height, 480), 0.8);
+        }).then(function (mini) { return { blob: blob, thumb: mini }; });
+        var sc = scenes().filter(function (s) { return s.nom === i.nom; })[0];
+        return sc ? fromCanvasSource(drawScene(sc, 2560, 1440, hashSeed(i.id)), 2560, 1440, i.nom) : null;
+      });
+  }
+  function recuperer() {
+    if (!SERVER || !state.canEdit || recuperation) return;
+    var liste = state.images.filter(function (i) { return i.absente && !perdues[i.id]; });
+    if (!liste.length) return;
+    recuperation = true; emit();
+    liste.reduce(function (suite, i) {
+      return suite.then(auCalme).then(function () { return retrouver(i); }).then(function (img) {
+        if (!img) { perdues[i.id] = true; return; }
+        return remote.rendre(i.id, img).then(function () {
+          state.images.forEach(function (x) { if (x.id === i.id) delete x.absente; });
+          reorder(); apply();
+        });
+      }).catch(function () {}).then(emit); // réseau coupé, ou déjà rendue par un autre administrateur : revue au prochain chargement
+    }, Promise.resolve()).then(function () { recuperation = false; emit(); });
+  }
 
   // ---------------------------------------------------------------- affichage
   var CSS = [
@@ -285,7 +329,7 @@
     '#bs-amb-zen .bs-vie-globe.live{pointer-events:auto}',
     '#bs-amb-zen .z-shade,#bs-amb-zen .z-sweep,#bs-amb-zen .z-center,#bs-amb-zen .z-top,#bs-amb-zen .z-bottom{pointer-events:none}',
     '#bs-amb-zen button{pointer-events:auto}',
-    '.bs-amb-veil{position:absolute;inset:0;background:linear-gradient(90deg,rgb(var(--bg-rgb)/min(1,calc(var(--bs-amb-voile) + .2))) 0,rgb(var(--bg-rgb)/var(--bs-amb-voile)) 300px,rgb(var(--bg-rgb)/max(0,calc(var(--bs-amb-voile) - .12))) 100%),radial-gradient(130% 100% at 60% 0,transparent 45%,rgb(var(--bg-rgb)/.45) 100%)}',
+    '.bs-amb-veil{position:absolute;inset:0;--voile:max(var(--bs-amb-voile),var(--bs-amb-mini,0));background:linear-gradient(90deg,rgb(var(--bg-rgb)/min(1,calc(var(--voile) + .2))) 0,rgb(var(--bg-rgb)/var(--voile)) 300px,rgb(var(--bg-rgb)/max(var(--bs-amb-mini,0),calc(var(--bs-amb-voile) - .12))) 100%),radial-gradient(130% 100% at 60% 0,transparent 45%,rgb(var(--bg-rgb)/.45) 100%)}',
     // Verre dépoli : les blocs laissent deviner l'image sans gêner la lecture.
     'html.bs-amb-fond .sidebar{background:rgb(var(--bg-rgb)/.62)!important;-webkit-backdrop-filter:blur(18px) saturate(1.15);backdrop-filter:blur(18px) saturate(1.15)}',
     'html.bs-amb-fond .card,html.bs-amb-fond .hero,html.bs-amb-fond .kpi,html.bs-amb-fond .table-wrap,html.bs-amb-fond .kanban-col,html.bs-amb-fond .settings-nav{background-color:rgb(var(--surface-rgb)/.84)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1)}',
@@ -367,6 +411,7 @@
     '.bsa-gtile .bsa-wait{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:var(--text-3)}',
     '.bsa-tile .bsa-name{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(transparent,rgb(0 0 0/.7));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.bsa-tile .bsa-badges{position:absolute;left:6px;top:6px;display:flex;gap:4px}',
+    '.bsa-tile .bsa-note{position:absolute;inset:0;display:grid;place-items:center;padding:0 14px 22px;text-align:center;background:rgb(0 0 0/.45);color:#fff;font-size:12px;font-weight:600;line-height:1.35}',
     '.bsa-tile .bsa-badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgb(0 0 0/.55);color:#fff}',
     '.bsa-tile .bsa-badge.acc{background:var(--accent);color:var(--on-accent)}',
     '.bsa-tile .bsa-tools{position:absolute;right:6px;top:6px;display:flex;gap:4px;opacity:0;transition:opacity .15s}',
@@ -394,18 +439,46 @@
     }
     if (layer || !document.body) return;
     layer = document.createElement('div'); layer.id = 'bs-amb'; layer.setAttribute('aria-hidden', 'true');
-    layer.innerHTML = '<div class="bs-amb-slide a"></div><div class="bs-amb-slide b"></div><canvas class="bs-vie"></canvas><div class="bs-amb-veil"></div>';
+    layer.innerHTML = '<div class="bs-amb-slide a"></div><div class="bs-amb-slide b"></div><canvas class="bs-vie"></canvas><div class="bs-amb-veil"></div><i hidden style="color:var(--text-3);background:rgb(var(--bg-rgb))"></i>';
     document.body.insertBefore(layer, document.body.firstChild);
+    new MutationObserver(ajusterVoile).observe(document.documentElement, { attributes: true, attributeFilter: ['data-scheme'] });
     slides = [layer.children[0], layer.children[1]];
     vieFond = makeVie(layer.querySelector('.bs-vie'), { hd: false, density: 0.7 });
   }
   function preload(url) {
     if (preloaded[url]) return preloaded[url];
     preloaded[url] = new Promise(function (res) {
-      var im = new Image(); im.onload = im.onerror = function () { res(); }; im.src = url;
-      if (im.decode) im.decode().then(res, res);
+      var im = new Image(), fini = function () { if (im.naturalWidth && !zones[url]) zones[url] = lireZones(im); res(); };
+      im.onload = im.onerror = fini; im.src = url;
+      if (im.decode) im.decode().then(fini, fini);
     });
     return preloaded[url];
+  }
+
+  // Voile minimal. Des textes sont posés directement sur l'image : quand elle les gêne (image presque noire en mode clair, photo
+  // lumineuse en mode sombre), le voile monte tout seul, au-delà du réglage, jusqu'à ce que le texte le plus pâle se lise.
+  var zones = {}; // adresse de l'image -> sa zone la plus sombre et sa zone la plus claire
+  function points(w, h, dessiner) {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), l = []; c.width = w; c.height = h; x.imageSmoothingQuality = 'high'; dessiner(x);
+    for (var i = 0, d = x.getImageData(0, 0, w, h).data; i < d.length; i += 4) l.push([d[i], d[i + 1], d[i + 2]]);
+    return l;
+  }
+  function luminance(c) {
+    return [0.2126, 0.7152, 0.0722].reduce(function (s, k, i) { var v = c[i] / 255; return s + k * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0);
+  }
+  function contraste(a, b) { var x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function lireZones(im) {
+    var l = points(48, 27, function (x) { x.drawImage(im, 0, 0, 48, 27); }).sort(function (a, b) { return luminance(a) - luminance(b); });
+    return { sombre: l[Math.floor(l.length * 0.02)], claire: l[Math.floor(l.length * 0.98)] };
+  }
+  function ajusterVoile() {
+    var z = urls[current] && zones[urls[current].full], mini = 0;
+    if (z && layer) {
+      var st = getComputedStyle(layer.querySelector('i')), lu = function (v) { return points(1, 1, function (x) { x.fillStyle = v; x.fillRect(0, 0, 1, 1); })[0]; };
+      var encre = lu(st.color), fond = lu(st.backgroundColor), gene = luminance(fond) > luminance(encre) ? z.sombre : z.claire;
+      while (mini < 0.94 && contraste(encre, toward(gene, fond, mini)) < 4.5) mini += 0.02;
+    }
+    document.documentElement.style.setProperty('--bs-amb-mini', mini.toFixed(2));
   }
   function show(id) {
     if (!id || !urls[id]) return;
@@ -416,6 +489,7 @@
       ensureLayer();
       var css = 'url("' + url + '")';
       document.documentElement.style.setProperty('--bs-amb-img', css);
+      ajusterVoile();
       if (slides.length) {
         var next = slides[flip = 1 - flip], prev = slides[1 - flip];
         next.style.backgroundImage = css;
@@ -446,7 +520,7 @@
     if (!on) { current = ''; h.style.removeProperty('--bs-amb-img'); slides.forEach(function (s) { s.classList.remove('on'); }); return; }
     var want = pick();
     if (repick || want !== current || !h.style.getPropertyValue('--bs-amb-img')) show(want);
-    if (c.mode === 'diaporama' && state.images.length > 1)
+    if (c.mode === 'diaporama' && presentes().length > 1)
       timer = setInterval(function () { if (!document.hidden) step(1); }, clamp(c.intervalle, 8, 900, 40) * 1000);
   }
 
@@ -790,7 +864,7 @@
   function fmtTime(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
 
   function immersion() {
-    if (!state.images.length) { toast('Ajoutez d’abord une image dans Réglages › Ambiance.'); return; }
+    if (!presentes().length) { toast('Ajoutez d’abord une image dans Réglages › Ambiance.'); return; }
     if (zen) return;
     ensureLayer();
     zen = document.createElement('div'); zen.id = 'bs-amb-zen'; zen.setAttribute('role', 'dialog'); zen.setAttribute('aria-label', 'Mode immersion');
@@ -853,7 +927,7 @@
       next.style.backgroundImage = css; next.classList.remove('on'); void next.offsetWidth; next.classList.add('on'); camera(next); prev.classList.remove('on');
       if (vieZen) vieZen.image(imageOf(id));
       var img = state.images.filter(function (i) { return i.id === id; })[0];
-      var ids = state.images.map(function (i) { return i.id; });
+      var ids = presentes().map(function (i) { return i.id; });
       zen.querySelector('.z-name').textContent = (img ? img.nom : '') + (ids.length > 1 ? '  ·  ' + (ids.indexOf(id) + 1) + '/' + ids.length : '');
     });
   }
@@ -958,7 +1032,7 @@
     }
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((e.key === 'i' || e.key === 'I') && !document.querySelector('[role="dialog"]:not(#bs-amb-zen), .modal, .overlay')) {
-      if (!state.images.length) return;
+      if (!presentes().length) return;
       e.preventDefault(); immersion();
     }
   }, true);
@@ -1225,22 +1299,23 @@
         '<div class="bsa-actions">' +
         '<button type="button" class="btn btn-primary btn-md" data-act="pick"' + (ui.busy ? ' disabled' : '') + '>Choisir des images</button>' +
         '<button type="button" class="btn btn-secondary btn-md" data-act="surprise"' + (ui.busy ? ' disabled' : '') + '>' + ICON.sparkles + ' Surprends-moi</button>' +
-        (imgs.length ? '<button type="button" class="btn btn-ghost btn-md" data-act="zen">Mode immersion (I)</button>' : '') +
+        (presentes().length ? '<button type="button" class="btn btn-ghost btn-md" data-act="zen">Mode immersion (I)</button>' : '') +
         '</div><input type="file" accept="image/*" multiple hidden data-file></div>';
       var grid = imgs.length ? '<div class="bsa-grid">' + imgs.map(function (i) {
-        var u = urls[i.id] ? urls[i.id].mini : '';
+        var u = urls[i.id] && !i.absente ? urls[i.id].mini : '';
         var isCur = i.id === current, isPin = c.vedette === i.id;
+        var note = !i.absente ? '' : perdues[i.id] ? 'Image perdue : ajoutez-la de nouveau' : recuperation ? 'Récupération de l’image…' : 'Image indisponible';
         return '<div class="bsa-tile' + (isCur ? ' cur' : '') + '" style="background-color:' + esc(i.couleur || '#222') + ';background-image:url(&quot;' + esc(u) + '&quot;)">' +
           '<div class="bsa-badges">' + (isCur ? '<span class="bsa-badge acc">À l’écran</span>' : '') + (isPin ? '<span class="bsa-badge">Épinglée</span>' : '') + '</div>' +
-          '<div class="bsa-tools">' +
-          '<button type="button" title="Afficher maintenant" data-act="show" data-id="' + i.id + '">' + ICON.eye + '</button>' +
-          (ro ? '' : '<button type="button" title="' + (isPin ? 'Désépingler' : 'Épingler (toujours celle-ci)') + '" data-act="pin" data-id="' + i.id + '">' + ICON.pin + '</button>' +
+          (note ? '<div class="bsa-note">' + note + '</div>' : '') + '<div class="bsa-tools">' +
+          (note ? '' : '<button type="button" title="Afficher maintenant" data-act="show" data-id="' + i.id + '">' + ICON.eye + '</button>') +
+          (ro ? '' : (note ? '' : '<button type="button" title="' + (isPin ? 'Désépingler' : 'Épingler (toujours celle-ci)') + '" data-act="pin" data-id="' + i.id + '">' + ICON.pin + '</button>') +
           '<button type="button" class="danger" title="Supprimer" data-act="del" data-id="' + i.id + '">' + ICON.trash + '</button>') +
           '</div><div class="bsa-name">' + esc(i.nom) + '</div></div>';
       }).join('') + '</div>' : (state.ready ? '<p class="sr-hint" style="margin-top:14px">Aucune image pour l’instant. Ajoutez vos photos, ou choisissez des ambiances créées pour vous dans la galerie ci-dessous (« Surprends-moi » en ajoute 4 au hasard).</p>' : BlackStartLoader.zone('Chargement des images…'));
       var msg = ui.busy ? '<div class="bsa-msg">' + BlackStartLoader.mini(ui.msg || 'Patientez…') + '</div>' : ui.msg || state.error ? '<div class="bsa-msg' + (ui.err || state.error ? ' err' : '') + '">' + esc(ui.msg || state.error) + '</div>' : '';
       var pv = current && urls[current] ? urls[current].full : '';
-      var preview = imgs.length ? '<div class="bsa-preview" style="background-image:url(&quot;' + esc(pv) + '&quot;)"><div class="bsa-pv-veil" style="background:rgb(var(--bg-rgb)/' + (c.voile / 100) + ');backdrop-filter:blur(' + c.flou + 'px);-webkit-backdrop-filter:blur(' + c.flou + 'px)"></div><div class="bsa-pv-card"><b>Aperçu de lisibilité</b>Vos textes restent nets sur l’image grâce au voile et au verre dépoli.</div></div>' : '';
+      var preview = presentes().length ? '<div class="bsa-preview" style="background-image:url(&quot;' + esc(pv) + '&quot;)"><div class="bsa-pv-veil" style="background:rgb(var(--bg-rgb)/max(var(--bs-amb-mini,0),' + (c.voile / 100) + '));backdrop-filter:blur(' + c.flou + 'px);-webkit-backdrop-filter:blur(' + c.flou + 'px)"></div><div class="bsa-pv-card"><b>Aperçu de lisibilité</b>Vos textes restent nets sur l’image grâce au voile et au verre dépoli.</div></div>' : '';
 
       el.innerHTML =
         card('Vos images d’ambiance', where + ' Elles s’affichent en fond, sur la bannière d’« Aujourd’hui » et à l’ouverture du CRM.', lock + drop + msg + grid, 'images') +
@@ -1259,7 +1334,7 @@
             return '<button type="button" role="tab" aria-selected="' + (c.mode === m[0]) + '" class="seg' + (c.mode === m[0] ? ' active' : '') + '" data-mode="' + m[0] + '"' + (ro ? ' disabled' : '') + '><span>' + m[1] + '</span></button>';
           }).join('') + '</div></div>' +
           (c.mode === 'diaporama' ? range('intervalle', 'Changement d’image', 'Toutes les…', 10, 600, 5, '', ro) : '') +
-          range('voile', 'Voile de lisibilité', 'Plus fort = textes plus contrastés, image plus discrète.', 15, 90, 1, ' %', ro) +
+          range('voile', 'Voile de lisibilité', 'Plus fort = textes plus contrastés, image plus discrète. Il monte tout seul quand l’image gêne la lecture.', 15, 90, 1, ' %', ro) +
           range('flou', 'Flou du fond', 'Adoucit l’image derrière les pages.', 0, 16, 1, ' px', ro) +
           toggle('mouvement', 'Images animées', 'Mouvement de caméra et lumières vivantes (étoiles filantes, flux de données, reflets, poussières dorées) sur le fond et la bannière. Le mode immersion est toujours animé.', ro) + preview, 'sliders-horizontal');
 
@@ -1310,7 +1385,7 @@
       if (key === 'voile') h.style.setProperty('--bs-amb-voile', String(v / 100));
       if (key === 'flou') h.style.setProperty('--bs-amb-flou', v + 'px');
       var veil = el.querySelector('.bsa-pv-veil');
-      if (veil && key === 'voile') veil.style.background = 'rgb(var(--bg-rgb)/' + v / 100 + ')';
+      if (veil && key === 'voile') veil.style.background = 'rgb(var(--bg-rgb)/max(var(--bs-amb-mini,0),' + v / 100 + '))';
       if (veil && key === 'flou') { veil.style.backdropFilter = 'blur(' + v + 'px)'; veil.style.webkitBackdropFilter = 'blur(' + v + 'px)'; }
     });
     el.addEventListener('change', function (e) {
@@ -1342,9 +1417,9 @@
     watch();
     // Version équipe : les changements faits par un administrateur arrivent sans recharger.
     if (SERVER) setInterval(function () { if (!document.hidden) backend.load().then(function (b) {
-      var before = JSON.stringify([state.config, state.images.map(function (i) { return i.id; })]);
+      var etat = function () { return JSON.stringify([state.config, state.images.map(function (i) { return [i.id, !!i.absente]; })]); }, before = etat();
       state.config = Object.assign({}, DEFAULTS, b.config || {}); state.images = b.images || []; state.canEdit = b.canEdit !== false;
-      if (JSON.stringify([state.config, state.images.map(function (i) { return i.id; })]) !== before) { reorder(); apply(true); emit(); }
+      if (etat() !== before) { reorder(); apply(true); emit(); }
     }).catch(function () {}); }, 120000);
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);

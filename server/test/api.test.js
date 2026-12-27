@@ -1,6 +1,11 @@
 // Tests de l'API : serveur réel sur un port libre, base dans un dossier temporaire.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../src/app.js';
 import { testApp } from './helpers.js';
 import { empreinte } from '../src/merge.js';
 
@@ -188,6 +193,46 @@ test('ambiances : envoi, liste, image, suppression, page de connexion', async ()
   assert.equal((await marie('GET', '/api/ambiance')).body.config.iconesStyle.perso, '#ff0000');
   assert.equal((await admin('DELETE', '/api/ambiance/images/' + up.body.id)).status, 204);
   assert.equal((await admin('GET', '/api/ambiance')).body.images.length, 0);
+});
+
+test('ambiances : gardées en base et non sur le disque ; une image disparue est renvoyée par un administrateur, jamais remplacée', async () => {
+  await admin('PUT', '/api/ambiance/config', { connexion: true });
+  const { id } = (await admin('POST', '/api/ambiance/images', { nom: 'Lac', largeur: 1, hauteur: 1, couleur: '#336699', image: PNG, mini: PNG })).body;
+  assert.equal(existsSync(join(made.dir, 'ambiance')), false);
+  const image = async () => (await marie('GET', '/api/ambiance')).body.images[0], fichier = `/api/ambiance/images/${id}/fichier`, envoi = { image: PNG, mini: PNG };
+  assert.equal('absente' in (await image()), false);
+  assert.equal((await admin('PUT', fichier, envoi)).status, 409);
+  // Comme après un redémarrage sans disque, avant qu'elles soient gardées en base : la fiche reste, l'image n'est plus là.
+  await made.db.run('DELETE FROM ambiance_fichiers WHERE image_id = ?', id);
+  assert.equal((await image()).absente, true);
+  assert.equal((await marie('GET', '/ambiance/images/' + id)).status, 404);
+  assert.equal((await anon('GET', '/ambiance/connexion')).status, 404);
+  assert.equal((await marie('PUT', fichier, envoi)).status, 403);
+  assert.equal((await admin('PUT', fichier, { image: 'data:image/png;base64,AAAA', mini: PNG })).status, 400);
+  assert.equal((await admin('PUT', `/api/ambiance/images/${randomUUID()}/fichier`, envoi)).status, 404);
+  assert.equal((await admin('PUT', fichier, envoi)).status, 204);
+  assert.equal('absente' in (await image()), false);
+  assert.equal((await marie('GET', '/ambiance/images/' + id)).status, 200);
+  assert.equal((await anon('GET', '/ambiance/connexion')).headers.get('content-type'), 'image/png');
+  // La suppression emporte l'image et sa miniature.
+  await admin('DELETE', '/api/ambiance/images/' + id);
+  assert.equal((await made.db.get('SELECT COUNT(*) AS n FROM ambiance_fichiers')).n, 0);
+});
+
+test('ambiances : les images rangées sur le disque par une version d’avant passent dans la base au démarrage', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bs-ambiance-')), octets = Buffer.from(PNG.split(',')[1], 'base64');
+  const [entiere, perdue] = [randomUUID(), randomUUID()];
+  try {
+    const avant = await createApp({ dataDir: dir });
+    for (const id of [entiere, perdue]) await avant.db.run('INSERT INTO ambiance_images (id, nom, created) VALUES (?, ?, ?)', id, 'Nuit', new Date().toISOString());
+    avant.hub.close(); await avant.db.close();
+    mkdirSync(join(dir, 'ambiance'));
+    for (const nom of [`${entiere}.png`, `${entiere}.mini.png`]) writeFileSync(join(dir, 'ambiance', nom), octets);
+    const apres = await createApp({ dataDir: dir });
+    const lignes = await apres.db.all('SELECT image_id, mini, mime, data FROM ambiance_fichiers ORDER BY mini');
+    assert.deepEqual(lignes.map((l) => [l.image_id, l.mini, l.mime, Buffer.from(l.data).equals(octets)]), [[entiere, 0, 'image/png', true], [entiere, 1, 'image/png', true]]);
+    apres.hub.close(); await apres.db.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('mot de passe : changement, puis déconnexion', async () => {

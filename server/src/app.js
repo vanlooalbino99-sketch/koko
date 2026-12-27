@@ -45,6 +45,7 @@ export async function createApp({ dataDir, databaseUrl = null, supabase = null, 
   const app = express();
   const limiter = loginLimiter();
   const store = ambianceStore({ db, dataDir });
+  await store.reprendre();
   const hub = chatHub();
   app.disable('x-powered-by');
   if (trustProxy) app.set('trust proxy', trustProxy);

@@ -40,3 +40,5 @@ générée par `scripts/icones/phosphor.mjs`).
   `:active` de toutes les feuilles, y compris celles ajoutées plus tard.
 - Une image d'ambiance (Réglages › Ambiance) ne rend pas le menu violet translucide : ses textes sont clairs, son fond
   reste sombre. En mode clair, le voile posé sur l'image y vaut au moins 95 %. Vérifier chaque version avec une image.
+- Dans les trois versions, ce voile monte tout seul au-delà du réglage quand l'image gêne la lecture (`ajusterVoile` dans
+  `bs-ambiance.js`) : le texte le plus pâle (`--text-3`) garde un contraste de 4,5 avec ses zones les plus gênantes.

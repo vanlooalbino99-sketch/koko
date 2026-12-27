@@ -223,6 +223,14 @@ export const SQLITE_MIGRATIONS = [
      created_at TEXT NOT NULL
    );
    CREATE INDEX formation_voix_voix ON formation_voix(voix);`,
+  // v15 : images d'ambiance et leurs miniatures, gardées en base (un hébergement sans disque efface ses fichiers à chaque redémarrage).
+  `CREATE TABLE ambiance_fichiers (
+     image_id TEXT NOT NULL REFERENCES ambiance_images(id) ON DELETE CASCADE,
+     mini INTEGER NOT NULL CHECK (mini IN (0, 1)),
+     mime TEXT NOT NULL,
+     data BLOB NOT NULL,
+     PRIMARY KEY (image_id, mini)
+   );`,
 ];
 
 // PostgreSQL : le même schéma que SQLite après toutes ses migrations, en une fois.
@@ -457,4 +465,13 @@ export const PG_MIGRATIONS = [
    );
    CREATE INDEX formation_voix_voix ON formation_voix(voix);
    ALTER TABLE formation_voix ENABLE ROW LEVEL SECURITY;`,
+  // Comme la v15 de SQLite : images d'ambiance et leurs miniatures.
+  `CREATE TABLE ambiance_fichiers (
+     image_id TEXT NOT NULL REFERENCES ambiance_images(id) ON DELETE CASCADE,
+     mini INTEGER NOT NULL CHECK (mini IN (0, 1)),
+     mime TEXT NOT NULL,
+     data BYTEA NOT NULL,
+     PRIMARY KEY (image_id, mini)
+   );
+   ALTER TABLE ambiance_fichiers ENABLE ROW LEVEL SECURITY;`,
 ];

@@ -3,7 +3,7 @@
 // le serveur fusionne (voir merge.js) et renvoie le résultat pour que l'écran se mette à jour.
 import { Router } from 'express';
 import { requireAdmin } from '../auth.js';
-import { merge3, deepEqual, keepDeleted } from '../merge.js';
+import { merge3, deepEqual, keepDeleted, empreinte } from '../merge.js';
 
 const KEY_RE = /^[a-zA-Z0-9._-]{1,64}$/;
 const HISTORY_KEEP = 100;
@@ -41,15 +41,18 @@ export function dataRoutes({ db }) {
   });
 
   r.put('/:key', async (req, res) => {
-    const { value, baseVersion } = req.body || {};
+    const { value, baseVersion, suite } = req.body || {};
     if (typeof value !== 'string') return res.status(400).json({ error: 'Valeur attendue (texte).' });
     if (value.length > MAX_VALUE) return res.status(413).json({ error: 'Données trop volumineuses.' });
-    const key = req.params.key, base = Number(baseVersion) || 0;
+    const key = req.params.key;
+    let base = Number(baseVersion) || 0;
     const out = await db.tx(async () => {
       const cur = await get(key), curVersion = cur ? cur.version : 0;
       const mine = parse(value);
       if (cur && (cur.value === value || (mine !== undefined && deepEqual(mine, parse(cur.value))))) return { version: curVersion, merged: false };
       const theirs = cur ? parse(cur.value) : undefined;
+      // La version en base est un envoi de ce navigateur dont il n'a jamais reçu la réponse : il est parti de là.
+      if (cur && base !== curVersion && Array.isArray(suite) && suite.length && suite.includes(empreinte(cur.value))) base = curVersion;
       // Ce qui serait enregistré : la valeur envoyée, ou sa fusion si quelqu'un a enregistré entre-temps.
       let next = value, merged = false;
       if (cur && base !== curVersion && mine !== undefined && theirs !== undefined) {

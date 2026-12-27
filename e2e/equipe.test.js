@@ -148,3 +148,48 @@ test('premier compte, données partagées et fusion entre deux sessions', async 
   assert.deepEqual(a.errors, []);
   assert.deepEqual(b.errors, []);
 });
+
+test('modifié avant la réponse du serveur, puis page quittée : rien ne se perd, rien ne revient', async () => {
+  const p = await session();
+  await p.goto(base + '/connexion');
+  await p.fill('input[name=email]', 'albino@exemple.fr');
+  await p.fill('input[name=password]', 'motdepasse1');
+  await p.click('button[type=submit]');
+  await p.waitForURL(base + '/');
+  for (const v of ['actuelle', 'classique']) {
+    await p.context().addCookies([{ name: 'bs_version', value: v, url: base }]);
+    await p.goto(base + '/');
+    await p.waitForFunction(() => window.__bsStore && window.__bsStore.get().loaded);
+    // Deux fiches créées : le serveur les enregistre, mais sa réponse n'arrive pas avant le départ.
+    let retenu = false, enregistre;
+    const recu = new Promise((r) => { enregistre = r; });
+    await p.route('**/api/data/**', async (route) => {
+      if (retenu || route.request().method() !== 'PUT') return route.continue();
+      retenu = true;
+      const reponse = await route.fetch();
+      enregistre();
+      await new Promise((r) => { setTimeout(r, 1200); });
+      await route.fulfill({ response: reponse }).catch(() => {}); // la page est déjà partie
+    });
+    await p.evaluate((n) => window.__bsStore.set((s) => ({ prospects: [
+      { id: 'depart-' + n, entreprise: 'Départ ' + n, statut: 'a_appeler', notes: '', tags: [], events: [{ id: 'e1', type: 'note', text: 'un' }, { id: 'e2', type: 'note', text: 'deux' }] },
+      { id: 'erreur-' + n, entreprise: 'Erreur ' + n, statut: 'a_appeler', notes: '', tags: [], events: [] }, ...s.prospects] })), v);
+    await recu;
+    // Une note ajoutée, un événement et une fiche retirés, et la page est rechargée aussitôt.
+    await p.evaluate((n) => {
+      window.__avant = true;
+      window.__bsStore.set((s) => ({ prospects: s.prospects.filter((x) => x.id !== 'erreur-' + n).map((x) => (x.id === 'depart-' + n ? { ...x, notes: 'à rappeler', events: x.events.slice(1) } : x)) }));
+      location.reload();
+    }, v);
+    await p.waitForFunction(() => !window.__avant && window.__bsStore && window.__bsStore.get().loaded && !window.bsEquipe.etat().enAttente, null, { timeout: 15000 });
+    assert.equal(await p.evaluate(() => document.documentElement.dataset.version || 'actuelle'), v);
+    const lire = () => { const d = window.__bsStore.get().prospects; return fetch('/api/data/blackstart-data-v1').then((r) => r.json()).then((b) => [d, JSON.parse(b.value).prospects]); };
+    for (const liste of await p.evaluate(lire)) {
+      const fiche = liste.find((x) => x.id === 'depart-' + v);
+      assert.deepEqual([fiche.notes, fiche.events.map((e) => e.id)], ['à rappeler', ['e2']]);
+      assert.ok(!liste.some((x) => x.id === 'erreur-' + v), 'la fiche retirée ne revient pas');
+    }
+    await p.unroute('**/api/data/**');
+  }
+  assert.deepEqual(p.errors, []);
+});

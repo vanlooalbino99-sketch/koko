@@ -55,6 +55,16 @@ test('réglages : modifications de champs différents gardées, même champ = de
   assert.equal(r.companyInfo.nom, 'B');
 });
 
+test('élément ajouté des deux côtés : le dernier enregistrement l’emporte, champ par champ', () => {
+  const base = { prospects: [p('1')] };
+  const mine = { prospects: [p('2', { notes: 'rappeler lundi' }), p('1')] };
+  const theirs = { prospects: [p('2', { notes: '', ville: 'Lyon' }), p('1')] };
+  const r = merge3(base, mine, theirs);
+  assert.deepEqual(r.prospects.map((x) => x.id), ['2', '1']);
+  assert.equal(r.prospects[0].notes, 'rappeler lundi');
+  assert.equal(r.prospects[0].ville, 'Lyon');
+});
+
 test('sans base connue : union, rien n’est perdu', () => {
   const r = merge3(undefined, { prospects: [p('1')] }, { prospects: [p('2')] });
   assert.deepEqual(r.prospects.map((x) => x.id).sort(), ['1', '2']);

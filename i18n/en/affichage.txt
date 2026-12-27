@@ -197,6 +197,9 @@ Mode immersion (I) ⇒ Immersive mode (I)
 À l'écran ⇒ On screen
 Épinglée ⇒ Pinned
 Afficher maintenant ⇒ Show now
+Récupération de l'image… ⇒ Restoring the image…
+Image indisponible ⇒ Image unavailable
+Image perdue : ajoutez-la de nouveau ⇒ Image lost: please add it again
 Désépingler ⇒ Unpin
 Épingler (toujours celle-ci) ⇒ Pin (always this one)
 Aucune image pour l'instant. Ajoutez vos photos, ou choisissez des ambiances créées pour vous dans la galerie ci-dessous (« Surprends-moi » en ajoute 4 au hasard). ⇒ No images yet. Add your photos, or pick ambiences made for you in the gallery below ("Surprise me" adds 4 at random).
@@ -228,7 +231,7 @@ Une par jour ⇒ One per day
 Changement d'image ⇒ Image change
 Toutes les… ⇒ Every…
 Voile de lisibilité ⇒ Readability veil
-Plus fort = textes plus contrastés, image plus discrète. ⇒ Stronger = more contrasted text, subtler image.
+Plus fort = textes plus contrastés, image plus discrète. Il monte tout seul quand l'image gêne la lecture. ⇒ Stronger = more contrasted text, subtler image. It rises on its own when the image makes text hard to read.
 Flou du fond ⇒ Background blur
 Adoucit l'image derrière les pages. ⇒ Softens the image behind the pages.
 Images animées ⇒ Animated images

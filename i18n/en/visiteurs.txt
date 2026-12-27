@@ -55,12 +55,14 @@ par page ⇒ per page
 aucun visiteur ⇒ no visitors
 # Carte
 Carte des visiteurs ⇒ Visitor map
-Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, molette pour zoomer ⇒ Visitor map: drag to move or spin the globe, scroll to zoom
+Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, Ctrl + molette pour zoomer ⇒ Visitor map: drag to move or spin the globe, Ctrl + scroll to zoom
+Ctrl + molette pour zoomer ⇒ Ctrl + scroll to zoom
+⌘ + molette pour zoomer ⇒ ⌘ + scroll to zoom
+Personnes à {0} ⇒ People in {0}
 Visiteurs affichés ⇒ Visitors shown
 Sur la période ⇒ Over the period
 Fond de carte ⇒ Map style
 Satellite ⇒ Satellite
-Plan ⇒ Map
 Cadrer sur les visiteurs ⇒ Fit to visitors
 Monde entier ⇒ Whole world
 Plein écran ⇒ Full screen
@@ -80,6 +82,7 @@ Le globe s’allume dès qu’un visiteur arrive. ⇒ The globe lights up as soo
 Aucune visite localisée sur la période. ⇒ No located visits in this period.
 Imagerie © Esri, Maxar, Earthstar Geographics ⇒ Imagery © Esri, Maxar, Earthstar Geographics
 Noms © Esri, HERE, Garmin ⇒ Names © Esri, HERE, Garmin
+Villes © GeoNames ⇒ Cities © GeoNames
 Imagerie et plan © Google ⇒ Imagery and map © Google
 # En ce moment
 En ce moment ⇒ Right now
@@ -143,7 +146,7 @@ De {0} à {1} ⇒ From {0} to {1}
 Aucune visite aujourd’hui ⇒ No visits today
 Le graphique se remplit à la première visite. ⇒ The chart fills up with the first visit.
 Voir 30 jours ⇒ See 30 days
-D’où ils viennent ⇒ Where they are
+D’où ils viennent ⇒ Where they come from
 Leurs appareils ⇒ Their devices
 Pays ⇒ Countries
 Villes ⇒ Cities

@@ -55,9 +55,9 @@
 
   // ---------------------------------------------------------------- synchronisation des données
   // Par clé : version du serveur, version d'où part l'état affiché (base), dernière valeur connue du serveur,
-  // valeur en attente d'envoi.
+  // valeur en attente d'envoi, empreintes des envois restés sans réponse (suite).
   var S = {};
-  function st(key) { return S[key] || (S[key] = { version: 0, base: 0, server: null, pending: null, pushing: false, retry: 0, timer: 0, at: null }); }
+  function st(key) { return S[key] || (S[key] = { version: 0, base: 0, server: null, pending: null, suite: [], pushing: false, retry: 0, timer: 0, at: null }); }
   var userPart = USER ? USER.id : 'anonyme';
   var PENDING_KEY = 'bs-serveur-attente:' + userPart, CACHE_KEY = 'bs-serveur-cache:' + userPart + ':';
   function readPending() { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '{}') || {}; } catch (e) { return {}; } }
@@ -66,6 +66,16 @@
     if (entry) all[key] = entry; else delete all[key];
     try { localStorage.setItem(PENDING_KEY, JSON.stringify(all)); } catch (e) { /* stockage plein : l'envoi continue sans filet */ }
   }
+  function keepPending(key) { var s = st(key); writePending(key, { value: s.pending, baseVersion: s.base, suite: s.suite }); }
+  // Empreinte d'un envoi (même calcul dans server/src/merge.js). Si la page se ferme ou si le réseau coupe avant la
+  // réponse, elle part avec l'envoi suivant : le serveur, qui l'a peut-être enregistré, sait que la suite part de là.
+  function empreinte(v) {
+    for (var i = 0, a = 5381, b = 52711; i < v.length; i++) { var c = v.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31 + c) | 0; }
+    return v.length + '.' + (a >>> 0) + '.' + (b >>> 0);
+  }
+  function parti(suite, value) { var e = empreinte(value); return suite.filter(function (x) { return x !== e; }).concat(e).slice(-6); }
+  // Reprise de ce qui attendait à la dernière ouverture : c'est peut-être déjà parti, sans réponse.
+  function resume(s, saved) { s.pending = saved.value; s.base = saved.baseVersion || 0; s.suite = parti(saved.suite || [], saved.value); }
   // Copie locale de la dernière version du serveur : le CRM s'ouvre même si le réseau tombe.
   var cacheT = {};
   function writeCache(key) {
@@ -91,6 +101,9 @@
   }
   function sameData(a, b) { return a === b || (a != null && b != null && deepEqual(parse(a), parse(b))); }
 
+  // Une modification faite à l'instant attend encore 250 ms dans le cœur : elle part avant que des données reçues ne la
+  // remplacent, et le serveur fusionne les deux.
+  function flush() { var r = window.__bsStore; if (r && r.flush) r.flush(); }
   // Remplace les données affichées par celles du serveur (fusion ou mise à jour d'un collègue).
   function applyRemote(key, value) {
     if (key !== DATA_KEY || !window.__bsStore) return;
@@ -110,9 +123,11 @@
     var s = st(key);
     if (s.pushing || s.pending == null || expired) return;
     s.pushing = true;
-    var value = s.pending, base = s.base;
-    api('PUT', '/api/data/' + encodeURIComponent(key), { value: value, baseVersion: base }).then(function (b) {
-      s.pushing = false; s.retry = 0; s.version = b.version; s.at = new Date().toISOString();
+    var value = s.pending, suite = s.suite;
+    s.suite = parti(suite, value);
+    api('PUT', '/api/data/' + encodeURIComponent(key), { value: value, baseVersion: s.base, suite: suite }).then(function (b) {
+      s.pushing = false; s.retry = 0; s.suite = []; s.version = b.version; s.at = new Date().toISOString();
+      if (b.merged) flush();
       var more = s.pending !== value;
       if (!more) { s.pending = null; writePending(key, null); }
       if (b.merged && typeof b.value === 'string') {
@@ -122,6 +137,7 @@
         if (!more) { s.base = b.version; applyRemote(key, b.value); }
       } else {
         s.server = value; s.base = b.version;
+        if (more) keepPending(key);
       }
       writeCache(key);
       if (s.pending != null) schedule(key, 0); else setStatus('ok');
@@ -140,6 +156,7 @@
       var s = st(key);
       if (s.pending != null || s.pushing || !s.loaded) return;
       api('GET', '/api/data/' + encodeURIComponent(key) + '?since=' + s.version).then(function (b) {
+        if (b.changed) flush();
         if (!b.changed || s.pending != null || s.pushing) return;
         s.version = b.version; s.base = b.version; s.at = new Date().toISOString();
         if (b.value != null && !sameData(b.value, s.server)) {
@@ -162,7 +179,7 @@
           writeCache(key);
           if (saved && typeof saved.value === 'string' && !sameData(saved.value, b.value)) {
             // Modifications restées en attente (onglet fermé hors connexion) : renvoyées, le serveur fusionne.
-            s.pending = saved.value; s.base = saved.baseVersion || 0; setStatus('pending'); schedule(key, 400);
+            resume(s, saved); setStatus('pending'); schedule(key, 400);
             return { key: key, value: saved.value };
           }
           if (saved) writePending(key, null);
@@ -171,8 +188,8 @@
           var c = readCache(key);
           if (e.status === 401 || !c) { setStatus('offline'); throw e; }
           // Hors connexion au démarrage : dernière copie connue (+ ce qui attendait d'être envoyé).
-          s.loaded = true; s.version = c.version; s.base = saved ? saved.baseVersion || 0 : c.version; s.server = c.value;
-          if (saved && typeof saved.value === 'string') { s.pending = saved.value; schedule(key, 3000); }
+          s.loaded = true; s.version = c.version; s.base = c.version; s.server = c.value;
+          if (saved && typeof saved.value === 'string') { resume(s, saved); schedule(key, 3000); }
           setStatus('offline');
           var v = saved && typeof saved.value === 'string' ? saved.value : c.value;
           return v == null ? null : { key: key, value: v };
@@ -183,7 +200,7 @@
         value = String(value);
         if (s.pending == null && sameData(value, s.server)) return Promise.resolve({ key: key, value: value });
         s.pending = value;
-        writePending(key, { value: value, baseVersion: s.base });
+        keepPending(key);
         if (!s.pushing) schedule(key, 0);
         if (status === 'ok') setStatus('pending');
         return Promise.resolve({ key: key, value: value });

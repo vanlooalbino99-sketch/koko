@@ -96,7 +96,8 @@
     var a = /^\s*/.exec(s)[0], z = /\s*$/.exec(s)[0];
     var c = s.slice(a.length, s.length - z.length);
     if (!c || c.indexOf('{{') >= 0) return s; // modèles de messages : texte de l'utilisateur
-    if (NOMBRE.test(c)) return /\d/.test(c) ? a + chiffres(c) + z : s;
+    if (!/[A-Za-zÀ-ÿ]/.test(c) && !/\d/.test(c)) return s;
+    if (/\d/.test(c) && NOMBRE.test(c)) return a + chiffres(c) + z;
     var r = brut(c.replace(/\s+/g, ' '));
     return r == null ? a + sommes(c) + z : a + (/\d/.test(r) ? chiffres(r, /\d[\u00a0\u202f]\d{3}/.test(c)) : r) + z;
   }
@@ -106,7 +107,8 @@
   document.documentElement.lang = 'en';
   // Nombres suivis d'un mot connu : « 12 prospects », « 3 relance(s) en retard ».
   motif(new RegExp('^((?:' + SIGNES + ')?\\s?\\d[\\d\\s.,]*)\\s*(%|' + SURS + ')?\\s+(.+)$'), function (_, n, u, reste) {
-    var r = brut(reste); return r == null ? null : n + (u || '') + ' ' + r;
+    var r = n === '0' && !u && !/[sx]$/.test(reste) && brut(reste + 's') || brut(reste); // zéro est au pluriel en anglais : « 0 prospects »
+    return r == null ? null : n + (u || '') + ' ' + r;
   });
   // Texte connu suivi d'un nombre ou d'un compte entre parenthèses : « Clients (12) », « Relancer 3 ». Un numéro
   // attaché (« DEV-2026-003 ») n'est pas un compte.
@@ -119,6 +121,7 @@
   motif(/^Assistant IA - (.+)$/, function (_, x) { return 'AI assistant - ' + x; });
   motif(/^Sélectionner (.+)$/, function (_, x) { return 'Select ' + x; });
   motif(/^Appeler (.+)$/, function (_, x) { return 'Call ' + x; });
+  motif(/^Ouvrir la fiche de (.+)$/, function (_, x) { return "Open " + x + "'s record"; });
   motif(/^Planifier le (\S+) à (\S+)$/, function (_, d, h) { return 'Schedule on ' + d + ' at ' + h; });
   motif(/^(\d+) sur (\d+) jours$/, function (_, a, b) { return a + ' of ' + b + ' days'; });
   motif(/^(\d+) accepté sur (\d+) décidés?$/, function (_, a, b) { return a + ' accepted out of ' + b + ' decided'; });
@@ -156,6 +159,9 @@
   motif(/^Nouvelle tâche pour (.+?)(…)?$/, function (_, x, e) { return 'New task for ' + x + (e || ''); });
   motif(/^Notes de la fiche (.+)$/, function (_, x) { return 'Record notes: ' + x; });
   motif(/^(Aujourd'hui|Demain|Hier) à (\S+)$/, function (_, j, h) { return D[j] + ' at ' + h; });
+  motif(/^Bonjour ! Je suis (.+), votre assistant IA\.$/, function (_, x) { return "Hello! I'm " + x + ', your AI assistant.'; });
+  // Date d'une relance, le jour étant déjà en anglais : « Friday 18 December à 11:00 (en retard) ».
+  motif(/^((?:[A-Z][a-z]+ )?\d\d? [A-Z][a-z]+(?: \d{4})?)(?: à (\d\d?:\d\d))?( \(en retard\))?$/, function (_, j, h, r) { return h || r ? j + (h ? ' at ' + h : '') + (r ? ' (overdue)' : '') : null; });
   motif(/^secteur (.+)$/, function (_, x) { var r = brut(x); return 'sector ' + (r == null ? x : r); });
   motif(/^(.+) \/ mois$/, function (_, x) { return x + ' / month'; });
   motif(/^Semaine du (.+)$/, function (_, x) { return 'Week of ' + x; });
@@ -212,17 +218,24 @@
   var IGNORE = 'script,style,textarea,[contenteditable=""],[contenteditable=true],.bsm-txt,.bsm-auteur,code,pre,[translate=no],.notranslate,[data-brut]';
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   function ignore(el) { return !!(el && el.closest && el.closest(IGNORE)); }
+  // Ce que ce module vient d'écrire n'est pas du français : « Analyser » donne « Analyse », qui donnerait à son tour « Analytics ».
+  var ecrits = new WeakMap();
   function texte(n) {
     var p = n.parentNode;
-    if (!p || p.nodeType !== 1 || ignore(p)) return;
+    if (!p || p.nodeType !== 1 || ignore(p) || ecrits.get(n) === n.data) return;
     var v = n.data, r = t(v);
-    if (r !== v) n.data = r;
+    if (r !== v) { ecrits.set(n, r); n.data = r; }
   }
   function attrs(el) {
     if (el.tagName !== 'TEXTAREA' && ignore(el)) return;
+    var deja = ecrits.get(el);
     for (var i = 0; i < ATTRS.length; i++) {
       var v = el.getAttribute(ATTRS[i]);
-      if (v) { var r = t(v); if (r !== v) el.setAttribute(ATTRS[i], r); }
+      if (!v || deja && deja[ATTRS[i]] === v) continue;
+      var r = t(v);
+      if (r === v) continue;
+      if (!deja) ecrits.set(el, deja = {});
+      deja[ATTRS[i]] = r; el.setAttribute(ATTRS[i], r);
     }
     if (el.tagName === 'INPUT' && (el.type === 'button' || el.type === 'submit') && el.value) { var w = t(el.value); if (w !== el.value) el.value = w; }
   }

@@ -2,6 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { testApp } from './helpers.js';
+import { empreinte } from '../src/merge.js';
 
 let server, base, made;
 before(async () => {
@@ -113,6 +114,24 @@ test('données : enregistrement versionné et fusion de deux enregistrements sim
   assert.deepEqual(since.body, { changed: false, version: 3 });
   const latest = await admin('GET', '/api/data/blackstart-data-v1?since=2');
   assert.equal(latest.body.updatedBy, 'Marie Curie');
+});
+
+test('données : la suite d’un envoi resté sans réponse part de cet envoi', async () => {
+  const url = '/api/data/essai-suite', t = JSON.stringify;
+  await admin('PUT', url, { value: t({ devis: [] }), baseVersion: 0 });
+  // Premier envoi : enregistré, mais le navigateur n'a jamais su (page quittée). Il croit toujours partir de la version 1.
+  const envoi = t({ devis: [{ id: 'd1', notes: '', lignes: [{ id: 'l1' }, { id: 'l2' }] }, { id: 'd2' }] });
+  await admin('PUT', url, { value: envoi, baseVersion: 1 });
+  // Second envoi : une note ajoutée, une ligne et un devis retirés. Rien ne se perd, rien ne revient.
+  const suite = { devis: [{ id: 'd1', notes: 'merci', lignes: [{ id: 'l1' }] }] };
+  const r = await admin('PUT', url, { value: t(suite), baseVersion: 1, suite: ['autre', empreinte(envoi)] });
+  assert.deepEqual(r.body, { version: 3, merged: false });
+  assert.deepEqual(JSON.parse((await admin('GET', url)).body.value), suite);
+  // Un collègue a enregistré entre-temps : son ajout reste, la fusion se fait comme d'habitude.
+  await marie('PUT', url, { value: t({ devis: [...suite.devis, { id: 'd3' }] }), baseVersion: 3 });
+  const f = await admin('PUT', url, { value: t({ devis: [{ ...suite.devis[0], notes: 'merci beaucoup' }] }), baseVersion: 1, suite: [empreinte(envoi), empreinte(t(suite))] });
+  assert.equal(f.body.merged, true);
+  assert.deepEqual(JSON.parse(f.body.value).devis.map((d) => [d.id, d.notes]), [['d1', 'merci beaucoup'], ['d3', undefined]]);
 });
 
 test('sauvegardes : historique et restauration (administrateur)', async () => {

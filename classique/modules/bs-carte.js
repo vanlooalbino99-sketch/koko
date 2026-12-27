@@ -7,16 +7,19 @@
  * - un point lumineux par ville (taille = nombre de fiches), vert pour les clients, bleu pour les prospects ;
  * - des arcs partent du siège de l'entreprise (Réglages › Entreprise) vers chaque ville ;
  * - l'activité récente (appels, rendez-vous, signatures…) s'allume tour à tour sur la planète ;
- * - glisser pour tourner, molette ou boutons pour zoomer, clic sur une ville pour voir ses fiches.
- * Localisation : la ville (ou le code postal) de chaque fiche, d'après un annuaire intégré, hors ligne. Les villes
- * inconnues peuvent être cherchées sur OpenStreetMap, à la demande (le résultat est gardé dans ce navigateur).
+ * - glisser pour tourner, Ctrl + molette ou boutons pour zoomer, clic sur une ville pour voir ses fiches.
+ * Localisation : la ville (ou le code postal) de chaque fiche, d'après un annuaire intégré, hors ligne (France et grandes
+ * villes du monde). Les autres peuvent être cherchées sur OpenStreetMap, à la demande (résultat gardé dans ce navigateur).
+ * Quand une fiche change, la page se refait autour de la même carte : l'endroit regardé et la recherche restent.
  */
 (function () {
   'use strict';
   if (window.bsCarte) return;
 
   var GEO_KEY = 'bs-geo-cache';
-  var COL = { client: '#34d399', prospect: '#60a5fa', hub: '#fbbf24' };
+  // Clients, prospects et siège, pour ce qui est dessiné sur la carte ; les mêmes que --client, --prospect et --siege plus bas.
+  // Le fond est sombre en mode sombre, en satellite et sur la planète.
+  var CLAIR = { client: '#10b981', prospect: '#3b82f6', hub: '#f59e0b', heat: [37, 99, 235] }, SOMBRE = { client: '#34d399', prospect: '#60a5fa', hub: '#fbbf24', heat: [56, 189, 248] };
   var STATUTS = { a_appeler: 'À appeler', injoignable: 'Injoignable', rdv_pris: 'RDV pris', audit_realise: 'Audit réalisé', proposition_envoyee: 'Proposition envoyée', client_signe: 'Client actif', resilie: 'Résilié', perdu: 'Perdu' };
   var EVT = { call: 'Appel', appel: 'Appel', email: 'Email', sms: 'SMS', rdv: 'Rendez-vous', status: 'Statut', note: 'Note', devis: 'Devis', facture: 'Facture', whatsapp: 'WhatsApp' };
 
@@ -40,6 +43,8 @@
     if (d < 1440) return 'il y a ' + Math.round(d / 60) + ' h';
     return 'il y a ' + Math.round(d / 1440) + ' j';
   }
+  function mot(s) { return window.bsLangue ? window.bsLangue.t(s) : s; }
+  function fiches(n) { return n + (n > 1 ? ' fiches' : ' fiche'); }
   function isClient(p) { return p.statut === 'client_signe'; }
   function isProspect(p) { return ['perdu', 'resilie', 'client_signe'].indexOf(p.statut) < 0; }
 
@@ -48,8 +53,9 @@
     root.setAttribute('data-bsc', '1');
     ensureCss();
     var ui = { filtre: 'tous', sel: null, busy: false, msg: '', vue: readVue() };
-    var globe = null, eng = null, cache = readCache(), places = [], unlocated = [], feed = [], feedIdx = 0, feedTimer = 0, hub = null, unsub = null;
+    var eng = null, cache = readCache(), places = [], unlocated = [], feed = [], feedIdx = 0, feedTimer = 0, hub = null, unsub = null;
 
+    function teinte(client) { return (document.documentElement.getAttribute('data-scheme') !== 'light' || ui.vue !== 'carte' ? SOMBRE : CLAIR)[client ? 'client' : 'prospect']; }
     function store() { return window.__bsStore ? window.__bsStore.get() : { prospects: [] }; }
     function compute() {
       var st = store(), list = (st.prospects || []).filter(function (p) {
@@ -91,10 +97,10 @@
       var max = Math.max(1, places.reduce(function (m, g) { return Math.max(m, g.items.length); }, 1));
       var out = places.map(function (g) {
         var cl = g.clients >= g.items.length - g.clients;
-        return { lon: g.lon, lat: g.lat, color: cl ? COL.client : COL.prospect, size: 0.75 + 0.9 * Math.sqrt(g.items.length / max),
-          label: g.name + ' · ' + g.items.length + (g.items.length > 1 ? ' fiches' : ' fiche'), place: g };
+        return { lon: g.lon, lat: g.lat, color: teinte(cl), size: 0.75 + 0.9 * Math.sqrt(g.items.length / max),
+          name: g.name, label: g.name, always: true, place: g };
       });
-      if (hub) out.push({ lon: hub.lon, lat: hub.lat, color: COL.hub, size: 1.2, label: hub.name + ' · siège', hub: true, always: true });
+      if (hub) out.push({ lon: hub.lon, lat: hub.lat, color: SOMBRE.hub, size: 1.2, label: hub.name + ' · ' + mot('siège'), hub: true, always: true });
       return out;
     }
     // Vue de départ : centrée sur vos fiches, zoomée selon leur étalement.
@@ -110,6 +116,7 @@
     // ---------------------------------------------------------------- affichage
     var STAT_COL = { a_appeler: '#60a5fa', injoignable: '#94a3b8', rdv_pris: '#a78bfa', audit_realise: '#22d3ee', proposition_envoyee: '#fbbf24', client_signe: '#34d399', resilie: '#fb7185', perdu: '#fb7185' };
     function euro(v) { return window.bsDevise.texte(v); }
+    function pastille(client) { return '<i style="background:var(' + (client ? '--client' : '--prospect') + ')"></i>'; }
     function initials(s) { return String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '?'; }
     function hue(s) { var h = 0; String(s || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return h; }
     function mrr(list) { return list.reduce(function (s, p) { return s + (isClient(p) ? +p.mrrValue || 0 : 0); }, 0); }
@@ -130,8 +137,10 @@
         return '<div class="bsc-ev" data-ev="' + i + '"><span class="bsc-evi">' + ic(f.type === 'call' || f.type === 'appel' ? 'phone' : f.type === 'email' ? 'mail' : f.type === 'rdv' ? 'calendar' : f.type === 'signature' ? 'award' : 'sparkles', 14) + '</span><div><b>' + esc(f.p.entreprise) + '</b><span>' + esc(f.label + ' · ' + (f.p.ville || f.loc.name)) + '</span></div><em>' + esc(ago(f.ts)) + '</em></div>';
       }).join('') + '</div>' : '<p class="sr-hint">Les appels, emails et rendez-vous s’afficheront ici et s’allumeront sur la carte.</p>') + '</section>';
     }
-    function render() {
-      if (eng) { eng.destroy(); eng = null; } globe = null;
+    // Le reste de la page est refait, pas la carte : elle garde l'endroit qu'on regarde. recadrer : revenir sur les fiches.
+    function render(recadrer) {
+      var champ = root.querySelector('.bsc-search input'), saisie = champ && { v: champ.value, actif: document.activeElement === champ, a: champ.selectionStart, b: champ.selectionEnd }, premier = !root.querySelector('.bsc-kpis');
+      if (eng && eng.vue !== (ui.vue === 'globe' ? 'planete' : 'carte')) { eng.destroy(); eng = null; }
       clearInterval(feedTimer); stopTour(true);
       compute();
       var isMap = (ui.vue === 'carte' || ui.vue === 'reel') && !!window.bsCarteMap, isSat = isMap && ui.vue === 'reel';
@@ -156,7 +165,7 @@
         '<div class="bsc-kpis">' + kpis.map(function (k, i) {
           return '<div class="bsc-kpi ' + k[4] + '" style="--i:' + i + '"><span class="bsc-kic">' + ic(k[0], 16) + '</span><div><b data-count="' + k[1] + '" data-suffix="' + esc(k[2]) + '">' + (k[2] === ' €' ? euro(k[1]) : k[1] + '<small>' + esc(k[2]) + '</small>') + '</b><span>' + k[3] + '</span></div></div>';
         }).join('') + '</div>' +
-        '<div class="bsc-layout"><div class="bsc-main"><div class="card bsc-globe-card' + (isMap ? ' map' : '') + (isSat ? ' sat' : '') + '"><canvas class="bsc-canvas" aria-label="' + (isMap ? 'Carte des clients : glissez pour déplacer, molette pour zoomer' : 'Planète des clients : glissez pour la faire tourner') + '"></canvas>' +
+        '<div class="bsc-layout"><div class="bsc-main"><div class="card bsc-globe-card' + (isMap ? ' map' : '') + (isSat ? ' sat' : '') + '"><canvas class="bsc-canvas" aria-label="' + (isMap ? 'Carte des clients : glissez pour déplacer, Ctrl + molette pour zoomer' : 'Planète des clients : glissez pour la faire tourner') + '"></canvas>' +
         (isMap ? '' : '<div class="bsc-vignette" aria-hidden="true"></div>') +
         '<div class="bsc-tip" hidden></div>' +
         '<div class="bsc-topbar"><div class="bsc-live"><i></i>En direct</div><div class="bsc-mode" role="group" aria-label="Type de vue">' +
@@ -164,9 +173,9 @@
         '</div><button type="button" class="bsc-tour" data-act="tour" aria-pressed="false">' + ic('play', 13) + '<span>Visite guidée</span></button></div>' +
         '<div class="bsc-tools">' + fsButton() + '<button type="button" data-z="1.5" title="Zoomer" aria-label="Zoomer">+</button><button type="button" data-z="0.67" title="Dézoomer" aria-label="Dézoomer">−</button><button type="button" data-act="home" title="Recentrer sur mes fiches" aria-label="Recentrer">' + ic('target', 15) + '</button><button type="button" data-act="world" title="Vue du monde" aria-label="Vue du monde">' + ic('globe', 15) + '</button></div>' +
         '<div class="bsc-spot" hidden></div>' +
-        '<div class="bsc-legend"><span><i style="background:' + COL.client + '"></i>Clients</span><span><i style="background:' + COL.prospect + '"></i>Prospects</span>' + (hub ? '<span><i class="hub" style="background:' + COL.hub + '"></i>Siège</span>' : '') +
+        '<div class="bsc-legend"><span>' + pastille(true) + 'Clients</span><span>' + pastille(false) + 'Prospects</span>' + (hub ? '<span><i class="hub"></i>Siège</span>' : '') +
         (isMap ? '<span class="bsc-lg-heat"' + (isSat ? ' hidden' : '') + ' title="Teinte des départements selon le nombre de fiches"><b></b>Fiches par département</span>' : '') + '</div>' +
-        (isMap ? '' : '<div class="bsc-hint">Glissez pour tourner · molette pour zoomer · clic sur une ville</div>') + '</div>' +
+        (isMap ? '' : '<div class="bsc-hint">Glissez pour tourner · Ctrl + molette pour zoomer · clic sur une ville</div>') + '</div>' +
         feedHtml() + '</div>' +
         '<div class="bsc-side">' +
         '<div class="bsc-selwrap">' + (ui.sel ? selHtml() : '') + '</div>' +
@@ -180,64 +189,80 @@
           '<div class="bsc-actions"><button type="button" class="btn btn-secondary btn-sm" data-act="osm"' + (ui.busy ? ' disabled' : '') + '>' + ic('globe', 15) + ' Chercher sur OpenStreetMap</button></div>' +
           '<p class="sr-hint bsc-small">Envoie seulement le nom de la ville (ou l’adresse) au service public OpenStreetMap, une à la fois. Résultat gardé dans ce navigateur.</p>' + (ui.msg ? '<p class="bsc-msg">' + (ui.busy ? BlackStartLoader.mini(ui.msg) : esc(ui.msg)) + '</p>' : '') + '</section>' : '') +
         '</div></div>';
-      countUp();
-      var canvas = root.querySelector('.bsc-canvas'), tip = root.querySelector('.bsc-tip'), view = initialView();
+      root.classList.toggle('bsc-vu', !premier);
+      if (premier) countUp();
+      if (saisie) {
+        champ = root.querySelector('.bsc-search input'); champ.value = saisie.v;
+        if (saisie.actif) { champ.focus({ preventScroll: true }); champ.setSelectionRange(saisie.a, saisie.b); }
+      }
+      var canvas = root.querySelector('.bsc-canvas'), view = initialView();
       // Infobulle : une ville, ou un groupe de villes voisines (vue carte, avant de zoomer).
       function showTip(list, mx, my) {
+        var tip = root.querySelector('.bsc-tip');
         if (!list || !list.length) { tip.hidden = true; return; }
         var items = list.reduce(function (a, g) { return a.concat(g.items); }, []), cl = list.reduce(function (s, g) { return s + g.clients; }, 0), mm = mrr(items);
-        tip.innerHTML = '<b>' + esc(list.length > 1 ? list[0].name + ' et ' + (list.length - 1) + ' ville' + (list.length > 2 ? 's' : '') + ' proche' + (list.length > 2 ? 's' : '') : list[0].name) + '</b><span>' + items.length + (items.length > 1 ? ' fiches' : ' fiche') + ' · ' + cl + ' client' + (cl > 1 ? 's' : '') + (mm ? ' · ' + euro(mm) + '/mois' : '') + '</span>' +
-          (list.length > 1 ? list.slice(0, 5).map(function (g) { return '<div><i style="background:' + (g.clients ? COL.client : COL.prospect) + '"></i>' + esc(g.name) + ' · ' + g.items.length + '</div>'; }).join('') + '<div class="more">Cliquez pour zoomer</div>'
-            : items.slice(0, 5).map(function (p) { return '<div><i style="background:' + (STAT_COL[p.statut] || COL.prospect) + '"></i>' + esc(p.entreprise) + '</div>'; }).join('') + (items.length > 5 ? '<div class="more">+ ' + (items.length - 5) + ' autres</div>' : ''));
-        tip.style.left = Math.max(8, Math.min(mx + 14, canvas.clientWidth - 240)) + 'px'; tip.style.top = Math.max(8, Math.min(my - 20, canvas.clientHeight - 170)) + 'px'; tip.hidden = false;
+        tip.innerHTML = '<b>' + esc(list.length > 1 ? mot(list.length > 2 ? '{0} et {1} villes proches' : '{0} et {1} ville proche').replace('{1}', list.length - 1).replace('{0}', function () { return list[0].name; }) : list[0].name) + '</b><span>' + fiches(items.length) + ' · ' + cl + ' client' + (cl > 1 ? 's' : '') + (mm ? ' · ' + euro(mm) + '/mois' : '') + '</span>' +
+          (list.length > 1 ? list.slice(0, 5).map(function (g) { return '<div>' + pastille(g.clients) + esc(g.name) + ' · ' + g.items.length + '</div>'; }).join('') + '<div class="more">Cliquez pour zoomer</div>'
+            : items.slice(0, 5).map(function (p) { return '<div><i style="background:' + (STAT_COL[p.statut] || SOMBRE.prospect) + '"></i>' + esc(p.entreprise) + '</div>'; }).join('') + (items.length > 5 ? '<div class="more">+ ' + (items.length - 5) + (items.length > 6 ? ' autres' : ' autre') + '</div>' : ''));
+        tip.hidden = false; tip.style.left = 0; // à droite du curseur, ou à gauche près du bord
+        tip.style.left = Math.max(8, mx + 22 + tip.offsetWidth > canvas.clientWidth ? mx - 14 - tip.offsetWidth : mx + 14) + 'px'; tip.style.top = Math.max(8, Math.min(my - 20, canvas.clientHeight - 8 - tip.offsetHeight)) + 'px';
+      }
+      function lieux() {
+        return places.map(function (g) {
+          var m = mrr(g.items);
+          return { key: g.key, lon: g.lon, lat: g.lat, n: g.items.length, clients: g.clients, name: g.name, place: g, argent: !!m, sub: mot(fiches(g.items.length)) + (m ? ' · ' + mot(euro(m) + '/mois') : '') };
+        });
       }
       function pick(g) { stopTour(); select(g, true); }
-      if (isMap) {
+      if (eng) { // la même carte, avec les fiches à jour
+        canvas.replaceWith(eng.toile); canvas = eng.toile; showTip(null);
+        eng.maj();
+        if (recadrer) eng.home();
+      } else if (isMap) {
         var map = window.bsCarteMap.create(canvas, {
-          markers: places.map(function (g) {
-            var m = mrr(g.items);
-            return { key: g.key, lon: g.lon, lat: g.lat, n: g.items.length, clients: g.clients, name: g.name, place: g,
-              sub: g.items.length + (g.items.length > 1 ? ' fiches' : ' fiche') + (m ? ' · ' + euro(m) + '/mois' : '') };
-          }),
-          hub: hub, style: isSat ? 'satellite' : 'vecteur', google: googleKey(),
+          markers: lieux(), hub: hub, style: isSat ? 'satellite' : 'vecteur', google: googleKey(), zones: '.bsc-topbar > *, .bsc-tools, .bsc-legend, .bsc-spot-in',
+          couleurs: { light: CLAIR, dark: SOMBRE },
           onHover: function (c, mx, my) { showTip(c ? c.items.map(function (m) { return m.place; }) : null, mx, my); },
           onPick: function (m) { if (m.place) pick(m.place); },
         });
         eng = {
+          vue: 'carte', toile: canvas, maj: function () { map.setMarkers(lieux()); map.setHub(hub); },
           home: function () { map.fit(places.length ? places : null); },
           city: function (g) { map.focus(g.lon, g.lat, nearSpan(g)); },
           at: function (lon, lat) { map.focus(lon, lat, 30); },
           world: function () { map.world(); },
-          ping: map.ping, zoomBy: map.zoomBy, select: map.select, destroy: map.destroy, setStyle: map.setStyle,
+          ping: map.ping, zoomBy: map.zoomBy, select: map.select, plein: map.plein, destroy: map.destroy, setStyle: map.setStyle,
         };
         // Entrée en scène : vue de la France, puis cadrage sur vos fiches.
         map.fit([], 0);
-        if (places.length) setTimeout(function () { if (eng) eng.home(); }, 350);
+        setTimeout(function () { var g = placeOf(ui.sel); if (eng) { if (g) eng.city(g); else if (places.length) eng.home(); } }, 350);
       } else {
-        globe = window.bsGlobe.create(canvas, {
-          background: 'space', center: [0.5, 0.52], radius: 0.38, lon: view.lon - 70, lat: view.lat * 0.4, autoRotate: 5, maxZoom: 40, markers: markers(), hub: hub, labels: true,
+        var gl = window.bsGlobe.create(canvas, {
+          background: 'space', center: [0.5, 0.52], radius: 0.38, lon: view.lon - 70, lat: view.lat * 0.4, autoRotate: 0, maxZoom: 40, markers: markers(), hub: hub, labels: false,
           onHover: function (m, mx, my) { showTip(m && m.place ? [m.place] : null, mx, my); },
           onPick: function (m) { if (m.place) pick(m.place); },
         });
-        var gl = globe;
         eng = {
+          vue: 'planete', toile: canvas, maj: function () { gl.setMarkers(markers()); gl.setHub(hub); },
           home: function () { var v = initialView(); gl.focus(v.lon, v.lat, Math.min(v.zoom, 5.5)); },
           city: function (g) { gl.focus(g.lon, g.lat, cityZoom()); },
           at: function (lon, lat) { gl.focus(lon, lat, cityZoom()); },
           world: function () { var w = initialView(); gl.focus(w.lon, w.lat * 0.5, 0.8); },
-          ping: gl.ping, zoomBy: gl.zoomBy, select: function () {}, destroy: gl.destroy,
+          ping: gl.ping, zoomBy: gl.zoomBy, select: function () {}, plein: gl.plein, destroy: gl.destroy,
         };
         // Entrée en scène : la planète arrive de loin en tournant, puis plonge sur vos fiches.
-        setTimeout(function () { if (eng) eng.home(); }, 700);
+        setTimeout(function () { var g = placeOf(ui.sel); if (eng) { if (g) eng.city(g); else eng.home(); } }, 700);
       }
-      if (ui.sel) { var g0 = placeOf(ui.sel); if (g0) { spot(g0); eng.select(g0.key); } }
+      var g0 = ui.sel && placeOf(ui.sel); // la ville choisie, si ses fiches y sont toujours
+      if (g0) spot(g0); else ui.sel = null;
+      eng.select(ui.sel);
       // Activité en direct : chaque événement s'allume tour à tour.
       feedIdx = 0;
       feedTimer = setInterval(function () {
         if (!root.isConnected) { cleanup(); return; }
         if (!feed.length || document.hidden || !eng || tour) return;
         var n = Math.min(feed.length, 8), f = feed[feedIdx++ % n];
-        eng.ping(f.loc.lon, f.loc.lat, f.type === 'signature' || isClient(f.p) ? COL.client : COL.prospect, f.label + ' · ' + f.p.entreprise);
+        eng.ping(f.loc.lon, f.loc.lat, teinte(f.type === 'signature' || isClient(f.p)), mot(f.label) + ' · ' + f.p.entreprise);
         Array.prototype.forEach.call(root.querySelectorAll('.bsc-ev'), function (el) { el.classList.toggle('on', +el.getAttribute('data-ev') === (feedIdx - 1) % n); });
       }, 3800);
     }
@@ -256,7 +281,7 @@
       });
     }
     function personHtml(p, i) {
-      var col = STAT_COL[p.statut] || COL.prospect, val = isClient(p) ? (+p.mrrValue ? euro(p.mrrValue) + '<small>/mois</small>' : '') : (+p.dealValue ? euro(p.dealValue) + '<small> en jeu</small>' : '');
+      var col = STAT_COL[p.statut] || SOMBRE.prospect, val = isClient(p) ? (+p.mrrValue ? euro(p.mrrValue) + '<small>/mois</small>' : '') : (+p.dealValue ? euro(p.dealValue) + '<small> en jeu</small>' : '');
       var tel = String(p.telephone || '').replace(/[^\d+]/g, '');
       return '<article class="bsc-person" style="--i:' + i + ';--c:' + col + '" data-pid="' + esc(p.id) + '">' +
         '<span class="bsc-av bs-av" style="--h:' + hue(p.entreprise) + '">' + esc(initials(p.entreprise)) + '</span>' +
@@ -281,13 +306,13 @@
       var m = mrr(g.items), top = g.items.slice().sort(function (a, b) { return (isClient(b) - isClient(a)); }).slice(0, 3);
       el.innerHTML = '<div class="bsc-spot-in"><span class="bsc-spot-k">' + (tour ? 'Visite · ' + (tourIdx) + '/' + Math.min(places.length, 8) : 'Ville sélectionnée') + '</span><b>' + esc(g.name) + '</b>' +
         '<p>' + g.clients + ' client' + (g.clients > 1 ? 's' : '') + ' · ' + (g.items.length - g.clients) + ' prospect' + (g.items.length - g.clients > 1 ? 's' : '') + (m ? ' · <strong>' + euro(m) + '/mois</strong>' : '') + '</p>' +
-        '<ul>' + top.map(function (p) { return '<li><i style="background:' + (STAT_COL[p.statut] || COL.prospect) + '"></i>' + esc(p.entreprise) + '</li>'; }).join('') + '</ul></div>';
+        '<ul>' + top.map(function (p) { return '<li><i style="background:' + (STAT_COL[p.statut] || SOMBRE.prospect) + '"></i>' + esc(p.entreprise) + '</li>'; }).join('') + '</ul></div>';
       el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
     }
     function select(g, fly) {
       ui.sel = g.key;
       if (fly && eng) eng.city(g);
-      if (eng) { eng.ping(g.lon, g.lat, g.clients ? COL.client : COL.prospect, g.name); eng.select(g.key); }
+      if (eng) { eng.ping(g.lon, g.lat, teinte(g.clients), g.name); eng.select(g.key); }
       refreshSide(); spot(g);
       Array.prototype.forEach.call(root.querySelectorAll('.bsc-place'), function (b) { b.classList.toggle('on', places[+b.getAttribute('data-p')] === g); });
     }
@@ -327,7 +352,7 @@
       stopTour(); select(hit, true);
       if (pid) { var el = root.querySelector('.bsc-person[data-pid="' + (window.CSS && CSS.escape ? CSS.escape(pid) : pid) + '"]'); if (el) { el.classList.add('flash'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
     }
-    function cleanup() { clearInterval(feedTimer); stopTour(true); if (eng) eng.destroy(); eng = null; globe = null; if (unsub) unsub(); unsub = null; if (!root.isConnected) fsOff(); }
+    function cleanup() { clearInterval(feedTimer); stopTour(true); if (eng) eng.destroy(); eng = null; if (unsub) unsub(); unsub = null; if (!root.isConnected) fsOff(); }
 
     // Recherche en ligne des villes inconnues, une par seconde.
     function osm() {
@@ -338,9 +363,9 @@
       ui.busy = true; ui.msg = 'Recherche de ' + keys.length + ' lieu(x)…'; render();
       var found = 0, i = 0;
       (function next() {
-        if (i >= keys.length) { writeCache(cache); ui.busy = false; ui.msg = found + ' lieu(x) trouvé(s) sur ' + keys.length + '.'; render(); return; }
+        if (i >= keys.length) { writeCache(cache); ui.busy = false; ui.msg = found + ' lieu(x) trouvé(s) sur ' + keys.length + '.'; render(found > 0); return; }
         var k = keys[i++], q = todo[k];
-        window.bsGlobe.geocodeOnline(/\d{5}|france/i.test(q) ? q : q + ', France').then(function (r) {
+        window.bsGlobe.geocodeOnline(q).then(function (r) {
           cache[k] = r ? { name: q, lat: r.lat, lon: r.lon } : false; if (r) found++;
         }).catch(function () { /* hors ligne : on réessaiera plus tard */ }).then(function () { setTimeout(next, 1100); });
       })();
@@ -367,7 +392,7 @@
       document.documentElement.classList.toggle('bsc-noscroll', pseudoFs);
       var b = root.querySelector('[data-act=fs]');
       if (b) b.outerHTML = fsButton();
-      if (eng && eng.home) setTimeout(function () { if (eng) eng.home(); }, 120);
+      if (eng) eng.plein(on);
     }
     function pseudoOn() { pseudoFs = true; syncFs(); }
     function enterFs() {
@@ -393,7 +418,7 @@
       var t = e.target.closest('[data-f],[data-z],[data-act],[data-p],[data-ev],[data-open],[data-vue]'); if (!t || t.disabled) return;
       if (t.hasAttribute('data-open')) { var oid = t.getAttribute('data-open'); if (isFs()) { exitFs(); setTimeout(function () { openFiche(oid); }, 150); } else openFiche(oid); return; }
       if (t.getAttribute('data-act') === 'fs') { if (isFs()) exitFs(); else enterFs(); return; }
-      if (t.hasAttribute('data-f')) { ui.filtre = t.getAttribute('data-f'); ui.sel = null; render(); return; }
+      if (t.hasAttribute('data-f')) { ui.filtre = t.getAttribute('data-f'); ui.sel = null; render(true); return; }
       if (t.hasAttribute('data-vue')) {
         var nv = t.getAttribute('data-vue'); if (nv === ui.vue) return;
         var flat = function (v) { return v === 'carte' || v === 'reel'; };
@@ -411,7 +436,7 @@
       if (!eng) return;
       if (t.hasAttribute('data-z')) { eng.zoomBy(+t.getAttribute('data-z')); return; }
       if (t.hasAttribute('data-p')) { select(places[+t.getAttribute('data-p')], true); return; }
-      if (t.hasAttribute('data-ev')) { var f = feed[+t.getAttribute('data-ev')]; if (f) { eng.at(f.loc.lon, f.loc.lat); eng.ping(f.loc.lon, f.loc.lat, isClient(f.p) ? COL.client : COL.prospect, f.p.entreprise); } return; }
+      if (t.hasAttribute('data-ev')) { var f = feed[+t.getAttribute('data-ev')]; if (f) { eng.at(f.loc.lon, f.loc.lat); eng.ping(f.loc.lon, f.loc.lat, teinte(isClient(f.p)), f.p.entreprise); } return; }
       var act = t.getAttribute('data-act');
       if (act === 'home') eng.home();
       else if (act === 'world') eng.world();
@@ -442,8 +467,9 @@
   var CSS = [
     '.bsc-layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}',
     '@media (min-width:1150px){.bsc-layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}',
-    '.bsc-globe-card{position:relative;padding:0;overflow:hidden;height:min(72vh,680px);min-height:420px;background:#01030a}',
-    '.bsc-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}',
+    '.bsc-globe-card{position:relative;padding:0;overflow:hidden;height:min(72vh,680px);min-height:420px;background:#01030a;--client:#34d399;--prospect:#60a5fa;--siege:#fbbf24}',
+    '[data-scheme=light] .bsc-globe-card.map:not(.sat){--client:#10b981;--prospect:#3b82f6;--siege:#f59e0b}',
+    '.bsc-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
     '.bsc-live{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgb(3 8 18/.7);border:1px solid rgb(52 211 153/.4);color:#a7f3d0;font-size:12.5px;font-weight:700;letter-spacing:.04em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
     '.bsc-live i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgb(52 211 153/.7);animation:bscLive 1.6s infinite}',
     '@keyframes bscLive{70%{box-shadow:0 0 0 8px rgb(52 211 153/0)}100%{box-shadow:0 0 0 0 rgb(52 211 153/0)}}',
@@ -464,7 +490,7 @@
     '.bsc-legend{position:absolute;left:16px;bottom:14px;display:flex;gap:14px;padding:7px 12px;border-radius:12px;background:rgb(3 8 18/.7);color:#cfe0f7;font-size:12.5px;font-weight:600;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
     '.bsc-legend span{display:flex;align-items:center;gap:6px}',
     '.bsc-legend i,.bsc-dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}',
-    '.bsc-hint{position:absolute;right:16px;bottom:16px;color:rgb(207 224 247/.6);font-size:12px}',
+    '.bsc-hint{position:absolute;right:14px;bottom:14px;padding:7px 12px;border-radius:12px;background:rgb(3 8 18/.7);color:#cfe0f7;font-size:12px;font-weight:600;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
     '@media (max-width:700px){.bsc-hint{display:none}}',
     '.bsc-tip{position:absolute;z-index:5;min-width:180px;max-width:230px;padding:10px 12px;border-radius:12px;background:rgb(8 16 32/.94);border:1px solid rgb(96 165 250/.4);color:#eaf1fb;font-size:12.5px;pointer-events:none;box-shadow:0 14px 30px -10px #000}',
     '.bsc-tip b{display:block;font-size:14px}',
@@ -568,6 +594,7 @@
     '.bsc-pa a:hover,.bsc-pa button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}',
     '@media (max-width:1023px){.bsc-headtools{width:100%;flex-wrap:nowrap;justify-content:flex-start}.bsc-search{flex:1}}',
     '@media (max-width:700px){.bsc-globe-card{height:62vh;min-height:380px}.bsc-spot{bottom:56px}.bsc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bsc-kpi{padding:12px}.bsc-kpi b{font-size:18px}.bsc-headtools{flex-wrap:wrap}}',
+    '.bsc-vu :is(.bsc-kpi,.bsc-place){animation:none}',
     '@media (prefers-reduced-motion:reduce){.bsc-kpi,.bsc-place,.bsc-person,.bsc-sel,.bsc-spot.in .bsc-spot-in{animation:none}}',
     /* ---- v3 : carte vectorielle, choix de la vue, activité sous la carte, mode clair */
     '.bsc-main{display:flex;flex-direction:column;gap:16px;min-width:0}',
@@ -576,15 +603,14 @@
     '.bsc-mode button{display:flex;align-items:center;gap:6px;height:25px;padding:0 11px;border:0;border-radius:99px;background:none;color:#b7c8e2;font:700 12px Inter,system-ui;cursor:pointer;transition:background .2s,color .2s}',
     '.bsc-mode button[aria-pressed=true]{background:rgb(59 130 246/.9);color:#fff;box-shadow:0 4px 14px -4px rgb(59 130 246/.8)}',
     '.bsc-mode button:not([aria-pressed=true]):hover{color:#fff}',
-    '.bsc-legend i.hub{border-radius:2px;transform:rotate(45deg)}',
+    '.bsc-legend i.hub{border-radius:2px;transform:rotate(45deg);background:var(--siege)}',
     '.bsc-lg-heat b{width:30px;height:9px;border-radius:3px;background:linear-gradient(90deg,rgb(56 189 248/.12),rgb(56 189 248/.6))}',
-    '.bsc-globe-card.map .bsc-hint{bottom:12px}',
     '.bsc-globe-card.map.sat,[data-scheme=light] .bsc-globe-card.map.sat{background:#0b1220}',
     '.bsc-lg-heat[hidden]{display:none!important}',
     '.bsc-globe-card.map .bsc-legend{bottom:12px}',
     '.bsc-feedcard .bsc-feed{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 14px}',
     '@media (min-width:900px){.bsc-feedcard .bsc-feed{grid-template-columns:repeat(2,minmax(0,1fr))}}',
-    '@media (max-width:700px){.bsc-kpi:last-child:nth-child(odd){grid-column:1/-1}.bsc-globe-card.map{height:58vh;min-height:360px}.bsc-mode button span{display:none}.bsc-mode button{padding:0 9px}.bsc-tour span{display:none}.bsc-tour{padding:0 10px}.bsc-legend{gap:10px;font-size:11.5px;padding:6px 10px;right:16px;flex-wrap:wrap}.bsc-lg-heat{display:none!important}}',
+    '@media (max-width:700px){.bsc-kpi:last-child:nth-child(odd){grid-column:1/-1}.bsc-globe-card.map{height:58vh;min-height:360px}.bsc-mode button span{display:none}.bsc-mode button{padding:0 9px}.bsc-tour span{display:none}.bsc-tour{padding:0 10px}.bsc-legend{gap:10px;font-size:11.5px;padding:6px 10px;max-width:calc(100% - 32px);flex-wrap:wrap}.bsc-globe-card.map.sat .bsc-legend{bottom:40px}.bsc-globe-card.map.sat .bsc-spot{bottom:82px}.bsc-lg-heat{display:none!important}}',
     /* Mode clair : la carte et ses commandes passent en verre clair. */
     '[data-scheme=light] .bsc-globe-card.map{background:#e3ecf7;box-shadow:0 24px 50px -30px rgb(30 58 138/.35)}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-live,[data-scheme=light] .bsc-globe-card.map .bsc-mode,[data-scheme=light] .bsc-globe-card.map .bsc-tour,[data-scheme=light] .bsc-globe-card.map .bsc-tools button,[data-scheme=light] .bsc-globe-card.map .bsc-legend{background:rgb(255 255 255/.82);border-color:rgb(148 163 184/.45);color:#0f172a;box-shadow:0 6px 18px -10px rgb(15 23 42/.35)}',
@@ -593,7 +619,6 @@
     '[data-scheme=light] .bsc-globe-card.map .bsc-mode button[aria-pressed=true]{color:#fff;background:#2563eb}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-tour{color:#1d4ed8}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-tools button:hover,[data-scheme=light] .bsc-globe-card.map .bsc-tour:hover{background:#dbeafe}',
-    '[data-scheme=light] .bsc-globe-card.map .bsc-hint{color:#64748b}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-lg-heat b{background:linear-gradient(90deg,rgb(37 99 235/.1),rgb(37 99 235/.5))}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-tip{background:rgb(255 255 255/.97);border-color:rgb(148 163 184/.5);color:#0f172a;box-shadow:0 16px 34px -14px rgb(15 23 42/.4)}',
     '[data-scheme=light] .bsc-globe-card.map .bsc-tip span{color:#2563eb}',

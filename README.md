@@ -144,6 +144,8 @@ app/                      Le CRM (navigateur), découpé en fichiers
   core/pre-theme.js       Thème appliqué avant l'affichage (pas de flash)
   modules/bs-formation.js Formations en motion design : lecteur, chapitres, voix off, quiz, certificat
   modules/bs-globe.js     Globe 3D interactif (canevas) et annuaire hors ligne des villes
+  modules/bs-carte-map.js Carte de « Carte clients » et de « Visiteurs en direct » (plan, satellite, globe), la même dans
+                          les trois versions ; contours et villes : scripts/gen-carte-geo.mjs et gen-carte-villes.mjs
   modules/bs-carte.js     Rubrique « Carte clients » : clients et prospects sur la planète, activité en direct
   modules/bs-serveur.js   Version équipe : synchronisation + Réglages › Équipe & compte
   modules/bs-ambiance.js  Images d'ambiance animées, mode immersion
@@ -189,6 +191,8 @@ arrière-plan avec la version sur laquelle il s'appuie. Si quelqu'un a enregistr
 champ par champ ; rien n'est perdu quand une même fiche est supprimée d'un côté et modifiée de l'autre. Les
 modifications des collègues arrivent toutes seules (vérification toutes les 20 s et au retour sur l'onglet).
 Hors connexion, les modifications attendent dans le navigateur et partent au retour du réseau.
+Si la page se ferme avant la réponse du serveur, l'empreinte de cet envoi part avec le suivant : le serveur sait que la
+suite part de là, et rien ne se perd ni ne revient.
 
 **Sécurité.** Mots de passe hachés avec scrypt ; session dans un cookie `HttpOnly` / `SameSite=Lax` (seule son
 empreinte est en base) ; toute écriture sur l'API exige l'en-tête `X-Requested-With: blackstart` (protection CSRF) ;

@@ -1,7 +1,8 @@
 /* Blackstart CRM : globe satellite réaliste (WebGL), utilisé par bs-carte-map quand on dézoome en mode satellite.
  *
  * - Sphère vue de l'espace (projection orthographique) couverte de l'imagerie satellite (Esri World Imagery, ou Google
- *   si le serveur fournit une clé), puis des frontières et des noms (calque de référence), comme la vue globe de Google Maps.
+ *   si le serveur fournit une clé), puis, de près, des routes et des noms d'Esri (calques de détail). De loin, les frontières
+ *   et les noms sont tracés par bs-carte-map, dans la langue du CRM.
  * - Niveau de détail tuile par tuile (arbre de tuiles) selon la taille réelle de chaque tuile à l'écran : net au centre,
  *   léger sur les bords. Tant qu'une tuile charge, on agrandit un ancêtre déjà reçu (jamais de trou), puis fondu.
  * - Océans en bleu profond, pôles, atmosphère (liseré lumineux et halo bleu), fond spatial étoilé immobile.
@@ -320,11 +321,10 @@
       gl.uniform4f(P.tile.u.uMisc, v.Y0, v.t, v.W / 2, v.H / 2);
       var zCss = Math.log2(TAU * v.K / 256);
       v.layers.forEach(function (L, i) {
-        if (L.min && zCss < L.min - 0.5) return;
-        // Photo : texels à la taille des pixels physiques ; noms : à la taille des pixels CSS (texte lisible), avec la
-        // même règle que la carte plate, pour que les noms ne changent pas de taille au passage du globe à la carte.
-        var thr = L.dpr ? 256 * 1.25 / v.dpr : 256 * Math.SQRT2;
-        var list = select(v, thr, L.max || 18), base = i === 0, grade = base ? 1 - v.t : 0;
+        // Photo : texels à la taille des pixels physiques, tuile par tuile. Noms : un seul niveau pour tout l'écran, celui de la
+        // carte plate ; deux niveaux côte à côte coupaient les noms au bord des tuiles.
+        var max = L.max || 18, list = L.detail ? select(v, 0, Math.max(0, Math.min(max, Math.round(zCss)))) : select(v, L.dpr ? 256 * 1.25 / v.dpr : 256 * Math.SQRT2, max);
+        var base = i === 0, grade = base ? 1 - v.t : 0;
         for (var j = 0; j < list.length; j++) drawTile(L, list[j], base, L.alpha || 1, grade);
       });
       curGrid = null;

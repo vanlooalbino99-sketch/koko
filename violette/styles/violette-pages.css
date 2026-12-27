@@ -16,11 +16,11 @@
 
 /* ---------------- Carte clients, visiteurs en direct ---------------- */
 /* L'image garde ses couleurs. Les commandes posées dessus sont celles du menu : fond sombre, choix en violet. */
-.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils, .bsv-legende, .bsv-personne),
-.bsc-globe-card:is(.sat, :not(.map)) :is(.bsc-live, .bsc-mode, .bsc-tour, .bsc-tools, .bsc-legend, .bsc-spot-in) { background: rgb(19 23 48 / .9); border-color: rgb(255 255 255 / .14); color: #EDF0FA; }
+.bsv-mapcard.sat :is(.bsv-choix, .bsv-outils, .bsv-legende, .bsv-lieu, .bsv-personne),
+.bsc-globe-card:is(.sat, :not(.map)) :is(.bsc-live, .bsc-mode, .bsc-tour, .bsc-tools, .bsc-legend, .bsc-spot-in, .bsc-hint) { background: rgb(19 23 48 / .9); border-color: rgb(255 255 255 / .14); color: #EDF0FA; }
 .bsv-choix button[aria-pressed="true"], .bsv-mapcard.sat .bsv-choix button[aria-pressed="true"],
 .bsc-globe-card:is(.sat, :not(.map)) :is(.bsc-mode button, .bsc-tour)[aria-pressed="true"] { background: linear-gradient(180deg, var(--accent-1), var(--accent-2)); border-color: transparent; color: var(--on-accent); }
-.bsc-legend { max-width: calc(100% - 28px); }
+.bsv-mapcard.sat .bsv-lieu header { border-color: rgb(255 255 255 / .14); }
 /* Les prospects sont bleus sur la carte : la liste des villes et la légende disent la même chose. */
 .bsc-pbar .p { background: #0468FF; }
 .bsc-lg-heat b { background: linear-gradient(90deg, rgb(4 104 255 / .12), rgb(4 104 255 / .6)); }

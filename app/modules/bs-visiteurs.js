@@ -303,11 +303,20 @@
       gens.slice(0, 5).map(function (v) { return el('div', { key: v.id }, el('i', { style: { background: v.user ? COULEUR.membre : COULEUR.anonyme } }), el('span', {}, nomDe(v)), el('em', {}, nomPage(v.path, v.title))); }),
       gens.length > 5 ? el('small', {}, K.texte('et {0} de plus', gens.length - 5)) : null);
   }
+  function Lieu(p) { // le lieu cliqué où se trouvent plusieurs personnes : qui, sur quelle page, et leur parcours en un clic
+    return el('section', { class: 'bsv-lieu', 'aria-label': K.texte('Personnes à {0}', p.lieu.name) },
+      el('header', {}, el('div', {}, el('b', { translate: 'no' }, p.lieu.name), el('small', {}, p.lieu.resume)), el('button', { type: 'button', title: 'Fermer', 'aria-label': 'Fermer', onClick: p.fermer }, ic('x', 16))),
+      el('ul', {}, p.lieu.items.map(function (v) {
+        return el('li', { key: v.id }, el('button', { type: 'button', onClick: function () { p.ouvrir(cleDe(v)); } }, el(Portrait, { user: v.user, size: 28 }),
+          el('span', { class: 'bsv-qui' }, el('b', { translate: v.user ? 'no' : undefined }, nomDe(v)), el('span', {}, nomPage(v.path, v.title)))));
+      })));
+  }
   function Carte(p) {
     var toile = N.useRef(null), boite = N.useRef(null), carte = N.useRef(null), cadre = N.useRef(''), ici = N.useRef(p);
-    var m = N.useState('live'), mode = m[0], f = N.useState(fondLu), fond = f[0], b = N.useState(null), bulle = b[0], g = N.useState(false), grand = g[0];
+    var m = N.useState('live'), mode = m[0], f = N.useState(fondLu), fond = f[0], b = N.useState(null), bulle = b[0], g = N.useState(false), grand = g[0], o = N.useState(null);
     var source = mode === 'live' ? p.direct : p.periode, reperes = N.useMemo(function () { return mode === 'live' ? reperesDirect(source) : reperesPeriode(source); }, [mode, source]);
-    ici.current = Object.assign({ mode: mode }, p);
+    var ouvert = o[0] && reperes.filter(function (r) { return r.key === o[0] && r.items && r.items.length > 1; })[0];
+    ici.current = p;
 
     function cadrer() { if (reperes.length) carte.current.fit(reperes, 900); else carte.current.world(); }
     function etiquette(v, nouveau, temps) { // qui, sur quelle page : une pastille au-dessus de son lieu
@@ -315,9 +324,16 @@
     }
     N.useEffect(function () {
       var c = carte.current = window.bsCarteMap.create(toile.current, {
-        markers: [], padding: [78, 60, 60, 60], unit: 'visiteurs', style: fond, globe: true, pins: true, ouverture: .55, // un visiteur seul : son continent, pas sa rue
-        onHover: function (c, x, y) { b[1](c ? { c: c, x: Math.max(8, Math.min(x + 14, toile.current.clientWidth - 258)), y: Math.max(8, Math.min(y - 20, toile.current.clientHeight - 170)) } : null); },
-        onPick: function (r) { if (r.items && r.items.length === 1) ici.current.ouvrir(cleDe(r.items[0])); else c.focus(r.lon, r.lat, 60); }
+        markers: [], padding: [84, 92, 84, 64], unit: 'visiteurs', style: fond, globe: true, pins: true, ouverture: .55, // un visiteur seul : son continent, pas sa rue
+        zones: '.bsv-choix, .bsv-outils, .bsv-legende, .bsv-lieu, .bsv-grand, .bsv-personne',
+        onHover: function (c, x, y) { // l'infobulle, à droite du curseur, ou à gauche près du bord
+          var t = toile.current, gens = c ? c.items.reduce(function (n, r) { return n + (r.items ? r.items.length : 0); }, 0) : 0, h = 92 + Math.min(gens, 5) * 25 + (gens > 5 ? 20 : 0);
+          b[1](c ? { c: c, x: Math.max(8, x + 272 > t.clientWidth ? x - 264 : x + 14), y: Math.max(8, Math.min(y - 20, t.clientHeight - h)) } : null);
+        },
+        onPick: function (r) { // une personne : son parcours ; plusieurs au même endroit : on s'approche et on dit qui
+          if (r.items && r.items.length === 1) { ici.current.ouvrir(cleDe(r.items[0])); return; }
+          c.focus(r.lon, r.lat, 60); o[1](r.key);
+        }
       });
       c.world();
       function plein() { g[1](document.fullscreenElement === boite.current); }
@@ -343,19 +359,20 @@
       var a = { type: 'button', 'aria-pressed': String(courant === valeur), onClick: agir }; a['data-' + attribut] = valeur;
       return el('button', a, icone ? ic(icone, 15) : null, el('span', {}, nom));
     }
-    function basculer(v) { return function () { b[1](null); m[1](v); }; }
+    function basculer(v) { return function () { b[1](null); o[1](null); m[1](v); }; }
     function habiller(v) { return function () { f[1](v); garde(CLE_FOND, v); carte.current.setStyle(v); }; }
     return el('section', { ref: boite, class: N.classes('card bsv-mapcard', fond === 'satellite' && 'sat', grand && 'plein'), 'aria-label': 'Carte des visiteurs' },
-      el('canvas', { ref: toile, class: 'bsv-canvas', 'aria-label': 'Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, molette pour zoomer' }),
+      el('canvas', { ref: toile, class: 'bsv-canvas', role: 'img', 'aria-label': 'Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, Ctrl + molette pour zoomer' }),
       bulle ? el(Bulle, { bulle: bulle }) : null,
       el('div', { class: 'bsv-commandes' },
         el('div', { class: 'bsv-choix', role: 'group', 'aria-label': 'Visiteurs affichés' }, choix('carte', 'live', mode, 'En ce moment', null, basculer('live')), choix('carte', 'periode', mode, 'Sur la période', null, basculer('periode'))),
-        el('div', { class: 'bsv-choix bsv-fonds', role: 'group', 'aria-label': 'Fond de carte' }, choix('fond', 'satellite', fond, 'Satellite', 'globe', habiller('satellite')), choix('fond', 'vecteur', fond, 'Plan', 'map', habiller('vecteur')))),
+        el('div', { class: 'bsv-choix bsv-fonds', role: 'group', 'aria-label': 'Fond de carte' }, choix('fond', 'satellite', fond, 'Satellite', 'globe', habiller('satellite')), choix('fond', 'vecteur', fond, 'Carte', 'map', habiller('vecteur')))),
       el('div', { class: 'bsv-outils' },
         outil({ 'data-z': '1.6' }, 'Zoomer', 'plus', function () { carte.current.zoomBy(1.6); }), outil({ 'data-z': '0.62' }, 'Dézoomer', 'minus', function () { carte.current.zoomBy(.62); }),
         outil({ 'data-act': 'cadrer' }, 'Cadrer sur les visiteurs', 'target', cadrer), outil({ 'data-act': 'monde' }, 'Monde entier', 'globe', function () { carte.current.world(); }),
         document.fullscreenEnabled ? outil({ 'data-act': 'plein' }, grand ? 'Quitter le plein écran' : 'Plein écran', grand ? 'minimize' : 'maximize', function () { if (grand) document.exitFullscreen(); else boite.current.requestFullscreen(); }) : null),
       el('div', { class: 'bsv-legende' }, el('span', {}, el('i', { style: { background: COULEUR.membre } }), 'Clients identifiés'), el('span', {}, el('i', { style: { background: COULEUR.anonyme } }), 'Visiteurs anonymes')),
+      ouvert ? el(Lieu, { lieu: ouvert, ouvrir: p.ouvrir, fermer: function () { o[1](null); } }) : null,
       grand && p.direct ? el('div', { class: 'bsv-grand' }, el('strong', {}, el(K.Nombre, { value: p.direct.total })), el('span', {}, p.direct.total > 1 ? 'personnes en ligne' : 'personne en ligne')) : null,
       source && !reperes.length ? el('p', { class: 'bsv-personne' }, mode === 'live' ? 'Le globe s’allume dès qu’un visiteur arrive.' : 'Aucune visite localisée sur la période.') : null);
   }

@@ -180,6 +180,8 @@ test('version violette : mêmes données, ses propres icônes au trait, et les r
       couleurs: new Set(icones.filter((i) => !i.closest('.active')).map((i) => getComputedStyle(i).color)).size,
     };
   });
+  // L'attribut change tout de suite, mais la couleur de chaque icône arrive en fondu : on lit une fois le fondu fini.
+  const couleursPosees = () => page.waitForFunction(() => document.documentElement.dataset.bsiCouleur === 'multi' && ![...document.querySelectorAll('.sidebar .ic')].some((i) => i.getAnimations().some((a) => a instanceof CSSTransition)));
   // De quoi se voir tout de suite si un réglage débordait : icône choisie, icônes d'avant, une couleur par rubrique, animation.
   await page.evaluate(async () => {
     await window.bsIcones.choisir('tasks', 'ph-robot');
@@ -188,7 +190,7 @@ test('version violette : mêmes données, ses propres icônes au trait, et les r
     const c = await fetch('/api/ambiance').then((r) => r.json()).then((r) => r.config || r);
     await window.bsAmbiance.reglages({ iconesAncien: { ...c.iconesAncien, style: { ...c.iconesAncien.style, forme: 'trait', couleur: 'multi' } } });
   });
-  await page.waitForFunction(() => document.documentElement.dataset.bsiCouleur === 'multi');
+  await couleursPosees();
   const avant = await reglages(), actuelle = await vus();
   assert.ok(actuelle.couleurs > 10 && avant.serveur.iconesJeu === 'avant' && avant.navigateur[4] === 'fun');
 
@@ -216,7 +218,7 @@ test('version violette : mêmes données, ses propres icônes au trait, et les r
   await choisir('classique');
   assert.equal(await page.evaluate(() => window.__bsStore.get().prospects.length), actuelle.prospects);
   await choisir('actuelle');
-  await page.waitForFunction(() => document.documentElement.dataset.bsiCouleur === 'multi');
+  await couleursPosees();
   assert.deepEqual(await vus(), actuelle);
   assert.deepEqual(await reglages(), avant);
   assert.deepEqual(ecritures, []);

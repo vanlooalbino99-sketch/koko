@@ -2,7 +2,8 @@
 /* Blackstart CRM : globe 3D interactif (ambiance « Globe connecté » et rubrique « Carte clients »).
  *
  * - Planète en points lumineux (continents d'après bs-galerie), atmosphère, anneau orbital, étoiles, comètes.
- * - Tourne toute seule ; se fait tourner à la souris ou au doigt (avec élan), molette ou pincement pour zoomer.
+ * - Tourne toute seule (option autoRotate) ; se fait tourner à la souris ou au doigt (avec élan), Ctrl + molette ou pincement
+ *   pour zoomer. Sans Ctrl, la molette fait défiler la page, sauf en plein écran et après un clic sur la planète.
  * - Marqueurs pulsants (clients, prospects, siège), arcs lumineux parcourus d'impulsions depuis le siège,
  *   survol et clic sur un marqueur, centrage animé sur un lieu, onde ponctuelle sur un lieu (activité en direct).
  * - Annuaire hors ligne des villes (France, DOM, Europe, monde) et des départements (code postal) pour
@@ -50,7 +51,7 @@
   function create(canvas, o) {
     o = Object.assign({ background: 'space', autoRotate: 7, interactive: true, zoom: true, minZoom: 0.7, maxZoom: 10,
       center: [0.5, 0.5], radius: 0.4, lon: 2, lat: 30, markers: [], hub: null, arcs: true, ring: true, labels: true,
-      onHover: null, onPick: null, density: 1 }, o || {});
+      onHover: null, onPick: null, density: 1 }, o || {}); // labels : nom au survol dessiné ici (false : la page a sa propre infobulle)
     var x = canvas.getContext('2d'), dpr = 1, W = 0, H = 0, raf = 0, last = 0, alive = true;
     var lon0 = o.lon, lat0 = o.lat, zoom = 1, vLon = 0, vLat = 0, dragging = false, idleUntil = 0, focusAnim = null, zoomTo = null;
     var markers = [], hub = o.hub, hover = null, pings = [], stars = [], comets = [], clock = 0;
@@ -75,7 +76,7 @@
     function screen(r, g) { return [g.cx + g.R * r[0], g.cy - g.R * r[1]]; }
 
     function setMarkers(list) {
-      markers = (list || []).map(function (m) { return Object.assign({}, m, { v: vec(m.lon, m.lat), ph: Math.random() * TAU }); });
+      markers = (list || []).map(function (m, i) { return Object.assign({}, m, { v: vec(m.lon, m.lat), ph: Math.random() * TAU, rang: i }); });
     }
     setMarkers(o.markers);
 
@@ -113,6 +114,7 @@
       x.strokeStyle = rim; x.lineWidth = 1.6; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.stroke();
       if (o.arcs && hub) drawArcs(g);
       drawMarkers(g);
+      nommer();
       drawPings(g, dt);
       if (o.ring) drawRing(g, true);
       // Soleil rasant derrière le limbe
@@ -271,17 +273,40 @@
         x.restore();
         x.fillStyle = '#fff'; x.beginPath(); x.arc(q.s[0], q.s[1], Math.max(1.6, sz * 0.38), 0, TAU); x.fill();
         x.strokeStyle = rgba(c, 1); x.lineWidth = 2; x.beginPath(); x.arc(q.s[0], q.s[1], sz * 0.7, 0, TAU); x.stroke();
-        drawn.push({ m: m, x: q.s[0], y: q.s[1], r: Math.max(10, sz * 1.6) });
-        if (o.labels && (m === hover || m.label && m.always)) label(q.s[0], q.s[1] - sz - 8, m.label || m.name);
+        drawn.push({ m: m, x: q.s[0], y: q.s[1], r: Math.max(10, sz * 1.6), e: sz });
       });
     }
-    function label(px, py, text) {
+    // Noms : le lieu survolé, le siège, puis les lieux dans l'ordre reçu (le plus grand d'abord). Un lieu tout près d'un lieu
+    // déjà nommé est compté avec lui : « Lyon +10 ».
+    var poses = [];
+    function nommer() {
+      var l = [];
+      poses = [];
+      drawn.filter(function (d) { return o.labels && d.m === hover || d.m.label && d.m.always; })
+        .sort(function (a, b) { return (b.m === hover) - (a.m === hover) || !!b.m.hub - !!a.m.hub || a.m.rang - b.m.rang; })
+        .forEach(function (d) {
+          var g = !d.m.hub && l.filter(function (q) { return !q.d.m.hub && Math.hypot(q.d.x - d.x, q.d.y - d.y) < 40; })[0];
+          if (g) g.n++; else l.push({ d: d, n: 0 });
+        });
+      l.slice(0, 9).forEach(function (q, i) { label(q.d.x, q.d.y, q.d.e + 8, (q.d.m.label || q.d.m.name) + (q.n ? ' +' + q.n : ''), i > 0); });
+    }
+    // Étiquette au-dessus de son lieu, ou à la première place libre autour : elles ne se recouvrent jamais. discret : pas
+    // d'étiquette plutôt qu'un autre lieu caché dessous.
+    function label(px, py, e, text, discret) {
       if (!text) return;
       x.font = '600 12.5px Inter,system-ui,sans-serif';
-      var w = x.measureText(text).width + 18, h = 24, lx = clamp(px - w / 2, 4, W - w - 4), ly = clamp(py - h, 4, H - h - 4);
+      var w = x.measureText(text).width + 18, h = 24, R = null;
+      [[px - w / 2, py - e - h], [px + e, py - h / 2], [px - e - w, py - h / 2], [px - w / 2, py + e], [px - w / 2, py - e - h * 2 - 4], [px - w / 2, py + e + h + 4]].some(function (c) {
+        var r = { x: clamp(c[0], 4, W - w - 4), y: clamp(c[1], 4, H - h - 4), w: w, h: h, texte: text, px: px, py: py };
+        if (poses.some(function (q) { return r.x < q.x + q.w + 3 && r.x + w + 3 > q.x && r.y < q.y + q.h + 3 && r.y + h + 3 > q.y; })) return false;
+        if (discret && drawn.some(function (d) { return d.x > r.x - 5 && d.x < r.x + w + 5 && d.y > r.y - 5 && d.y < r.y + h + 5; })) return false;
+        R = r; return true;
+      });
+      if (!R) return;
+      poses.push(R);
       x.fillStyle = 'rgba(8,16,32,.9)'; x.strokeStyle = 'rgba(120,180,255,.45)'; x.lineWidth = 1;
-      roundRect(lx, ly, w, h, 12); x.fill(); x.stroke();
-      x.fillStyle = '#eaf1fb'; x.textBaseline = 'middle'; x.fillText(text, lx + 9, ly + h / 2 + 0.5);
+      roundRect(R.x, R.y, w, h, 12); x.fill(); x.stroke();
+      x.fillStyle = '#eaf1fb'; x.textBaseline = 'middle'; x.fillText(text, R.x + 9, R.y + h / 2 + 0.5);
     }
     function roundRect(a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
     function drawPings(g, dt) {
@@ -293,10 +318,11 @@
         for (var i = 0; i < 2; i++) {
           var kk = (k + i * 0.3) % 1;
           x.strokeStyle = rgba(c, 0.8 * (1 - kk)); x.lineWidth = 2;
-          x.beginPath(); x.arc(s[0], s[1], 6 + kk * Math.max(30, g.R / 6), 0, TAU); x.stroke();
+          x.beginPath(); x.arc(s[0], s[1], 6 + kk * clamp(g.R / 6, 30, 90), 0, TAU); x.stroke();
         }
         x.restore();
-        if (p.text && k < 0.85) label(s[0], s[1] - 18, p.text);
+        // Pas d'étiquette si le lieu porte déjà ce nom.
+        if (p.text && k < 0.85 && !poses.some(function (q) { return q.texte.indexOf(p.text) === 0 && Math.hypot(q.px - s[0], q.py - s[1]) < 40; })) label(s[0], s[1], 18, p.text);
         return true;
       });
     }
@@ -336,14 +362,16 @@
     }
 
     // ---------------- interaction
-    var down = null, pinch = null, ptrs = {};
+    // attente : un doigt vient de se poser ; vers le haut ou le bas il fait défiler la page, de côté il tourne la planète.
+    var down = null, pinch = null, ptrs = {}, attente = false;
     function onDown(e) {
       if (!o.interactive || e.button > 0) return;
       ptrs[e.pointerId] = [e.clientX, e.clientY];
       var ids = Object.keys(ptrs);
       if (ids.length === 2) { var a = ptrs[ids[0]], b = ptrs[ids[1]]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: zoom }; }
-      down = { x: e.clientX, y: e.clientY, lon: lon0, lat: lat0, t: performance.now(), moved: false };
-      dragging = true; focusAnim = null; vLon = vLat = 0;
+      down = { x: e.clientX, y: e.clientY, lon: lon0, lat: lat0, moved: false };
+      lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      dragging = true; focusAnim = null; vLon = vLat = 0; attente = e.pointerType === 'touch' && !plein();
       try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
       canvas.style.cursor = 'grabbing';
     }
@@ -356,34 +384,57 @@
         return;
       }
       if (dragging && down) {
+        if (e.pointerType === 'mouse' && !(e.buttons & 1)) { onCancel(e); return; } // bouton relâché hors de la page
         var g = geom(), dx = e.clientX - down.x, dy = e.clientY - down.y;
-        if (Math.abs(dx) + Math.abs(dy) > 3) down.moved = true;
-        var k = 180 / Math.PI / Math.max(60, g.R);
+        if (attente) {
+          if (Math.hypot(dx, dy) > 5) down.moved = true;
+          if (Math.abs(dx) >= 6 && Math.abs(dx) > Math.abs(dy)) { attente = false; down.x = lastMove.x = e.clientX; down.y = lastMove.y = e.clientY; lastMove.t = e.timeStamp; }
+          return;
+        }
+        if (Math.abs(dx) + Math.abs(dy) > 3) { down.moved = prise = true; quitter(); }
+        var k = 180 / Math.PI / Math.max(60, g.R), dt = Math.max(1, e.timeStamp - lastMove.t) / 1000, part = Math.min(1, dt / 0.04);
         lon0 = down.lon - dx * k; lat0 = clamp(down.lat + dy * k, -70, 80);
-        var now = performance.now();
-        if (lastMove) { var dtm = Math.max(1, now - lastMove.t) / 1000; vLon = (e.clientX - lastMove.x) * k / dtm; vLat = -(e.clientY - lastMove.y) * k / dtm; }
-        lastMove = { x: e.clientX, y: e.clientY, t: now };
+        // Vitesse dans le sens du doigt, lissée : l'élan prolonge le geste.
+        vLon += ((e.clientX - lastMove.x) * k / dt - vLon) * part; vLat += ((e.clientY - lastMove.y) * k / dt - vLat) * part;
+        lastMove = { x: e.clientX, y: e.clientY, t: e.timeStamp };
         return;
       }
+      if (focusAnim || e.pointerType === 'touch') return;
       // Survol d'un marqueur.
       var r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, hit = pick(mx, my);
-      if (hit !== hover) { hover = hit; canvas.style.cursor = hit ? 'pointer' : (o.interactive ? 'grab' : ''); if (o.onHover) o.onHover(hit, mx, my); }
+      if (!hit) quitter();
+      hover = hit; canvas.style.cursor = hit ? 'pointer' : (o.interactive ? 'grab' : '');
+      if (hit && o.onHover) o.onHover(hit, mx, my);
     }
+    function quitter() { if (hover) { hover = null; if (o.onHover) o.onHover(null); } }
     function onUp(e) {
       delete ptrs[e.pointerId];
-      if (Object.keys(ptrs).length < 2) pinch = null;
+      if (pinch) { onCancel(e); return; }
       if (!dragging) return;
       dragging = false; idleUntil = performance.now() + 2500; canvas.style.cursor = o.interactive ? 'grab' : '';
-      if (lastMove && performance.now() - lastMove.t > 80) vLon = vLat = 0;
-      vLon = -vLon; // la vitesse a été mesurée dans le sens du doigt
-      lastMove = null;
-      if (down && !down.moved && o.onPick) { var r = canvas.getBoundingClientRect(), hit = pick(e.clientX - r.left, e.clientY - r.top); if (hit) o.onPick(hit); }
+      if (e.timeStamp - lastMove.t > 80 || !down.moved) vLon = vLat = 0;
+      if (!down.moved) {
+        prise = true;
+        var r = canvas.getBoundingClientRect(), hit = pick(e.clientX - r.left, e.clientY - r.top);
+        if (hit && o.onPick) { quitter(); o.onPick(hit); }
+      }
       down = null;
     }
+    function onCancel(e) { // le navigateur reprend la main (défilement de la page au doigt) : ni clic, ni élan
+      delete ptrs[e.pointerId];
+      if (Object.keys(ptrs).length < 2) pinch = null;
+      dragging = false; down = null; vLon = vLat = 0; canvas.style.cursor = o.interactive ? 'grab' : '';
+    }
+    // prise : la planète a été touchée et la souris y est encore ; la molette zoome alors sans Ctrl. Sinon, elle est à la page.
+    var prise = false, libre = false;
+    function plein() { var f = document.fullscreenElement || document.webkitFullscreenElement; return libre || !!(f && f.contains(canvas)); }
+    function toucher() { if (o.interactive) canvas.style.touchAction = plein() ? 'none' : 'pan-y'; }
     function onWheel(e) {
-      if (!o.zoom || !o.interactive) return;
-      e.preventDefault();
-      zoomTo = clamp((zoomTo || zoom) * Math.pow(1.0018, -e.deltaY), o.minZoom, o.maxZoom);
+      if (!o.zoom || !o.interactive || !(e.ctrlKey || e.metaKey || prise || plein())) return;
+      e.preventDefault(); quitter();
+      var d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1);
+      if (e.ctrlKey && Math.abs(d) < 40) d *= 5; // pincement du pavé tactile : de tout petits pas
+      zoomTo = clamp((zoomTo || zoom) * Math.pow(1.0018, -clamp(d, -600, 600)), o.minZoom, o.maxZoom);
       idleUntil = performance.now() + 2500;
     }
     function pick(mx, my) {
@@ -394,10 +445,12 @@
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onUp);
-    canvas.addEventListener('pointerleave', function () { if (!dragging && hover) { hover = null; if (o.onHover) o.onHover(null); } });
+    canvas.addEventListener('pointercancel', onCancel);
+    canvas.addEventListener('pointerleave', function () { prise = false; if (!dragging) quitter(); });
     canvas.addEventListener('wheel', onWheel, { passive: false });
-    if (o.interactive) { canvas.style.cursor = 'grab'; canvas.style.touchAction = 'none'; }
+    document.addEventListener('fullscreenchange', toucher);
+    if (o.interactive) canvas.style.cursor = 'grab';
+    toucher();
 
     var ro = window.ResizeObserver ? new ResizeObserver(size) : null;
     if (ro) ro.observe(canvas); else window.addEventListener('resize', size);
@@ -407,22 +460,37 @@
     function destroy() {
       alive = false; cancelAnimationFrame(raf);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', size);
+      document.removeEventListener('fullscreenchange', toucher);
+      if (canvas.bsCarte === api) delete canvas.bsCarte;
     }
-    return {
+    var api = {
       setMarkers: setMarkers,
       setHub: function (h) { hub = h; },
       // Centre le globe sur un lieu (et zoome si demandé), en douceur.
       focus: function (lon, lat, z) {
         var dl = ((lon - lon0 + 540) % 360) - 180;
         focusAnim = { t0: performance.now(), d: 1300, l0: lon0, dl: dl, a0: lat0, a1: clamp(lat, -60, 75), z0: zoom, z1: z ? clamp(z, o.minZoom, o.maxZoom) : 0 };
-        idleUntil = performance.now() + 6000; vLon = vLat = 0;
+        idleUntil = performance.now() + 6000; vLon = vLat = 0; zoomTo = null; quitter();
       },
-      ping: function (lon, lat, color, text) { pings.push({ lon: lon, lat: lat, color: color || '#34d399', text: text, age: 0, life: 3.2 }); },
+      ping: function (lon, lat, color, text) {
+        pings.forEach(function (p) { if (Math.abs(p.lon - lon) < 0.01 && Math.abs(p.lat - lat) < 0.01) p.text = null; }); // une seule étiquette par lieu
+        pings.push({ lon: lon, lat: lat, color: color || '#34d399', text: text, age: 0, life: 3.2 });
+      },
+      // Plein écran imité par la page (iPhone) : la planète garde la molette et tous les gestes.
+      plein: function (on) { libre = !!on; toucher(); },
+      // Ce qui est affiché, pour les tests.
+      etat: function () {
+        return { vue: 'planete', centre: { lon: lon0, lat: lat0 }, k: zoom, vol: !!focusAnim || zoomTo != null, anime: Math.abs(vLon) > 0.01 || Math.abs(vLat) > 0.01, taille: [Math.round(W), Math.round(H)],
+          lieux: drawn.filter(function (d) { return !d.m.hub; }).map(function (d) { return { nom: d.m.name || d.m.label, x: Math.round(d.x), y: Math.round(d.y), r: d.r, n: 1, groupe: 1 }; }),
+          pastilles: poses.map(function (q) { return { texte: q.texte, x: Math.round(q.x), y: Math.round(q.y), w: Math.round(q.w), h: q.h }; }), pris: [], noms: [], pings: pings.map(function (p) { return { texte: p.text, lon: p.lon, lat: p.lat }; }) };
+      },
       zoomBy: function (f) { zoomTo = clamp((zoomTo || zoom) * f, o.minZoom, o.maxZoom); idleUntil = performance.now() + 2500; },
       pause: function (ms) { idleUntil = performance.now() + (ms || 3000); },
       resize: size,
       destroy: destroy,
     };
+    canvas.bsCarte = api; // accès depuis la page (tests, captures)
+    return api;
   }
 
   // ------------------------------------------------------------------ annuaire des lieux (hors ligne)
@@ -487,7 +555,7 @@
     '75': 'paris', '76': 'rouen', '77': 'melun', '78': 'versailles', '79': 'niort', '80': 'amiens', '81': 'albi', '82': 'montauban', '83': 'toulon', '84': 'avignon', '85': 'la roche sur yon',
     '86': 'poitiers', '87': 'limoges', '88': 'epinal', '89': 'auxerre', '90': 'belfort', '91': 'evry', '92': 'nanterre', '93': 'bobigny', '94': 'creteil', '95': 'cergy',
     '971': 'pointe a pitre', '972': 'fort de france', '973': 'cayenne', '974': 'saint denis de la reunion', '976': 'mamoudzou' };
-  var PLACES = null;
+  var PLACES = null, AILLEURS = null;
   function norm(s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte')
       .replace(/\bcedex\b.*$/, '').replace(/\b\d+\s*(e|er|eme)?\b/g, ' ').replace(/[^a-z]+/g, ' ').trim();
@@ -496,7 +564,22 @@
     if (PLACES) return PLACES;
     PLACES = {};
     VILLES_TXT.split(';').forEach(function (e) { var p = e.split('|'); PLACES[norm(p[0])] = { name: p[0], lat: +p[1], lon: +p[2] }; });
+    // Les villes de la carte (bs-carte-villes), les plus peuplées d'abord, sous leur nom français et leur nom anglais.
+    ((window.bsCarteNoms || {}).villes || []).forEach(function (v) {
+      [v[0], v[6]].forEach(function (nom) { var n = norm(nom); if (n && !PLACES[n] && !ALIAS[n]) PLACES[n] = { name: nom, lat: v[2], lon: v[1] }; });
+    });
     return PLACES;
+  }
+  // Une adresse d'un autre pays (« Austin, TX 78701 », « 10115 Berlin, Allemagne ») : son code postal n'est pas français.
+  function ailleurs(texte) {
+    if (/\b[A-Z]{2},? \d{5}(-\d{4})?\b/.test(texte)) return true;
+    var g = window.bsCarteNoms, dom = /^(france|guadeloupe|martinique|reunion|mayotte|guyane.*|french guiana|)$/;
+    if (!AILLEURS) {
+      AILLEURS = ['usa', 'etats unis', 'united kingdom', 'uk'];
+      for (var p in (g || {}).pays) [p, g.pays[p], g.anglais[p]].forEach(function (n) { n = norm(n); if (!dom.test(n)) AILLEURS.push(n); });
+    }
+    texte = ' ' + norm(texte) + ' ';
+    return AILLEURS.some(function (n) { return texte.indexOf(' ' + n + ' ') >= 0; });
   }
   // Libellé propre (accents) : on garde le texte saisi par l'utilisateur quand il est reconnu.
   function locate(ville, adresse, cache) {
@@ -509,18 +592,18 @@
       var words = n.split(' ');
       for (var k = words.length - 1; k > 0; k--) { var pre = words.slice(0, k).join(' '); if (P[pre]) return P[pre]; if (ALIAS[pre] && P[ALIAS[pre]]) return P[ALIAS[pre]]; }
     }
-    var cp = /\b(97[1-6]|\d{2})\d{3}\b/.exec(String(adresse || '') + ' ' + String(ville || ''));
-    if (cp) {
-      var d = cp[1].length === 3 ? cp[1] : cp[0].slice(0, 2);
-      if (cp[0].slice(0, 2) === '20') d = +cp[0].slice(0, 3) < 202 ? 'aj' : 'ba';
+    var texte = String(adresse || '') + ' ' + String(ville || ''), cp = (/\b\d{5}\b/.exec(texte) || [])[0];
+    if (cp && !ailleurs(texte)) {
+      var d = /^97/.test(cp) ? cp.slice(0, 3) : /^20/.test(cp) ? (+cp.slice(0, 3) < 202 ? 'aj' : 'ba') : cp.slice(0, 2);
       var name = d === 'aj' ? 'ajaccio' : d === 'ba' ? 'bastia' : DEPTS[d];
       if (name && P[name]) return Object.assign({ approx: true }, P[name]);
     }
     return null;
   }
-  // Repli en ligne (OpenStreetMap / Nominatim), une demande par seconde au plus, résultat mis en cache.
+  // Repli en ligne (OpenStreetMap / Nominatim), une demande par seconde au plus, résultat mis en cache. Partout dans le monde ;
+  // entre deux homonymes, le cadre (viewbox) donne la préférence à celui de France.
   function geocodeOnline(query) {
-    var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fr&q=' + encodeURIComponent(query);
+    var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fr&viewbox=-5.3,51.2,9.7,41.2&bounded=0&q=' + encodeURIComponent(query);
     return fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (a) { return a && a[0] ? { name: query, lat: +a[0].lat, lon: +a[0].lon } : null; });
   }

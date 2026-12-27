@@ -144,6 +144,8 @@ app/                      Le CRM (navigateur), découpé en fichiers
   core/pre-theme.js       Thème appliqué avant l'affichage (pas de flash)
   modules/bs-formation.js Formations en motion design : lecteur, chapitres, voix off, quiz, certificat
   modules/bs-globe.js     Globe 3D interactif (canevas) et annuaire hors ligne des villes
+  modules/bs-carte-map.js Carte de « Carte clients » et de « Visiteurs en direct » (plan, satellite, globe), la même dans
+                          les trois versions ; contours et villes : scripts/gen-carte-geo.mjs et gen-carte-villes.mjs
   modules/bs-carte.js     Rubrique « Carte clients » : clients et prospects sur la planète, activité en direct
   modules/bs-serveur.js   Version équipe : synchronisation + Réglages › Équipe & compte
   modules/bs-ambiance.js  Images d'ambiance animées, mode immersion

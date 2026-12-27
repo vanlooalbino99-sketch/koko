@@ -59,7 +59,12 @@ Bonjour ! Je suis Albino 2.0, votre assistant IA. ⇒ Hello! I'm Albino 2.0, you
 Note ⇒ Note
 Siège ⇒ Head office
 Action ⇒ Action
-· siège ⇒ · head office
+siège ⇒ head office
+/mois ⇒ /month
+{0} et {1} villes proches ⇒ {0} and {1} nearby cities
+{0} et {1} ville proche ⇒ {0} and {1} nearby city
++ {0} autres ⇒ + {0} more
++ {0} autre ⇒ + {0} more
 Activité récente ⇒ Recent activity
 s'allume sur la carte ⇒ lights up on the map
 Les appels, emails et rendez-vous s'afficheront ici et s'allumeront sur la carte. ⇒ Calls, emails and meetings will show here and light up on the map.
@@ -69,7 +74,7 @@ en négociation ⇒ in negotiation
 Votre territoire en direct : qui, où, combien, et ce qui bouge en ce moment ⇒ Your territory live: who, where, how much, and what's moving right now
 Trouver un client ou une ville… ⇒ Find a client or a city…
 Trouver un client ou une ville ⇒ Find a client or a city
-Carte des clients : glissez pour déplacer, molette pour zoomer ⇒ Client map: drag to move, scroll to zoom
+Carte des clients : glissez pour déplacer, Ctrl + molette pour zoomer ⇒ Client map: drag to move, Ctrl + scroll to zoom
 Planète des clients : glissez pour la faire tourner ⇒ Client planet: drag to spin it
 Type de vue ⇒ View type
 En direct ⇒ Live
@@ -84,7 +89,7 @@ Recentrer ⇒ Recentre
 Vue du monde ⇒ World view
 Teinte des départements selon le nombre de fiches ⇒ Departments shaded by number of records
 Fiches par département ⇒ Records by department
-Glissez pour tourner · molette pour zoomer · clic sur une ville ⇒ Drag to spin · scroll to zoom · click a city
+Glissez pour tourner · Ctrl + molette pour zoomer · clic sur une ville ⇒ Drag to spin · Ctrl + scroll to zoom · click a city
 Top villes ⇒ Top cities
 clients · prospects ⇒ clients · prospects
 Aucune fiche localisée pour l'instant. Renseignez la ville de vos prospects. ⇒ No records located yet. Fill in your prospects' city.

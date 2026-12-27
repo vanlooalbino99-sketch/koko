@@ -19,11 +19,13 @@
   var API = '/api/visiteurs/';
   var LIVE_MS = 10000, OVERVIEW_MS = 60000, PEOPLE_MS = 30000;
   var COL = { membre: '#10b981', anonyme: '#3b82f6' };
+  // Ce qui est dessiné sur la carte ; les mêmes que --client et --prospect plus bas. Fond sombre : mode sombre et satellite.
+  var CLAIR = { client: COL.membre, prospect: COL.anonyme, heat: [37, 99, 235] }, SOMBRE = { client: '#34d399', prospect: '#60a5fa', heat: [56, 189, 248] };
   var PERIODES = [[1, 'Aujourd’hui'], [7, '7 jours'], [30, '30 jours']];
   var PERIODE_KEY = 'bs-visiteurs-periode', STYLE_KEY = 'bs-visiteurs-fond';
   var DEVICES = { desktop: 'Ordinateur', mobile: 'Téléphone', tablet: 'Tablette' };
   var DEVICE_IC = { desktop: 'monitor', mobile: 'smartphone', tablet: 'tablet' };
-  var PLANS = { free: 'Gratuit', standard: 'Standard', advanced: 'Avancé', premium: 'Premium' };
+  var PLANS = { free: 'Gratuit', standard: 'Starter', advanced: 'Pro', premium: 'Team' };
   var CANAL = 'SaaS AI Closer Pro';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -36,7 +38,7 @@
   var paysNoms = null;
   function pays(code) {
     if (!code) return '';
-    try { paysNoms = paysNoms || new Intl.DisplayNames(['fr'], { type: 'region' }); return paysNoms.of(code) || code; } catch (e) { return code; }
+    try { paysNoms = paysNoms || new Intl.DisplayNames([window.bsLangue ? window.bsLangue.langue : 'fr'], { type: 'region' }); return paysNoms.of(code) || code; } catch (e) { return code; }
   }
   function drapeau(code) {
     if (!/^[A-Z]{2}$/.test(code || '')) return '';
@@ -85,7 +87,7 @@
     return '<span class="bsv-av anon" style="' + st + '">' + ic('user', Math.round(size * 0.48)) + '</span>';
   }
   function anonNom() { return 'Visiteur anonyme'; }
-  function page(p) { return p.title || p.path || '/'; }
+  function page(p) { return T(p.title || p.path || '/'); }
   // Textes dessinés sur la carte (canevas) : le traducteur de la page ne les voit pas.
   function T(s) { return window.bsLangue && window.bsLangue.t ? window.bsLangue.t(s) : s; }
   function court(s, max) { s = String(s || ''); return s.length > max ? s.slice(0, max - 1).trim() + '…' : s; }
@@ -153,8 +155,8 @@
       root.innerHTML = '<div class="page-head"><div class="page-head-text"><h1 class="page-title">Visiteurs en direct</h1><p class="page-sub">Disponible dans la version équipe (serveur Blackstart) : qui visite votre SaaS en ce moment, d’où, et tout son parcours.</p></div></div>';
       return;
     }
-    var ui = { periode: periodeLue(), fond: fondLu(), carte: 'live', kind: 'all', q: '', sel: null, hist: null, histErr: '', live: null, ov: null, ppl: null, err: null, etat: null, majLive: 0, more: false, offset: 0 };
-    var map = null, timers = [], searchT = 0, premier = true;
+    var ui = { periode: periodeLue(), fond: fondLu(), carte: 'live', lieu: null, kind: 'all', q: '', sel: null, hist: null, histErr: '', live: null, ov: null, ppl: null, err: null, etat: null, majLive: 0, more: false, offset: 0 };
+    var map = null, timers = [], searchT = 0, premier = true, lieuHtml = '';
 
     function vivant() { return root.isConnected; }
     function nettoyer() {
@@ -174,11 +176,11 @@
       '<div class="bsv-alert" hidden></div>' +
       '<div class="bsv-kpis"></div>' +
       '<div class="bsv-layout"><div class="bsv-main">' +
-      '<div class="card bsv-mapcard' + (ui.fond === 'satellite' ? ' sat' : '') + '"><canvas class="bsv-canvas" aria-label="Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, molette pour zoomer"></canvas><div class="bsv-tip" hidden></div>' +
+      '<div class="card bsv-mapcard' + (ui.fond === 'satellite' ? ' sat' : '') + '"><canvas class="bsv-canvas" role="img" aria-label="Carte des visiteurs : glissez pour déplacer ou faire tourner le globe, Ctrl + molette pour zoomer"></canvas><div class="bsv-tip" hidden></div>' +
       '<div class="bsv-maptop"><div class="bsv-mapmode" role="group" aria-label="Visiteurs affichés"><button type="button" data-carte="live">En ce moment</button><button type="button" data-carte="periode">Sur la période</button></div>' +
-      '<div class="bsv-mapright"><div class="bsv-mapmode bsv-mapfond" role="group" aria-label="Fond de carte"><button type="button" data-fond="satellite" aria-pressed="' + (ui.fond === 'satellite') + '" title="Globe et imagerie satellite">' + ic('earth', 15) + '<span>Satellite</span></button><button type="button" data-fond="vecteur" aria-pressed="' + (ui.fond === 'vecteur') + '" title="Plan">' + ic('map', 15) + '<span>Plan</span></button></div>' +
+      '<div class="bsv-mapright"><div class="bsv-mapmode bsv-mapfond" role="group" aria-label="Fond de carte"><button type="button" data-fond="satellite" aria-pressed="' + (ui.fond === 'satellite') + '" title="Globe et imagerie satellite">' + ic('earth', 15) + '<span>Satellite</span></button><button type="button" data-fond="vecteur" aria-pressed="' + (ui.fond === 'vecteur') + '" title="Carte">' + ic('map', 15) + '<span>Carte</span></button></div>' +
       '<div class="bsv-maptools"><button type="button" data-z="1.6" title="Zoomer" aria-label="Zoomer">+</button><button type="button" data-z="0.62" title="Dézoomer" aria-label="Dézoomer">−</button><button type="button" data-act="cadrer" title="Cadrer sur les visiteurs" aria-label="Cadrer sur les visiteurs">' + ic('target', 15) + '</button><button type="button" data-act="monde" title="Monde entier" aria-label="Monde entier">' + ic('globe', 15) + '</button></div></div></div>' +
-      '<div class="bsv-legend"><span><i style="background:' + COL.membre + '"></i>Clients identifiés</span><span><i style="background:' + COL.anonyme + '"></i>Visiteurs anonymes</span></div><div class="bsv-mapempty" hidden></div></div>' +
+      '<div class="bsv-legend"><span><i style="background:var(--client)"></i>Clients identifiés</span><span><i style="background:var(--prospect)"></i>Visiteurs anonymes</span></div><section class="bsv-lieu" hidden></section><div class="bsv-mapempty" hidden></div></div>' +
       '<section class="card bsv-card bsv-chart"></section>' +
       '<div class="bsv-tops"></div>' +
       '</div><aside class="bsv-side"><section class="card bsv-card bsv-now"></section></aside></div>' +
@@ -220,7 +222,8 @@
       });
     }
     function cleLieu(v) { return 'l:' + v.lat.toFixed(2) + ',' + v.lon.toFixed(2); }
-    function couleur(v) { return v.user ? COL.membre : COL.anonyme; }
+    function couleur(v) { return (document.documentElement.getAttribute('data-scheme') !== 'light' || ui.fond === 'satellite' ? SOMBRE : CLAIR)[v.user ? 'client' : 'prospect']; }
+    function cleDe(v) { return v.user ? v.user.id : v.id; }
     // Étiquette ponctuelle au-dessus du lieu d'une personne : qui, et sur quelle page du SaaS.
     function pastille(v, nouveau, duree) {
       if (!map || v.lat == null || v.lon == null) return;
@@ -246,34 +249,45 @@
       survol = key;
       if (!map || ui.carte !== 'live') return;
       if (!key) { map.select(null); return; }
-      var v = ((ui.live && ui.live.visitors) || []).filter(function (x) { return (x.user ? x.user.id : x.id) === key; })[0];
+      var v = ((ui.live && ui.live.visitors) || []).filter(function (x) { return cleDe(x) === key; })[0];
       if (!v || v.lat == null || v.lon == null) { map.select(null); return; }
       map.select(cleLieu(v));
       pastille(v, false, 2.6);
     }
     function showTip(c, mx, my) {
       if (!c) { tip.hidden = true; return; }
-      var list = (c.items || []).reduce(function (a, m) { return a.concat(m.items || []); }, []);
-      var name = c.items && c.items.length > 1 ? c.items[0].name + ' et ' + (c.items.length - 1) + ' autre' + (c.items.length > 2 ? 's' : '') : (c.items ? c.items[0].name : c.name);
-      var one = c.items && c.items.length === 1 ? c.items[0] : null;
+      var lieux = c.items, one = lieux.length === 1 ? lieux[0] : null, list = lieux.reduce(function (a, m) { return a.concat(m.items || []); }, []);
+      var name = one ? one.name : T(lieux.length > 2 ? '{0} et {1} autres' : '{0} et {1} autre').replace('{1}', lieux.length - 1).replace('{0}', function () { return lieux[0].name; });
       // En direct, la liste dit déjà qui et quelle page : la bulle donne le nombre de personnes du lieu.
       var sub = !one ? '' : one.items ? T(one.n + ' en ce moment') + (one.clients ? ' · ' + T(pluriel(one.clients, 'identifié')) : '') : one.sub;
-      var ou = c.items && c.items.length === 1 && c.items[0].lieu;
+      var ou = one && one.lieu;
       tip.innerHTML = '<b>' + esc(name) + '</b>' + (ou ? '<small class="bsv-tipl">' + ic('map-pin', 13) + esc(ou) + '</small>' : '') + (sub ? '<span>' + esc(sub) + '</span>' : '') +
         list.slice(0, 5).map(function (v) { return '<div><i style="background:' + (v.user ? COL.membre : COL.anonyme) + '"></i>' + esc(v.user ? v.user.name : anonNom(v.id)) + ' · ' + esc(page(v)) + '</div>'; }).join('') +
-        (list.length > 5 ? '<div class="more">+ ' + (list.length - 5) + ' autres</div>' : '');
-      tip.style.left = Math.max(8, Math.min(mx + 14, canvas.clientWidth - 250)) + 'px';
-      tip.style.top = Math.max(8, Math.min(my - 20, canvas.clientHeight - 160)) + 'px';
-      tip.hidden = false;
+        (list.length > 5 ? '<div class="more">+ ' + (list.length - 5) + (list.length > 6 ? ' autres' : ' autre') + '</div>' : '');
+      tip.hidden = false; tip.style.left = 0; // à droite du curseur, ou à gauche près du bord
+      tip.style.left = Math.max(8, mx + 22 + tip.offsetWidth > canvas.clientWidth ? mx - 14 - tip.offsetWidth : mx + 14) + 'px';
+      tip.style.top = Math.max(8, Math.min(my - 20, canvas.clientHeight - 8 - tip.offsetHeight)) + 'px';
+    }
+    // Plusieurs personnes au lieu cliqué : qui, sur quelle page, et leur parcours en un clic.
+    function rendreLieu() {
+      var el = $('.bsv-lieu'), g = ui.lieu && marqueurs().filter(function (m) { return m.key === ui.lieu && m.items && m.items.length > 1; })[0];
+      var html = g ? '<header><div><b translate="no">' + esc(g.name) + '</b><small>' + esc(g.sub) + '</small></div><button type="button" data-act="fermer-lieu" title="Fermer" aria-label="Fermer">' + ic('x', 16) + '</button></header><ul>' + g.items.map(function (v) {
+        return '<li><button type="button" data-key="' + esc(cleDe(v)) + '">' + avatar(v.user, v.id, 28) + '<span><b>' + esc(v.user ? v.user.name : anonNom(v.id)) + '</b><span>' + esc(page(v)) + '</span></span></button></li>';
+      }).join('') + '</ul>' : '';
+      if (!g) ui.lieu = null;
+      else el.setAttribute('aria-label', T('Personnes à {0}').replace('{0}', function () { return g.name; }));
+      el.hidden = !g;
+      if (html !== lieuHtml) el.innerHTML = lieuHtml = html; // même liste : on garde l'endroit où elle a défilé
     }
     function creerCarte() {
       if (map || !window.bsCarteMap) return;
       map = window.bsCarteMap.create(canvas, {
-        markers: marqueurs(), padding: [70, 60, 60, 60], unit: 'visiteurs', style: ui.fond, globe: true, pins: true,
+        markers: marqueurs(), padding: [84, 64, 84, 64], unit: 'visiteurs', style: ui.fond, globe: true, pins: true, ouverture: .55, // un visiteur seul : son continent, pas sa rue
+        zones: '.bsv-mapmode, .bsv-maptools, .bsv-legend, .bsv-lieu, .bsv-mapempty', couleurs: { light: CLAIR, dark: SOMBRE },
         onHover: function (c, mx, my) { showTip(c, mx, my); },
-        onPick: function (m) {
-          if (m.items && m.items.length === 1 && ui.carte === 'live') ouvrir(m.items[0].user ? m.items[0].user.id : m.items[0].id);
-          else map.focus(m.lon, m.lat, 60);
+        onPick: function (m) { // une personne : son parcours ; plusieurs au même endroit : on s'approche et on dit qui
+          if (m.items && m.items.length === 1) { ouvrir(cleDe(m.items[0])); return; }
+          map.focus(m.lon, m.lat, 60); ui.lieu = m.key; rendreLieu();
         },
       });
       map.world();
@@ -283,6 +297,7 @@
       creerCarte();
       var mk = marqueurs();
       map.setMarkers(mk);
+      rendreLieu();
       var vide = $('.bsv-mapempty');
       vide.hidden = mk.length > 0 || !ui.live;
       vide.textContent = ui.carte === 'live' ? 'Personne sur le site en ce moment : la carte s’allume dès qu’un visiteur arrive.' : 'Aucune visite localisée sur la période.';
@@ -333,8 +348,7 @@
       var now = Date.parse(L.at);
       var list = L.visitors.slice().sort(function (a, b) { return (b.user ? 1 : 0) - (a.user ? 1 : 0) || Date.parse(b.sessionStartedAt) - Date.parse(a.sessionStartedAt); });
       el.innerHTML = head + note + '<div class="bsv-nowlist">' + list.slice(0, 60).map(function (v) {
-        var key = v.user ? v.user.id : v.id;
-        return '<button type="button" class="bsv-nowit" data-key="' + esc(key) + '">' + avatar(v.user, v.id, 38) +
+        return '<button type="button" class="bsv-nowit" data-key="' + esc(cleDe(v)) + '">' + avatar(v.user, v.id, 38) +
           '<span class="bsv-nowtx"><b>' + esc(v.user ? v.user.name : anonNom(v.id)) + (v.demo ? ' <em class="bsv-tag">démo</em>' : '') + (v.user && v.user.plan && v.user.plan !== 'free' ? ' <em class="bsv-tag plan">' + esc(PLANS[v.user.plan] || v.user.plan) + '</em>' : '') + '</b>' +
           '<span class="bsv-pg">' + ic('file-text', 12) + esc(page(v)) + '</span>' +
           '<small>' + (v.country ? drapeau(v.country) + ' ' : '') + esc(lieu(v)) + ' · ' + ic(DEVICE_IC[v.device] || 'monitor', 11) + ' ' + esc(DEVICES[v.device] || '') + '</small>' +
@@ -388,11 +402,11 @@
       var el = $('.bsv-plist');
       Array.prototype.forEach.call(root.querySelectorAll('[data-kind]'), function (b) { var on = b.getAttribute('data-kind') === ui.kind; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
       if (!ui.ppl) { el.innerHTML = BlackStartLoader.zone('Chargement des visiteurs…'); return; }
-      if (!ui.ppl.length) { el.innerHTML = '<p class="bsv-none">' + (ui.q ? 'Personne ne correspond à « ' + esc(ui.q) + ' ».' : 'Aucune visite enregistrée pour l’instant.') + '</p>'; return; }
+      if (!ui.ppl.length) { el.innerHTML = '<p class="bsv-none">' + (ui.q ? T('Personne ne correspond à « {0} ».').replace('{0}', function () { return esc(ui.q); }) : 'Aucune visite enregistrée pour l’instant.') + '</p>'; return; }
       el.innerHTML = '<div class="bsv-table" role="table"><div class="bsv-tr th" role="row"><span>Personne</span><span>Lieu</span><span>Dernière visite</span><span>Visites</span><span>Pages</span><span>Venu par</span></div>' +
         ui.ppl.map(function (p) {
           var crm = p.user && ficheCrm(p.user.email);
-          return '<button type="button" class="bsv-tr" role="row" data-key="' + esc(p.key) + '"><span class="bsv-who">' + avatar(p.user, p.key, 32) + '<span><b>' + esc(p.user ? p.user.name : anonNom(p.key)) + (p.live ? ' <i class="bsv-livedot" title="En ce moment sur le site"></i>' : '') + (crm ? ' <em class="bsv-tag crm">CRM</em>' : '') + '</b><small>' + esc(p.user ? p.user.email : 'anonyme · ' + (DEVICES[p.device] || '')) + '</small></span></span>' +
+          return '<button type="button" class="bsv-tr" role="row" data-key="' + esc(p.key) + '"><span class="bsv-who">' + avatar(p.user, p.key, 32) + '<span><b>' + esc(p.user ? p.user.name : anonNom(p.key)) + (p.live ? ' <i class="bsv-livedot" title="En ce moment sur le site"></i>' : '') + (crm ? ' <em class="bsv-tag crm">CRM</em>' : '') + '</b><small>' + esc(p.user ? p.user.email : T('anonyme') + ' · ' + (DEVICES[p.device] || '')) + '</small></span></span>' +
             '<span>' + (p.country ? drapeau(p.country) + ' ' : '') + esc(p.city || pays(p.country) || '—') + '</span><span>' + esc(p.live ? 'en ce moment' : ilya(p.lastSeenAt)) + '</span><span>' + n(p.sessions) + '</span><span>' + n(p.pageviews) + '</span><span>' + esc(p.firstSource || '—') + '</span></button>';
         }).join('') + '</div>' + (ui.more ? '<div class="bsv-moreb"><button type="button" class="btn btn-secondary btn-sm" data-act="plus">Afficher plus</button></div>' : '');
     }
@@ -434,16 +448,16 @@
       el.innerHTML = close +
         '<div class="bsv-dhead">' + avatar(u, h.key, 58) + '<div><h2>' + esc(u ? u.name : anonNom(h.key)) + (h.live ? ' <span class="bsv-status on sm"><i></i>en ce moment</span>' : '') + '</h2>' +
         (u ? '<a href="mailto:' + esc(u.email) + '">' + esc(u.email) + '</a>' : '<p>Visiteur anonyme · ' + esc(lieu(dev)) + '</p>') + '</div></div>' +
-        (u ? '<div class="bsv-dfacts"><span>' + ic('building', 13) + esc(u.org || '—') + '</span><span>' + ic('award', 13) + 'Forfait ' + esc(PLANS[u.plan] || u.plan || '—') + '</span><span>' + ic('calendar', 13) + 'Inscrit le ' + (u.createdAt ? new Date(u.createdAt).toLocaleDateString('fr-FR') : '—') + '</span><span>' + ic('phone-call', 13) + n(u.simulations) + ' simulation' + (u.simulations > 1 ? 's' : '') + ' (' + n(u.completedCalls) + ' terminées)</span></div>' +
+        (u ? '<div class="bsv-dfacts"><span>' + ic('building', 13) + esc(u.org || '—') + '</span><span>' + ic('award', 13) + esc(T('Forfait {0}').replace('{0}', PLANS[u.plan] || u.plan || '—')) + '</span><span>' + ic('calendar', 13) + T('Inscrit le {0}').replace('{0}', u.createdAt ? new Date(u.createdAt).toLocaleDateString('fr-FR') : '—') + '</span><span>' + ic('phone-call', 13) + n(u.simulations) + ' simulation' + (u.simulations > 1 ? 's' : '') + ' (' + n(u.completedCalls) + ' terminées)</span></div>' +
           '<div class="bsv-dcrm">' + (crm ? '<span>' + ic('circle-check', 15) + ' Dans le CRM : <b>' + esc(crm.entreprise) + '</b></span><a class="btn btn-secondary btn-sm" href="#/prospects">Voir les prospects</a>' : '<span>' + ic('user-plus', 15) + ' Pas encore dans le CRM</span><button type="button" class="btn btn-primary btn-sm" data-act="ajouter">Ajouter aux prospects</button>') + '</div>' : '') +
         '<div class="bsv-dstats"><div><b>' + n(totS) + '</b><span>visite' + (totS > 1 ? 's' : '') + '</span></div><div><b>' + n(totP) + '</b><span>pages vues</span></div><div><b>' + esc(first.firstSource || '—') + '</b><span>première source</span></div><div><b>' + (first.firstSeenAt ? new Date(first.firstSeenAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '—') + '</b><span>première visite</span></div></div>' +
         '<h4>' + ic('laptop', 14) + ' Appareils</h4><div class="bsv-ddev">' + h.devices.map(function (d) {
-          return '<div>' + ic(DEVICE_IC[d.device] || 'monitor', 16) + '<span><b>' + esc([DEVICES[d.device], d.browser, d.os].filter(Boolean).join(' · ')) + '</b><small>' + (d.country ? drapeau(d.country) + ' ' : '') + esc(lieu(d)) + ' · vu ' + esc(ilya(d.lastSeenAt)) + '</small></span></div>';
+          return '<div>' + ic(DEVICE_IC[d.device] || 'monitor', 16) + '<span><b>' + esc([DEVICES[d.device], d.browser, d.os].filter(Boolean).join(' · ')) + '</b><small>' + (d.country ? drapeau(d.country) + ' ' : '') + esc(lieu(d)) + ' · ' + esc(T('vu {0}').replace('{0}', T(ilya(d.lastSeenAt)))) + '</small></span></div>';
         }).join('') + '</div>' +
         '<h4>' + ic('route', 14) + ' Parcours, visite par visite</h4>' +
         (sessions.length ? '<ol class="bsv-tl">' + sessions.map(function (s) {
           var a = s.views[0], tot = s.views.reduce(function (t, v) { return t + v.seconds; }, 0), d = devById[s.device] || {};
-          return '<li class="bsv-sess"><div class="bsv-sh"><b>' + esc(jour(a.at)) + ', ' + heure(a.at) + '</b><span>' + s.views.length + ' page' + (s.views.length > 1 ? 's' : '') + (tot ? ' · ' + duree(tot) : '') + (a.source ? ' · ' + esc(a.source) + (a.campaign ? ' (' + esc(a.campaign) + ')' : '') : '') + ' · ' + ic(DEVICE_IC[d.device] || 'monitor', 11) + (a.city ? ' ' + esc(a.city) : '') + '</span></div><ul>' +
+          return '<li class="bsv-sess"><div class="bsv-sh"><b>' + esc(jour(a.at)) + ', ' + heure(a.at) + '</b><span>' + s.views.length + ' page' + (s.views.length > 1 ? 's' : '') + (tot ? ' · ' + duree(tot) : '') + (a.source ? ' · ' + esc(T(a.source)) + (a.campaign ? ' (' + esc(a.campaign) + ')' : '') : '') + ' · ' + ic(DEVICE_IC[d.device] || 'monitor', 11) + (a.city ? ' ' + esc(a.city) : '') + '</span></div><ul>' +
             s.views.map(function (v) { return '<li><time>' + heure(v.at) + '</time><span><b>' + esc(page(v)) + '</b>' + (v.title ? '<em>' + esc(v.path) + '</em>' : '') + '</span><small>' + (v.seconds ? duree(v.seconds) : '') + '</small></li>'; }).join('') + '</ul></li>';
         }).join('') + '</ol>' : '<p class="bsv-none">Aucune page vue enregistrée.</p>') +
         (h.views.length >= 400 ? '<p class="bsv-mini">Les 400 dernières pages vues sont affichées.</p>' : '');
@@ -488,13 +502,14 @@
       if (!t || !(root.contains(t) || drawer.contains(t))) return;
       var per = t.getAttribute('data-per'), carte = t.getAttribute('data-carte'), fond = t.getAttribute('data-fond'), kind = t.getAttribute('data-kind'), key = t.getAttribute('data-key'), act = t.getAttribute('data-act'), z = t.getAttribute('data-z');
       if (per) { ui.periode = +per; try { localStorage.setItem(PERIODE_KEY, per); } catch (x) {} ui.ov = null; rendrePeriode(); rendreKpis(); rendreCourbe(); rendreTops(); majOverview(); }
-      else if (carte) { ui.carte = carte; rendrePeriode(); majCarte(true); }
+      else if (carte) { ui.carte = carte; ui.lieu = null; showTip(null); rendrePeriode(); majCarte(true); }
       else if (fond) { ui.fond = fond; try { localStorage.setItem(STYLE_KEY, fond); } catch (x) {} rendrePeriode(); if (map) map.setStyle(fond); }
       else if (kind) { ui.kind = kind; ui.ppl = null; rendrePersonnes(); majPersonnes(true); }
       else if (key) ouvrir(key);
       else if (z && map) map.zoomBy(+z);
       else if (act === 'cadrer') majCarte(true);
       else if (act === 'monde' && map) map.world();
+      else if (act === 'fermer-lieu') { ui.lieu = null; rendreLieu(); }
       else if (act === 'fermer') fermer();
       else if (act === 'plus') { ui.offset += 25; majPersonnes(false); }
       else if (act === 'ajouter' && ui.hist && ui.hist.user) {
@@ -555,12 +570,13 @@
     '.bsv-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}',
     '.bsv-main{display:flex;flex-direction:column;gap:16px;min-width:0}',
     '.bsv-side{position:sticky;top:76px;min-width:0}',
-    '.bsv-mapcard{position:relative;height:440px;padding:0;overflow:hidden;border-radius:18px;background:#e3ecf7;box-shadow:0 24px 50px -30px rgb(30 58 138/.35)}',
+    '.bsv-mapcard{position:relative;height:440px;padding:0;overflow:hidden;border-radius:18px;background:#e3ecf7;box-shadow:0 24px 50px -30px rgb(30 58 138/.35);--client:' + CLAIR.client + ';--prospect:' + CLAIR.prospect + '}',
+    '[data-scheme=dark] .bsv-mapcard,.bsv-mapcard.sat{--client:' + SOMBRE.client + ';--prospect:' + SOMBRE.prospect + '}',
     '[data-scheme=dark] .bsv-mapcard{background:#0b1220}',
     '.bsv-mapcard.sat{background:#03060d}',
-    '.bsv-mapcard.sat :is(.bsv-mapmode,.bsv-maptools,.bsv-legend){background:rgb(13 19 46/.62);border-color:rgb(170 190 255/.24);color:#eef3ff;box-shadow:inset 0 1px 0 rgb(255 255 255/.12),0 10px 24px -12px rgb(0 0 0/.8);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}',
+    '.bsv-mapcard.sat :is(.bsv-mapmode,.bsv-maptools,.bsv-legend,.bsv-lieu){background:rgb(13 19 46/.62);border-color:rgb(170 190 255/.24);color:#eef3ff;box-shadow:inset 0 1px 0 rgb(255 255 255/.12),0 10px 24px -12px rgb(0 0 0/.8);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}',
     '.bsv-mapcard.sat :is(.bsv-mapmode,.bsv-maptools) button{color:#eef3ff}.bsv-mapcard.sat :is(.bsv-mapmode button:not([aria-pressed=true]),.bsv-maptools button):hover{background:rgb(255 255 255/.12)}',
-    '.bsv-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}',
+    '.bsv-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
     '.bsv-maptop{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}',
     '.bsv-maptop>*{pointer-events:auto}',
     '.bsv-mapright{display:flex;gap:8px}',
@@ -576,6 +592,18 @@
     '[data-scheme=dark] .bsv-legend{background:rgb(15 23 42/.8);color:#e2e8f0;border-color:rgb(148 163 184/.25)}',
     '.bsv-legend span{display:flex;align-items:center;gap:6px}',
     '.bsv-legend i{width:9px;height:9px;border-radius:50%}',
+    '.bsv-lieu{position:absolute;z-index:2;left:12px;bottom:56px;width:min(270px,calc(100% - 24px));overflow:hidden;border-radius:14px;background:rgb(255 255 255/.92);border:1px solid rgb(148 163 184/.45);color:#0f172a;box-shadow:0 16px 34px -14px rgb(15 23 42/.4);backdrop-filter:blur(10px)}',
+    '[data-scheme=dark] .bsv-lieu{background:rgb(15 23 42/.88);color:#e2e8f0;border-color:rgb(148 163 184/.25)}',
+    '.bsv-lieu header{display:flex;align-items:flex-start;gap:8px;padding:10px 8px 8px 14px;border-bottom:1px solid rgb(148 163 184/.35)}',
+    '.bsv-lieu header div{flex:1;min-width:0}',
+    '.bsv-lieu b,.bsv-lieu small,.bsv-lieu li span span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.bsv-lieu b{font-size:13.5px}',
+    '.bsv-lieu small,.bsv-lieu li span span{font-size:12px}',
+    '.bsv-lieu button{display:grid;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}',
+    '.bsv-lieu header button{place-items:center;width:28px;height:28px}',
+    '.bsv-lieu ul{list-style:none;margin:0;padding:5px;max-height:196px;overflow:auto;overscroll-behavior:contain}',
+    '.bsv-lieu li button{grid-template-columns:28px minmax(0,1fr);align-items:center;gap:10px;width:100%;padding:6px 8px}',
+    '.bsv-lieu button:hover{background:rgb(148 163 184/.2)}',
     '.bsv-mapempty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:340px;text-align:center;padding:12px 16px;border-radius:12px;background:rgb(255 255 255/.92);border:1px solid rgb(148 163 184/.45);font-size:13px;font-weight:600;color:#0f172a;pointer-events:none}',
     '.bsv-tip{position:absolute;z-index:3;min-width:190px;max-width:260px;padding:10px 12px;border-radius:12px;background:rgb(255 255 255/.97);border:1px solid rgb(148 163 184/.5);box-shadow:0 16px 34px -14px rgb(15 23 42/.4);font-size:12.5px;color:#0f172a;pointer-events:none}',
     '.bsv-tip b{display:block;font-size:13.5px}',
@@ -703,7 +731,7 @@
     '@media (prefers-reduced-motion:reduce){.bsv-root *,.bsv-drawer *{animation:none!important}}',
     '@media (max-width:1280px){.bsv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}',
     '@media (max-width:1100px){.bsv-layout{grid-template-columns:minmax(0,1fr)}.bsv-side{position:static}.bsv-nowlist{max-height:420px}}',
-    '@media (max-width:760px){.bsv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bsv-tops{grid-template-columns:minmax(0,1fr)}.bsv-mapcard{height:340px}.bsv-mapmode button{padding:0 8px;font-size:12px}.bsv-maptools [data-z]{display:none}.bsv-mapfond span,.bsv-mapfond button[aria-pressed=true]{display:none}.bsv-mapmode.bsv-mapfond button{padding:0;justify-content:center;min-width:30px}.bsv-mapright{gap:6px}.bsv-card h3{flex-wrap:wrap}' +
+    '@media (max-width:760px){.bsv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bsv-tops{grid-template-columns:minmax(0,1fr)}.bsv-mapcard{height:380px}.bsv-legend{flex-direction:column;gap:3px;bottom:40px}.bsv-lieu{bottom:40px}.bsv-mapmode button{padding:0 8px;font-size:12px}.bsv-maptools [data-z]{display:none}.bsv-mapfond span,.bsv-mapfond button[aria-pressed=true]{display:none}.bsv-mapmode.bsv-mapfond button{padding:0;justify-content:center;min-width:30px}.bsv-mapright{gap:6px}.bsv-card h3{flex-wrap:wrap}' +
       '.bsv-tr{grid-template-columns:minmax(0,1fr) auto}.bsv-tr>span:nth-child(n+3){display:none}.bsv-tr.th{display:none}.bsv-search{min-width:0;flex:1}.bsv-ptools{width:100%}.bsv-dstats{grid-template-columns:repeat(2,1fr)}.bsv-dpanel{padding:20px 16px 36px}.bsv-dev{grid-template-columns:repeat(3,minmax(0,1fr))}}',
   ].join('\n');
   function ensureCss() {

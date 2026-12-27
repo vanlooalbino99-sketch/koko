@@ -12,10 +12,13 @@
 .bsc-feedcard { order: 3; }
 
 /* ---------------- La carte et ses commandes ---------------- */
+/* Clients, prospects et siège : les couleurs du dessin (modules/bs-carte.js), plus claires sur un fond sombre. */
+.bsc-globe-card { --client: #0EA894; --prospect: #0468FF; --siege: #0B1C34; }
+.bsc-globe-card:is(.sat, :not(.map)), [data-scheme="dark"] .bsc-globe-card { --client: #25B8A2; --prospect: #3D8BFF; --siege: #E3ECFA; }
 .card.bsc-globe-card { position: relative; padding: 0; overflow: hidden; height: min(72vh, 660px); min-height: 420px; background: #070B1A; border-color: #1B2142; }
 .card.bsc-globe-card.map:not(.sat) { background: #E3ECF7; border-color: var(--border); }
 [data-scheme="dark"] .card.bsc-globe-card.map:not(.sat) { background: #0B1220; }
-.bsc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.bsc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .bsc-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(1 3 10 / .7) 100%); }
 .bsc-live, .bsc-mode, .bsc-tour, .bsc-tools, .bsc-legend, .bsc-spot-in { background: var(--surface); border: 1px solid var(--border-2); border-radius: 10px; color: var(--text); font-size: var(--t-note); font-weight: 600; }
 .bsc-topbar { position: absolute; left: 14px; top: 14px; right: 66px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; pointer-events: none; }
@@ -29,13 +32,13 @@
 .bsc-mode button:hover, .bsc-tools button:hover { background: rgb(var(--text-rgb) / .07); color: var(--text); }
 .bsc-tour:hover { background: var(--surface-2); }
 .bsc-mode button[aria-pressed="true"], .bsc-tour[aria-pressed="true"] { background: var(--plein); border-color: var(--plein); color: var(--sur-plein); }
-.bsc-legend { position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 13px; font-weight: 550; }
+.bsc-legend { position: absolute; left: 14px; bottom: 14px; max-width: calc(100% - 28px); display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 13px; font-weight: 550; }
 .bsc-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .bsc-legend i, .bsc-tip i, .bsc-spot li i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.bsc-legend i.hub { border-radius: 2px; transform: rotate(45deg); }
+.bsc-legend i.hub { border-radius: 2px; background: var(--siege); transform: rotate(45deg); }
 .bsc-lg-heat[hidden] { display: none; }
 .bsc-lg-heat b { width: 30px; height: 8px; border-radius: 3px; background: linear-gradient(90deg, rgb(var(--accent-rgb) / .12), rgb(var(--accent-rgb) / .6)); }
-.bsc-hint { position: absolute; right: 16px; bottom: 20px; color: #A9BBD8; font-size: var(--t-note); }
+.bsc-hint { position: absolute; right: 14px; bottom: 14px; padding: 7px 12px; border-radius: 10px; background: rgb(11 28 52 / .8); color: #C9D7EC; font-size: var(--t-note); pointer-events: none; }
 /* Vue satellite et planète : l'image est sombre, les commandes passent en bleu nuit. */
 .bsc-globe-card:is(.sat, :not(.map)) :is(.bsc-live, .bsc-mode, .bsc-tour, .bsc-tools, .bsc-legend, .bsc-spot-in) { background: #0B1C34; border-color: #24395A; color: #EDF3FD; }
 .bsc-globe-card:is(.sat, :not(.map)) .bsc-mode button { color: #C4D3EA; }
@@ -118,6 +121,9 @@ html.bsc-noscroll :is(.topbar, .bottom-nav, .sidebar, .fab) { visibility: hidden
   .bsc-root .page-actions { width: 100%; }
   .bsc-search { width: auto; flex: 1 1 100%; }
   .card.bsc-globe-card { height: 58vh; min-height: 380px; }
-  .bsc-mode button span, .bsc-tour span, .bsc-hint, .bsc-lg-heat { display: none; }
+  .bsc-mode button span, .bsc-tour span, .bsc-hint, .bsc-legend .bsc-lg-heat { display: none; }
   .bsc-legend { gap: 6px 12px; }
+  /* Les sources de l'image prennent alors deux lignes en bas de la carte : la légende se pose au-dessus. */
+  .bsc-globe-card.sat .bsc-legend { bottom: 40px; }
+  .bsc-globe-card.sat .bsc-spot { bottom: 86px; }
 }

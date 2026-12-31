@@ -166,6 +166,26 @@ export async function changeSubscription(
   });
 }
 
+export async function setCancellation(db: Db, provider: BillingProvider, auth: AuthContext, cancel: boolean) {
+  if (!can(auth.role, 'billing:manage')) throw new BillingError('forbidden');
+  const account = await getBillingAccount(db, auth.organization.id);
+  if (!account?.stripeSubscriptionId || !grantsAccess(account.status)) throw new BillingError('no_subscription');
+  await applySubscription(db, await provider.setCancelAtPeriodEnd(account.stripeSubscriptionId, cancel));
+  await audit(db, {
+    action: 'billing.subscription_changed',
+    organizationId: auth.organization.id,
+    actorUserId: auth.user.id,
+    metadata: { cancelAtPeriodEnd: cancel },
+  });
+}
+
+// Factures payées de l'organisation, pour les personnes qui gèrent la facturation.
+export async function invoiceHistory(db: Db, provider: BillingProvider, auth: AuthContext) {
+  if (!can(auth.role, 'billing:manage')) return [];
+  const account = await getBillingAccount(db, auth.organization.id);
+  return account ? provider.listInvoices(account.stripeCustomerId) : [];
+}
+
 // Recopie l'état d'un abonnement Stripe et ouvre ou ferme les droits de l'offre en conséquence.
 export async function applySubscription(db: Db, snap: SubscriptionSnapshot): Promise<'applied' | 'ignored'> {
   const [byCustomer] = await db.select().from(billingAccounts).where(eq(billingAccounts.stripeCustomerId, snap.customerId)).limit(1);

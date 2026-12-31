@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { Check, Clock, CreditCard, ReceiptText, Sparkles } from 'lucide-react';
-import { changeSubscriptionAction, openPortalAction, startCheckoutAction } from '@/app/actions/billing';
+import { Check, Clock, CreditCard } from 'lucide-react';
+import { cancelSubscriptionAction, changeSubscriptionAction, resumeSubscriptionAction, startCheckoutAction } from '@/app/actions/billing';
 import { PaymentsSoonNotice } from '@/components/billing/payments-soon';
 import { SettingsPanel } from '@/components/settings/settings-panel';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,7 @@ import { VerreIcon } from '@/components/verre/icon';
 import { PLAN_ICONS } from '@/components/verre/plan';
 import { planFeatureList } from '@/lib/billing/display';
 import { clampTeamSeats, currencyFor, DEFAULT_PRICES, grantsAccess, perSeat, PLANS, RECOMMENDED_PLAN, TEAM_MIN_SEATS, teamMaxSeats, type PaidPlan, type Plan } from '@/lib/billing/plans';
-import { billingOverview, confirmCheckout } from '@/lib/billing/service';
+import { billingOverview, confirmCheckout, invoiceHistory } from '@/lib/billing/service';
 import { billingProviderFromEnv, type PlanPrice } from '@/lib/billing/stripe';
 import { getDb } from '@/lib/server/db';
 import type { Locale } from '@/lib/domain';
@@ -121,6 +121,13 @@ export default async function BillingPage({ searchParams }: Props) {
     );
   };
 
+  const invoices = provider
+    ? await invoiceHistory(db, provider, auth).catch((err) => {
+        console.error('[billing] factures', err instanceof Error ? err.message : err);
+        return [];
+      })
+    : [];
+
   const pill = 'flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-center text-[13.5px] font-semibold';
   const muted = cn(pill, 'bg-bs-soft text-bs-ink-2 ring-1 ring-bs-line');
 
@@ -165,8 +172,7 @@ export default async function BillingPage({ searchParams }: Props) {
         <input type="hidden" name="plan" value={plan} />
         {perSeat(plan) && seatsInput}
         <button type="submit" className={cn('bs-btn h-10 w-full text-[14px]', primary ? 'bs-btn-primary' : 'bs-btn-secondary')}>
-          <Sparkles className="size-4" aria-hidden="true" />
-          {switching ? b.switchTo : format(b.choose, { plan: t.enums.plan[plan] })}
+          {format(b.choose, { plan: t.enums.plan[plan] })}
         </button>
       </form>
     );
@@ -185,17 +191,6 @@ export default async function BillingPage({ searchParams }: Props) {
       icon="wallet"
       title={b.heading}
       subtitle={b.headingText}
-      actions={
-        provider &&
-        canManage &&
-        account && (
-          <form action={openPortalAction}>
-            <button type="submit" className="bs-btn bs-btn-secondary h-10 px-4 text-[13.5px]">
-              <ReceiptText className="size-4" aria-hidden="true" /> {b.manage}
-            </button>
-          </form>
-        )
-      }
     >
       <FormAlert tone="success" message={notice} />
       <FormAlert message={error} />
@@ -354,6 +349,47 @@ export default async function BillingPage({ searchParams }: Props) {
           </div>
         </div>
       </section>
+
+      {provider && canManage && (subscribed || invoices.length > 0) && (
+        <section aria-labelledby="manage-title" className="bs-card grid gap-4 p-6">
+          <h2 id="manage-title" className="font-display text-[24px] font-bold tracking-[-0.03em] text-bs-ink">
+            {b.manageTitle}
+          </h2>
+          {invoices.length > 0 && (
+            <ul className="grid divide-y divide-bs-line">
+              {invoices.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[14px] text-bs-ink">
+                  <span>{formatDate(i.date, locale)}</span>
+                  <span className="font-semibold tabular-nums">{money(i.amountCents, i.currency, locale)}</span>
+                  {i.pdf && (
+                    <a href={i.pdf} className="font-semibold text-bs-violet underline">
+                      {b.invoiceDownload}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {subscribed &&
+            (account?.cancelAtPeriodEnd ? (
+              <form action={resumeSubscriptionAction}>
+                <button type="submit" className="bs-btn bs-btn-primary h-10 px-4 text-[14px]">
+                  {b.resume}
+                </button>
+              </form>
+            ) : (
+              <details>
+                <summary className="cursor-pointer text-[14px] font-semibold text-bs-ink-2">{b.cancelSub}</summary>
+                <form action={cancelSubscriptionAction} className="mt-3 grid justify-items-start gap-3">
+                  <p className="text-[14px] text-bs-ink-2">{b.cancelConfirm}</p>
+                  <button type="submit" className="bs-btn bs-btn-secondary h-10 px-4 text-[14px]">
+                    {b.cancelYes}
+                  </button>
+                </form>
+              </details>
+            ))}
+        </section>
+      )}
     </SettingsPanel>
   );
 }

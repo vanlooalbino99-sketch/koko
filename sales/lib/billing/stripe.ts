@@ -43,6 +43,8 @@ export type PaidInvoice = { amount: number; currency: string; paidAt: Date };
 
 export class WebhookSignatureError extends Error {}
 
+export type InvoiceLine = { id: string; date: Date; amountCents: number; currency: string; pdf: string | null };
+
 export interface BillingProvider {
   // Prix des offres dans une monnaie (dollars pour toute nouvelle souscription ; euros pour les anciennes).
   prices(currency: Currency): Promise<Record<PaidPlan, PlanPrice>>;
@@ -63,6 +65,9 @@ export interface BillingProvider {
   // Change l'offre (prix) ou le nombre d'utilisateurs d'un abonnement en cours, au prorata.
   updateSubscription(subscriptionId: string, itemId: string, priceId: string, quantity: number): Promise<SubscriptionSnapshot>;
   parseWebhook(body: string, signature: string): WebhookEvent;
+  // Résiliation en fin de période (true) ou reprise (false), depuis l'application.
+  setCancelAtPeriodEnd(subscriptionId: string, cancel: boolean): Promise<SubscriptionSnapshot>;
+  listInvoices(customerId: string): Promise<InvoiceLine[]>;
   // Factures payées depuis une date (2 000 au plus), pour le chiffre d'affaires encaissé.
   paidInvoices(since: Date): Promise<PaidInvoice[]>;
 }
@@ -242,6 +247,13 @@ export function stripeProvider(secretKey: string, webhookSecret: string | null):
           proration_behavior: 'create_prorations',
         }),
       );
+    },
+    async setCancelAtPeriodEnd(subscriptionId, cancel) {
+      return snapshot(await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: cancel }));
+    },
+    async listInvoices(customerId) {
+      const { data } = await stripe.invoices.list({ customer: customerId, status: 'paid', limit: 12 });
+      return data.map((i) => ({ id: i.id ?? '', date: new Date(i.created * 1000), amountCents: i.amount_paid, currency: i.currency, pdf: i.invoice_pdf ?? null }));
     },
     parseWebhook(body, signature) {
       if (!webhookSecret) throw new WebhookSignatureError('webhook_secret_missing');

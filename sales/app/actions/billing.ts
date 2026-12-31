@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { hit } from '@/lib/auth/rate-limit';
 import { QuoteSchema, requestQuote } from '@/lib/billing/quotes';
-import { BillingError, changeSubscription, openPortal, startCheckout } from '@/lib/billing/service';
+import { BillingError, changeSubscription, setCancellation, startCheckout } from '@/lib/billing/service';
 import { PAID_PLANS } from '@/lib/billing/plans';
 import { billingProviderFromEnv } from '@/lib/billing/stripe';
 import { getDb } from '@/lib/server/db';
@@ -73,14 +73,23 @@ export async function changeSubscriptionAction(formData: FormData) {
   });
 }
 
-export async function openPortalAction() {
+async function cancellation(cancel: boolean) {
   await refuseInDemo();
   const auth = await requireAuth();
   const provider = billingProviderFromEnv();
   if (!provider) redirect('/billing?error=not_configured');
-  const { locale } = await getI18n();
-  const base = await appUrl();
-  await run(async () => openPortal(await getDb(), provider, auth, `${base}/billing`, locale));
+  await run(async () => {
+    await setCancellation(await getDb(), provider, auth, cancel);
+    return '/billing?updated=1';
+  });
+}
+
+export async function cancelSubscriptionAction() {
+  await cancellation(true);
+}
+
+export async function resumeSubscriptionAction() {
+  await cancellation(false);
 }
 
 // Offre Entreprise : demande de devis, enregistrée pour l'éditeur.

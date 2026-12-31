@@ -52,6 +52,12 @@ function PRICES(currency: Currency): Record<PaidPlan, PlanPrice> {
 // Faux Stripe : garde les clients, sessions et abonnements en mémoire, au format des instantanés.
 let fakes = 0;
 class FakeStripe implements BillingProvider {
+  async setCancelAtPeriodEnd(): Promise<never> {
+    throw new Error('non utilisé');
+  }
+  async listInvoices() {
+    return [];
+  }
   async paidInvoices() {
     return [];
   }

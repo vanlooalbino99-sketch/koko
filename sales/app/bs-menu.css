@@ -1,0 +1,51 @@
+/* Menu de gauche replié (bouton tout à gauche de la barre du haut, components/shell/menu-repliable.tsx, demande
+   d'albino du 2026-12-25 « pour prendre de la place ») : une colonne d'icônes de 68 px, la page prend le reste. Dans
+   les deux apparences. Rien n'est animé. En dessous de 1024 px, le menu s'ouvre toujours par le bouton ☰.
+   Les noms restent lus par les lecteurs d'écran (masqués visuellement, pas retirés). Règles hors couche (@layer) :
+   elles passent devant les classes utilitaires. */
+@media (min-width: 1024px) {
+  .bs-coque[data-menu='replie'] {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+  .bs-coque[data-menu='replie'] .bs-coque-barre aside {
+    padding-inline: 12px;
+  }
+  .bs-coque[data-menu='replie'] .bs-coque-barre :is(.bs-nav-titre, .bs-coque-forfait) {
+    display: none;
+  }
+  .bs-coque[data-menu='replie'] .bs-coque-barre .bs-coque-logo {
+    display: flex;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .bs-coque[data-menu='replie'] .bs-coque-barre .bs-nav-lien {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+  }
+  .bs-coque[data-menu='replie'] .bs-coque-barre .bs-compte {
+    flex-direction: column;
+    gap: 6px;
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  /* Menu du compte (« ⋮ ») : s'ouvre à droite de la colonne, au-dessus de la page. */
+  .bs-coque[data-menu='replie'] .bs-coque-barre .bs-compte-menu {
+    right: auto;
+    bottom: 0;
+    left: calc(100% + 24px);
+  }
+  .bs-coque[data-menu='replie'] .bs-coque-barre:has(details[open]) {
+    position: relative;
+    z-index: 30;
+  }
+  .bs-coque[data-menu='replie'] .bs-coque-barre :is(.bs-logo-texte, .bs-nav-texte, .bs-compte-nom) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

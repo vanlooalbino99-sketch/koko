@@ -59,3 +59,27 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  sales:
+    name: SaaS Sales Intelligence (Next.js)
+    # Même image que « test » : Playwright y installe Chromium.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sales
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sales/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Navigateur pour le parcours de bout en bout
+        run: npx playwright install --with-deps chromium
+      - name: Parcours complet dans un navigateur
+        run: npm run test:e2e
